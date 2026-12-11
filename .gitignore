@@ -29,3 +29,6 @@ GoogleService-Info.plist
 
 # Claude Code
 .claude/
+
+# 화면정의서 참고 문서 (로컬 전용)
+docs/spec/
