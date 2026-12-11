@@ -37,6 +37,7 @@ kotlin {
         commonMain.dependencies {
             // androidApp에서도 쓰는 타입은 api로 노출
             api(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.coroutines.core)
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.contentNegotiation)
             implementation(libs.ktor.client.logging)
