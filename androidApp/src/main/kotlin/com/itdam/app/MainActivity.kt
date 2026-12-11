@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import com.itdam.app.designsystem.theme.ItdamTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            MaterialTheme {
+            ItdamTheme {
                 TemporaryEntryScreen()
             }
         }
@@ -43,7 +43,7 @@ private fun TemporaryEntryScreen() {
 @Preview
 @Composable
 private fun TemporaryEntryScreenPreview() {
-    MaterialTheme {
+    ItdamTheme {
         TemporaryEntryScreen()
     }
 }
@@ -51,7 +51,7 @@ private fun TemporaryEntryScreenPreview() {
 @Preview(fontScale = LARGE_FONT_SCALE)
 @Composable
 private fun TemporaryEntryScreenLargeFontPreview() {
-    MaterialTheme {
+    ItdamTheme {
         TemporaryEntryScreen()
     }
 }
