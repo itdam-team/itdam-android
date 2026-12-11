@@ -18,6 +18,7 @@ ktor = "3.6.1"
 kotlinx-serialization = "1.12.0"
 kotlinx-datetime = "0.8.0"
 kotlinx-coroutines = "1.11.0"
+koin = "4.2.2"
 googleServices = "4.5.0"
 
 [libraries]
@@ -52,6 +53,7 @@ ktor-serialization-kotlinxJson = { module = "io.ktor:ktor-serialization-kotlinx-
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
+koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

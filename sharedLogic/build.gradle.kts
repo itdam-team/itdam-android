@@ -36,6 +36,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // androidApp에서도 쓰는 타입은 api로 노출
+            api(libs.koin.core)
             api(libs.kotlinx.datetime)
             api(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.coroutines.core)
