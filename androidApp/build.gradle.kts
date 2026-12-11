@@ -13,15 +13,21 @@ kotlin {
     }
 }
 dependencies {
-    implementation(project(":sharedUI"))
+    implementation(project(":sharedLogic"))
 
     implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
+
+    implementation(libs.koin.android)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
 
-    implementation(libs.compose.uiToolingPreview)
-    debugImplementation(libs.compose.uiTooling)
+    implementation(libs.androidx.compose.uiToolingPreview)
+    debugImplementation(libs.androidx.compose.uiTooling)
 }
 
 android {
@@ -34,6 +40,9 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
+
+        // 임시 — 백엔드 주소가 정해지면 빌드 종류별 실제 값으로 교체
+        buildConfigField("String", "BASE_URL", "\"https://example.invalid/\"")
     }
     signingConfigs {
         create("release") {
@@ -58,10 +67,12 @@ android {
         debug {
             // debug 앱을 별도 앱(com.itdam.app.debug)으로 설치해 release 앱과 나란히 사용
             applicationIdSuffix = ".debug"
+            buildConfigField("boolean", "USE_MOCK", "true")
         }
         release {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
+            buildConfigField("boolean", "USE_MOCK", "false")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -74,5 +85,6 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
