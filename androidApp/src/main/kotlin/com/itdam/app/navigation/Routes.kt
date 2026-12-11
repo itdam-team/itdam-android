@@ -137,6 +137,10 @@ internal data object NotificationSettingsRoute : ItdamRoute
 @Serializable
 internal data object NotificationsRoute : ItdamRoute
 
+/** debug 빌드 전용. 가입 단계를 바꿔 시작 화면 분기를 확인하는 화면. 화면정의서에 없는 화면이다. */
+@Serializable
+internal data object DebugSignupStageRoute : ItdamRoute
+
 /**
  * 화면정의서 V4의 화면 번호와 이름. 라우트 화면 29장과 시트 · 팝업 9장을 번호 순서로 둔다.
  * 시작 화면은 번호가 없어 넣지 않고, 05-02 웹 레포트는 앱 밖의 화면이라 넣지 않는다.

@@ -77,6 +77,7 @@ internal fun PlaceholderScreen(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize(),
+            footer = { DebugSignupStageButton() },
         )
     }
 
