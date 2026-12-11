@@ -4,7 +4,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 
-/** 03 진료 묶음의 화면 이동. 하단 바가 없는 전체 화면이다. */
+/** 03 진료 묶음의 화면 이동, 하단 바가 없는 전체 화면 */
 internal fun NavGraphBuilder.visitGraph(navController: NavController) {
     composable<VisitListRoute> {
         PlaceholderScreen(
@@ -79,7 +79,7 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
     }
 }
 
-/** 03-03 진료 확인 팝업. 05-01 건강 카드의 "현재 진료중이라면 메모 →"로 연다. */
+/** 03-03 진료 확인 팝업, 05-01 건강 카드의 "현재 진료중이라면 메모 →"로 열림 */
 internal fun visitConfirmDialog(navController: NavController): PlaceholderSheet =
     PlaceholderSheet(
         info = ScreenInfo.VISIT_CONFIRM_DIALOG,
@@ -90,7 +90,7 @@ internal fun visitConfirmDialog(navController: NavController): PlaceholderSheet 
         isDialog = true,
     )
 
-/** 03-04 진료 선택 시트. 03-03 진료 확인 팝업의 "다른 진료"로 연다. */
+/** 03-04 진료 선택 시트, 03-03 진료 확인 팝업의 "다른 진료"로 열림 */
 private fun visitSelectSheet(navController: NavController): PlaceholderSheet =
     PlaceholderSheet(
         info = ScreenInfo.VISIT_SELECT_SHEET,
@@ -102,7 +102,7 @@ private fun visitSelectSheet(navController: NavController): PlaceholderSheet =
         ),
     )
 
-/** 03-05 커닝페이퍼와 03-09 진료 요약의 수치 칸. 진료로 가는 병에 따라 혈압이나 혈당 시트를 연다. 시트는 저장하면 닫힌다. */
+/** 03-05 커닝페이퍼와 03-09 진료 요약의 수치 칸, 진료로 가는 병에 따라 혈압이나 혈당 시트를 열고 저장하면 닫힘 */
 private fun measurementActions(): List<PlaceholderAction> =
     listOf(
         PlaceholderAction(

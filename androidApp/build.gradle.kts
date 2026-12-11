@@ -45,7 +45,7 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        // 임시 — 백엔드 주소가 정해지면 빌드 종류별 실제 값으로 교체
+        // 임시 - 백엔드 주소 정해지면 빌드 종류별 실제 값으로 교체
         buildConfigField("String", "BASE_URL", "\"https://example.invalid/\"")
     }
     signingConfigs {

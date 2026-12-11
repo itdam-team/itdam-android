@@ -4,7 +4,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 
-/** 01 가입 · 문진 묶음의 화면 이동. 화면은 모두 임시 화면이다. */
+/** 01 가입 · 문진 묶음의 화면 이동, 화면은 모두 임시 화면 */
 internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     composable<LoginRoute> {
         PlaceholderScreen(
@@ -61,7 +61,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
                 PlaceholderAction(LATER_OR_HOME, ScreenInfo.HOME, CASE_DURING_SIGNUP) {
                     navController.navigateToHome()
                 },
-                // 임시 — 화면정의서 01-04의 "들어온 화면(05-01)으로 돌아감 · 확인 필요"가 확인되면 교체.
+                // 임시 - 화면정의서 01-04의 "들어온 화면(05-01)으로 돌아감 · 확인 필요"가 확인되면 교체
                 PlaceholderAction(LATER_OR_HOME, ScreenInfo.HEALTH_CARD, CASE_FROM_HEALTH_CARD) {
                     navController.navigateOrReturn(HealthCardRoute)
                 },
@@ -171,7 +171,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     }
 }
 
-/** 문진 항목을 저장할 때의 두 경우. 처음 마쳤으면 01-13 단계 완료, 수정이면 01-04 문진 체크리스트로 간다. */
+/** 문진 항목 저장 시 두 경우, 처음 마쳤으면 01-13 단계 완료, 수정이면 01-04 문진 체크리스트로 이동 */
 private fun finishItemActions(navController: NavController, text: String): List<PlaceholderAction> =
     listOf(
         PlaceholderAction(text, ScreenInfo.QUESTIONNAIRE_STEP_DONE, CASE_FIRST_TIME) {
@@ -182,7 +182,7 @@ private fun finishItemActions(navController: NavController, text: String): List<
         },
     )
 
-/** 01-11 연도 고르기 시트. 고르면 시트가 닫힐 뿐 다른 화면으로 가지 않는다. */
+/** 01-11 연도 고르기 시트, 고르면 시트만 닫히고 다른 화면으로 이동 없음 */
 private fun yearPickerSheet(): PlaceholderSheet = PlaceholderSheet(ScreenInfo.YEAR_PICKER_SHEET)
 
 private const val LOGIN_CONTINUE = "Google · 카카오로 계속하기"

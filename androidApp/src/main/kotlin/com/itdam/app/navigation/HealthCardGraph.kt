@@ -4,7 +4,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 
-/** 05 건강 카드 묶음의 화면 이동. 건강 카드는 하단 바가 보이는 탭의 첫 화면이다. */
+/** 05 건강 카드 묶음의 화면 이동, 건강 카드는 하단 바가 보이는 탭의 첫 화면 */
 internal fun NavGraphBuilder.healthCardGraph(navController: NavController) {
     composable<HealthCardRoute> {
         PlaceholderScreen(
@@ -36,7 +36,7 @@ internal fun NavGraphBuilder.healthCardGraph(navController: NavController) {
         )
     }
     composable<HealthCardSharingRoute> {
-        // 화면정의서에 이 화면에서 다른 화면으로 가는 버튼이 없다. 뒤로 가기로만 나간다.
+        // 화면정의서에 다른 화면으로 가는 버튼 없음, 뒤로 가기로만 나감
         PlaceholderScreen(info = ScreenInfo.HEALTH_CARD_SHARING, actions = emptyList())
     }
 }

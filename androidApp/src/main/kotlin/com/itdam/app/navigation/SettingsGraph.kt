@@ -4,10 +4,10 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 
-/** 06 설정 묶음의 화면 이동. 하단 바가 없는 전체 화면이다. */
+/** 06 설정 묶음의 화면 이동, 하단 바가 없는 전체 화면 */
 internal fun NavGraphBuilder.settingsGraph(navController: NavController) {
     composable<MoreRoute> {
-        // 06-01의 "동의 내역 · 철회"는 화면정의서에 갈 화면이 아직 없어 버튼을 두지 않는다.
+        // 06-01의 "동의 내역 · 철회"는 화면정의서에 갈 화면이 아직 없어 버튼 미표시
         PlaceholderScreen(
             info = ScreenInfo.MORE,
             actions = listOf(
@@ -34,7 +34,7 @@ internal fun NavGraphBuilder.settingsGraph(navController: NavController) {
         )
     }
     composable<NotificationSettingsRoute> {
-        // 화면정의서에 이 화면에서 다른 화면으로 가는 버튼이 없다. 뒤로 가기로만 나간다.
+        // 화면정의서에 다른 화면으로 가는 버튼 없음, 뒤로 가기로만 나감
         PlaceholderScreen(info = ScreenInfo.NOTIFICATION_SETTINGS, actions = emptyList())
     }
     composable<NotificationsRoute> {

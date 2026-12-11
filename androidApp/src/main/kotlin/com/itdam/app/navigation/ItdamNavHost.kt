@@ -9,7 +9,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.itdam.app.BuildConfig
 
-/** 앱 전체의 화면 이동. 시작 화면에서 가입 단계를 확인해 첫 화면으로 보낸다. */
+/** 앱 전체의 화면 이동, 시작 화면에서 가입 단계를 확인해 첫 화면으로 이동 */
 @Composable
 internal fun ItdamNavHost(
     signupStageHolder: SignupStageHolder,

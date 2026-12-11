@@ -17,10 +17,10 @@ import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 
 /**
- * 공통 계층 Koin 모듈.
+ * 공통 계층 Koin 모듈
  *
- * TokenStore · AuthTokenProvider는 구현이 생기면 여기에 등록한다(TODO(auth)).
- * 등록 전에는 HttpClient가 인증 헤더 없이 만들어진다.
+ * TokenStore · AuthTokenProvider는 구현이 생기면 여기에 등록(TODO(auth))
+ * 등록 전에는 HttpClient가 인증 헤더 없이 생성
  */
 public fun coreModule(config: AppConfig): Module = module {
     single<AppConfig> { config }
@@ -37,7 +37,7 @@ public fun coreModule(config: AppConfig): Module = module {
     }
 }
 
-/** 플랫폼 앱 시작 시 한 번 호출한다. Android는 [appDeclaration]에서 androidContext 등을 추가한다. */
+/** 플랫폼 앱 시작 시 한 번 호출, Android는 [appDeclaration]에서 androidContext 등을 추가 */
 public fun initKoin(
     config: AppConfig,
     extraModules: List<Module> = emptyList(),

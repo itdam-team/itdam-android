@@ -13,17 +13,17 @@ import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 
 /**
- * 요청을 실행하고 결과를 [ApiResult]로 바꾼다.
+ * 요청을 실행하고 결과를 [ApiResult]로 변환
  *
  * ```
  * val result: ApiResult<Foo> = safeApiCall { client.get("foo") }
  * ```
  *
- * - 2xx → [ApiResult.Success] (T가 Unit이면 본문을 읽지 않는다)
- * - 그 외 상태 → [ApiResult.ServerError]. 본문이 공통 에러 형식이 아니면 code가 "HTTP_상태코드"
+ * - 2xx → [ApiResult.Success] (T가 Unit이면 본문을 읽지 않음)
+ * - 그 외 상태 → [ApiResult.ServerError], 본문이 공통 에러 형식이 아니면 code가 "HTTP_상태코드"
  * - 연결 실패·시간 초과 → [ApiResult.NetworkError]
  * - 그 밖의 예외(응답 파싱 실패 등) → [ApiResult.UnknownError]
- * - 코루틴 취소는 그대로 다시 던진다.
+ * - 코루틴 취소는 그대로 다시 던짐
  */
 public suspend inline fun <reified T> safeApiCall(
     json: Json = AppJson,
@@ -50,7 +50,7 @@ internal suspend fun <T> safeApiCall(
 } catch (e: CancellationException) {
     throw e
 } catch (e: IOException) {
-    // 시간 초과(HttpRequestTimeoutException 등)도 IOException의 하위 타입이다.
+    // 시간 초과(HttpRequestTimeoutException 등)도 IOException의 하위 타입
     ApiResult.NetworkError(e)
 } catch (e: Throwable) {
     ApiResult.UnknownError(e)

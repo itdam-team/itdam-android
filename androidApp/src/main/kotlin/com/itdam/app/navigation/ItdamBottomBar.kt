@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
- * 02-01 홈과 05-01 건강 카드에만 보이는 하단 바. 순서는 홈 / [+] / 건강 카드이고 [+]는 탭이 아니라 버튼이다.
- * 임시 — 글자만 쓴다. 아이콘과 모양은 공용 컴포넌트(#6)에서 피그마 초안을 보고 교체.
+ * 02-01 홈과 05-01 건강 카드 전용 하단 바, 순서는 홈 / [+] / 건강 카드이고 [+]는 탭이 아닌 버튼
+ * 임시 - 글자만 사용, 아이콘과 모양은 공용 컴포넌트(#6)에서 피그마 초안 보고 교체
  */
 @Composable
 internal fun ItdamBottomBar(
@@ -76,7 +76,7 @@ private fun RowScope.BottomTabItem(
         modifier = Modifier
             .weight(1f)
             .heightIn(min = MinItemHeight)
-            // 화면정의서 00: 선택된 탭을 다시 누르면 아무 일도 일어나지 않는다.
+            // 화면정의서 00: 선택된 탭을 다시 누르면 반응 없음
             .selectable(selected = selected, role = Role.Tab, onClick = { if (!selected) onClick() }),
         contentAlignment = Alignment.Center,
     ) {

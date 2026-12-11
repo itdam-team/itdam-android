@@ -1,6 +1,6 @@
 # itdam-android
 
-잇담 — 환자 본인이 복약·진료 기록과 건강 카드를 관리하는 앱입니다.
+잇담 - 환자 본인이 복약·진료 기록과 건강 카드를 관리하는 앱입니다.
 화면은 Android 네이티브 Jetpack Compose로 만들고, 공유 로직만 Kotlin Multiplatform(KMP)으로 둡니다.
 
 ## 📌 모듈 구조
@@ -8,7 +8,7 @@
 | 모듈 | 내용 |
 |------|------|
 | [`androidApp`](./androidApp) | Android 앱. Jetpack Compose(Material3) 화면, Navigation Compose 화면 이동, 테마, `ItdamApplication`(Koin 시작·`AppConfig` 주입) |
-| [`sharedLogic`](./sharedLogic) | KMP 공유 로직. 화면 코드는 두지 않음. `com.itdam.app.core.*` — `network` / `error` / `result` / `auth` / `time` / `config` / `di` |
+| [`sharedLogic`](./sharedLogic) | KMP 공유 로직. 화면 코드는 두지 않음. `com.itdam.app.core.*` - `network` / `error` / `result` / `auth` / `time` / `config` / `di` |
 | [`iosApp`](./iosApp) | iOS 앱 진입점(SwiftUI). 지금은 `SharedLogic` 프레임워크만 연결한 최소 화면 |
 
 - `sharedLogic`의 HTTP 엔진은 Android가 OkHttp, iOS가 Darwin입니다.
@@ -41,7 +41,7 @@ debug 빌드에서는 임시 화면 맨 아래의 "DEBUG · 가입 단계 바꾸
 
 | 브랜치 | 용도 | 병합 대상 |
 |--------|------|------|
-| `main` | 앱스토어 출시용 | — |
+| `main` | 앱스토어 출시용 | - |
 | `release` | 출시 준비 | `main`, `develop` |
 | `hotfix` | 배포 버전 버그 수정 | `main`, `develop` |
 | `develop` | 개발 완료 | `release` |

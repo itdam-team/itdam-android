@@ -19,12 +19,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.theme.ItdamTheme
 
-/** debug 빌드에서만 값이 들어간다. 임시 화면 맨 아래의 debug 버튼이 이 값으로 가입 단계 화면을 연다. */
+/** debug 빌드 전용 값, 임시 화면 맨 아래 debug 버튼이 가입 단계 화면을 열 때 사용 */
 internal val LocalOpenDebugSignupStage = compositionLocalOf<(() -> Unit)?> { null }
 
 /**
- * debug 빌드 전용 가입 단계 바꾸기 화면. 단계를 고르면 시작 화면부터 다시 시작해 첫 화면 분기를 확인한다.
- * 화면정의서에 없는 화면이라 번호가 없다.
+ * debug 빌드 전용 가입 단계 바꾸기 화면
+ * 단계를 고르면 시작 화면부터 다시 시작해 첫 화면 분기 확인, 화면정의서에 없어 번호 없음
  */
 @Composable
 internal fun DebugSignupStageScreen(
@@ -59,7 +59,7 @@ internal fun DebugSignupStageScreen(
     }
 }
 
-/** 임시 화면 맨 아래에 두는 debug 버튼. debug 빌드가 아니면 아무것도 그리지 않는다. */
+/** 임시 화면 맨 아래 debug 버튼, debug 빌드가 아니면 그리지 않음 */
 @Composable
 internal fun DebugSignupStageButton(modifier: Modifier = Modifier) {
     val openDebugSignupStage = LocalOpenDebugSignupStage.current ?: return
@@ -75,7 +75,7 @@ private val stageLabels = mapOf(
     SignupStage.COMPLETED to "가입 완료",
 )
 
-// resolveStartRoute가 고르는 첫 화면과 같아야 한다. 버튼 글자에 갈 곳을 보여 주려고 둔다.
+// resolveStartRoute가 고르는 첫 화면과 같아야 함, 버튼 글자에 갈 곳을 보여 주는 용도
 private val stageTargets = mapOf(
     SignupStage.NOT_LOGGED_IN to ScreenInfo.LOGIN,
     SignupStage.CONSENT_PENDING to ScreenInfo.SERVICE_CONSENT,

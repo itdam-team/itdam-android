@@ -4,7 +4,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 
-/** 잇담 앱 테마. 색·글자·모양 값은 임시이며 디자인 시스템이 나오면 토큰 값만 교체한다. */
+/** 잇담 앱 테마, 색·글자·모양 값은 임시로 디자인 시스템 나오면 토큰 값만 교체 */
 @Composable
 internal fun ItdamTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

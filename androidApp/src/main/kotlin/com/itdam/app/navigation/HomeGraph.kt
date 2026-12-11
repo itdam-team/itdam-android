@@ -5,7 +5,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 
-/** 02 홈 묶음의 화면 이동. 홈은 하단 바가 보이는 탭의 첫 화면이다. */
+/** 02 홈 묶음의 화면 이동, 홈은 하단 바가 보이는 탭의 첫 화면 */
 internal fun NavGraphBuilder.homeGraph(navController: NavController) {
     composable<HomeRoute> {
         PlaceholderScreen(
@@ -38,14 +38,14 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
     }
 }
 
-/** 시간대별 체크와 묶음별 체크. 필요할 때 먹는 약이 들어 있으면 02-03 확인 팝업을 띄운다. 02-01 홈과 04-01이 같다. */
+/** 시간대별 체크와 묶음별 체크, 필요할 때 먹는 약이 있으면 02-03 확인 팝업 표시 (02-01 홈과 04-01 공통) */
 internal fun medicationCheckActions(): List<PlaceholderAction> =
     listOf(
         PlaceholderAction(CHECK_BY_TIME, case = CASE_HAS_AS_NEEDED, sheet = asNeededMedicationDialog()),
         PlaceholderAction(CHECK_BY_GROUP, case = CASE_HAS_AS_NEEDED, sheet = asNeededMedicationDialog()),
     )
 
-/** 02-02 추가 시트. 홈과 건강 카드의 하단 [+]로 연다. */
+/** 02-02 추가 시트, 홈과 건강 카드의 하단 [+]로 열림 */
 internal fun addSheet(navController: NavController): PlaceholderSheet =
     PlaceholderSheet(
         info = ScreenInfo.ADD_SHEET,
@@ -59,11 +59,11 @@ internal fun addSheet(navController: NavController): PlaceholderSheet =
         ),
     )
 
-/** 02-03 필요할 때 먹는 약 확인 팝업. 화면정의서에 다른 화면으로 가는 버튼이 없어 닫기만 둔다. */
+/** 02-03 필요할 때 먹는 약 확인 팝업, 화면정의서에 다른 화면으로 가는 버튼이 없어 닫기만 표시 */
 private fun asNeededMedicationDialog(): PlaceholderSheet =
     PlaceholderSheet(ScreenInfo.AS_NEEDED_MEDICATION_DIALOG, isDialog = true)
 
-/** 02-01 홈과 05-01 건강 카드의 하단 바. 탭을 오가고 [+]로 02-02 추가 시트를 연다. */
+/** 02-01 홈과 05-01 건강 카드의 하단 바, 탭 이동과 [+]로 02-02 추가 시트 열기 */
 internal fun mainTabBottomBar(
     selectedTab: ScreenInfo,
     navController: NavController,

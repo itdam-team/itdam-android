@@ -1,4 +1,4 @@
-// 임시 — 화면 초안(#7~#12)이 나오면 화면마다 교체.
+// 임시 - 화면 초안(#7~#12) 나오면 화면마다 교체
 package com.itdam.app.navigation
 
 import androidx.compose.foundation.layout.Arrangement
@@ -30,8 +30,8 @@ import androidx.compose.ui.window.Dialog
 import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
- * 임시 화면의 버튼 하나. [sheet]가 있으면 누를 때 그 시트 · 팝업을 열고, 없으면 [onClick]을 부른다.
- * [case]는 들어온 경로나 상태에 따라 갈 곳이 달라질 때 어느 경우인지 적는다.
+ * 임시 화면의 버튼 하나, [sheet]가 있으면 그 시트 · 팝업을 열고 없으면 [onClick] 호출
+ * [case]는 들어온 경로나 상태에 따라 갈 곳이 달라질 때 어느 경우인지 표시
  */
 internal data class PlaceholderAction(
     val text: String,
@@ -41,7 +41,7 @@ internal data class PlaceholderAction(
     val onClick: () -> Unit = {},
 )
 
-/** 연 화면 위에 띄우는 임시 시트 · 팝업. 라우트가 아니라 연 화면의 상태다. */
+/** 연 화면 위에 띄우는 임시 시트 · 팝업, 라우트가 아닌 연 화면의 상태 */
 internal data class PlaceholderSheet(
     val info: ScreenInfo,
     val actions: List<PlaceholderAction> = emptyList(),
@@ -49,8 +49,8 @@ internal data class PlaceholderSheet(
 )
 
 /**
- * 화면 초안이 나오기 전까지 쓰는 공용 임시 화면. 화면 번호 · 이름과 화면정의서에 적힌 이동 버튼만 보여 준다.
- * 시트 · 팝업을 여는 버튼을 누르면 이 화면 위에 임시 시트 · 팝업을 띄운다.
+ * 화면 초안 전까지 쓰는 공용 임시 화면, 화면 번호 · 이름과 화면정의서에 적힌 이동 버튼만 표시
+ * 시트 · 팝업을 여는 버튼을 누르면 이 화면 위에 임시 시트 · 팝업 표시
  */
 @Composable
 internal fun PlaceholderScreen(
@@ -60,7 +60,7 @@ internal fun PlaceholderScreen(
     bottomBar: @Composable (openSheet: (PlaceholderSheet) -> Unit) -> Unit = {},
 ) {
     var openedSheet by remember { mutableStateOf<PlaceholderSheet?>(null) }
-    // 시트 안의 버튼도 같은 처리를 거친다. 다른 시트를 여는 버튼이면 시트를 바꾸고, 아니면 시트를 닫고 이동한다.
+    // 시트 안의 버튼도 같은 처리, 다른 시트를 여는 버튼이면 시트를 바꾸고 아니면 시트를 닫고 이동
     val runAction: (PlaceholderAction) -> Unit = { action ->
         openedSheet = action.sheet
         if (action.sheet == null) action.onClick()

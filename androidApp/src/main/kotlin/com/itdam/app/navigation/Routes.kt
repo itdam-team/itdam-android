@@ -2,10 +2,10 @@ package com.itdam.app.navigation
 
 import kotlinx.serialization.Serializable
 
-/** 앱의 화면 이동 경로. 화면 번호와 이름은 [ScreenInfo]에 모아 둔다. */
+/** 앱의 화면 이동 경로, 화면 번호와 이름은 [ScreenInfo]에 모음 */
 internal sealed interface ItdamRoute
 
-/** 번호 없는 시작 화면. 가입 단계를 확인해 첫 화면으로 보낸다. */
+/** 번호 없는 시작 화면, 가입 단계를 확인해 첫 화면으로 이동 */
 @Serializable
 internal data object StartRoute : ItdamRoute
 
@@ -137,13 +137,13 @@ internal data object NotificationSettingsRoute : ItdamRoute
 @Serializable
 internal data object NotificationsRoute : ItdamRoute
 
-/** debug 빌드 전용. 가입 단계를 바꿔 시작 화면 분기를 확인하는 화면. 화면정의서에 없는 화면이다. */
+/** debug 빌드 전용 가입 단계 바꾸기 화면, 시작 화면 분기 확인용으로 화면정의서에 없음 */
 @Serializable
 internal data object DebugSignupStageRoute : ItdamRoute
 
 /**
- * 화면정의서 V4의 화면 번호와 이름. 라우트 화면 29장과 시트 · 팝업 9장을 번호 순서로 둔다.
- * 시작 화면은 번호가 없어 넣지 않고, 05-02 웹 레포트는 앱 밖의 화면이라 넣지 않는다.
+ * 화면정의서 V4의 화면 번호와 이름, 라우트 화면 29장과 시트 · 팝업 9장을 번호 순서로 정리
+ * 시작 화면은 번호가 없어서, 05-02 웹 레포트는 앱 밖 화면이라 제외
  */
 internal enum class ScreenInfo(internal val number: String, internal val title: String) {
     LOGIN("01-01", "로그인"),
