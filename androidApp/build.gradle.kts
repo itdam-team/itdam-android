@@ -30,6 +30,8 @@ dependencies {
 
     implementation(libs.androidx.compose.uiToolingPreview)
     debugImplementation(libs.androidx.compose.uiTooling)
+
+    testImplementation(libs.kotlin.testJunit)
 }
 
 android {
