@@ -46,7 +46,7 @@ internal fun medicationCheckActions(): List<PlaceholderAction> =
     )
 
 /** 02-02 추가 시트, 홈과 건강 카드의 하단 [+]로 열림 */
-internal fun addSheet(navController: NavController): PlaceholderSheet =
+private fun addSheet(navController: NavController): PlaceholderSheet =
     PlaceholderSheet(
         info = ScreenInfo.ADD_SHEET,
         actions = listOf(

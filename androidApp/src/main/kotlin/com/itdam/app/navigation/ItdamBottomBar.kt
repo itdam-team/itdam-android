@@ -49,7 +49,7 @@ internal fun ItdamBottomBar(
             )
             Box(
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(ITEM_WEIGHT)
                     .heightIn(min = MinItemHeight),
                 contentAlignment = Alignment.Center,
             ) {
@@ -74,7 +74,7 @@ private fun RowScope.BottomTabItem(
 ) {
     Box(
         modifier = Modifier
-            .weight(1f)
+            .weight(ITEM_WEIGHT)
             .heightIn(min = MinItemHeight)
             // 화면정의서 00: 선택된 탭을 다시 누르면 반응 없음
             .selectable(selected = selected, role = Role.Tab, onClick = { if (!selected) onClick() }),
@@ -90,6 +90,9 @@ private fun RowScope.BottomTabItem(
 }
 
 private const val ADD_TEXT = "+"
+
+// 홈 / [+] / 건강 카드가 하단 바 너비를 똑같이 나눠 가짐
+private const val ITEM_WEIGHT = 1f
 private val BarElevation = 3.dp
 private val MinItemHeight = 64.dp
 
