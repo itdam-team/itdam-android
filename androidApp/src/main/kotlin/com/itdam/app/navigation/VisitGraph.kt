@@ -1,5 +1,6 @@
 package com.itdam.app.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -7,6 +8,8 @@ import androidx.navigation.compose.composable
 /** 03 진료 묶음의 화면 이동, 하단 바가 없는 전체 화면 */
 internal fun NavGraphBuilder.visitGraph(navController: NavController) {
     composable<VisitListRoute> {
+        // 화면정의서 03-01: [뒤로]는 홈
+        BackHandler { navController.navigateToHome() }
         PlaceholderScreen(
             info = ScreenInfo.VISIT_LIST,
             actions = listOf(
@@ -70,6 +73,8 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
         )
     }
     composable<VisitDoneRoute> {
+        // 화면정의서 03-10: 뒤로 가면 03-09 진료 요약이 아닌 홈으로 이동
+        BackHandler { navController.navigateToHome() }
         PlaceholderScreen(
             info = ScreenInfo.VISIT_DONE,
             actions = listOf(

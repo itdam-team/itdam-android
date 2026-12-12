@@ -26,7 +26,7 @@ internal fun ItdamNavHost(
         NavHost(navController = navController, startDestination = StartRoute, modifier = modifier) {
             composable<StartRoute> {
                 LaunchedEffect(Unit) {
-                    navController.navigateClearingAll(resolveStartRoute(signupStageHolder.stage))
+                    navController.navigateFromStart(resolveStartRoute(signupStageHolder.stage))
                 }
             }
             signupGraph(navController)

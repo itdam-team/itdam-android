@@ -1,6 +1,8 @@
-// 임시 - 화면정의서에 뒤로 규칙 나오면 교체
-// 화면정의서에는 "뒤로: 들어온 화면으로 돌아감"만 있어 나머지는 2026-12-11에 안드로이드 관례로 결정
+// 화면정의서에 화면별 뒤로 규칙이 있는 01-02(→ 01-01), 03-01 · 03-10(→ 홈)은 그 규칙을 따름
+// 01-09(→ 01-08)는 들어오는 곳이 01-08뿐이라 공통 규칙 "들어온 화면으로 돌아감"과 같음
+// 임시 - 화면정의서에 나머지 뒤로 규칙 나오면 교체, 아래는 2026-12-11에 안드로이드 관례로 결정
 // - 시작 화면 → 첫 화면, 로그인 · 가입 완료 → 홈, 로그아웃 · 탈퇴 → 로그인은 쌓인 화면을 모두 지움
+//   시작 화면이 01-02 · 01-03으로 보낼 때는 로그인에서 들어온 것과 같게 아래에 01-01을 깖
 // - 가려는 화면이 이미 쌓여 있으면 새로 쌓지 않고 그 화면까지 되돌아감 (홈 포함)
 // - 건강 카드 탭에서 뒤로는 홈 탭, 홈 탭에서 뒤로는 앱 나가기, 그 밖은 들어온 화면으로 돌아감
 // - 04-01 복약 기록과 04-02 먹는 약은 한 페이지 안의 두 탭이라 서로 바꿔 끼움
@@ -14,6 +16,16 @@ internal fun NavController.navigateClearingAll(route: ItdamRoute) {
     navigate(route) {
         popUpTo(graph.id) { inclusive = true }
         launchSingleTop = true
+    }
+}
+
+/** 시작 화면에서 첫 화면으로 이동, 01-02 · 01-03이면 뒤로 가기로 01-01에 가도록 아래에 01-01을 깖 */
+internal fun NavController.navigateFromStart(route: ItdamRoute) {
+    if (route == ServiceConsentRoute || route == BasicInfoInputRoute) {
+        navigateClearingAll(LoginRoute)
+        navigate(route)
+    } else {
+        navigateClearingAll(route)
     }
 }
 
