@@ -45,7 +45,7 @@ internal fun DebugSignupStageScreen(
             Text(text = DEBUG_DESCRIPTION, style = MaterialTheme.typography.bodyMedium)
             Text(text = CURRENT_PREFIX + stageLabels.getValue(currentStage), style = MaterialTheme.typography.bodyMedium)
             SignupStage.entries.forEach { stage ->
-                val target = stageTargets.getValue(stage)
+                val target = startDestinationOf(stage).info
                 OutlinedButton(onClick = { onStageSelected(stage) }, modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = stageLabels.getValue(stage) + ARROW_SEPARATOR + target.number + NUMBER_TITLE_SEPARATOR +
@@ -73,14 +73,6 @@ private val stageLabels = mapOf(
     SignupStage.CONSENT_PENDING to "동의 전",
     SignupStage.BASIC_INFO_PENDING to "기본 정보 전",
     SignupStage.COMPLETED to "가입 완료",
-)
-
-// resolveStartRoute가 고르는 첫 화면과 같아야 함, 버튼 글자에 갈 곳을 보여 주는 용도
-private val stageTargets = mapOf(
-    SignupStage.NOT_LOGGED_IN to ScreenInfo.LOGIN,
-    SignupStage.CONSENT_PENDING to ScreenInfo.SERVICE_CONSENT,
-    SignupStage.BASIC_INFO_PENDING to ScreenInfo.BASIC_INFO_INPUT,
-    SignupStage.COMPLETED to ScreenInfo.HOME,
 )
 
 private const val DEBUG_TITLE = "DEBUG · 가입 단계 바꾸기"
