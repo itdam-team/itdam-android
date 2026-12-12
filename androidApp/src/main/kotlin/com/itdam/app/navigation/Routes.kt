@@ -75,6 +75,10 @@ internal data object VisitListRoute : ItdamRoute
 @Serializable
 internal data object VisitScheduleInputRoute : ItdamRoute
 
+/** 03-04 진료 선택 */
+@Serializable
+internal data object VisitSelectRoute : ItdamRoute
+
 /** 03-05 커닝페이퍼 */
 @Serializable
 internal data object CheatSheetRoute : ItdamRoute
@@ -165,7 +169,7 @@ internal enum class ScreenInfo(internal val number: String, internal val title: 
     VISIT_LIST("03-01", "진료 전체보기"),
     VISIT_SCHEDULE_INPUT("03-02", "진료 일정 입력"),
     VISIT_CONFIRM_DIALOG("03-03", "진료 확인 팝업"),
-    VISIT_SELECT_SHEET("03-04", "진료 선택 시트"),
+    VISIT_SELECT("03-04", "진료 선택"),
     CHEAT_SHEET("03-05", "커닝페이퍼"),
     QR_SHORTCUT_SHEET("03-06", "QR 바로가기 시트"),
     BLOOD_PRESSURE_SHEET("03-07", "수치 입력 · 혈압"),

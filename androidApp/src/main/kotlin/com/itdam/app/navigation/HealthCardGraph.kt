@@ -18,7 +18,14 @@ internal fun NavGraphBuilder.healthCardGraph(navController: NavController) {
                 PlaceholderAction(SHARING_SETTINGS, ScreenInfo.HEALTH_CARD_SHARING) {
                     navController.navigateOrReturn(HealthCardSharingRoute)
                 },
-                PlaceholderAction(MEMO_DURING_VISIT, sheet = visitConfirmDialog(navController)),
+                PlaceholderAction(
+                    ASK_IN_VISIT,
+                    case = CASE_HAS_VISIT_TODAY,
+                    sheet = visitConfirmDialog(navController),
+                ),
+                PlaceholderAction(ASK_IN_VISIT, ScreenInfo.VISIT_SELECT, CASE_NO_VISIT_TODAY) {
+                    navController.navigateOrReturn(VisitSelectRoute)
+                },
                 PlaceholderAction(COMPLETE_CARD, ScreenInfo.DIAGNOSED_DISEASE, CASE_FIRST_DIAGNOSED_DISEASE) {
                     navController.navigateOrReturn(DiagnosedDiseaseRoute)
                 },
@@ -54,10 +61,12 @@ private const val MENU = "≡"
 private const val BELL = "종"
 private const val EDIT = "편집"
 private const val SHARING_SETTINGS = "공개 설정"
-private const val MEMO_DURING_VISIT = "현재 진료중이라면 메모 →"
+private const val ASK_IN_VISIT = "현재 진료중이신가요?"
 private const val COMPLETE_CARD = "건강 카드를 완성해 주세요"
 private const val AGREE_AND_CONTINUE = "동의하고 계속"
 
+private const val CASE_HAS_VISIT_TODAY = "오늘 진료가 있을 때"
+private const val CASE_NO_VISIT_TODAY = "오늘 진료가 없을 때"
 private const val CASE_FIRST_DIAGNOSED_DISEASE = "첫 미응답 항목이 진단받은 병일 때"
 private const val CASE_FIRST_DRUG_REACTION = "첫 미응답 항목이 약 반응일 때"
 private const val CASE_FIRST_SURGERY_HOSPITALIZATION = "첫 미응답 항목이 수술·입원 경험일 때"
