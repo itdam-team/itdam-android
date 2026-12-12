@@ -4,9 +4,11 @@ package com.itdam.app.navigation
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,12 +24,30 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.theme.ItdamTheme
 
+/** 02-01 홈 아래 영역, 건강 카드 바와 그 가운데 위에 떠 있는 [+] */
+@Composable
+internal fun HomeBottomBar(
+    isAddButtonVisible: Boolean,
+    onAddClick: () -> Unit,
+    onOpenHealthCard: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        if (isAddButtonVisible) {
+            Button(onClick = onAddClick) {
+                Text(ADD_TEXT)
+            }
+        }
+        HealthCardBar(onOpen = onOpenHealthCard)
+    }
+}
+
 /**
  * 02-01 홈 아래에 고정된 건강 카드 바, 누르거나 위로 밀면 05-01 건강 카드 시트를 펼침
  * 시스템 내비게이션 영역 위에 놓아 휴대폰의 제스처와 겹치지 않게 함
  */
 @Composable
-internal fun HealthCardBar(
+private fun HealthCardBar(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -60,6 +80,7 @@ internal fun HealthCardBar(
 }
 
 private const val OPEN_TEXT = "건강카드 열기"
+private const val ADD_TEXT = "+"
 // 지금 하단 바와 같은 값
 private val BarElevation = 3.dp
 private val MinBarHeight = 64.dp
@@ -68,16 +89,16 @@ private const val LARGE_FONT_SCALE = 2f
 
 @Preview
 @Composable
-private fun HealthCardBarPreview() {
+private fun HomeBottomBarPreview() {
     ItdamTheme {
-        HealthCardBar(onOpen = {})
+        HomeBottomBar(isAddButtonVisible = true, onAddClick = {}, onOpenHealthCard = {})
     }
 }
 
 @Preview(fontScale = LARGE_FONT_SCALE)
 @Composable
-private fun HealthCardBarLargeFontPreview() {
+private fun HomeBottomBarLargeFontPreview() {
     ItdamTheme {
-        HealthCardBar(onOpen = {})
+        HomeBottomBar(isAddButtonVisible = true, onAddClick = {}, onOpenHealthCard = {})
     }
 }

@@ -113,11 +113,7 @@ internal data object MedicationConfirmRoute : ItdamRoute
 @Serializable
 internal data object MedicationRegisterDoneRoute : ItdamRoute
 
-// 05 건강 카드
-
-/** 05-01 건강 카드 */
-@Serializable
-internal data object HealthCardRoute : ItdamRoute
+// 05 건강 카드, 05-01 건강 카드는 02-01 홈의 시트라 라우트 없음
 
 /** 05-03 건강 카드 공개 설정 */
 @Serializable
@@ -146,7 +142,7 @@ internal data object NotificationsRoute : ItdamRoute
 internal data object DebugSignupStageRoute : ItdamRoute
 
 /**
- * 화면정의서 V4의 화면 번호와 이름, 라우트 화면 29장과 시트 · 팝업 9장을 번호 순서로 정리
+ * 화면정의서 12/12 반영판의 화면 번호와 이름, 라우트 화면 29장과 시트 · 팝업 · 메뉴 9장을 번호 순서로 정리
  * 시작 화면은 번호가 없어서, 05-02 웹 레포트는 앱 밖 화면이라 제외
  */
 internal enum class ScreenInfo(internal val number: String, internal val title: String) {

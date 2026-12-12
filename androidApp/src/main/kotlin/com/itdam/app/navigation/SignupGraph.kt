@@ -62,9 +62,9 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
                 PlaceholderAction(LATER_OR_HOME, ScreenInfo.HOME, CASE_DURING_SIGNUP) {
                     navController.navigateToHome()
                 },
-                // 임시 - 화면정의서 01-04의 "들어온 화면(05-01)으로 돌아감 · 확인 필요"가 확인되면 교체
+                // 화면정의서 01-04: 가입 뒤에는 [뒤로]와 아래 버튼 모두 건강 카드 시트가 펼쳐진 홈으로 돌아감
                 PlaceholderAction(LATER_OR_HOME, ScreenInfo.HEALTH_CARD, CASE_FROM_HEALTH_CARD) {
-                    navController.navigateOrReturn(HealthCardRoute)
+                    navController.navigateToHome(healthCardExpanded = true)
                 },
             ),
         )

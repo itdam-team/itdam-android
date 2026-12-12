@@ -5,7 +5,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 
-/** 03 진료 묶음의 화면 이동, 하단 바가 없는 전체 화면 */
+/** 03 진료 묶음의 화면 이동 */
 internal fun NavGraphBuilder.visitGraph(navController: NavController) {
     composable<VisitListRoute> {
         // 화면정의서 03-01: [뒤로]는 홈

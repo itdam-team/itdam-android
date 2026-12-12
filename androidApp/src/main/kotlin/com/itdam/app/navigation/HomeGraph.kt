@@ -1,13 +1,34 @@
 package com.itdam.app.navigation
 
-import androidx.compose.runtime.Composable
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 
-/** 02 홈 묶음의 화면 이동, 홈은 하단 바가 보이는 탭의 첫 화면 */
+/**
+ * 02 홈 묶음의 화면 이동, 홈 아래에는 건강 카드 바와 [+]
+ * 05-01 건강 카드는 홈 위에 펼쳐지는 시트이고 뒤로 가기는 [HomeOverlayState.back] 순서를 따름
+ */
 internal fun NavGraphBuilder.homeGraph(navController: NavController) {
-    composable<HomeRoute> {
+    composable<HomeRoute> { entry ->
+        // 시스템이 앱을 종료했다가 되살릴 때도 펼친 시트를 그대로 둠 (2026-12-12 사용자 결정)
+        var overlay by rememberSaveable(stateSaver = HomeOverlayStateSaver) { mutableStateOf(HomeOverlayState()) }
+        val arrival by entry.savedStateHandle.getStateFlow<Boolean?>(HOME_ARRIVAL_KEY, null).collectAsState()
+        LaunchedEffect(arrival) {
+            val healthCardExpanded = arrival ?: return@LaunchedEffect
+            overlay = overlay.arriveFromOtherScreen()
+            if (healthCardExpanded) overlay = overlay.expandHealthCard()
+            entry.savedStateHandle[HOME_ARRIVAL_KEY] = null
+        }
+        BackHandler(enabled = overlay.handlesBack) { overlay = overlay.back() }
+
         PlaceholderScreen(
             info = ScreenInfo.HOME,
             actions = listOf(
@@ -33,8 +54,37 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
                     navController.navigateOrReturn(MedicationListRoute)
                 },
             ) + medicationCheckActions(),
-            bottomBar = mainTabBottomBar(ScreenInfo.HOME, navController),
+            bottomBar = { openSheet ->
+                HomeBottomBar(
+                    isAddButtonVisible = overlay.isAddButtonVisible,
+                    onAddClick = { openSheet(addSheet(navController)) },
+                    onOpenHealthCard = { overlay = overlay.expandHealthCard() },
+                )
+            },
         )
+
+        if (overlay.isHealthCardExpanded) {
+            HealthCardSheet(onCollapsed = { overlay = overlay.collapseHealthCard() }) {
+                PlaceholderBody(
+                    info = ScreenInfo.HEALTH_CARD,
+                    actions = healthCardActions(navController),
+                    onAction = { action ->
+                        // 시트 안에서 여는 팝업은 03-03 진료 확인 팝업 하나
+                        if (action.sheet == null) action.onClick() else overlay = overlay.openPopupOnSheet()
+                    },
+                )
+            }
+        }
+        if (overlay.isPopupOnSheetOpen) {
+            PlaceholderSheetHost(
+                sheet = visitConfirmDialog(navController),
+                onAction = { action ->
+                    overlay = overlay.closePopupOnSheet()
+                    action.onClick()
+                },
+                onDismiss = { overlay = overlay.closePopupOnSheet() },
+            )
+        }
     }
 }
 
@@ -45,7 +95,7 @@ internal fun medicationCheckActions(): List<PlaceholderAction> =
         PlaceholderAction(CHECK_BY_GROUP, case = CASE_HAS_AS_NEEDED, sheet = asNeededMedicationDialog()),
     )
 
-/** 02-02 추가 시트, 홈과 건강 카드의 하단 [+]로 열림 */
+/** 02-02 추가 시트, 홈의 건강 카드 바 위 [+]로 열림 */
 private fun addSheet(navController: NavController): PlaceholderSheet =
     PlaceholderSheet(
         info = ScreenInfo.ADD_SHEET,
@@ -63,18 +113,12 @@ private fun addSheet(navController: NavController): PlaceholderSheet =
 private fun asNeededMedicationDialog(): PlaceholderSheet =
     PlaceholderSheet(ScreenInfo.AS_NEEDED_MEDICATION_DIALOG, isDialog = true)
 
-/** 02-01 홈과 05-01 건강 카드의 하단 바, 탭 이동과 [+]로 02-02 추가 시트 열기 */
-internal fun mainTabBottomBar(
-    selectedTab: ScreenInfo,
-    navController: NavController,
-): @Composable ((PlaceholderSheet) -> Unit) -> Unit = { openSheet ->
-    ItdamBottomBar(
-        selectedTab = selectedTab,
-        onHomeClick = { navController.navigateToHome() },
-        onAddClick = { openSheet(addSheet(navController)) },
-        onHealthCardClick = { navController.navigateOrReturn(HealthCardRoute) },
-    )
-}
+private val HomeOverlayStateSaver = listSaver<HomeOverlayState, Boolean>(
+    save = { listOf(it.isAddMenuOpen, it.isHealthCardExpanded, it.isPopupOnSheetOpen) },
+    restore = { (isAddMenuOpen, isHealthCardExpanded, isPopupOnSheetOpen) ->
+        HomeOverlayState(isAddMenuOpen, isHealthCardExpanded, isPopupOnSheetOpen)
+    },
+)
 
 private const val MENU = "≡"
 private const val BELL = "종"

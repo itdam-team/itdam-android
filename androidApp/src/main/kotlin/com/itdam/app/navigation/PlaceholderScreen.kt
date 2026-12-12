@@ -90,9 +90,10 @@ internal fun PlaceholderScreen(
     }
 }
 
+/** 임시 시트 · 팝업 하나를 띄움, 02-01 홈의 건강 카드 시트 위 팝업에도 사용 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PlaceholderSheetHost(
+internal fun PlaceholderSheetHost(
     sheet: PlaceholderSheet,
     onAction: (PlaceholderAction) -> Unit,
     onDismiss: () -> Unit,
@@ -115,8 +116,9 @@ private fun PlaceholderSheetHost(
     }
 }
 
+/** 화면 번호 · 이름과 이동 버튼 목록, 02-01 홈의 건강 카드 시트 내용에도 사용 */
 @Composable
-private fun PlaceholderBody(
+internal fun PlaceholderBody(
     info: ScreenInfo,
     actions: List<PlaceholderAction>,
     onAction: (PlaceholderAction) -> Unit,

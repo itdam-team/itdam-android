@@ -5,7 +5,7 @@
 //   시작 화면이 01-02 · 01-03으로 보낼 때는 로그인에서 들어온 것과 같게 아래에 01-01을 깖
 // - 가려는 화면이 이미 쌓여 있으면 새로 쌓지 않고 그 화면까지 되돌아감 (홈 포함)
 // - 01-04 문진 체크리스트가 쌓여 있지 않으면 위에 쌓인 문진 항목 · 01-13을 지우고 01-04를 둠
-// - 건강 카드 탭에서 뒤로는 홈 탭, 홈 탭에서 뒤로는 앱 나가기, 그 밖은 들어온 화면으로 돌아감
+// - 홈에서 뒤로는 겹친 메뉴 · 팝업 · 시트를 닫고 다 닫혀 있으면 앱 나가기, 그 밖은 들어온 화면으로 돌아감
 // - 04-01 복약 기록과 04-02 먹는 약은 한 페이지 안의 두 탭이라 서로 바꿔 끼움
 package com.itdam.app.navigation
 
@@ -38,14 +38,22 @@ internal fun NavController.navigateOrReturn(route: ItdamRoute) {
     }
 }
 
-/** 홈이 쌓여 있으면 홈까지 되돌아가고, 가입을 막 마쳐 홈이 없으면 쌓인 화면을 모두 지우고 홈으로 이동 */
-internal fun NavController.navigateToHome() {
+/**
+ * 홈이 쌓여 있으면 홈까지 되돌아가고, 가입을 막 마쳐 홈이 없으면 쌓인 화면을 모두 지우고 홈으로 이동
+ * 화면정의서 02-01: 다른 화면에서 홈으로 올 때는 건강 카드 시트가 접힌 상태, [healthCardExpanded]면 펼친 상태
+ * [뒤로]로 홈에 돌아올 때는 이 함수를 거치지 않아 홈에 겹쳐 있던 상태가 그대로 남음
+ */
+internal fun NavController.navigateToHome(healthCardExpanded: Boolean = false) {
     // popBackStack은 홈이 이미 맨 위면 꺼낸 화면이 없어 false를 돌려주므로 먼저 걸러 냄
     if (currentDestination?.hasRoute<HomeRoute>() == true) return
     if (!popBackStack(HomeRoute, inclusive = false)) {
         navigateClearingAll(HomeRoute)
     }
+    currentBackStackEntry?.savedStateHandle?.set(HOME_ARRIVAL_KEY, healthCardExpanded)
 }
+
+/** [navigateToHome]이 홈에 남기는 값, 건강 카드 시트를 펼친 채로 열지 여부 */
+internal const val HOME_ARRIVAL_KEY = "homeArrivalHealthCardExpanded"
 
 /**
  * 01-04 문진 체크리스트로 이동
