@@ -77,6 +77,7 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
                 PlaceholderAction(SAVE_MEMO, ScreenInfo.HOME, CASE_WRITING_AHEAD) {
                     navController.navigateToHome()
                 },
+                PlaceholderAction(CLOSE_VISIT_FLOW, ScreenInfo.HOME) { navController.navigateToHome() },
             ),
         )
     }
@@ -91,6 +92,7 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
                 PlaceholderAction(DELETE_VISIT_RECORD, ScreenInfo.VISIT_LIST, CASE_FROM_PAST_VISIT) {
                     navController.navigateOrReturn(VisitListRoute)
                 },
+                PlaceholderAction(CLOSE_VISIT_FLOW, ScreenInfo.HOME) { navController.navigateToHome() },
             ),
         )
     }
@@ -147,6 +149,7 @@ private const val REGISTER_RECEIVED_MEDICATION = "받은 약봉투 등록하기"
 private const val SAVE = "저장"
 private const val DELETE_VISIT_RECORD = "이 진료 기록 삭제"
 private const val GO_HOME = "홈으로"
+private const val CLOSE_VISIT_FLOW = "×"
 private const val NOT_THIS_VISIT = "이 진료가 아니에요"
 private const val CORRECT = "맞아요"
 private const val VISIT_CARD = "진료 카드"
