@@ -1,5 +1,6 @@
 package com.itdam.app.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -67,6 +68,9 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
         )
     }
     composable<MedicationRegisterDoneRoute> {
+        // 임시 - 화면정의서에 완료 화면 뒤로 규칙 나오면 교체
+        // 저장을 마친 04-05 대신 [홈으로]와 같은 곳으로 이동
+        BackHandler { navController.navigateToHome() }
         PlaceholderScreen(
             info = ScreenInfo.MEDICATION_REGISTER_DONE,
             actions = listOf(

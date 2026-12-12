@@ -1,5 +1,6 @@
 package com.itdam.app.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -148,6 +149,9 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
         )
     }
     composable<QuestionnaireStepDoneRoute> {
+        // 임시 - 화면정의서에 완료 화면 뒤로 규칙 나오면 교체
+        // 저장을 마친 문진 항목 대신 [체크리스트로 돌아가기]와 같은 곳으로 이동
+        BackHandler { navController.navigateOrReturn(QuestionnaireChecklistRoute) }
         PlaceholderScreen(
             info = ScreenInfo.QUESTIONNAIRE_STEP_DONE,
             actions = listOf(
