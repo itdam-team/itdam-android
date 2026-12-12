@@ -7,6 +7,7 @@
 package com.itdam.app.navigation
 
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 
 /** 쌓인 화면을 모두 지우고 [route]로 이동, 뒤로 가기로 돌아올 곳 없음 */
 internal fun NavController.navigateClearingAll(route: ItdamRoute) {
@@ -25,6 +26,8 @@ internal fun NavController.navigateOrReturn(route: ItdamRoute) {
 
 /** 홈이 쌓여 있으면 홈까지 되돌아가고, 가입을 막 마쳐 홈이 없으면 쌓인 화면을 모두 지우고 홈으로 이동 */
 internal fun NavController.navigateToHome() {
+    // popBackStack은 홈이 이미 맨 위면 꺼낸 화면이 없어 false를 돌려주므로 먼저 걸러 냄
+    if (currentDestination?.hasRoute<HomeRoute>() == true) return
     if (!popBackStack(HomeRoute, inclusive = false)) {
         navigateClearingAll(HomeRoute)
     }
