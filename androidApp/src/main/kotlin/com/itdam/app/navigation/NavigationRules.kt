@@ -4,11 +4,13 @@
 // - 시작 화면 → 첫 화면, 로그인 · 가입 완료 → 홈, 로그아웃 · 탈퇴 → 로그인은 쌓인 화면을 모두 지움
 //   시작 화면이 01-02 · 01-03으로 보낼 때는 로그인에서 들어온 것과 같게 아래에 01-01을 깖
 // - 가려는 화면이 이미 쌓여 있으면 새로 쌓지 않고 그 화면까지 되돌아감 (홈 포함)
+// - 01-04 문진 체크리스트가 쌓여 있지 않으면 위에 쌓인 문진 항목 · 01-13을 지우고 01-04를 둠
 // - 건강 카드 탭에서 뒤로는 홈 탭, 홈 탭에서 뒤로는 앱 나가기, 그 밖은 들어온 화면으로 돌아감
 // - 04-01 복약 기록과 04-02 먹는 약은 한 페이지 안의 두 탭이라 서로 바꿔 끼움
 package com.itdam.app.navigation
 
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 
 /** 쌓인 화면을 모두 지우고 [route]로 이동, 뒤로 가기로 돌아올 곳 없음 */
@@ -45,6 +47,19 @@ internal fun NavController.navigateToHome() {
     }
 }
 
+/**
+ * 01-04 문진 체크리스트로 이동
+ * 05-01에서 문진 항목으로 바로 들어와 01-04가 쌓여 있지 않으면 문진 항목 · 01-13을 지우고 01-04를 둠
+ * 01-04에서 뒤로 가면 끝낸 문진 화면이 아닌 문진을 연 화면으로 이동
+ */
+internal fun NavController.navigateToQuestionnaireChecklist() {
+    if (popBackStack(QuestionnaireChecklistRoute, inclusive = false)) return
+    while (currentDestination?.isQuestionnaire() == true) {
+        popBackStack()
+    }
+    navigate(QuestionnaireChecklistRoute) { launchSingleTop = true }
+}
+
 /** 지금 화면을 [route]로 바꿔 끼움, 뒤로 가기는 지금 화면이 들어온 화면으로 이동 */
 internal fun NavController.replaceCurrent(route: ItdamRoute) {
     val currentId = currentDestination?.id ?: return
@@ -53,3 +68,17 @@ internal fun NavController.replaceCurrent(route: ItdamRoute) {
         launchSingleTop = true
     }
 }
+
+private fun NavDestination.isQuestionnaire(): Boolean = questionnaireRoutes.any { hasRoute(it::class) }
+
+/** 01-04에서 들어가는 문진 항목 화면과 01-13 단계 완료 */
+private val questionnaireRoutes: List<ItdamRoute> = listOf(
+    DiagnosedDiseaseRoute,
+    DiseaseRecordRoute,
+    DrugReactionRoute,
+    SurgeryRoute,
+    HospitalizationRoute,
+    MedicalDeviceRoute,
+    CurrentMedicationRoute,
+    QuestionnaireStepDoneRoute,
+)

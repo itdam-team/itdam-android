@@ -13,7 +13,7 @@ internal fun NavGraphBuilder.healthCardGraph(navController: NavController) {
                 PlaceholderAction(MENU, ScreenInfo.MORE) { navController.navigateOrReturn(MoreRoute) },
                 PlaceholderAction(BELL, ScreenInfo.NOTIFICATIONS) { navController.navigateOrReturn(NotificationsRoute) },
                 PlaceholderAction(EDIT, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
-                    navController.navigateOrReturn(QuestionnaireChecklistRoute)
+                    navController.navigateToQuestionnaireChecklist()
                 },
                 PlaceholderAction(SHARING_SETTINGS, ScreenInfo.HEALTH_CARD_SHARING) {
                     navController.navigateOrReturn(HealthCardSharingRoute)

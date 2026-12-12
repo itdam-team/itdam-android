@@ -38,7 +38,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             info = ScreenInfo.BASIC_INFO_INPUT,
             actions = listOf(
                 PlaceholderAction(NEXT, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
-                    navController.navigateOrReturn(QuestionnaireChecklistRoute)
+                    navController.navigateToQuestionnaireChecklist()
                 },
             ),
         )
@@ -80,7 +80,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
                     navController.navigateOrReturn(QuestionnaireStepDoneRoute)
                 },
                 PlaceholderAction(GO_NEXT, ScreenInfo.QUESTIONNAIRE_CHECKLIST, CASE_NO_DISEASE_EDIT) {
-                    navController.navigateOrReturn(QuestionnaireChecklistRoute)
+                    navController.navigateToQuestionnaireChecklist()
                 },
             ),
         )
@@ -143,7 +143,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
                     navController.navigateOrReturn(MedicationRegisterRoute)
                 },
                 PlaceholderAction(SKIP, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
-                    navController.navigateOrReturn(QuestionnaireChecklistRoute)
+                    navController.navigateToQuestionnaireChecklist()
                 },
             ) + finishItemActions(navController, GO_NEXT),
         )
@@ -151,7 +151,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     composable<QuestionnaireStepDoneRoute> {
         // 임시 - 화면정의서에 완료 화면 뒤로 규칙 나오면 교체
         // 저장을 마친 문진 항목 대신 [체크리스트로 돌아가기]와 같은 곳으로 이동
-        BackHandler { navController.navigateOrReturn(QuestionnaireChecklistRoute) }
+        BackHandler { navController.navigateToQuestionnaireChecklist() }
         PlaceholderScreen(
             info = ScreenInfo.QUESTIONNAIRE_STEP_DONE,
             actions = listOf(
@@ -168,7 +168,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
                     navController.navigateOrReturn(CurrentMedicationRoute)
                 },
                 PlaceholderAction(BACK_TO_CHECKLIST, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
-                    navController.navigateOrReturn(QuestionnaireChecklistRoute)
+                    navController.navigateToQuestionnaireChecklist()
                 },
             ),
         )
@@ -182,7 +182,7 @@ private fun finishItemActions(navController: NavController, text: String): List<
             navController.navigateOrReturn(QuestionnaireStepDoneRoute)
         },
         PlaceholderAction(text, ScreenInfo.QUESTIONNAIRE_CHECKLIST, CASE_EDIT) {
-            navController.navigateOrReturn(QuestionnaireChecklistRoute)
+            navController.navigateToQuestionnaireChecklist()
         },
     )
 
