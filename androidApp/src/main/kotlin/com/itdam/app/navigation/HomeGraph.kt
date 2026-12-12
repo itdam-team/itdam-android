@@ -1,6 +1,12 @@
 package com.itdam.app.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -8,14 +14,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 
 /**
  * 02 홈 묶음의 화면 이동, 홈 아래에는 건강 카드 바와 [+]
- * 05-01 건강 카드는 홈 위에 펼쳐지는 시트이고 뒤로 가기는 [HomeOverlayState.back] 순서를 따름
+ * 02-02 추가 메뉴와 05-01 건강 카드 시트는 홈 위에 겹치는 상태이고 뒤로 가기는 [HomeOverlayState.back] 순서를 따름
  */
+@OptIn(ExperimentalMaterial3Api::class)
 internal fun NavGraphBuilder.homeGraph(navController: NavController) {
     composable<HomeRoute> { entry ->
         // 시스템이 앱을 종료했다가 되살릴 때도 펼친 시트를 그대로 둠 (2026-12-12 사용자 결정)
@@ -54,12 +62,39 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
                     navController.navigateOrReturn(MedicationListRoute)
                 },
             ) + medicationCheckActions(),
-            bottomBar = { openSheet ->
+            bottomBar = {
                 HomeBottomBar(
                     isAddButtonVisible = overlay.isAddButtonVisible,
-                    onAddClick = { openSheet(addSheet(navController)) },
-                    onOpenHealthCard = { overlay = overlay.expandHealthCard() },
-                )
+                    isAddMenuOpen = overlay.isAddMenuOpen,
+                    onAddClick = { overlay = overlay.openAddMenu() },
+                    onCloseAddMenu = { overlay = overlay.closeAddMenu() },
+                    // 화면정의서 02-02: 메뉴가 열린 동안 바깥(건강 카드 바 포함)을 누르면 메뉴만 닫힘
+                    onOpenHealthCard = {
+                        overlay = if (overlay.isAddMenuOpen) overlay.closeAddMenu() else overlay.expandHealthCard()
+                    },
+                ) {
+                    addMenuActions(navController).forEach { action ->
+                        PlaceholderActionButton(
+                            action = action,
+                            onClick = {
+                                overlay = overlay.closeAddMenu()
+                                action.onClick()
+                            },
+                            modifier = Modifier.weight(MENU_BUTTON_WEIGHT),
+                        )
+                    }
+                }
+            },
+            contentOverlay = {
+                // 화면정의서 02-02: 메뉴가 열린 동안 뒤 화면을 어둡게 가리고, 바깥을 누르면 닫힘
+                if (overlay.isAddMenuOpen) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(BottomSheetDefaults.ScrimColor)
+                            .clickable { overlay = overlay.closeAddMenu() },
+                    )
+                }
             },
         )
 
@@ -95,18 +130,15 @@ internal fun medicationCheckActions(): List<PlaceholderAction> =
         PlaceholderAction(CHECK_BY_GROUP, case = CASE_HAS_AS_NEEDED, sheet = asNeededMedicationDialog()),
     )
 
-/** 02-02 추가 시트, 홈의 건강 카드 바 위 [+]로 열림 */
-private fun addSheet(navController: NavController): PlaceholderSheet =
-    PlaceholderSheet(
-        info = ScreenInfo.ADD_SHEET,
-        actions = listOf(
-            PlaceholderAction(ADD_VISIT_SCHEDULE_IN_SHEET, ScreenInfo.VISIT_SCHEDULE_INPUT) {
-                navController.navigateOrReturn(VisitScheduleInputRoute)
-            },
-            PlaceholderAction(REGISTER_MEDICATION, ScreenInfo.MEDICATION_REGISTER) {
-                navController.navigateOrReturn(MedicationRegisterRoute)
-            },
-        ),
+/** 02-02 추가 메뉴의 두 버튼, 홈의 건강 카드 바 위 [+]로 열림 */
+private fun addMenuActions(navController: NavController): List<PlaceholderAction> =
+    listOf(
+        PlaceholderAction(REGISTER_SCHEDULE, ScreenInfo.VISIT_SCHEDULE_INPUT) {
+            navController.navigateOrReturn(VisitScheduleInputRoute)
+        },
+        PlaceholderAction(ADD_MEDICATION, ScreenInfo.MEDICATION_REGISTER) {
+            navController.navigateOrReturn(MedicationRegisterRoute)
+        },
     )
 
 /** 02-03 필요할 때 먹는 약 확인 팝업, 화면정의서에 다른 화면으로 가는 버튼이 없어 닫기만 표시 */
@@ -131,8 +163,10 @@ private const val ADD_VISIT_SCHEDULE = "진료 일정 추가하기"
 private const val VIEW_ALL_MEDICATIONS = "먹는 약 전체 보기"
 private const val CHECK_BY_TIME = "시간대별 체크"
 private const val CHECK_BY_GROUP = "약 묶음 별 체크"
-private const val ADD_VISIT_SCHEDULE_IN_SHEET = "진료 일정 추가"
-private const val REGISTER_MEDICATION = "약 등록"
+// 추가 메뉴의 두 버튼이 너비를 똑같이 나눠 가짐
+private const val MENU_BUTTON_WEIGHT = 1f
+private const val REGISTER_SCHEDULE = "일정 등록"
+private const val ADD_MEDICATION = "먹는 약 추가"
 
 private const val CASE_NO_UPCOMING_VISIT = "예정된 진료가 없을 때"
 private const val CASE_HAS_AS_NEEDED = "필요할 때 먹는 약이 들어 있을 때"

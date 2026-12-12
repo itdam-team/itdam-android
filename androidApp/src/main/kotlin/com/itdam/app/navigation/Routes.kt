@@ -160,7 +160,7 @@ internal enum class ScreenInfo(internal val number: String, internal val title: 
     CURRENT_MEDICATION("01-12", "지금 먹는 약 4/4"),
     QUESTIONNAIRE_STEP_DONE("01-13", "단계 완료"),
     HOME("02-01", "홈"),
-    ADD_SHEET("02-02", "추가 시트"),
+    ADD_MENU("02-02", "추가 메뉴"),
     AS_NEEDED_MEDICATION_DIALOG("02-03", "필요할 때 먹는 약 확인 팝업"),
     VISIT_LIST("03-01", "진료 전체보기"),
     VISIT_SCHEDULE_INPUT("03-02", "진료 일정 입력"),

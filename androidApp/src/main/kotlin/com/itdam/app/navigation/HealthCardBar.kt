@@ -3,8 +3,11 @@ package com.itdam.app.navigation
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -24,16 +27,31 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.theme.ItdamTheme
 
-/** 02-01 홈 아래 영역, 건강 카드 바와 그 가운데 위에 떠 있는 [+] */
+/**
+ * 02-01 홈 아래 영역, 건강 카드 바와 그 가운데 위에 떠 있는 [+]
+ * 02-02 추가 메뉴가 열린 동안 [+]가 [×]로 바뀌고 그 위에 [addMenuButtons]를 나란히 띄움
+ */
 @Composable
 internal fun HomeBottomBar(
     isAddButtonVisible: Boolean,
+    isAddMenuOpen: Boolean,
     onAddClick: () -> Unit,
+    onCloseAddMenu: () -> Unit,
     onOpenHealthCard: () -> Unit,
     modifier: Modifier = Modifier,
+    addMenuButtons: @Composable RowScope.() -> Unit = {},
 ) {
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        if (isAddButtonVisible) {
+        if (isAddMenuOpen) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                content = addMenuButtons,
+            )
+            Button(onClick = onCloseAddMenu) {
+                Text(CLOSE_MENU_TEXT)
+            }
+        } else if (isAddButtonVisible) {
             Button(onClick = onAddClick) {
                 Text(ADD_TEXT)
             }
@@ -81,6 +99,8 @@ private fun HealthCardBar(
 
 private const val OPEN_TEXT = "건강카드 열기"
 private const val ADD_TEXT = "+"
+private const val CLOSE_MENU_TEXT = "×"
+private const val PREVIEW_MENU_BUTTON_TEXT = "일정 등록"
 // 지금 하단 바와 같은 값
 private val BarElevation = 3.dp
 private val MinBarHeight = 64.dp
@@ -91,14 +111,28 @@ private const val LARGE_FONT_SCALE = 2f
 @Composable
 private fun HomeBottomBarPreview() {
     ItdamTheme {
-        HomeBottomBar(isAddButtonVisible = true, onAddClick = {}, onOpenHealthCard = {})
+        HomeBottomBar(
+            isAddButtonVisible = true,
+            isAddMenuOpen = false,
+            onAddClick = {},
+            onCloseAddMenu = {},
+            onOpenHealthCard = {},
+        )
     }
 }
 
 @Preview(fontScale = LARGE_FONT_SCALE)
 @Composable
-private fun HomeBottomBarLargeFontPreview() {
+private fun HomeBottomBarMenuOpenLargeFontPreview() {
     ItdamTheme {
-        HomeBottomBar(isAddButtonVisible = true, onAddClick = {}, onOpenHealthCard = {})
+        HomeBottomBar(
+            isAddButtonVisible = true,
+            isAddMenuOpen = true,
+            onAddClick = {},
+            onCloseAddMenu = {},
+            onOpenHealthCard = {},
+        ) {
+            Button(onClick = {}) { Text(PREVIEW_MENU_BUTTON_TEXT) }
+        }
     }
 }
