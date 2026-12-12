@@ -1,0 +1,187 @@
+package com.itdam.app.navigation
+
+import kotlinx.serialization.Serializable
+
+/** 앱의 화면 이동 경로, 화면 번호와 이름은 [ScreenInfo]에 모음 */
+internal sealed interface ItdamRoute
+
+/** 번호 없는 시작 화면, 가입 단계를 확인해 첫 화면으로 이동 */
+@Serializable
+internal data object StartRoute : ItdamRoute
+
+// 01 가입 · 문진
+
+/** 01-01 로그인 */
+@Serializable
+internal data object LoginRoute : ItdamRoute
+
+/** 01-02 서비스 이용 동의 */
+@Serializable
+internal data object ServiceConsentRoute : ItdamRoute
+
+/** 01-03 기본 정보 입력 */
+@Serializable
+internal data object BasicInfoInputRoute : ItdamRoute
+
+/** 01-04 문진 체크리스트 */
+@Serializable
+internal data object QuestionnaireChecklistRoute : ItdamRoute
+
+/** 01-05 진단받은 병 1/4 */
+@Serializable
+internal data object DiagnosedDiseaseRoute : ItdamRoute
+
+/** 01-06 병별 기록 */
+@Serializable
+internal data object DiseaseRecordRoute : ItdamRoute
+
+/** 01-07 약 반응 2/4 */
+@Serializable
+internal data object DrugReactionRoute : ItdamRoute
+
+/** 01-08 수술 3/4 */
+@Serializable
+internal data object SurgeryRoute : ItdamRoute
+
+/** 01-09 입원 3/4 */
+@Serializable
+internal data object HospitalizationRoute : ItdamRoute
+
+/** 01-10 의료기구 3/4 */
+@Serializable
+internal data object MedicalDeviceRoute : ItdamRoute
+
+/** 01-12 지금 먹는 약 4/4 */
+@Serializable
+internal data object CurrentMedicationRoute : ItdamRoute
+
+/** 01-13 단계 완료 */
+@Serializable
+internal data object QuestionnaireStepDoneRoute : ItdamRoute
+
+// 02 홈
+
+/** 02-01 홈 */
+@Serializable
+internal data object HomeRoute : ItdamRoute
+
+// 03 진료
+
+/** 03-01 진료 전체보기 */
+@Serializable
+internal data object VisitListRoute : ItdamRoute
+
+/** 03-02 진료 일정 입력 */
+@Serializable
+internal data object VisitScheduleInputRoute : ItdamRoute
+
+/** 03-05 커닝페이퍼 */
+@Serializable
+internal data object CheatSheetRoute : ItdamRoute
+
+/** 03-09 진료 요약 */
+@Serializable
+internal data object VisitSummaryRoute : ItdamRoute
+
+/** 03-10 완료 */
+@Serializable
+internal data object VisitDoneRoute : ItdamRoute
+
+// 04 복약 · 약 등록
+
+/** 04-01 복약 일정 · 복약 기록 */
+@Serializable
+internal data object MedicationRecordRoute : ItdamRoute
+
+/** 04-02 복약 일정 · 먹는 약 */
+@Serializable
+internal data object MedicationListRoute : ItdamRoute
+
+/** 04-04 무슨 약인가요? */
+@Serializable
+internal data object MedicationRegisterRoute : ItdamRoute
+
+/** 04-05 약봉투 내용이 맞나요? */
+@Serializable
+internal data object MedicationConfirmRoute : ItdamRoute
+
+/** 04-07 등록 완료 */
+@Serializable
+internal data object MedicationRegisterDoneRoute : ItdamRoute
+
+// 05 건강 카드
+
+/** 05-01 건강 카드 */
+@Serializable
+internal data object HealthCardRoute : ItdamRoute
+
+/** 05-03 건강 카드 공개 설정 */
+@Serializable
+internal data object HealthCardSharingRoute : ItdamRoute
+
+// 06 설정
+
+/** 06-01 더보기(환경설정) */
+@Serializable
+internal data object MoreRoute : ItdamRoute
+
+/** 06-02 정보수정 */
+@Serializable
+internal data object BasicInfoEditRoute : ItdamRoute
+
+/** 06-03 알림 설정 */
+@Serializable
+internal data object NotificationSettingsRoute : ItdamRoute
+
+/** 06-04 알림 */
+@Serializable
+internal data object NotificationsRoute : ItdamRoute
+
+/** debug 빌드 전용 가입 단계 바꾸기 화면, 시작 화면 분기 확인용으로 화면정의서에 없음 */
+@Serializable
+internal data object DebugSignupStageRoute : ItdamRoute
+
+/**
+ * 화면정의서 V4의 화면 번호와 이름, 라우트 화면 29장과 시트 · 팝업 9장을 번호 순서로 정리
+ * 시작 화면은 번호가 없어서, 05-02 웹 레포트는 앱 밖 화면이라 제외
+ */
+internal enum class ScreenInfo(internal val number: String, internal val title: String) {
+    LOGIN("01-01", "로그인"),
+    SERVICE_CONSENT("01-02", "서비스 이용 동의"),
+    BASIC_INFO_INPUT("01-03", "기본 정보 입력"),
+    QUESTIONNAIRE_CHECKLIST("01-04", "문진 체크리스트"),
+    DIAGNOSED_DISEASE("01-05", "진단받은 병 1/4"),
+    DISEASE_RECORD("01-06", "병별 기록"),
+    DRUG_REACTION("01-07", "약 반응 2/4"),
+    SURGERY("01-08", "수술 3/4"),
+    HOSPITALIZATION("01-09", "입원 3/4"),
+    MEDICAL_DEVICE("01-10", "의료기구 3/4"),
+    YEAR_PICKER_SHEET("01-11", "연도 고르기 시트"),
+    CURRENT_MEDICATION("01-12", "지금 먹는 약 4/4"),
+    QUESTIONNAIRE_STEP_DONE("01-13", "단계 완료"),
+    HOME("02-01", "홈"),
+    ADD_SHEET("02-02", "추가 시트"),
+    AS_NEEDED_MEDICATION_DIALOG("02-03", "필요할 때 먹는 약 확인 팝업"),
+    VISIT_LIST("03-01", "진료 전체보기"),
+    VISIT_SCHEDULE_INPUT("03-02", "진료 일정 입력"),
+    VISIT_CONFIRM_DIALOG("03-03", "진료 확인 팝업"),
+    VISIT_SELECT_SHEET("03-04", "진료 선택 시트"),
+    CHEAT_SHEET("03-05", "커닝페이퍼"),
+    QR_SHORTCUT_SHEET("03-06", "QR 바로가기 시트"),
+    BLOOD_PRESSURE_SHEET("03-07", "수치 입력 · 혈압"),
+    BLOOD_SUGAR_SHEET("03-08", "수치 입력 · 혈당"),
+    VISIT_SUMMARY("03-09", "진료 요약"),
+    VISIT_DONE("03-10", "완료"),
+    MEDICATION_RECORD("04-01", "복약 일정 · 복약 기록"),
+    MEDICATION_LIST("04-02", "복약 일정 · 먹는 약"),
+    MEDICATION_REGISTER("04-04", "무슨 약인가요?"),
+    MEDICATION_CONFIRM("04-05", "약봉투 내용이 맞나요?"),
+    MEDICATION_EDIT_SHEET("04-06", "직접 입력 / 수정 시트"),
+    MEDICATION_REGISTER_DONE("04-07", "등록 완료"),
+    HEALTH_CARD("05-01", "건강 카드"),
+    HEALTH_CARD_SHARING("05-03", "건강 카드 공개 설정"),
+    MORE("06-01", "더보기(환경설정)"),
+    BASIC_INFO_EDIT("06-02", "정보수정"),
+    NOTIFICATION_SETTINGS("06-03", "알림 설정"),
+    NOTIFICATIONS("06-04", "알림"),
+}

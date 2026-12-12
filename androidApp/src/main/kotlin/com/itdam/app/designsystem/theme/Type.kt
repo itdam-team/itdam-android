@@ -5,8 +5,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// 임시 — 디자인 시스템이 나오면 값만 교체.
-// 글자 크기는 전부 sp로 둔다. 시스템 글자 크기 설정을 따라가야 하므로 dp로 바꾸지 않는다.
+// 임시 - 디자인 시스템 나오면 값만 교체
+// 시스템 글자 크기 설정을 따라가도록 글자 크기는 전부 sp 사용, dp로 바꾸지 않음
 internal val ItdamTypography = Typography(
     displaySmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 44.sp),
     headlineMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 36.sp),

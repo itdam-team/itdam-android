@@ -4,7 +4,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-// 임시 — 디자인 시스템이 나오면 값만 교체. 메인 색은 초록 계열.
+// 임시 - 디자인 시스템 나오면 값만 교체, 메인 색은 초록 계열
 private val Green10 = Color(0xFF00210B)
 private val Green20 = Color(0xFF003917)
 private val Green30 = Color(0xFF005224)
