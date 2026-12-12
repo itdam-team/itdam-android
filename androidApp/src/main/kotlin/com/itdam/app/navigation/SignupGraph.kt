@@ -72,7 +72,10 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     composable<DiagnosedDiseaseRoute> {
         PlaceholderScreen(
             info = ScreenInfo.DIAGNOSED_DISEASE,
-            actions = listOf(
+            actions = skipActions(
+                navController,
+                listOf(SkipTarget.DRUG_REACTION, SkipTarget.SURGERY_HOSPITALIZATION, SkipTarget.CURRENT_MEDICATION),
+            ) + listOf(
                 PlaceholderAction(GO_NEXT, ScreenInfo.DISEASE_RECORD, CASE_HAS_DISEASE) {
                     navController.navigateOrReturn(DiseaseRecordRoute)
                 },
@@ -96,7 +99,10 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     composable<DrugReactionRoute> {
         PlaceholderScreen(
             info = ScreenInfo.DRUG_REACTION,
-            actions = finishItemActions(navController, GO_NEXT),
+            actions = skipActions(
+                navController,
+                listOf(SkipTarget.SURGERY_HOSPITALIZATION, SkipTarget.CURRENT_MEDICATION),
+            ) + finishItemActions(navController, GO_NEXT),
         )
     }
     composable<SurgeryRoute> {
@@ -104,6 +110,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             info = ScreenInfo.SURGERY,
             actions = listOf(
                 PlaceholderAction(SURGERY_YEAR, sheet = yearPickerSheet()),
+            ) + skipActions(navController, surgeryStepSkipTargets) + listOf(
                 PlaceholderAction(GO_NEXT, ScreenInfo.HOSPITALIZATION) {
                     navController.navigateOrReturn(HospitalizationRoute)
                 },
@@ -115,6 +122,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             info = ScreenInfo.HOSPITALIZATION,
             actions = listOf(
                 PlaceholderAction(HOSPITALIZATION_YEAR, sheet = yearPickerSheet()),
+            ) + skipActions(navController, surgeryStepSkipTargets) + listOf(
                 PlaceholderAction(GO_NEXT, ScreenInfo.MEDICAL_DEVICE) {
                     navController.navigateOrReturn(MedicalDeviceRoute)
                 },
@@ -126,7 +134,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             info = ScreenInfo.MEDICAL_DEVICE,
             actions = listOf(
                 PlaceholderAction(DEVICE_YEAR, sheet = yearPickerSheet()),
-            ) + finishItemActions(navController, GO_NEXT),
+            ) + skipActions(navController, surgeryStepSkipTargets) + finishItemActions(navController, GO_NEXT),
         )
     }
     composable<CurrentMedicationRoute> {
@@ -186,6 +194,28 @@ private fun finishItemActions(navController: NavController, text: String): List<
         },
     )
 
+/**
+ * [건너뛰기]의 경우별 이동, 건너뜀으로 저장하고 [laterItems] 중 다음 미응답 항목으로 이동
+ * 남은 미응답 항목이 없으면 01-04 문진 체크리스트로 이동
+ */
+private fun skipActions(navController: NavController, laterItems: List<SkipTarget>): List<PlaceholderAction> =
+    laterItems.map { target ->
+        PlaceholderAction(SKIP, target.info, target.case) { navController.navigateOrReturn(target.route) }
+    } + PlaceholderAction(SKIP, ScreenInfo.QUESTIONNAIRE_CHECKLIST, CASE_NO_UNANSWERED) {
+        navController.navigateToQuestionnaireChecklist()
+    }
+
+/** [건너뛰기]로 갈 수 있는 뒤 번호의 문진 항목 */
+private enum class SkipTarget(val case: String, val info: ScreenInfo, val route: ItdamRoute) {
+    DRUG_REACTION(CASE_NEXT_DRUG_REACTION, ScreenInfo.DRUG_REACTION, DrugReactionRoute),
+    SURGERY_HOSPITALIZATION(CASE_NEXT_SURGERY_HOSPITALIZATION, ScreenInfo.SURGERY, SurgeryRoute),
+    CURRENT_MEDICATION(CASE_NEXT_CURRENT_MEDICATION, ScreenInfo.CURRENT_MEDICATION, CurrentMedicationRoute),
+}
+
+// 임시 - 화면정의서에 01-08 · 01-09 · 01-10 [건너뛰기]의 갈 곳 나오면 교체
+// 화면정의서에는 "전체 항목 건너뜀 처리"만 있어 01-07과 같게 뒤 번호의 미응답 항목으로 이동
+private val surgeryStepSkipTargets: List<SkipTarget> = listOf(SkipTarget.CURRENT_MEDICATION)
+
 /** 01-11 연도 고르기 시트, 고르면 시트만 닫히고 다른 화면으로 이동 없음 */
 private fun yearPickerSheet(): PlaceholderSheet = PlaceholderSheet(ScreenInfo.YEAR_PICKER_SHEET)
 
@@ -225,3 +255,4 @@ private const val CASE_NEXT_DIAGNOSED_DISEASE = "다음 미응답 항목이 진�
 private const val CASE_NEXT_DRUG_REACTION = "다음 미응답 항목이 약 반응일 때"
 private const val CASE_NEXT_SURGERY_HOSPITALIZATION = "다음 미응답 항목이 수술·입원 경험일 때"
 private const val CASE_NEXT_CURRENT_MEDICATION = "다음 미응답 항목이 지금 먹는 약일 때"
+private const val CASE_NO_UNANSWERED = "남은 미응답 항목이 없을 때"

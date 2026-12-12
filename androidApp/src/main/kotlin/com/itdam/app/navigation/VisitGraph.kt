@@ -66,7 +66,7 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
                     navController.navigateOrReturn(MedicationRegisterRoute)
                 },
                 PlaceholderAction(SAVE, ScreenInfo.VISIT_DONE) { navController.navigateOrReturn(VisitDoneRoute) },
-                PlaceholderAction(DELETE_VISIT_RECORD, ScreenInfo.VISIT_LIST) {
+                PlaceholderAction(DELETE_VISIT_RECORD, ScreenInfo.VISIT_LIST, CASE_FROM_PAST_VISIT) {
                     navController.navigateOrReturn(VisitListRoute)
                 },
             ),
@@ -144,6 +144,7 @@ private const val MEASUREMENT_FIELD = "수치 칸"
 private const val CASE_EDIT_STATE = "수정 상태"
 private const val CASE_NEW_SCHEDULE = "새 일정"
 private const val CASE_FROM_VISIT_SELECT = "진료 선택 시트에서 들어왔을 때"
+private const val CASE_FROM_PAST_VISIT = "진료 전체보기의 지난 진료에서 들어왔을 때"
 private const val CASE_WRITING_AHEAD = "미리 적을 때"
 private const val CASE_HYPERTENSION = "고혈압으로 가는 진료"
 private const val CASE_DIABETES = "당뇨병으로 가는 진료"
