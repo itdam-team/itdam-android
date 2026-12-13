@@ -29,8 +29,13 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
         // 시스템이 앱을 종료했다가 되살릴 때도 펼친 시트를 그대로 둠 (2026-12-12 사용자 결정)
         var overlay by rememberSaveable(stateSaver = HomeOverlayStateSaver) { mutableStateOf(HomeOverlayState()) }
         val arrival by entry.savedStateHandle.getStateFlow<Boolean?>(HOME_ARRIVAL_KEY, null).collectAsState()
+        // 홈을 떠날 때 시트를 숨겨 두므로 첫 화면은 언제나 접힌 시트, 여기서 펼칠지 정함
         LaunchedEffect(arrival) {
-            val healthCardExpanded = arrival ?: return@LaunchedEffect
+            val healthCardExpanded = arrival
+            if (healthCardExpanded == null) {
+                overlay = overlay.returnFromOtherScreen()
+                return@LaunchedEffect
+            }
             overlay = overlay.arriveFromOtherScreen()
             if (healthCardExpanded) overlay = overlay.expandHealthCard()
             entry.savedStateHandle[HOME_ARRIVAL_KEY] = null
@@ -105,7 +110,12 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
                     actions = healthCardActions(navController),
                     onAction = { action ->
                         // 시트 안에서 여는 팝업은 03-03 진료 확인 팝업 하나
-                        if (action.sheet == null) action.onClick() else overlay = overlay.openPopupOnSheet()
+                        if (action.sheet == null) {
+                            overlay = overlay.leaveFromHealthCard()
+                            action.onClick()
+                        } else {
+                            overlay = overlay.openPopupOnSheet()
+                        }
                     },
                 )
             }
@@ -114,7 +124,7 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             PlaceholderSheetHost(
                 sheet = visitConfirmDialog(navController),
                 onAction = { action ->
-                    overlay = overlay.closePopupOnSheet()
+                    overlay = overlay.leaveFromHealthCard()
                     action.onClick()
                 },
                 onDismiss = { overlay = overlay.closePopupOnSheet() },
@@ -146,9 +156,9 @@ private fun asNeededMedicationDialog(): PlaceholderSheet =
     PlaceholderSheet(ScreenInfo.AS_NEEDED_MEDICATION_DIALOG, isDialog = true)
 
 private val HomeOverlayStateSaver = listSaver<HomeOverlayState, Boolean>(
-    save = { listOf(it.isAddMenuOpen, it.isHealthCardExpanded, it.isPopupOnSheetOpen) },
-    restore = { (isAddMenuOpen, isHealthCardExpanded, isPopupOnSheetOpen) ->
-        HomeOverlayState(isAddMenuOpen, isHealthCardExpanded, isPopupOnSheetOpen)
+    save = { listOf(it.isAddMenuOpen, it.isHealthCardExpanded, it.isPopupOnSheetOpen, it.expandsHealthCardOnReturn) },
+    restore = { (isAddMenuOpen, isHealthCardExpanded, isPopupOnSheetOpen, expandsHealthCardOnReturn) ->
+        HomeOverlayState(isAddMenuOpen, isHealthCardExpanded, isPopupOnSheetOpen, expandsHealthCardOnReturn)
     },
 )
 

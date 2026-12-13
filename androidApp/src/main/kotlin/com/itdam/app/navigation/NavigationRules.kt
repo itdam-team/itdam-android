@@ -41,7 +41,7 @@ internal fun NavController.navigateOrReturn(route: ItdamRoute) {
 /**
  * 홈이 쌓여 있으면 홈까지 되돌아가고, 가입을 막 마쳐 홈이 없으면 쌓인 화면을 모두 지우고 홈으로 이동
  * 화면정의서 02-01: 다른 화면에서 홈으로 올 때는 건강 카드 시트가 접힌 상태, [healthCardExpanded]면 펼친 상태
- * [뒤로]로 홈에 돌아올 때는 이 함수를 거치지 않아 홈에 겹쳐 있던 상태가 그대로 남음
+ * [뒤로]로 홈에 돌아올 때는 이 함수를 거치지 않고, 시트에서 떠났으면 시트를 다시 펼침
  */
 internal fun NavController.navigateToHome(healthCardExpanded: Boolean = false) {
     // popBackStack은 홈이 이미 맨 위면 꺼낸 화면이 없어 false를 돌려주므로 먼저 걸러 냄
