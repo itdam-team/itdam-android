@@ -7,6 +7,7 @@
 // - 01-04 문진 체크리스트가 쌓여 있지 않으면 위에 쌓인 문진 항목 · 01-13을 지우고 01-04를 둠
 // - 홈에서 뒤로는 겹친 메뉴 · 팝업 · 시트를 닫고 다 닫혀 있으면 앱 나가기, 그 밖은 들어온 화면으로 돌아감
 // - 04-01 복약 기록과 04-02 먹는 약은 한 페이지 안의 두 탭이라 서로 바꿔 끼움
+// - 03-04 진료 선택에서 들어온 03-02의 [일정 저장]은 03-05로 바꿔 끼워, 03-05에서 뒤로 가면 03-04 (2026-12-13 사용자 결정)
 package com.itdam.app.navigation
 
 import androidx.navigation.NavController
@@ -41,7 +42,7 @@ internal fun NavController.navigateOrReturn(route: ItdamRoute) {
 /**
  * 홈이 쌓여 있으면 홈까지 되돌아가고, 가입을 막 마쳐 홈이 없으면 쌓인 화면을 모두 지우고 홈으로 이동
  * 화면정의서 02-01: 다른 화면에서 홈으로 올 때는 건강 카드 시트가 접힌 상태, [healthCardExpanded]면 펼친 상태
- * [뒤로]로 홈에 돌아올 때는 이 함수를 거치지 않아 홈에 겹쳐 있던 상태가 그대로 남음
+ * [뒤로]로 홈에 돌아올 때는 이 함수를 거치지 않고, 시트에서 떠났으면 시트를 다시 펼침
  */
 internal fun NavController.navigateToHome(healthCardExpanded: Boolean = false) {
     // popBackStack은 홈이 이미 맨 위면 꺼낸 화면이 없어 false를 돌려주므로 먼저 걸러 냄

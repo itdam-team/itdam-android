@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,7 +30,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
  * 02-01 홈 아래 영역, 건강 카드 바와 그 가운데 위에 떠 있는 [+]
- * 02-02 추가 메뉴가 열린 동안 [+]가 [×]로 바뀌고 그 위에 [addMenuButtons]를 나란히 띄움
+ * 02-02 추가 메뉴가 열린 동안 [+]가 [×]로 바뀌고 그 위에 [addMenuButtons]를 나란히 띄움, 버튼 위에 메뉴의 번호 · 이름 표시
  */
 @Composable
 internal fun HomeBottomBar(
@@ -43,6 +44,13 @@ internal fun HomeBottomBar(
 ) {
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         if (isAddMenuOpen) {
+            PlaceholderTitle(
+                info = ScreenInfo.ADD_MENU,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PlaceholderPadding),
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -103,7 +111,7 @@ private const val ADD_TEXT = "+"
 private const val CLOSE_MENU_TEXT = "×"
 private const val PREVIEW_MENU_BUTTON_TEXT = "일정 등록"
 
-// 지금 하단 바와 같은 값
+// 임시 - 홈 화면 디자인 나오면 교체, 이 이슈에서 지운 하단 바의 값을 옮김
 private val BarElevation = 3.dp
 private val MinBarHeight = 64.dp
 

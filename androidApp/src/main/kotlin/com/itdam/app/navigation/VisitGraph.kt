@@ -40,11 +40,13 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
                     PlaceholderAction(SAVE_OR_DELETE_SCHEDULE, ScreenInfo.VISIT_LIST, CASE_EDIT_STATE) {
                         navController.navigateOrReturn(VisitListRoute)
                     },
+                    // 임시 - 화면정의서에 이 경로의 뒤로 규칙 나오면 교체, 2026-12-13 사용자 결정
+                    // 저장을 마친 03-02로 돌아가지 않도록 바꿔 끼워 03-05에서 뒤로 가면 03-04 진료 선택
                     PlaceholderAction(SAVE_SCHEDULE, ScreenInfo.CHEAT_SHEET, CASE_FROM_VISIT_SELECT_TODAY) {
-                        navController.navigateOrReturn(CheatSheetRoute)
+                        navController.replaceCurrent(CheatSheetRoute)
                     },
                     PlaceholderAction(SAVE_SCHEDULE, ScreenInfo.CHEAT_SHEET, CASE_FROM_VISIT_SELECT_NOT_TODAY) {
-                        navController.navigateOrReturn(CheatSheetRoute)
+                        navController.replaceCurrent(CheatSheetRoute)
                     },
                 ),
         )
