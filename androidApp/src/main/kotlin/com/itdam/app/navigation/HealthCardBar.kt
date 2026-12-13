@@ -108,7 +108,7 @@ private const val OPEN_TEXT = "건강카드 열기"
 private const val ADD_TEXT = "+"
 private const val CLOSE_MENU_TEXT = "×"
 private const val PREVIEW_MENU_BUTTON_TEXT = "일정 등록"
-// 지금 하단 바와 같은 값
+// 임시 - 홈 화면 디자인 나오면 교체, 이 이슈에서 지운 하단 바의 값을 옮김
 private val BarElevation = 3.dp
 private val MinBarHeight = 64.dp
 
