@@ -46,9 +46,10 @@ internal fun HomeBottomBar(
         if (isAddMenuOpen) {
             PlaceholderTitle(
                 info = ScreenInfo.ADD_MENU,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = PlaceholderPadding),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PlaceholderPadding),
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -80,19 +81,20 @@ private fun HealthCardBar(
 
     Surface(modifier = modifier, tonalElevation = BarElevation) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .heightIn(min = MinBarHeight)
-                .clickable(role = Role.Button, onClick = onOpen)
-                .pointerInput(Unit) {
-                    // 밀기 거리는 화면정의서에 없어 시스템의 드래그 시작 거리를 넘겨 위로 끝나면 펼침
-                    var dragged = 0f
-                    detectVerticalDragGestures(
-                        onDragStart = { dragged = 0f },
-                        onDragEnd = { if (dragged < 0f) currentOnOpen() },
-                    ) { _, dragAmount -> dragged += dragAmount }
-                },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .heightIn(min = MinBarHeight)
+                    .clickable(role = Role.Button, onClick = onOpen)
+                    .pointerInput(Unit) {
+                        // 밀기 거리는 화면정의서에 없어 시스템의 드래그 시작 거리를 넘겨 위로 끝나면 펼침
+                        var dragged = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { dragged = 0f },
+                            onDragEnd = { if (dragged < 0f) currentOnOpen() },
+                        ) { _, dragAmount -> dragged += dragAmount }
+                    },
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -108,6 +110,7 @@ private const val OPEN_TEXT = "건강카드 열기"
 private const val ADD_TEXT = "+"
 private const val CLOSE_MENU_TEXT = "×"
 private const val PREVIEW_MENU_BUTTON_TEXT = "일정 등록"
+
 // 임시 - 홈 화면 디자인 나오면 교체, 이 이슈에서 지운 하단 바의 값을 옮김
 private val BarElevation = 3.dp
 private val MinBarHeight = 64.dp

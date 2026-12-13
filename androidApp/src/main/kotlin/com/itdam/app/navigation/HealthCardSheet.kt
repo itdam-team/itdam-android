@@ -51,9 +51,10 @@ private fun HealthCardSheetContent(
 ) {
     // 화면정의서 05-01: 화면 높이의 약 3분의 2까지 올라옴, 넘치는 내용은 content 안에서 스크롤
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .fillMaxHeight(SHEET_HEIGHT_FRACTION),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(SHEET_HEIGHT_FRACTION),
     ) {
         TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
             Text(CLOSE_TEXT)

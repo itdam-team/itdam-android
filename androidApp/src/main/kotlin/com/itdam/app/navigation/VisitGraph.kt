@@ -12,90 +12,97 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
         BackHandler { navController.navigateToHome() }
         PlaceholderScreen(
             info = ScreenInfo.VISIT_LIST,
-            actions = listOf(
-                PlaceholderAction(ADD_SCHEDULE, ScreenInfo.VISIT_SCHEDULE_INPUT) {
-                    navController.navigateOrReturn(VisitScheduleInputRoute)
-                },
-                PlaceholderAction(UPCOMING_VISIT_BUTTON, ScreenInfo.CHEAT_SHEET) {
-                    navController.navigateOrReturn(CheatSheetRoute)
-                },
-                PlaceholderAction(EDIT, ScreenInfo.VISIT_SCHEDULE_INPUT, CASE_EDIT_STATE) {
-                    navController.navigateOrReturn(VisitScheduleInputRoute)
-                },
-                PlaceholderAction(VIEW_OR_WRITE_SUMMARY, ScreenInfo.VISIT_SUMMARY) {
-                    navController.navigateOrReturn(VisitSummaryRoute)
-                },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(ADD_SCHEDULE, ScreenInfo.VISIT_SCHEDULE_INPUT) {
+                        navController.navigateOrReturn(VisitScheduleInputRoute)
+                    },
+                    PlaceholderAction(UPCOMING_VISIT_BUTTON, ScreenInfo.CHEAT_SHEET) {
+                        navController.navigateOrReturn(CheatSheetRoute)
+                    },
+                    PlaceholderAction(EDIT, ScreenInfo.VISIT_SCHEDULE_INPUT, CASE_EDIT_STATE) {
+                        navController.navigateOrReturn(VisitScheduleInputRoute)
+                    },
+                    PlaceholderAction(VIEW_OR_WRITE_SUMMARY, ScreenInfo.VISIT_SUMMARY) {
+                        navController.navigateOrReturn(VisitSummaryRoute)
+                    },
+                ),
         )
     }
     composable<VisitScheduleInputRoute> {
         PlaceholderScreen(
             info = ScreenInfo.VISIT_SCHEDULE_INPUT,
-            actions = listOf(
-                PlaceholderAction(SAVE_SCHEDULE, ScreenInfo.HOME, CASE_NEW_SCHEDULE) {
-                    navController.navigateToHome()
-                },
-                PlaceholderAction(SAVE_OR_DELETE_SCHEDULE, ScreenInfo.VISIT_LIST, CASE_EDIT_STATE) {
-                    navController.navigateOrReturn(VisitListRoute)
-                },
-                // 임시 - 화면정의서에 이 경로의 뒤로 규칙 나오면 교체, 2026-12-13 사용자 결정
-                // 저장을 마친 03-02로 돌아가지 않도록 바꿔 끼워 03-05에서 뒤로 가면 03-04 진료 선택
-                PlaceholderAction(SAVE_SCHEDULE, ScreenInfo.CHEAT_SHEET, CASE_FROM_VISIT_SELECT_TODAY) {
-                    navController.replaceCurrent(CheatSheetRoute)
-                },
-                PlaceholderAction(SAVE_SCHEDULE, ScreenInfo.CHEAT_SHEET, CASE_FROM_VISIT_SELECT_NOT_TODAY) {
-                    navController.replaceCurrent(CheatSheetRoute)
-                },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(SAVE_SCHEDULE, ScreenInfo.HOME, CASE_NEW_SCHEDULE) {
+                        navController.navigateToHome()
+                    },
+                    PlaceholderAction(SAVE_OR_DELETE_SCHEDULE, ScreenInfo.VISIT_LIST, CASE_EDIT_STATE) {
+                        navController.navigateOrReturn(VisitListRoute)
+                    },
+                    // 임시 - 화면정의서에 이 경로의 뒤로 규칙 나오면 교체, 2026-12-13 사용자 결정
+                    // 저장을 마친 03-02로 돌아가지 않도록 바꿔 끼워 03-05에서 뒤로 가면 03-04 진료 선택
+                    PlaceholderAction(SAVE_SCHEDULE, ScreenInfo.CHEAT_SHEET, CASE_FROM_VISIT_SELECT_TODAY) {
+                        navController.replaceCurrent(CheatSheetRoute)
+                    },
+                    PlaceholderAction(SAVE_SCHEDULE, ScreenInfo.CHEAT_SHEET, CASE_FROM_VISIT_SELECT_NOT_TODAY) {
+                        navController.replaceCurrent(CheatSheetRoute)
+                    },
+                ),
         )
     }
     composable<VisitSelectRoute> {
         PlaceholderScreen(
             info = ScreenInfo.VISIT_SELECT,
-            actions = listOf(
-                PlaceholderAction(VISIT_CARD, ScreenInfo.CHEAT_SHEET, CASE_VISIT_TODAY) {
-                    navController.navigateOrReturn(CheatSheetRoute)
-                },
-                PlaceholderAction(VISIT_CARD, ScreenInfo.CHEAT_SHEET, CASE_VISIT_NOT_TODAY) {
-                    navController.navigateOrReturn(CheatSheetRoute)
-                },
-                PlaceholderAction(ADD_IF_NOT_IN_LIST, ScreenInfo.VISIT_SCHEDULE_INPUT) {
-                    navController.navigateOrReturn(VisitScheduleInputRoute)
-                },
-                PlaceholderAction(ADD_SCHEDULE_WHEN_EMPTY, ScreenInfo.VISIT_SCHEDULE_INPUT, CASE_NO_UPCOMING_VISIT) {
-                    navController.navigateOrReturn(VisitScheduleInputRoute)
-                },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(VISIT_CARD, ScreenInfo.CHEAT_SHEET, CASE_VISIT_TODAY) {
+                        navController.navigateOrReturn(CheatSheetRoute)
+                    },
+                    PlaceholderAction(VISIT_CARD, ScreenInfo.CHEAT_SHEET, CASE_VISIT_NOT_TODAY) {
+                        navController.navigateOrReturn(CheatSheetRoute)
+                    },
+                    PlaceholderAction(ADD_IF_NOT_IN_LIST, ScreenInfo.VISIT_SCHEDULE_INPUT) {
+                        navController.navigateOrReturn(VisitScheduleInputRoute)
+                    },
+                    PlaceholderAction(ADD_SCHEDULE_WHEN_EMPTY, ScreenInfo.VISIT_SCHEDULE_INPUT, CASE_NO_UPCOMING_VISIT) {
+                        navController.navigateOrReturn(VisitScheduleInputRoute)
+                    },
+                ),
         )
     }
     composable<CheatSheetRoute> {
         PlaceholderScreen(
             info = ScreenInfo.CHEAT_SHEET,
-            actions = measurementActions() + listOf(
-                PlaceholderAction(QR_SHORTCUT, sheet = PlaceholderSheet(ScreenInfo.QR_SHORTCUT_SHEET)),
-                PlaceholderAction(VISIT_FINISHED, ScreenInfo.VISIT_SUMMARY) {
-                    navController.navigateOrReturn(VisitSummaryRoute)
-                },
-                PlaceholderAction(SAVE_MEMO, ScreenInfo.HOME, CASE_WRITING_AHEAD) {
-                    navController.navigateToHome()
-                },
-                PlaceholderAction(CLOSE_VISIT_FLOW, ScreenInfo.HOME) { navController.navigateToHome() },
-            ),
+            actions =
+                measurementActions() +
+                    listOf(
+                        PlaceholderAction(QR_SHORTCUT, sheet = PlaceholderSheet(ScreenInfo.QR_SHORTCUT_SHEET)),
+                        PlaceholderAction(VISIT_FINISHED, ScreenInfo.VISIT_SUMMARY) {
+                            navController.navigateOrReturn(VisitSummaryRoute)
+                        },
+                        PlaceholderAction(SAVE_MEMO, ScreenInfo.HOME, CASE_WRITING_AHEAD) {
+                            navController.navigateToHome()
+                        },
+                        PlaceholderAction(CLOSE_VISIT_FLOW, ScreenInfo.HOME) { navController.navigateToHome() },
+                    ),
         )
     }
     composable<VisitSummaryRoute> {
         PlaceholderScreen(
             info = ScreenInfo.VISIT_SUMMARY,
-            actions = measurementActions() + listOf(
-                PlaceholderAction(REGISTER_RECEIVED_MEDICATION, ScreenInfo.MEDICATION_REGISTER) {
-                    navController.navigateOrReturn(MedicationRegisterRoute)
-                },
-                PlaceholderAction(SAVE, ScreenInfo.VISIT_DONE) { navController.navigateOrReturn(VisitDoneRoute) },
-                PlaceholderAction(DELETE_VISIT_RECORD, ScreenInfo.VISIT_LIST, CASE_FROM_PAST_VISIT) {
-                    navController.navigateOrReturn(VisitListRoute)
-                },
-                PlaceholderAction(CLOSE_VISIT_FLOW, ScreenInfo.HOME) { navController.navigateToHome() },
-            ),
+            actions =
+                measurementActions() +
+                    listOf(
+                        PlaceholderAction(REGISTER_RECEIVED_MEDICATION, ScreenInfo.MEDICATION_REGISTER) {
+                            navController.navigateOrReturn(MedicationRegisterRoute)
+                        },
+                        PlaceholderAction(SAVE, ScreenInfo.VISIT_DONE) { navController.navigateOrReturn(VisitDoneRoute) },
+                        PlaceholderAction(DELETE_VISIT_RECORD, ScreenInfo.VISIT_LIST, CASE_FROM_PAST_VISIT) {
+                            navController.navigateOrReturn(VisitListRoute)
+                        },
+                        PlaceholderAction(CLOSE_VISIT_FLOW, ScreenInfo.HOME) { navController.navigateToHome() },
+                    ),
         )
     }
     composable<VisitDoneRoute> {
@@ -103,9 +110,10 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
         BackHandler { navController.navigateToHome() }
         PlaceholderScreen(
             info = ScreenInfo.VISIT_DONE,
-            actions = listOf(
-                PlaceholderAction(GO_HOME, ScreenInfo.HOME) { navController.navigateToHome() },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(GO_HOME, ScreenInfo.HOME) { navController.navigateToHome() },
+                ),
         )
     }
 }
@@ -114,12 +122,13 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
 internal fun visitConfirmDialog(navController: NavController): PlaceholderSheet =
     PlaceholderSheet(
         info = ScreenInfo.VISIT_CONFIRM_DIALOG,
-        actions = listOf(
-            PlaceholderAction(NOT_THIS_VISIT, ScreenInfo.VISIT_SELECT) {
-                navController.navigateOrReturn(VisitSelectRoute)
-            },
-            PlaceholderAction(CORRECT, ScreenInfo.CHEAT_SHEET) { navController.navigateOrReturn(CheatSheetRoute) },
-        ),
+        actions =
+            listOf(
+                PlaceholderAction(NOT_THIS_VISIT, ScreenInfo.VISIT_SELECT) {
+                    navController.navigateOrReturn(VisitSelectRoute)
+                },
+                PlaceholderAction(CORRECT, ScreenInfo.CHEAT_SHEET) { navController.navigateOrReturn(CheatSheetRoute) },
+            ),
         isDialog = true,
     )
 

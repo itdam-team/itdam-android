@@ -39,46 +39,47 @@ public fun createHttpClient(
     config: AppConfig,
     json: Json = AppJson,
     authTokenProvider: AuthTokenProvider? = null,
-): HttpClient = HttpClient(engine) {
-    expectSuccess = false
+): HttpClient =
+    HttpClient(engine) {
+        expectSuccess = false
 
-    install(ContentNegotiation) {
-        json(json)
-    }
-
-    install(HttpTimeout) {
-        connectTimeoutMillis = CONNECT_TIMEOUT_MS
-        requestTimeoutMillis = REQUEST_TIMEOUT_MS
-        socketTimeoutMillis = SOCKET_TIMEOUT_MS
-    }
-
-    defaultRequest {
-        if (config.baseUrl.isNotBlank()) url(config.baseUrl)
-        contentType(ContentType.Application.Json)
-    }
-
-    if (config.enableNetworkLog) {
-        install(Logging) {
-            logger = Logger.SIMPLE
-            level = LogLevel.HEADERS
-            sanitizeHeader { header -> header == HttpHeaders.Authorization }
+        install(ContentNegotiation) {
+            json(json)
         }
-    }
 
-    if (authTokenProvider != null) {
-        install(Auth) {
-            // TODO(auth): 토큰 방식은 백엔드 답 대기 중, Bearer가 아니면 이 블록 교체
-            bearer {
-                loadTokens {
-                    authTokenProvider.accessToken()?.let { BearerTokens(it, null) }
-                }
-                refreshTokens {
-                    // TODO(auth): 401을 받았을 때 토큰 재발급을 하는 자리
-                    //  재발급 API가 정해지면 authTokenProvider.refreshAccessToken()으로 새 토큰을 받고,
-                    //  실패하면 TokenStore를 비운 뒤 로그인 화면(01-01)으로 이동
-                    authTokenProvider.refreshAccessToken()?.let { BearerTokens(it, null) }
+        install(HttpTimeout) {
+            connectTimeoutMillis = CONNECT_TIMEOUT_MS
+            requestTimeoutMillis = REQUEST_TIMEOUT_MS
+            socketTimeoutMillis = SOCKET_TIMEOUT_MS
+        }
+
+        defaultRequest {
+            if (config.baseUrl.isNotBlank()) url(config.baseUrl)
+            contentType(ContentType.Application.Json)
+        }
+
+        if (config.enableNetworkLog) {
+            install(Logging) {
+                logger = Logger.SIMPLE
+                level = LogLevel.HEADERS
+                sanitizeHeader { header -> header == HttpHeaders.Authorization }
+            }
+        }
+
+        if (authTokenProvider != null) {
+            install(Auth) {
+                // TODO(auth): 토큰 방식은 백엔드 답 대기 중, Bearer가 아니면 이 블록 교체
+                bearer {
+                    loadTokens {
+                        authTokenProvider.accessToken()?.let { BearerTokens(it, null) }
+                    }
+                    refreshTokens {
+                        // TODO(auth): 401을 받았을 때 토큰 재발급을 하는 자리
+                        //  재발급 API가 정해지면 authTokenProvider.refreshAccessToken()으로 새 토큰을 받고,
+                        //  실패하면 TokenStore를 비운 뒤 로그인 화면(01-01)으로 이동
+                        authTokenProvider.refreshAccessToken()?.let { BearerTokens(it, null) }
+                    }
                 }
             }
         }
     }
-}

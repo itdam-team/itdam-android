@@ -1,13 +1,12 @@
 package com.itdam.app.core.time
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 
 class TimeProviderTest {
-
     @Test
     fun fixedTimeProvider_returnsGivenInstant() {
         val instant = Instant.parse("2026-11-11T00:00:00Z")

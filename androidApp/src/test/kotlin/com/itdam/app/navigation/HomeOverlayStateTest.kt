@@ -6,7 +6,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class HomeOverlayStateTest {
-
     private val closed = HomeOverlayState()
     private val addMenuOpen = HomeOverlayState(isAddMenuOpen = true)
     private val sheetExpanded = HomeOverlayState(isHealthCardExpanded = true)

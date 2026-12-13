@@ -35,26 +35,27 @@ internal suspend fun <T> safeApiCall(
     typeInfo: TypeInfo,
     json: Json,
     request: suspend () -> HttpResponse,
-): ApiResult<T> = try {
-    val response = request()
-    if (response.status.isSuccess()) {
-        @Suppress("UNCHECKED_CAST")
-        val data = if (typeInfo.type == Unit::class) Unit as T else response.body<T>(typeInfo)
-        ApiResult.Success(data)
-    } else {
-        ApiResult.ServerError(
-            error = response.parseApiError(json),
-            httpStatus = response.status.value,
-        )
+): ApiResult<T> =
+    try {
+        val response = request()
+        if (response.status.isSuccess()) {
+            @Suppress("UNCHECKED_CAST")
+            val data = if (typeInfo.type == Unit::class) Unit as T else response.body<T>(typeInfo)
+            ApiResult.Success(data)
+        } else {
+            ApiResult.ServerError(
+                error = response.parseApiError(json),
+                httpStatus = response.status.value,
+            )
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: IOException) {
+        // 시간 초과(HttpRequestTimeoutException 등)도 IOException의 하위 타입
+        ApiResult.NetworkError(e)
+    } catch (e: Throwable) {
+        ApiResult.UnknownError(e)
     }
-} catch (e: CancellationException) {
-    throw e
-} catch (e: IOException) {
-    // 시간 초과(HttpRequestTimeoutException 등)도 IOException의 하위 타입
-    ApiResult.NetworkError(e)
-} catch (e: Throwable) {
-    ApiResult.UnknownError(e)
-}
 
 private suspend fun HttpResponse.parseApiError(json: Json): ApiError =
     try {

@@ -10,150 +10,164 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     composable<LoginRoute> {
         PlaceholderScreen(
             info = ScreenInfo.LOGIN,
-            actions = listOf(
-                PlaceholderAction(LOGIN_CONTINUE, ScreenInfo.SERVICE_CONSENT, CASE_NEW_ACCOUNT) {
-                    navController.navigateOrReturn(ServiceConsentRoute)
-                },
-                PlaceholderAction(LOGIN_CONTINUE, ScreenInfo.BASIC_INFO_INPUT, CASE_BASIC_INFO_PENDING) {
-                    navController.navigateOrReturn(BasicInfoInputRoute)
-                },
-                PlaceholderAction(LOGIN_CONTINUE, ScreenInfo.HOME, CASE_SIGNUP_COMPLETED) {
-                    navController.navigateToHome()
-                },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(LOGIN_CONTINUE, ScreenInfo.SERVICE_CONSENT, CASE_NEW_ACCOUNT) {
+                        navController.navigateOrReturn(ServiceConsentRoute)
+                    },
+                    PlaceholderAction(LOGIN_CONTINUE, ScreenInfo.BASIC_INFO_INPUT, CASE_BASIC_INFO_PENDING) {
+                        navController.navigateOrReturn(BasicInfoInputRoute)
+                    },
+                    PlaceholderAction(LOGIN_CONTINUE, ScreenInfo.HOME, CASE_SIGNUP_COMPLETED) {
+                        navController.navigateToHome()
+                    },
+                ),
         )
     }
     composable<ServiceConsentRoute> {
         PlaceholderScreen(
             info = ScreenInfo.SERVICE_CONSENT,
-            actions = listOf(
-                PlaceholderAction(AGREE_AND_START, ScreenInfo.BASIC_INFO_INPUT) {
-                    navController.navigateOrReturn(BasicInfoInputRoute)
-                },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(AGREE_AND_START, ScreenInfo.BASIC_INFO_INPUT) {
+                        navController.navigateOrReturn(BasicInfoInputRoute)
+                    },
+                ),
         )
     }
     composable<BasicInfoInputRoute> {
         PlaceholderScreen(
             info = ScreenInfo.BASIC_INFO_INPUT,
-            actions = listOf(
-                PlaceholderAction(NEXT, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
-                    navController.navigateToQuestionnaireChecklist()
-                },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(NEXT, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
+                        navController.navigateToQuestionnaireChecklist()
+                    },
+                ),
         )
     }
     composable<QuestionnaireChecklistRoute> {
         PlaceholderScreen(
             info = ScreenInfo.QUESTIONNAIRE_CHECKLIST,
-            actions = listOf(
-                PlaceholderAction(ITEM_DIAGNOSED_DISEASE, ScreenInfo.DIAGNOSED_DISEASE) {
-                    navController.navigateOrReturn(DiagnosedDiseaseRoute)
-                },
-                PlaceholderAction(ITEM_DRUG_REACTION, ScreenInfo.DRUG_REACTION) {
-                    navController.navigateOrReturn(DrugReactionRoute)
-                },
-                PlaceholderAction(ITEM_SURGERY_HOSPITALIZATION, ScreenInfo.SURGERY) {
-                    navController.navigateOrReturn(SurgeryRoute)
-                },
-                PlaceholderAction(ITEM_CURRENT_MEDICATION, ScreenInfo.CURRENT_MEDICATION) {
-                    navController.navigateOrReturn(CurrentMedicationRoute)
-                },
-                PlaceholderAction(LATER_OR_HOME, ScreenInfo.HOME, CASE_DURING_SIGNUP) {
-                    navController.navigateToHome()
-                },
-                // 화면정의서 01-04: 가입 뒤에는 [뒤로]와 아래 버튼 모두 건강 카드 시트가 펼쳐진 홈으로 돌아감
-                PlaceholderAction(LATER_OR_HOME, ScreenInfo.HEALTH_CARD, CASE_FROM_HEALTH_CARD) {
-                    navController.navigateToHome(healthCardExpanded = true)
-                },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(ITEM_DIAGNOSED_DISEASE, ScreenInfo.DIAGNOSED_DISEASE) {
+                        navController.navigateOrReturn(DiagnosedDiseaseRoute)
+                    },
+                    PlaceholderAction(ITEM_DRUG_REACTION, ScreenInfo.DRUG_REACTION) {
+                        navController.navigateOrReturn(DrugReactionRoute)
+                    },
+                    PlaceholderAction(ITEM_SURGERY_HOSPITALIZATION, ScreenInfo.SURGERY) {
+                        navController.navigateOrReturn(SurgeryRoute)
+                    },
+                    PlaceholderAction(ITEM_CURRENT_MEDICATION, ScreenInfo.CURRENT_MEDICATION) {
+                        navController.navigateOrReturn(CurrentMedicationRoute)
+                    },
+                    PlaceholderAction(LATER_OR_HOME, ScreenInfo.HOME, CASE_DURING_SIGNUP) {
+                        navController.navigateToHome()
+                    },
+                    // 화면정의서 01-04: 가입 뒤에는 [뒤로]와 아래 버튼 모두 건강 카드 시트가 펼쳐진 홈으로 돌아감
+                    PlaceholderAction(LATER_OR_HOME, ScreenInfo.HEALTH_CARD, CASE_FROM_HEALTH_CARD) {
+                        navController.navigateToHome(healthCardExpanded = true)
+                    },
+                ),
         )
     }
     composable<DiagnosedDiseaseRoute> {
         PlaceholderScreen(
             info = ScreenInfo.DIAGNOSED_DISEASE,
-            actions = skipActions(
-                navController,
-                listOf(SkipTarget.DRUG_REACTION, SkipTarget.SURGERY_HOSPITALIZATION, SkipTarget.CURRENT_MEDICATION),
-            ) + listOf(
-                PlaceholderAction(GO_NEXT, ScreenInfo.DISEASE_RECORD, CASE_HAS_DISEASE) {
-                    navController.navigateOrReturn(DiseaseRecordRoute)
-                },
-                PlaceholderAction(GO_NEXT, ScreenInfo.QUESTIONNAIRE_STEP_DONE, CASE_NO_DISEASE_FIRST) {
-                    navController.navigateOrReturn(QuestionnaireStepDoneRoute)
-                },
-                PlaceholderAction(GO_NEXT, ScreenInfo.QUESTIONNAIRE_CHECKLIST, CASE_NO_DISEASE_EDIT) {
-                    navController.navigateToQuestionnaireChecklist()
-                },
-            ),
+            actions =
+                skipActions(
+                    navController,
+                    listOf(SkipTarget.DRUG_REACTION, SkipTarget.SURGERY_HOSPITALIZATION, SkipTarget.CURRENT_MEDICATION),
+                ) +
+                    listOf(
+                        PlaceholderAction(GO_NEXT, ScreenInfo.DISEASE_RECORD, CASE_HAS_DISEASE) {
+                            navController.navigateOrReturn(DiseaseRecordRoute)
+                        },
+                        PlaceholderAction(GO_NEXT, ScreenInfo.QUESTIONNAIRE_STEP_DONE, CASE_NO_DISEASE_FIRST) {
+                            navController.navigateOrReturn(QuestionnaireStepDoneRoute)
+                        },
+                        PlaceholderAction(GO_NEXT, ScreenInfo.QUESTIONNAIRE_CHECKLIST, CASE_NO_DISEASE_EDIT) {
+                            navController.navigateToQuestionnaireChecklist()
+                        },
+                    ),
         )
     }
     composable<DiseaseRecordRoute> {
         PlaceholderScreen(
             info = ScreenInfo.DISEASE_RECORD,
-            actions = listOf(
-                PlaceholderAction(DIAGNOSED_YEAR, sheet = yearPickerSheet()),
-            ) + finishItemActions(navController, SAVE_RECORD),
+            actions =
+                listOf(
+                    PlaceholderAction(DIAGNOSED_YEAR, sheet = yearPickerSheet()),
+                ) + finishItemActions(navController, SAVE_RECORD),
         )
     }
     composable<DrugReactionRoute> {
         PlaceholderScreen(
             info = ScreenInfo.DRUG_REACTION,
-            actions = skipActions(
-                navController,
-                listOf(SkipTarget.SURGERY_HOSPITALIZATION, SkipTarget.CURRENT_MEDICATION),
-            ) + finishItemActions(navController, GO_NEXT),
+            actions =
+                skipActions(
+                    navController,
+                    listOf(SkipTarget.SURGERY_HOSPITALIZATION, SkipTarget.CURRENT_MEDICATION),
+                ) + finishItemActions(navController, GO_NEXT),
         )
     }
     composable<SurgeryRoute> {
         PlaceholderScreen(
             info = ScreenInfo.SURGERY,
-            actions = listOf(
-                PlaceholderAction(SURGERY_YEAR, sheet = yearPickerSheet()),
-            ) + skipActions(navController, surgeryStepSkipTargets) + listOf(
-                PlaceholderAction(GO_NEXT, ScreenInfo.HOSPITALIZATION) {
-                    navController.navigateOrReturn(HospitalizationRoute)
-                },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(SURGERY_YEAR, sheet = yearPickerSheet()),
+                ) + skipActions(navController, surgeryStepSkipTargets) +
+                    listOf(
+                        PlaceholderAction(GO_NEXT, ScreenInfo.HOSPITALIZATION) {
+                            navController.navigateOrReturn(HospitalizationRoute)
+                        },
+                    ),
         )
     }
     composable<HospitalizationRoute> {
         PlaceholderScreen(
             info = ScreenInfo.HOSPITALIZATION,
-            actions = listOf(
-                PlaceholderAction(HOSPITALIZATION_YEAR, sheet = yearPickerSheet()),
-            ) + skipActions(navController, surgeryStepSkipTargets) + listOf(
-                PlaceholderAction(GO_NEXT, ScreenInfo.MEDICAL_DEVICE) {
-                    navController.navigateOrReturn(MedicalDeviceRoute)
-                },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(HOSPITALIZATION_YEAR, sheet = yearPickerSheet()),
+                ) + skipActions(navController, surgeryStepSkipTargets) +
+                    listOf(
+                        PlaceholderAction(GO_NEXT, ScreenInfo.MEDICAL_DEVICE) {
+                            navController.navigateOrReturn(MedicalDeviceRoute)
+                        },
+                    ),
         )
     }
     composable<MedicalDeviceRoute> {
         PlaceholderScreen(
             info = ScreenInfo.MEDICAL_DEVICE,
-            actions = listOf(
-                PlaceholderAction(DEVICE_YEAR, sheet = yearPickerSheet()),
-            ) + skipActions(navController, surgeryStepSkipTargets) + finishItemActions(navController, GO_NEXT),
+            actions =
+                listOf(
+                    PlaceholderAction(DEVICE_YEAR, sheet = yearPickerSheet()),
+                ) + skipActions(navController, surgeryStepSkipTargets) + finishItemActions(navController, GO_NEXT),
         )
     }
     composable<CurrentMedicationRoute> {
         PlaceholderScreen(
             info = ScreenInfo.CURRENT_MEDICATION,
-            actions = listOf(
-                PlaceholderAction(HAVE_MEDICATION, ScreenInfo.MEDICATION_REGISTER, CASE_NO_REGISTERED_MEDICATION) {
-                    navController.navigateOrReturn(MedicationRegisterRoute)
-                },
-                PlaceholderAction(EDIT_MEDICATION, ScreenInfo.MEDICATION_CONFIRM) {
-                    navController.navigateOrReturn(MedicationConfirmRoute)
-                },
-                PlaceholderAction(ADD_MEDICATION, ScreenInfo.MEDICATION_REGISTER) {
-                    navController.navigateOrReturn(MedicationRegisterRoute)
-                },
-                PlaceholderAction(SKIP, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
-                    navController.navigateToQuestionnaireChecklist()
-                },
-            ) + finishItemActions(navController, GO_NEXT),
+            actions =
+                listOf(
+                    PlaceholderAction(HAVE_MEDICATION, ScreenInfo.MEDICATION_REGISTER, CASE_NO_REGISTERED_MEDICATION) {
+                        navController.navigateOrReturn(MedicationRegisterRoute)
+                    },
+                    PlaceholderAction(EDIT_MEDICATION, ScreenInfo.MEDICATION_CONFIRM) {
+                        navController.navigateOrReturn(MedicationConfirmRoute)
+                    },
+                    PlaceholderAction(ADD_MEDICATION, ScreenInfo.MEDICATION_REGISTER) {
+                        navController.navigateOrReturn(MedicationRegisterRoute)
+                    },
+                    PlaceholderAction(SKIP, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
+                        navController.navigateToQuestionnaireChecklist()
+                    },
+                ) + finishItemActions(navController, GO_NEXT),
         )
     }
     composable<QuestionnaireStepDoneRoute> {
@@ -162,29 +176,33 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
         BackHandler { navController.navigateToQuestionnaireChecklist() }
         PlaceholderScreen(
             info = ScreenInfo.QUESTIONNAIRE_STEP_DONE,
-            actions = listOf(
-                PlaceholderAction(CONTINUE_WRITING, ScreenInfo.DIAGNOSED_DISEASE, CASE_NEXT_DIAGNOSED_DISEASE) {
-                    navController.navigateOrReturn(DiagnosedDiseaseRoute)
-                },
-                PlaceholderAction(CONTINUE_WRITING, ScreenInfo.DRUG_REACTION, CASE_NEXT_DRUG_REACTION) {
-                    navController.navigateOrReturn(DrugReactionRoute)
-                },
-                PlaceholderAction(CONTINUE_WRITING, ScreenInfo.SURGERY, CASE_NEXT_SURGERY_HOSPITALIZATION) {
-                    navController.navigateOrReturn(SurgeryRoute)
-                },
-                PlaceholderAction(CONTINUE_WRITING, ScreenInfo.CURRENT_MEDICATION, CASE_NEXT_CURRENT_MEDICATION) {
-                    navController.navigateOrReturn(CurrentMedicationRoute)
-                },
-                PlaceholderAction(BACK_TO_CHECKLIST, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
-                    navController.navigateToQuestionnaireChecklist()
-                },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(CONTINUE_WRITING, ScreenInfo.DIAGNOSED_DISEASE, CASE_NEXT_DIAGNOSED_DISEASE) {
+                        navController.navigateOrReturn(DiagnosedDiseaseRoute)
+                    },
+                    PlaceholderAction(CONTINUE_WRITING, ScreenInfo.DRUG_REACTION, CASE_NEXT_DRUG_REACTION) {
+                        navController.navigateOrReturn(DrugReactionRoute)
+                    },
+                    PlaceholderAction(CONTINUE_WRITING, ScreenInfo.SURGERY, CASE_NEXT_SURGERY_HOSPITALIZATION) {
+                        navController.navigateOrReturn(SurgeryRoute)
+                    },
+                    PlaceholderAction(CONTINUE_WRITING, ScreenInfo.CURRENT_MEDICATION, CASE_NEXT_CURRENT_MEDICATION) {
+                        navController.navigateOrReturn(CurrentMedicationRoute)
+                    },
+                    PlaceholderAction(BACK_TO_CHECKLIST, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
+                        navController.navigateToQuestionnaireChecklist()
+                    },
+                ),
         )
     }
 }
 
 /** 문진 항목 저장 시 두 경우, 처음 마쳤으면 01-13 단계 완료, 수정이면 01-04 문진 체크리스트로 이동 */
-private fun finishItemActions(navController: NavController, text: String): List<PlaceholderAction> =
+private fun finishItemActions(
+    navController: NavController,
+    text: String,
+): List<PlaceholderAction> =
     listOf(
         PlaceholderAction(text, ScreenInfo.QUESTIONNAIRE_STEP_DONE, CASE_FIRST_TIME) {
             navController.navigateOrReturn(QuestionnaireStepDoneRoute)
@@ -198,15 +216,23 @@ private fun finishItemActions(navController: NavController, text: String): List<
  * [건너뛰기]의 경우별 이동, 건너뜀으로 저장하고 [laterItems] 중 다음 미응답 항목으로 이동
  * 남은 미응답 항목이 없으면 01-04 문진 체크리스트로 이동
  */
-private fun skipActions(navController: NavController, laterItems: List<SkipTarget>): List<PlaceholderAction> =
+private fun skipActions(
+    navController: NavController,
+    laterItems: List<SkipTarget>,
+): List<PlaceholderAction> =
     laterItems.map { target ->
         PlaceholderAction(SKIP, target.info, target.case) { navController.navigateOrReturn(target.route) }
-    } + PlaceholderAction(SKIP, ScreenInfo.QUESTIONNAIRE_CHECKLIST, CASE_NO_UNANSWERED) {
-        navController.navigateToQuestionnaireChecklist()
-    }
+    } +
+        PlaceholderAction(SKIP, ScreenInfo.QUESTIONNAIRE_CHECKLIST, CASE_NO_UNANSWERED) {
+            navController.navigateToQuestionnaireChecklist()
+        }
 
 /** [건너뛰기]로 갈 수 있는 뒤 번호의 문진 항목 */
-private enum class SkipTarget(val case: String, val info: ScreenInfo, val route: ItdamRoute) {
+private enum class SkipTarget(
+    val case: String,
+    val info: ScreenInfo,
+    val route: ItdamRoute,
+) {
     DRUG_REACTION(CASE_NEXT_DRUG_REACTION, ScreenInfo.DRUG_REACTION, DrugReactionRoute),
     SURGERY_HOSPITALIZATION(CASE_NEXT_SURGERY_HOSPITALIZATION, ScreenInfo.SURGERY, SurgeryRoute),
     CURRENT_MEDICATION(CASE_NEXT_CURRENT_MEDICATION, ScreenInfo.CURRENT_MEDICATION, CurrentMedicationRoute),
