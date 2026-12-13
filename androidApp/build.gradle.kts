@@ -6,12 +6,17 @@ plugins {
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.googleServices)
+    alias(libs.plugins.ktlint)
 }
 
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_11
     }
+}
+
+ktlint {
+    version.set(libs.versions.ktlint.get())
 }
 dependencies {
     implementation(project(":sharedLogic"))
