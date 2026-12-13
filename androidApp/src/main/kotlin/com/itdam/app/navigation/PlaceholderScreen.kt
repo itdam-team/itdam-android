@@ -2,6 +2,7 @@
 package com.itdam.app.navigation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,13 +52,15 @@ internal data class PlaceholderSheet(
 /**
  * 화면 초안 전까지 쓰는 공용 임시 화면, 화면 번호 · 이름과 화면정의서에 적힌 이동 버튼만 표시
  * 시트 · 팝업을 여는 버튼을 누르면 이 화면 위에 임시 시트 · 팝업 표시
+ * [contentOverlay]는 본문 위 · [bottomBar] 아래에 겹쳐 그림
  */
 @Composable
 internal fun PlaceholderScreen(
     info: ScreenInfo,
     actions: List<PlaceholderAction>,
     modifier: Modifier = Modifier,
-    bottomBar: @Composable (openSheet: (PlaceholderSheet) -> Unit) -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
+    contentOverlay: @Composable () -> Unit = {},
 ) {
     var openedSheet by remember { mutableStateOf<PlaceholderSheet?>(null) }
     // 시트 안의 버튼도 같은 처리, 다른 시트를 여는 버튼이면 시트를 바꾸고 아니면 시트를 닫고 이동
@@ -68,17 +71,20 @@ internal fun PlaceholderScreen(
 
     Scaffold(
         modifier = modifier,
-        bottomBar = { bottomBar { sheet -> openedSheet = sheet } },
+        bottomBar = bottomBar,
     ) { innerPadding ->
-        PlaceholderBody(
-            info = info,
-            actions = actions,
-            onAction = runAction,
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize(),
-            footer = { DebugSignupStageButton() },
-        )
+        Box {
+            PlaceholderBody(
+                info = info,
+                actions = actions,
+                onAction = runAction,
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .fillMaxSize(),
+                footer = { DebugSignupStageButton() },
+            )
+            contentOverlay()
+        }
     }
 
     openedSheet?.let { sheet ->
@@ -90,9 +96,10 @@ internal fun PlaceholderScreen(
     }
 }
 
+/** 임시 시트 · 팝업 하나를 띄움, 02-01 홈의 건강 카드 시트 위 팝업에도 사용 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PlaceholderSheetHost(
+internal fun PlaceholderSheetHost(
     sheet: PlaceholderSheet,
     onAction: (PlaceholderAction) -> Unit,
     onDismiss: () -> Unit,
@@ -115,8 +122,9 @@ private fun PlaceholderSheetHost(
     }
 }
 
+/** 화면 번호 · 이름과 이동 버튼 목록, 02-01 홈의 건강 카드 시트 내용에도 사용 */
 @Composable
-private fun PlaceholderBody(
+internal fun PlaceholderBody(
     info: ScreenInfo,
     actions: List<PlaceholderAction>,
     onAction: (PlaceholderAction) -> Unit,
@@ -132,11 +140,21 @@ private fun PlaceholderBody(
         Text(text = info.number, style = MaterialTheme.typography.labelLarge)
         Text(text = info.title, style = MaterialTheme.typography.titleLarge)
         actions.forEach { action ->
-            OutlinedButton(onClick = { onAction(action) }, modifier = Modifier.fillMaxWidth()) {
-                PlaceholderActionLabel(action)
-            }
+            PlaceholderActionButton(action, onClick = { onAction(action) }, modifier = Modifier.fillMaxWidth())
         }
         footer()
+    }
+}
+
+/** 임시 화면의 버튼 하나, 버튼 글자와 갈 화면 번호 · 이름 표시 */
+@Composable
+internal fun PlaceholderActionButton(
+    action: PlaceholderAction,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedButton(onClick = onClick, modifier = modifier) {
+        PlaceholderActionLabel(action)
     }
 }
 

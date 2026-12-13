@@ -75,6 +75,10 @@ internal data object VisitListRoute : ItdamRoute
 @Serializable
 internal data object VisitScheduleInputRoute : ItdamRoute
 
+/** 03-04 진료 선택 */
+@Serializable
+internal data object VisitSelectRoute : ItdamRoute
+
 /** 03-05 커닝페이퍼 */
 @Serializable
 internal data object CheatSheetRoute : ItdamRoute
@@ -109,11 +113,7 @@ internal data object MedicationConfirmRoute : ItdamRoute
 @Serializable
 internal data object MedicationRegisterDoneRoute : ItdamRoute
 
-// 05 건강 카드
-
-/** 05-01 건강 카드 */
-@Serializable
-internal data object HealthCardRoute : ItdamRoute
+// 05 건강 카드, 05-01 건강 카드는 02-01 홈의 시트라 라우트 없음
 
 /** 05-03 건강 카드 공개 설정 */
 @Serializable
@@ -142,7 +142,7 @@ internal data object NotificationsRoute : ItdamRoute
 internal data object DebugSignupStageRoute : ItdamRoute
 
 /**
- * 화면정의서 V4의 화면 번호와 이름, 라우트 화면 29장과 시트 · 팝업 9장을 번호 순서로 정리
+ * 화면정의서 12/12 반영판의 화면 번호와 이름, 라우트 화면 29장과 시트 · 팝업 · 메뉴 9장을 번호 순서로 정리
  * 시작 화면은 번호가 없어서, 05-02 웹 레포트는 앱 밖 화면이라 제외
  */
 internal enum class ScreenInfo(internal val number: String, internal val title: String) {
@@ -160,12 +160,12 @@ internal enum class ScreenInfo(internal val number: String, internal val title: 
     CURRENT_MEDICATION("01-12", "지금 먹는 약 4/4"),
     QUESTIONNAIRE_STEP_DONE("01-13", "단계 완료"),
     HOME("02-01", "홈"),
-    ADD_SHEET("02-02", "추가 시트"),
+    ADD_MENU("02-02", "추가 메뉴"),
     AS_NEEDED_MEDICATION_DIALOG("02-03", "필요할 때 먹는 약 확인 팝업"),
     VISIT_LIST("03-01", "진료 전체보기"),
     VISIT_SCHEDULE_INPUT("03-02", "진료 일정 입력"),
     VISIT_CONFIRM_DIALOG("03-03", "진료 확인 팝업"),
-    VISIT_SELECT_SHEET("03-04", "진료 선택 시트"),
+    VISIT_SELECT("03-04", "진료 선택"),
     CHEAT_SHEET("03-05", "커닝페이퍼"),
     QR_SHORTCUT_SHEET("03-06", "QR 바로가기 시트"),
     BLOOD_PRESSURE_SHEET("03-07", "수치 입력 · 혈압"),
