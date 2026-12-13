@@ -10,65 +10,71 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
     composable<MedicationRecordRoute> {
         PlaceholderScreen(
             info = ScreenInfo.MEDICATION_RECORD,
-            actions = listOf(
-                PlaceholderAction(MEDICATION_LIST_TAB, ScreenInfo.MEDICATION_LIST) {
-                    navController.replaceCurrent(MedicationListRoute)
-                },
-            ) + medicationCheckActions() + listOf(
-                PlaceholderAction(PLUS, ScreenInfo.MEDICATION_REGISTER) {
-                    navController.navigateOrReturn(MedicationRegisterRoute)
-                },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(MEDICATION_LIST_TAB, ScreenInfo.MEDICATION_LIST) {
+                        navController.replaceCurrent(MedicationListRoute)
+                    },
+                ) + medicationCheckActions() +
+                    listOf(
+                        PlaceholderAction(PLUS, ScreenInfo.MEDICATION_REGISTER) {
+                            navController.navigateOrReturn(MedicationRegisterRoute)
+                        },
+                    ),
         )
     }
     composable<MedicationListRoute> {
         PlaceholderScreen(
             info = ScreenInfo.MEDICATION_LIST,
-            actions = listOf(
-                PlaceholderAction(MEDICATION_RECORD_TAB, ScreenInfo.MEDICATION_RECORD) {
-                    navController.replaceCurrent(MedicationRecordRoute)
-                },
-                // 화면정의서 04-02는 요소 설명([수정하기] → 04-06)과 예외(펼쳐서 [약 내용 수정] → 04-05)가 달라 두 길을 모두 둠
-                PlaceholderAction(EDIT, case = CASE_BY_ELEMENT_DESCRIPTION, sheet = medicationEditSheet()),
-                PlaceholderAction(EDIT_GROUP_CONTENT, ScreenInfo.MEDICATION_CONFIRM, CASE_GROUP_EXPANDED) {
-                    navController.navigateOrReturn(MedicationConfirmRoute)
-                },
-                PlaceholderAction(ADD_MEDICATION, ScreenInfo.MEDICATION_REGISTER) {
-                    navController.navigateOrReturn(MedicationRegisterRoute)
-                },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(MEDICATION_RECORD_TAB, ScreenInfo.MEDICATION_RECORD) {
+                        navController.replaceCurrent(MedicationRecordRoute)
+                    },
+                    // 화면정의서 04-02는 요소 설명([수정하기] → 04-06)과 예외(펼쳐서 [약 내용 수정] → 04-05)가 달라 두 길을 모두 둠
+                    PlaceholderAction(EDIT, case = CASE_BY_ELEMENT_DESCRIPTION, sheet = medicationEditSheet()),
+                    PlaceholderAction(EDIT_GROUP_CONTENT, ScreenInfo.MEDICATION_CONFIRM, CASE_GROUP_EXPANDED) {
+                        navController.navigateOrReturn(MedicationConfirmRoute)
+                    },
+                    PlaceholderAction(ADD_MEDICATION, ScreenInfo.MEDICATION_REGISTER) {
+                        navController.navigateOrReturn(MedicationRegisterRoute)
+                    },
+                ),
         )
     }
     composable<MedicationRegisterRoute> {
         PlaceholderScreen(
             info = ScreenInfo.MEDICATION_REGISTER,
-            actions = listOf(
-                PlaceholderAction(REGISTER_BY_PHOTO, ScreenInfo.MEDICATION_CONFIRM) {
-                    navController.navigateOrReturn(MedicationConfirmRoute)
-                },
-                PlaceholderAction(
-                    ENTER_DIRECTLY,
-                    sheet = medicationEditSheet(
-                        PlaceholderAction(REGISTER_OR_EDIT, ScreenInfo.MEDICATION_CONFIRM) {
-                            navController.navigateOrReturn(MedicationConfirmRoute)
-                        },
+            actions =
+                listOf(
+                    PlaceholderAction(REGISTER_BY_PHOTO, ScreenInfo.MEDICATION_CONFIRM) {
+                        navController.navigateOrReturn(MedicationConfirmRoute)
+                    },
+                    PlaceholderAction(
+                        ENTER_DIRECTLY,
+                        sheet =
+                            medicationEditSheet(
+                                PlaceholderAction(REGISTER_OR_EDIT, ScreenInfo.MEDICATION_CONFIRM) {
+                                    navController.navigateOrReturn(MedicationConfirmRoute)
+                                },
+                            ),
                     ),
                 ),
-            ),
         )
     }
     composable<MedicationConfirmRoute> {
         PlaceholderScreen(
             info = ScreenInfo.MEDICATION_CONFIRM,
-            actions = listOf(
-                PlaceholderAction(EDIT, sheet = medicationEditSheet()),
-                PlaceholderAction(SAVE, ScreenInfo.CURRENT_MEDICATION, CASE_FROM_QUESTIONNAIRE) {
-                    navController.navigateOrReturn(CurrentMedicationRoute)
-                },
-                PlaceholderAction(SAVE, ScreenInfo.MEDICATION_REGISTER_DONE, CASE_AFTER_SIGNUP) {
-                    navController.navigateOrReturn(MedicationRegisterDoneRoute)
-                },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(EDIT, sheet = medicationEditSheet()),
+                    PlaceholderAction(SAVE, ScreenInfo.CURRENT_MEDICATION, CASE_FROM_QUESTIONNAIRE) {
+                        navController.navigateOrReturn(CurrentMedicationRoute)
+                    },
+                    PlaceholderAction(SAVE, ScreenInfo.MEDICATION_REGISTER_DONE, CASE_AFTER_SIGNUP) {
+                        navController.navigateOrReturn(MedicationRegisterDoneRoute)
+                    },
+                ),
         )
     }
     composable<MedicationRegisterDoneRoute> {
@@ -77,15 +83,16 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
         BackHandler { navController.navigateToHome() }
         PlaceholderScreen(
             info = ScreenInfo.MEDICATION_REGISTER_DONE,
-            actions = listOf(
-                PlaceholderAction(GO_HOME, ScreenInfo.HOME, CASE_FROM_ADD_MENU) { navController.navigateToHome() },
-                PlaceholderAction(GO_HOME, ScreenInfo.MEDICATION_LIST, CASE_FROM_MEDICATION_LIST) {
-                    navController.navigateOrReturn(MedicationListRoute)
-                },
-                PlaceholderAction(GO_HOME, ScreenInfo.VISIT_SUMMARY, CASE_FROM_VISIT_SUMMARY) {
-                    navController.navigateOrReturn(VisitSummaryRoute)
-                },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(GO_HOME, ScreenInfo.HOME, CASE_FROM_ADD_MENU) { navController.navigateToHome() },
+                    PlaceholderAction(GO_HOME, ScreenInfo.MEDICATION_LIST, CASE_FROM_MEDICATION_LIST) {
+                        navController.navigateOrReturn(MedicationListRoute)
+                    },
+                    PlaceholderAction(GO_HOME, ScreenInfo.VISIT_SUMMARY, CASE_FROM_VISIT_SUMMARY) {
+                        navController.navigateOrReturn(VisitSummaryRoute)
+                    },
+                ),
         )
     }
 }

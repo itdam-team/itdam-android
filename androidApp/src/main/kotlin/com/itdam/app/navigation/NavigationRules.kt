@@ -80,13 +80,14 @@ internal fun NavController.replaceCurrent(route: ItdamRoute) {
 private fun NavDestination.isQuestionnaire(): Boolean = questionnaireRoutes.any { hasRoute(it::class) }
 
 /** 01-04에서 들어가는 문진 항목 화면과 01-13 단계 완료 */
-private val questionnaireRoutes: List<ItdamRoute> = listOf(
-    DiagnosedDiseaseRoute,
-    DiseaseRecordRoute,
-    DrugReactionRoute,
-    SurgeryRoute,
-    HospitalizationRoute,
-    MedicalDeviceRoute,
-    CurrentMedicationRoute,
-    QuestionnaireStepDoneRoute,
-)
+private val questionnaireRoutes: List<ItdamRoute> =
+    listOf(
+        DiagnosedDiseaseRoute,
+        DiseaseRecordRoute,
+        DrugReactionRoute,
+        SurgeryRoute,
+        HospitalizationRoute,
+        MedicalDeviceRoute,
+        CurrentMedicationRoute,
+        QuestionnaireStepDoneRoute,
+    )

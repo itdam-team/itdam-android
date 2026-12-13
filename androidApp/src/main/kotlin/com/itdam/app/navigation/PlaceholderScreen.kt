@@ -78,9 +78,10 @@ internal fun PlaceholderScreen(
                 info = info,
                 actions = actions,
                 onAction = runAction,
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .fillMaxSize(),
+                modifier =
+                    Modifier
+                        .padding(innerPadding)
+                        .fillMaxSize(),
                 footer = { DebugSignupStageButton() },
             )
             contentOverlay()
@@ -132,9 +133,10 @@ internal fun PlaceholderBody(
     footer: @Composable ColumnScope.() -> Unit = {},
 ) {
     Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(BodyPadding),
+        modifier =
+            modifier
+                .verticalScroll(rememberScrollState())
+                .padding(BodyPadding),
         verticalArrangement = Arrangement.spacedBy(ItemSpacing),
     ) {
         Text(text = info.number, style = MaterialTheme.typography.labelLarge)
@@ -170,11 +172,12 @@ private fun PlaceholderActionLabel(action: PlaceholderAction) {
             )
         }
         val target = action.sheet?.info ?: action.target
-        val label = if (target == null) {
-            action.text
-        } else {
-            action.text + ARROW_SEPARATOR + target.number + NUMBER_TITLE_SEPARATOR + target.title
-        }
+        val label =
+            if (target == null) {
+                action.text
+            } else {
+                action.text + ARROW_SEPARATOR + target.number + NUMBER_TITLE_SEPARATOR + target.title
+            }
         Text(text = label, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
@@ -190,14 +193,15 @@ private const val PREVIEW_ACTION_TEXT = "전체 일정 보기"
 private const val PREVIEW_CASE_TEXT = "필요할 때 먹는 약이 들어 있을 때"
 private const val PREVIEW_SHEET_ACTION_TEXT = "시간대별 체크"
 
-private val previewActions = listOf(
-    PlaceholderAction(text = PREVIEW_ACTION_TEXT, target = ScreenInfo.VISIT_LIST),
-    PlaceholderAction(
-        text = PREVIEW_SHEET_ACTION_TEXT,
-        case = PREVIEW_CASE_TEXT,
-        sheet = PlaceholderSheet(ScreenInfo.AS_NEEDED_MEDICATION_DIALOG, isDialog = true),
-    ),
-)
+private val previewActions =
+    listOf(
+        PlaceholderAction(text = PREVIEW_ACTION_TEXT, target = ScreenInfo.VISIT_LIST),
+        PlaceholderAction(
+            text = PREVIEW_SHEET_ACTION_TEXT,
+            case = PREVIEW_CASE_TEXT,
+            sheet = PlaceholderSheet(ScreenInfo.AS_NEEDED_MEDICATION_DIALOG, isDialog = true),
+        ),
+    )
 
 @Preview
 @Composable

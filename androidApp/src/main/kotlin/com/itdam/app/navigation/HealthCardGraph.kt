@@ -9,14 +9,15 @@ internal fun NavGraphBuilder.healthCardGraph(navController: NavController) {
     composable<HealthCardSharingRoute> {
         PlaceholderScreen(
             info = ScreenInfo.HEALTH_CARD_SHARING,
-            actions = listOf(
-                PlaceholderAction(AGREE_AND_CONTINUE, ScreenInfo.HEALTH_CARD, CASE_BEFORE_CONSENT_FROM_HEALTH_CARD) {
-                    navController.navigateToHome(healthCardExpanded = true)
-                },
-                PlaceholderAction(AGREE_AND_CONTINUE, ScreenInfo.MORE, CASE_BEFORE_CONSENT_FROM_MORE) {
-                    navController.navigateOrReturn(MoreRoute)
-                },
-            ),
+            actions =
+                listOf(
+                    PlaceholderAction(AGREE_AND_CONTINUE, ScreenInfo.HEALTH_CARD, CASE_BEFORE_CONSENT_FROM_HEALTH_CARD) {
+                        navController.navigateToHome(healthCardExpanded = true)
+                    },
+                    PlaceholderAction(AGREE_AND_CONTINUE, ScreenInfo.MORE, CASE_BEFORE_CONSENT_FROM_MORE) {
+                        navController.navigateOrReturn(MoreRoute)
+                    },
+                ),
         )
     }
 }

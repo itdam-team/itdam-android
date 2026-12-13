@@ -1,13 +1,12 @@
 package com.itdam.app.core.network
 
+import kotlinx.serialization.Serializable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlinx.serialization.Serializable
 
 class AppJsonTest {
-
     @Serializable
     private enum class Color { RED, UNKNOWN }
 

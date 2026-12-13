@@ -22,27 +22,29 @@ import org.koin.dsl.module
  * TokenStore · AuthTokenProvider는 구현이 생기면 여기에 등록(TODO(auth))
  * 등록 전에는 HttpClient가 인증 헤더 없이 생성
  */
-public fun coreModule(config: AppConfig): Module = module {
-    single<AppConfig> { config }
-    single<Json> { AppJson }
-    single<TimeProvider> { SystemTimeProvider() }
-    single<HttpClientEngine> { createPlatformHttpEngine() }
-    single<HttpClient> {
-        createHttpClient(
-            engine = get(),
-            config = get(),
-            json = get(),
-            authTokenProvider = getOrNull<AuthTokenProvider>(),
-        )
+public fun coreModule(config: AppConfig): Module =
+    module {
+        single<AppConfig> { config }
+        single<Json> { AppJson }
+        single<TimeProvider> { SystemTimeProvider() }
+        single<HttpClientEngine> { createPlatformHttpEngine() }
+        single<HttpClient> {
+            createHttpClient(
+                engine = get(),
+                config = get(),
+                json = get(),
+                authTokenProvider = getOrNull<AuthTokenProvider>(),
+            )
+        }
     }
-}
 
 /** 플랫폼 앱 시작 시 한 번 호출, Android는 [appDeclaration]에서 androidContext 등을 추가 */
 public fun initKoin(
     config: AppConfig,
     extraModules: List<Module> = emptyList(),
     appDeclaration: KoinAppDeclaration = {},
-): KoinApplication = startKoin {
-    appDeclaration()
-    modules(listOf(coreModule(config)) + extraModules)
-}
+): KoinApplication =
+    startKoin {
+        appDeclaration()
+        modules(listOf(coreModule(config)) + extraModules)
+    }

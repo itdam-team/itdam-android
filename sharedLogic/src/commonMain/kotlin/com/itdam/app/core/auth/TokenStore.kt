@@ -8,7 +8,13 @@ package com.itdam.app.core.auth
  */
 public interface TokenStore {
     public suspend fun getAccessToken(): String?
+
     public suspend fun getRefreshToken(): String?
-    public suspend fun save(accessToken: String, refreshToken: String?)
+
+    public suspend fun save(
+        accessToken: String,
+        refreshToken: String?,
+    )
+
     public suspend fun clear()
 }

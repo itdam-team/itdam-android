@@ -39,29 +39,30 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
 
         PlaceholderScreen(
             info = ScreenInfo.HOME,
-            actions = listOf(
-                PlaceholderAction(MENU, ScreenInfo.MORE) { navController.navigateOrReturn(MoreRoute) },
-                PlaceholderAction(BELL, ScreenInfo.NOTIFICATIONS) { navController.navigateOrReturn(NotificationsRoute) },
-                PlaceholderAction(VIEW_ALL_SCHEDULES, ScreenInfo.VISIT_LIST) {
-                    navController.navigateOrReturn(VisitListRoute)
-                },
-                PlaceholderAction(WRITE_VISIT_MEMO, ScreenInfo.CHEAT_SHEET) {
-                    navController.navigateOrReturn(CheatSheetRoute)
-                },
-                PlaceholderAction(ADD_MEMO, ScreenInfo.CHEAT_SHEET) { navController.navigateOrReturn(CheatSheetRoute) },
-                PlaceholderAction(START_VISIT, ScreenInfo.CHEAT_SHEET) {
-                    navController.navigateOrReturn(CheatSheetRoute)
-                },
-                PlaceholderAction(WRITE_VISIT_SUMMARY, ScreenInfo.VISIT_SUMMARY) {
-                    navController.navigateOrReturn(VisitSummaryRoute)
-                },
-                PlaceholderAction(ADD_VISIT_SCHEDULE, ScreenInfo.VISIT_SCHEDULE_INPUT, CASE_NO_UPCOMING_VISIT) {
-                    navController.navigateOrReturn(VisitScheduleInputRoute)
-                },
-                PlaceholderAction(VIEW_ALL_MEDICATIONS, ScreenInfo.MEDICATION_LIST) {
-                    navController.navigateOrReturn(MedicationListRoute)
-                },
-            ) + medicationCheckActions(),
+            actions =
+                listOf(
+                    PlaceholderAction(MENU, ScreenInfo.MORE) { navController.navigateOrReturn(MoreRoute) },
+                    PlaceholderAction(BELL, ScreenInfo.NOTIFICATIONS) { navController.navigateOrReturn(NotificationsRoute) },
+                    PlaceholderAction(VIEW_ALL_SCHEDULES, ScreenInfo.VISIT_LIST) {
+                        navController.navigateOrReturn(VisitListRoute)
+                    },
+                    PlaceholderAction(WRITE_VISIT_MEMO, ScreenInfo.CHEAT_SHEET) {
+                        navController.navigateOrReturn(CheatSheetRoute)
+                    },
+                    PlaceholderAction(ADD_MEMO, ScreenInfo.CHEAT_SHEET) { navController.navigateOrReturn(CheatSheetRoute) },
+                    PlaceholderAction(START_VISIT, ScreenInfo.CHEAT_SHEET) {
+                        navController.navigateOrReturn(CheatSheetRoute)
+                    },
+                    PlaceholderAction(WRITE_VISIT_SUMMARY, ScreenInfo.VISIT_SUMMARY) {
+                        navController.navigateOrReturn(VisitSummaryRoute)
+                    },
+                    PlaceholderAction(ADD_VISIT_SCHEDULE, ScreenInfo.VISIT_SCHEDULE_INPUT, CASE_NO_UPCOMING_VISIT) {
+                        navController.navigateOrReturn(VisitScheduleInputRoute)
+                    },
+                    PlaceholderAction(VIEW_ALL_MEDICATIONS, ScreenInfo.MEDICATION_LIST) {
+                        navController.navigateOrReturn(MedicationListRoute)
+                    },
+                ) + medicationCheckActions(),
             bottomBar = {
                 HomeBottomBar(
                     isAddButtonVisible = overlay.isAddButtonVisible,
@@ -89,10 +90,11 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
                 // 화면정의서 02-02: 메뉴가 열린 동안 뒤 화면을 어둡게 가리고, 바깥을 누르면 닫힘
                 if (overlay.isAddMenuOpen) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(BottomSheetDefaults.ScrimColor)
-                            .clickable { overlay = overlay.closeAddMenu() },
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(BottomSheetDefaults.ScrimColor)
+                                .clickable { overlay = overlay.closeAddMenu() },
                     )
                 }
             },
@@ -142,15 +144,15 @@ private fun addMenuActions(navController: NavController): List<PlaceholderAction
     )
 
 /** 02-03 필요할 때 먹는 약 확인 팝업, 화면정의서에 다른 화면으로 가는 버튼이 없어 닫기만 표시 */
-private fun asNeededMedicationDialog(): PlaceholderSheet =
-    PlaceholderSheet(ScreenInfo.AS_NEEDED_MEDICATION_DIALOG, isDialog = true)
+private fun asNeededMedicationDialog(): PlaceholderSheet = PlaceholderSheet(ScreenInfo.AS_NEEDED_MEDICATION_DIALOG, isDialog = true)
 
-private val HomeOverlayStateSaver = listSaver<HomeOverlayState, Boolean>(
-    save = { listOf(it.isAddMenuOpen, it.isHealthCardExpanded, it.isPopupOnSheetOpen) },
-    restore = { (isAddMenuOpen, isHealthCardExpanded, isPopupOnSheetOpen) ->
-        HomeOverlayState(isAddMenuOpen, isHealthCardExpanded, isPopupOnSheetOpen)
-    },
-)
+private val HomeOverlayStateSaver =
+    listSaver<HomeOverlayState, Boolean>(
+        save = { listOf(it.isAddMenuOpen, it.isHealthCardExpanded, it.isPopupOnSheetOpen) },
+        restore = { (isAddMenuOpen, isHealthCardExpanded, isPopupOnSheetOpen) ->
+            HomeOverlayState(isAddMenuOpen, isHealthCardExpanded, isPopupOnSheetOpen)
+        },
+    )
 
 private const val MENU = "≡"
 private const val BELL = "종"
@@ -163,6 +165,7 @@ private const val ADD_VISIT_SCHEDULE = "진료 일정 추가하기"
 private const val VIEW_ALL_MEDICATIONS = "먹는 약 전체 보기"
 private const val CHECK_BY_TIME = "시간대별 체크"
 private const val CHECK_BY_GROUP = "약 묶음 별 체크"
+
 // 추가 메뉴의 두 버튼이 너비를 똑같이 나눠 가짐
 private const val MENU_BUTTON_WEIGHT = 1f
 private const val REGISTER_SCHEDULE = "일정 등록"

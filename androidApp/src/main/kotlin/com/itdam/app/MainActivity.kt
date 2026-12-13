@@ -10,7 +10,6 @@ import com.itdam.app.navigation.SignupStageHolder
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
-
     private val signupStageHolder: SignupStageHolder by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
