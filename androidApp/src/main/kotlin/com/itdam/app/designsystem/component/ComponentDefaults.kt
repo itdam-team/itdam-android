@@ -1,0 +1,9 @@
+package com.itdam.app.designsystem.component
+
+import androidx.compose.ui.unit.dp
+
+// 공용 부품 값은 피그마 화면정의서 와이어프레임(실제의 1.5배) 값을 1.5로 나눠 가장 가까운 디자인 시스템 값에 맞춤
+// 두 값의 가운데면 큰 쪽, 누르는 부품의 높이는 MinTouchSize 이상 (2026-12-13 사용자 결정)
+
+/** 누르는 부품의 최소 높이 */
+internal val MinTouchSize = 48.dp
