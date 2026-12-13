@@ -145,7 +145,10 @@ internal data object DebugSignupStageRoute : ItdamRoute
  * 화면정의서 12/12 반영판의 화면 번호와 이름, 라우트 화면 29장과 시트 · 팝업 · 메뉴 9장을 번호 순서로 정리
  * 시작 화면은 번호가 없어서, 05-02 웹 레포트는 앱 밖 화면이라 제외
  */
-internal enum class ScreenInfo(internal val number: String, internal val title: String) {
+internal enum class ScreenInfo(
+    internal val number: String,
+    internal val title: String,
+) {
     LOGIN("01-01", "로그인"),
     SERVICE_CONSENT("01-02", "서비스 이용 동의"),
     BASIC_INFO_INPUT("01-03", "기본 정보 입력"),

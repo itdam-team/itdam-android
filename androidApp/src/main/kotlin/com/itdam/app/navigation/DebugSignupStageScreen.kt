@@ -34,11 +34,12 @@ internal fun DebugSignupStageScreen(
 ) {
     Scaffold(modifier = modifier) { innerPadding ->
         Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(BodyPadding),
+            modifier =
+                Modifier
+                    .padding(innerPadding)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(BodyPadding),
             verticalArrangement = Arrangement.spacedBy(ItemSpacing),
         ) {
             Text(text = DEBUG_TITLE, style = MaterialTheme.typography.titleLarge)
@@ -48,8 +49,9 @@ internal fun DebugSignupStageScreen(
                 val target = startDestinationOf(stage).info
                 OutlinedButton(onClick = { onStageSelected(stage) }, modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = stageLabels.getValue(stage) + ARROW_SEPARATOR + target.number + NUMBER_TITLE_SEPARATOR +
-                            target.title,
+                        text =
+                            stageLabels.getValue(stage) + ARROW_SEPARATOR + target.number + NUMBER_TITLE_SEPARATOR +
+                                target.title,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -68,12 +70,13 @@ internal fun DebugSignupStageButton(modifier: Modifier = Modifier) {
     }
 }
 
-private val stageLabels = mapOf(
-    SignupStage.NOT_LOGGED_IN to "로그인 전",
-    SignupStage.CONSENT_PENDING to "동의 전",
-    SignupStage.BASIC_INFO_PENDING to "기본 정보 전",
-    SignupStage.COMPLETED to "가입 완료",
-)
+private val stageLabels =
+    mapOf(
+        SignupStage.NOT_LOGGED_IN to "로그인 전",
+        SignupStage.CONSENT_PENDING to "동의 전",
+        SignupStage.BASIC_INFO_PENDING to "기본 정보 전",
+        SignupStage.COMPLETED to "가입 완료",
+    )
 
 private const val DEBUG_TITLE = "DEBUG · 가입 단계 바꾸기"
 private const val DEBUG_BUTTON_TEXT = "DEBUG · 가입 단계 바꾸기"

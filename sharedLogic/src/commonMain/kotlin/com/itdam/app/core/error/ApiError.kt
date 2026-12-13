@@ -13,8 +13,7 @@ public data class ApiError(
         /** 에러 응답 본문이 공통 형식이 아닐 때 쓰는 대체 코드의 접두사 (예: HTTP_502) */
         public const val FALLBACK_CODE_PREFIX: String = "HTTP_"
 
-        public fun fallback(httpStatus: Int): ApiError =
-            ApiError(code = "$FALLBACK_CODE_PREFIX$httpStatus", message = "")
+        public fun fallback(httpStatus: Int): ApiError = ApiError(code = "$FALLBACK_CODE_PREFIX$httpStatus", message = "")
     }
 }
 

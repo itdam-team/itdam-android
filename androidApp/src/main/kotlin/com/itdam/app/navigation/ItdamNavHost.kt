@@ -16,11 +16,12 @@ internal fun ItdamNavHost(
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
-    val openDebugSignupStage: (() -> Unit)? = if (BuildConfig.DEBUG) {
-        { navController.navigateOrReturn(DebugSignupStageRoute) }
-    } else {
-        null
-    }
+    val openDebugSignupStage: (() -> Unit)? =
+        if (BuildConfig.DEBUG) {
+            { navController.navigateOrReturn(DebugSignupStageRoute) }
+        } else {
+            null
+        }
 
     CompositionLocalProvider(LocalOpenDebugSignupStage provides openDebugSignupStage) {
         NavHost(navController = navController, startDestination = StartRoute, modifier = modifier) {

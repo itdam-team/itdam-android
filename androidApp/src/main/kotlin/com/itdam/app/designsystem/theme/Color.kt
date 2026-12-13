@@ -30,40 +30,42 @@ private val Neutral10 = Color(0xFF191C19)
 private val Neutral90 = Color(0xFFE2E3DD)
 private val Neutral99 = Color(0xFFFBFDF7)
 
-internal val ItdamLightColorScheme = lightColorScheme(
-    primary = Green40,
-    onPrimary = Color.White,
-    primaryContainer = Green90,
-    onPrimaryContainer = Green10,
-    secondary = Sage40,
-    onSecondary = Color.White,
-    secondaryContainer = Sage90,
-    onSecondaryContainer = Sage10,
-    tertiary = Teal40,
-    onTertiary = Color.White,
-    tertiaryContainer = Teal90,
-    onTertiaryContainer = Teal10,
-    background = Neutral99,
-    onBackground = Neutral10,
-    surface = Neutral99,
-    onSurface = Neutral10,
-)
+internal val ItdamLightColorScheme =
+    lightColorScheme(
+        primary = Green40,
+        onPrimary = Color.White,
+        primaryContainer = Green90,
+        onPrimaryContainer = Green10,
+        secondary = Sage40,
+        onSecondary = Color.White,
+        secondaryContainer = Sage90,
+        onSecondaryContainer = Sage10,
+        tertiary = Teal40,
+        onTertiary = Color.White,
+        tertiaryContainer = Teal90,
+        onTertiaryContainer = Teal10,
+        background = Neutral99,
+        onBackground = Neutral10,
+        surface = Neutral99,
+        onSurface = Neutral10,
+    )
 
-internal val ItdamDarkColorScheme = darkColorScheme(
-    primary = Green80,
-    onPrimary = Green20,
-    primaryContainer = Green30,
-    onPrimaryContainer = Green90,
-    secondary = Sage80,
-    onSecondary = Sage20,
-    secondaryContainer = Sage30,
-    onSecondaryContainer = Sage90,
-    tertiary = Teal80,
-    onTertiary = Teal20,
-    tertiaryContainer = Teal30,
-    onTertiaryContainer = Teal90,
-    background = Neutral10,
-    onBackground = Neutral90,
-    surface = Neutral10,
-    onSurface = Neutral90,
-)
+internal val ItdamDarkColorScheme =
+    darkColorScheme(
+        primary = Green80,
+        onPrimary = Green20,
+        primaryContainer = Green30,
+        onPrimaryContainer = Green90,
+        secondary = Sage80,
+        onSecondary = Sage20,
+        secondaryContainer = Sage30,
+        onSecondaryContainer = Sage90,
+        tertiary = Teal80,
+        onTertiary = Teal20,
+        tertiaryContainer = Teal30,
+        onTertiaryContainer = Teal90,
+        background = Neutral10,
+        onBackground = Neutral90,
+        surface = Neutral10,
+        onSurface = Neutral90,
+    )

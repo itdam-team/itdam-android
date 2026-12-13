@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class StartRoutingTest {
-
     @Test
     fun notLoggedIn_goesToLogin() {
         assertEquals(LoginRoute, resolveStartRoute(SignupStage.NOT_LOGGED_IN))
