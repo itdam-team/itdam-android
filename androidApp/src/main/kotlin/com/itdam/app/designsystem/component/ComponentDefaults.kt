@@ -7,3 +7,6 @@ import androidx.compose.ui.unit.dp
 
 /** 누르는 부품의 최소 높이 */
 internal val MinTouchSize = 48.dp
+
+/** 테두리 굵기, 와이어프레임 1.5를 1.5로 나눈 값 */
+internal val BorderWidth = 1.dp
