@@ -2,5 +2,7 @@ root = true
 
 [*.{kt,kts}]
 ktlint_code_style = ktlint_official
+# ktlint_official 기본값과 같은 값, 한도를 바꿀 때 여기만 고침
+max_line_length = 140
 # Compose 화면 · 컴포넌트 함수는 대문자로 시작하는 이름을 씀
 ktlint_function_naming_ignore_when_annotated_with = Composable
