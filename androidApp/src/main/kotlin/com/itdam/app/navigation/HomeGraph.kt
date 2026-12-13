@@ -10,6 +10,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,6 +42,9 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             entry.savedStateHandle[HOME_ARRIVAL_KEY] = null
         }
         BackHandler(enabled = overlay.handlesBack) { overlay = overlay.back() }
+        val sheetActions = healthCardActions(navController)
+        // 시트 위 팝업을 연 버튼의 자리, 앱이 종료됐다 되살아나도 같은 팝업을 띄우도록 저장
+        var popupActionIndex by rememberSaveable { mutableIntStateOf(NO_POPUP_ACTION) }
 
         PlaceholderScreen(
             info = ScreenInfo.HOME,
@@ -107,22 +111,24 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             HealthCardSheet(onCollapsed = { overlay = overlay.collapseHealthCard() }) {
                 PlaceholderBody(
                     info = ScreenInfo.HEALTH_CARD,
-                    actions = healthCardActions(navController),
+                    actions = sheetActions,
                     onAction = { action ->
-                        // 시트 안에서 여는 팝업은 03-03 진료 확인 팝업 하나
                         if (action.sheet == null) {
                             overlay = overlay.leaveFromHealthCard()
                             action.onClick()
                         } else {
+                            popupActionIndex = sheetActions.indexOf(action)
                             overlay = overlay.openPopupOnSheet()
                         }
                     },
                 )
             }
         }
-        if (overlay.isPopupOnSheetOpen) {
+        // 화면정의서 05-01: 시트 위에 겹쳐 뜨는 팝업은 누른 버튼에 달린 것 (03-03 진료 확인 팝업, QR 크게 보기)
+        val popupOnSheet = sheetActions.getOrNull(popupActionIndex)?.sheet
+        if (overlay.isPopupOnSheetOpen && popupOnSheet != null) {
             PlaceholderSheetHost(
-                sheet = visitConfirmDialog(navController),
+                sheet = popupOnSheet,
                 onAction = { action ->
                     overlay = overlay.leaveFromHealthCard()
                     action.onClick()
@@ -173,6 +179,8 @@ private const val ADD_VISIT_SCHEDULE = "진료 일정 추가하기"
 private const val VIEW_ALL_MEDICATIONS = "먹는 약 전체 보기"
 private const val CHECK_BY_TIME = "시간대별 체크"
 private const val CHECK_BY_GROUP = "약 묶음 별 체크"
+// 시트 위 팝업을 연 버튼이 없음
+private const val NO_POPUP_ACTION = -1
 // 추가 메뉴의 두 버튼이 너비를 똑같이 나눠 가짐
 private const val MENU_BUTTON_WEIGHT = 1f
 private const val REGISTER_SCHEDULE = "일정 등록"
