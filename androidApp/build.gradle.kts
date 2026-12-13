@@ -18,6 +18,7 @@ kotlin {
 ktlint {
     version.set(libs.versions.ktlint.get())
 }
+
 dependencies {
     implementation(project(":sharedLogic"))
 
