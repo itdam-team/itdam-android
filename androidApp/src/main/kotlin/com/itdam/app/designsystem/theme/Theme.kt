@@ -7,14 +7,18 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 
 private val LocalItdamColors = staticCompositionLocalOf { ItdamLightColors }
+private val LocalItdamTypography = staticCompositionLocalOf { ItdamTextStyles }
 
 /** 잇담 앱 테마, 디자인 시스템(잇담 DS) 값을 Material3 테마와 [ItdamTheme] 값으로 함께 제공 */
 @Composable
 internal fun ItdamTheme(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalItdamColors provides ItdamLightColors) {
+    CompositionLocalProvider(
+        LocalItdamColors provides ItdamLightColors,
+        LocalItdamTypography provides ItdamTextStyles,
+    ) {
         MaterialTheme(
             colorScheme = ItdamLightColorScheme,
-            typography = ItdamTypography,
+            typography = ItdamMaterialTypography,
             shapes = ItdamShapes,
             content = content,
         )
@@ -27,4 +31,9 @@ internal object ItdamTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalItdamColors.current
+
+    val typography: ItdamTypography
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalItdamTypography.current
 }
