@@ -134,15 +134,26 @@ internal fun PlaceholderBody(
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(BodyPadding),
+            .padding(PlaceholderPadding),
         verticalArrangement = Arrangement.spacedBy(ItemSpacing),
     ) {
-        Text(text = info.number, style = MaterialTheme.typography.labelLarge)
-        Text(text = info.title, style = MaterialTheme.typography.titleLarge)
+        PlaceholderTitle(info)
         actions.forEach { action ->
             PlaceholderActionButton(action, onClick = { onAction(action) }, modifier = Modifier.fillMaxWidth())
         }
         footer()
+    }
+}
+
+/** 임시 화면의 화면 번호와 이름, 02-02 추가 메뉴에도 사용 */
+@Composable
+internal fun PlaceholderTitle(
+    info: ScreenInfo,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ItemSpacing)) {
+        Text(text = info.number, style = MaterialTheme.typography.labelLarge)
+        Text(text = info.title, style = MaterialTheme.typography.titleLarge)
     }
 }
 
@@ -182,7 +193,8 @@ private fun PlaceholderActionLabel(action: PlaceholderAction) {
 private const val CLOSE_TEXT = "닫기"
 private const val ARROW_SEPARATOR = " → "
 private const val NUMBER_TITLE_SEPARATOR = " "
-private val BodyPadding = 24.dp
+/** 임시 화면 본문의 안쪽 여백, 02-02 추가 메뉴의 번호 · 이름에도 사용 */
+internal val PlaceholderPadding = 24.dp
 private val ItemSpacing = 8.dp
 
 private const val LARGE_FONT_SCALE = 2f
