@@ -1,5 +1,6 @@
 package com.itdam.app.navigation
 
+import com.itdam.app.domain.model.SignupStage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -22,10 +23,5 @@ class StartRoutingTest {
     @Test
     fun completed_goesToHome() {
         assertEquals(HomeRoute, resolveStartRoute(SignupStage.COMPLETED))
-    }
-
-    @Test
-    fun holder_startsNotLoggedIn() {
-        assertEquals(SignupStage.NOT_LOGGED_IN, SignupStageHolder().stage)
     }
 }
