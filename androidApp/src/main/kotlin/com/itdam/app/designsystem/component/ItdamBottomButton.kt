@@ -36,14 +36,11 @@ internal fun ItdamBottomButton(
 
 private const val PREVIEW_TEXT = "다음"
 
-// Preview에는 내비게이션 바가 없어 아래쪽 여백을 비움
-private val PreviewInsets = WindowInsets(0)
-
 @ComponentPreviews
 @Composable
 private fun ItdamBottomButtonPreview() {
     ComponentPreviewSurface {
-        ItdamBottomButton(text = PREVIEW_TEXT, onClick = {}, windowInsets = PreviewInsets)
-        ItdamBottomButton(text = PREVIEW_TEXT, onClick = {}, enabled = false, windowInsets = PreviewInsets)
+        ItdamBottomButton(text = PREVIEW_TEXT, onClick = {}, windowInsets = PreviewWindowInsets)
+        ItdamBottomButton(text = PREVIEW_TEXT, onClick = {}, enabled = false, windowInsets = PreviewWindowInsets)
     }
 }

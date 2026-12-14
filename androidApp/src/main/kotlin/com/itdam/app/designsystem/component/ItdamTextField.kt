@@ -66,11 +66,12 @@ internal fun ItdamTextField(
                             .heightIn(min = MinTouchSize)
                             .background(colors.bgSurface, shape)
                             .border(BorderWidth, if (isFocused) colors.borderBrand else colors.borderStrong, shape)
-                            .padding(horizontal = ItdamTheme.spacing.md),
+                            // 여러 줄일 때 글자가 위아래 테두리에 붙지 않도록 위아래도 md (피그마에 값 없음, 2026-12-14 사용자 결정)
+                            .padding(ItdamTheme.spacing.md),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
                 ) {
-                    Box(modifier = Modifier.weight(1f)) {
+                    Box(modifier = Modifier.weight(FILL_REMAINING_WEIGHT)) {
                         if (value.isEmpty() && placeholder != null) {
                             Text(text = placeholder, style = typography.regular16, color = colors.textTertiary)
                         }
@@ -89,6 +90,8 @@ private const val PREVIEW_VALUE = "홍길동"
 private const val PREVIEW_DATE_LABEL = "생년월일"
 private const val PREVIEW_DATE_PLACEHOLDER = "날짜를 골라 주세요"
 private const val PREVIEW_TRAILING = "달력 ∨"
+private const val PREVIEW_MEMO_LABEL = "메모"
+private const val PREVIEW_MEMO_VALUE = "약 먹고 머리 아팠음\n저녁에는 괜찮아짐"
 
 @ComponentPreviews
 @Composable
@@ -105,5 +108,6 @@ private fun ItdamTextFieldPreview() {
                 Text(text = PREVIEW_TRAILING, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
             },
         )
+        ItdamTextField(value = PREVIEW_MEMO_VALUE, onValueChange = {}, label = PREVIEW_MEMO_LABEL, singleLine = false)
     }
 }

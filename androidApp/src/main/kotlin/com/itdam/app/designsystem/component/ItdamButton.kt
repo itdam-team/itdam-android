@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -32,7 +33,8 @@ private val SecondaryBorderWidth = 2.dp
 
 /**
  * 디자인 시스템 버튼, [type]별 기본 · 눌림 · 비활성 모양 표시
- * 눌림 모양은 디자인 시스템 색으로 그려 물결 효과를 쓰지 않음
+ * Secondary · Text의 눌림 모양은 디자인 시스템 색으로 그리고 물결 효과를 쓰지 않음
+ * Primary는 피그마의 눌림 색이 기본과 같아 물결 효과로 눌림 표시 (2026-12-14 사용자 결정)
  */
 @Composable
 internal fun ItdamButton(
@@ -46,6 +48,7 @@ internal fun ItdamButton(
     val isPressed by interactionSource.collectIsPressedAsState()
     val colors = buttonColors(type = type, enabled = enabled, isPressed = isPressed, theme = ItdamTheme.colors)
     val shape = RoundedCornerShape(ItdamTheme.radius.md)
+    val indication = if (type == ItdamButtonType.Primary) ripple(color = colors.content) else null
 
     Box(
         modifier =
@@ -57,7 +60,7 @@ internal fun ItdamButton(
                     if (colors.border == null) Modifier else Modifier.border(SecondaryBorderWidth, colors.border, shape),
                 ).clickable(
                     interactionSource = interactionSource,
-                    indication = null,
+                    indication = indication,
                     enabled = enabled,
                     role = Role.Button,
                     onClick = onClick,

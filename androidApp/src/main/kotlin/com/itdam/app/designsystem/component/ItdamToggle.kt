@@ -20,6 +20,8 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 private val TrackWidth = 44.dp
 private val TrackHeight = 26.dp
 private val ThumbSize = 22.dp
+private val ThumbStartOffset = 0.dp
+private const val THUMB_OFFSET_LABEL = "thumbOffset"
 
 /** 켜기 · 끄기 토글, 켜짐은 bg/brand, 꺼짐은 bg/disabled 바탕에 흰 동그라미 표시 */
 @Composable
@@ -33,8 +35,8 @@ internal fun ItdamToggle(
     val thumbPadding = ItdamTheme.spacing.xxs
     val thumbOffset by animateDpAsState(
         // 동그라미가 움직이는 거리는 바탕 폭에서 바탕 높이(동그라미 + 위아래 여백)를 뺀 값
-        targetValue = if (checked) TrackWidth - TrackHeight else 0.dp,
-        label = "thumbOffset",
+        targetValue = if (checked) TrackWidth - TrackHeight else ThumbStartOffset,
+        label = THUMB_OFFSET_LABEL,
     )
 
     Box(

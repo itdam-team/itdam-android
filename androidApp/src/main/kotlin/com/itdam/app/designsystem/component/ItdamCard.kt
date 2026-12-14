@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import com.itdam.app.designsystem.theme.ItdamTheme
 
 /** 테두리 카드, 흰 바탕 안에 [content]를 세로로 나열하고 [onClick]이 있으면 카드 전체를 누를 수 있음 */
@@ -30,7 +31,7 @@ internal fun ItdamCard(
                 .clip(shape)
                 .background(ItdamTheme.colors.bgSurface, shape)
                 .border(BorderWidth, ItdamTheme.colors.borderStrong, shape)
-                .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
+                .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
                 .padding(ItdamTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         content = content,

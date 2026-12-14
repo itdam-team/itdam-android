@@ -22,7 +22,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 /**
  * 화면 가운데에 뜨는 팝업 틀, 글자 줄과 아래 버튼 줄 표시
  * 바깥을 누르거나 뒤로 가기를 하면 [onDismiss]를 불러 닫고 아래 화면은 그대로 둠
- * [buttons]에는 [ItdamButton]을 `Modifier.weight(1f)`로 나란히 둠
+ * [buttons]에는 [ItdamButton]을 `Modifier.weight(FILL_REMAINING_WEIGHT)`로 나란히 둠
  */
 @Composable
 internal fun ItdamDialog(
@@ -36,14 +36,16 @@ internal fun ItdamDialog(
         // 창 뒤 어두운 배경을 시트와 같은 정도로 맞춤
         val view = LocalView.current
         SideEffect { (view.parent as? DialogWindowProvider)?.window?.setDimAmount(SCRIM_ALPHA) }
-        DialogBody(title = title, message = message, modifier = modifier, buttons = buttons)
+        ItdamDialogContent(title = title, message = message, modifier = modifier, buttons = buttons)
     }
 }
 
-// 팝업 안쪽 내용, Preview에서도 팝업 창 없이 그려 보려고 따로 둠
-// 모서리는 와이어프레임 그대로 각지게 둠
+/**
+ * 팝업 창 없이 그리는 팝업 안쪽 내용, [ItdamDialog]가 쓰고 팝업을 쓰는 부품의 Preview에서도 사용
+ * 모서리는 와이어프레임 그대로 각지게 둠
+ */
 @Composable
-private fun DialogBody(
+internal fun ItdamDialogContent(
     title: String,
     message: String?,
     modifier: Modifier = Modifier,
@@ -89,9 +91,14 @@ private const val PREVIEW_CONFIRM = "맞아요"
 @Composable
 private fun ItdamDialogPreview() {
     ComponentPreviewSurface {
-        DialogBody(title = PREVIEW_TITLE, message = PREVIEW_MESSAGE) {
-            ItdamButton(text = PREVIEW_DISMISS, onClick = {}, type = ItdamButtonType.Secondary, modifier = Modifier.weight(1f))
-            ItdamButton(text = PREVIEW_CONFIRM, onClick = {}, modifier = Modifier.weight(1f))
+        ItdamDialogContent(title = PREVIEW_TITLE, message = PREVIEW_MESSAGE) {
+            ItdamButton(
+                text = PREVIEW_DISMISS,
+                onClick = {},
+                type = ItdamButtonType.Secondary,
+                modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
+            )
+            ItdamButton(text = PREVIEW_CONFIRM, onClick = {}, modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
         }
     }
 }
