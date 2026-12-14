@@ -6,25 +6,12 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.itdam.app.domain.model.QuestionnaireItem
+import com.itdam.app.feature.signup.LoginScreen
 
 /** 01 가입 · 문진 묶음의 화면 이동, 화면은 모두 임시 화면 */
 internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     composable<LoginRoute> {
-        PlaceholderScreen(
-            info = ScreenInfo.LOGIN,
-            actions =
-                listOf(
-                    PlaceholderAction(LOGIN_CONTINUE, ScreenInfo.SERVICE_CONSENT, CASE_NEW_ACCOUNT) {
-                        navController.navigateOrReturn(ServiceConsentRoute)
-                    },
-                    PlaceholderAction(LOGIN_CONTINUE, ScreenInfo.BASIC_INFO_INPUT, CASE_BASIC_INFO_PENDING) {
-                        navController.navigateOrReturn(BasicInfoInputRoute)
-                    },
-                    PlaceholderAction(LOGIN_CONTINUE, ScreenInfo.HOME, CASE_SIGNUP_COMPLETED) {
-                        navController.navigateToHome()
-                    },
-                ),
-        )
+        LoginScreen(onLoggedIn = navController::navigateAfterLogin)
     }
     composable<ServiceConsentRoute> {
         PlaceholderScreen(
@@ -252,7 +239,6 @@ private val surgeryStepSkipTargets: List<SkipTarget> = listOf(SkipTarget.CURRENT
 /** 01-11 연도 고르기 시트, 고르면 시트만 닫히고 다른 화면으로 이동 없음 */
 private fun yearPickerSheet(): PlaceholderSheet = PlaceholderSheet(ScreenInfo.YEAR_PICKER_SHEET)
 
-private const val LOGIN_CONTINUE = "Google · 카카오로 계속하기"
 private const val AGREE_AND_START = "동의하고 시작하기"
 private const val NEXT = "다음"
 private const val GO_NEXT = "다음으로"
@@ -273,9 +259,6 @@ private const val SKIP = "건너뛰기"
 private const val CONTINUE_WRITING = "이어서 작성"
 private const val BACK_TO_CHECKLIST = "체크리스트로 돌아가기"
 
-private const val CASE_NEW_ACCOUNT = "처음 가입 · 동의 전 계정"
-private const val CASE_BASIC_INFO_PENDING = "기본 정보 입력 전 계정"
-private const val CASE_SIGNUP_COMPLETED = "가입을 마친 계정"
 private const val CASE_DURING_SIGNUP = "가입할 때"
 private const val CASE_FROM_HEALTH_CARD = "건강 카드에서 들어왔을 때"
 private const val CASE_HAS_DISEASE = "있어요 · 병을 골랐을 때"

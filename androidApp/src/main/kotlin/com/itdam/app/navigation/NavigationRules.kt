@@ -13,6 +13,7 @@ package com.itdam.app.navigation
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
+import com.itdam.app.domain.model.SignupStage
 import kotlin.reflect.KClass
 
 /** 쌓인 화면을 모두 지우고 [route]로 이동, 뒤로 가기로 돌아올 곳 없음 */
@@ -30,6 +31,18 @@ internal fun NavController.navigateFromStart(route: ItdamRoute) {
         navigate(route)
     } else {
         navigateClearingAll(route)
+    }
+}
+
+/**
+ * 01-01 로그인을 마친 뒤 가입 단계에 맞는 화면으로 이동
+ * 가입을 마친 계정은 쌓인 화면을 모두 지우고 홈으로, 그 밖은 01-01 위에 01-02 · 01-03을 쌓음
+ */
+internal fun NavController.navigateAfterLogin(stage: SignupStage) {
+    if (stage == SignupStage.COMPLETED) {
+        navigateToHome()
+    } else {
+        navigateOrReturn(startDestinationOf(stage).route)
     }
 }
 
