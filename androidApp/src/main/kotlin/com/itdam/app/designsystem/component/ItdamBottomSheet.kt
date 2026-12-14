@@ -34,7 +34,8 @@ private val HandleHeight = 4.dp
 /**
  * 아래에서 올라오는 시트 틀, 손잡이 · 시트 머리글(제목과 [닫기]) · 어두운 배경 표시
  * [닫기]나 바깥을 누르면 시트를 내린 뒤 [onDismiss]를 불러 닫고 아래 화면은 그대로 둠
- * 시트는 화면과 다른 창이라 화면의 토스트가 가려지므로, 시트에서 띄울 토스트는 [toastHostState]로 시트 안 아래쪽에 표시
+ * 시트는 화면과 다른 창이라 화면의 토스트가 가려지므로, 시트에서 띄울 토스트는 [toastHostState]로 시트 내용 아래에 표시
+ * 토스트는 내용 위에 겹치지 않아 맨 아래 버튼을 가리지 않고, 떠 있는 동안만 시트가 그만큼 길어짐 (2026-12-14 사용자 결정)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,9 +64,9 @@ internal fun ItdamBottomSheet(
         scrimColor = ScrimColor,
         dragHandle = { SheetHandle() },
     ) {
-        Box {
+        Column {
             SheetBody(title = title, onClose = closeSheet, content = content)
-            toastHostState?.let { ItdamToastHost(hostState = it, modifier = Modifier.align(Alignment.BottomCenter)) }
+            toastHostState?.let { ItdamToastHost(hostState = it) }
         }
     }
 }
