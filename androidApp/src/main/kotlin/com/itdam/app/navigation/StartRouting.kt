@@ -1,5 +1,7 @@
 package com.itdam.app.navigation
 
+import com.itdam.app.domain.model.SignupStage
+
 /** 시작 화면이 보낼 첫 화면의 라우트와 화면 번호 · 이름 */
 internal data class StartDestination(
     val route: ItdamRoute,
