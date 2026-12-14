@@ -24,9 +24,9 @@ internal fun ItdamUnsavedChangesDialog(
             text = CANCEL_TEXT,
             onClick = onDismiss,
             type = ItdamButtonType.Secondary,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
         )
-        ItdamButton(text = LEAVE_TEXT, onClick = onLeave, modifier = Modifier.weight(1f))
+        ItdamButton(text = LEAVE_TEXT, onClick = onLeave, modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
     }
 }
 

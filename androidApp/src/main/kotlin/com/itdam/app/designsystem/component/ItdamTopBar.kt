@@ -57,7 +57,7 @@ internal fun ItdamTopBar(
             style = ItdamTheme.typography.semiBold16,
             color = ItdamTheme.colors.textPrimary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
         )
         // 제목을 화면 가운데에 두면서 [뒤로]와 겹치지 않도록 오른쪽에 같은 폭의 빈 자리를 둠
         if (onBack != null) {
@@ -100,15 +100,12 @@ private fun BackButton(
 private const val PREVIEW_TITLE = "기본 정보"
 private const val PREVIEW_LONG_TITLE = "약봉투 내용이 맞나요? 아주 긴 제목"
 
-// Preview에는 상태 표시줄이 없어 위쪽 여백을 비움
-private val PreviewInsets = WindowInsets(0)
-
 @ComponentPreviews
 @Composable
 private fun ItdamTopBarPreview() {
     ComponentPreviewSurface {
-        ItdamTopBar(title = PREVIEW_TITLE, onBack = {}, windowInsets = PreviewInsets)
-        ItdamTopBar(title = PREVIEW_TITLE, windowInsets = PreviewInsets)
-        ItdamTopBar(title = PREVIEW_LONG_TITLE, onBack = {}, windowInsets = PreviewInsets)
+        ItdamTopBar(title = PREVIEW_TITLE, onBack = {}, windowInsets = PreviewWindowInsets)
+        ItdamTopBar(title = PREVIEW_TITLE, windowInsets = PreviewWindowInsets)
+        ItdamTopBar(title = PREVIEW_LONG_TITLE, onBack = {}, windowInsets = PreviewWindowInsets)
     }
 }

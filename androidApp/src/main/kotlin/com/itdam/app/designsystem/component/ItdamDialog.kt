@@ -22,7 +22,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 /**
  * 화면 가운데에 뜨는 팝업 틀, 글자 줄과 아래 버튼 줄 표시
  * 바깥을 누르거나 뒤로 가기를 하면 [onDismiss]를 불러 닫고 아래 화면은 그대로 둠
- * [buttons]에는 [ItdamButton]을 `Modifier.weight(1f)`로 나란히 둠
+ * [buttons]에는 [ItdamButton]을 `Modifier.weight(FILL_REMAINING_WEIGHT)`로 나란히 둠
  */
 @Composable
 internal fun ItdamDialog(
@@ -90,8 +90,13 @@ private const val PREVIEW_CONFIRM = "맞아요"
 private fun ItdamDialogPreview() {
     ComponentPreviewSurface {
         DialogBody(title = PREVIEW_TITLE, message = PREVIEW_MESSAGE) {
-            ItdamButton(text = PREVIEW_DISMISS, onClick = {}, type = ItdamButtonType.Secondary, modifier = Modifier.weight(1f))
-            ItdamButton(text = PREVIEW_CONFIRM, onClick = {}, modifier = Modifier.weight(1f))
+            ItdamButton(
+                text = PREVIEW_DISMISS,
+                onClick = {},
+                type = ItdamButtonType.Secondary,
+                modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
+            )
+            ItdamButton(text = PREVIEW_CONFIRM, onClick = {}, modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
         }
     }
 }

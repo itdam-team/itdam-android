@@ -17,3 +17,6 @@ internal const val SCRIM_ALPHA = 0.4f
 
 /** 시트 · 팝업 뒤 어두운 배경색 */
 internal val ScrimColor = Color.Black.copy(alpha = SCRIM_ALPHA)
+
+/** 줄 안에서 남은 폭을 모두 차지하게 하는 weight 값 */
+internal const val FILL_REMAINING_WEIGHT = 1f

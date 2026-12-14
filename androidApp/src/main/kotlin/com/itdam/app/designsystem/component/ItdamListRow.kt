@@ -46,7 +46,7 @@ internal fun ItdamListRow(
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
     ) {
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
             verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xxs),
         ) {
             Text(text = title, style = typography.semiBold16, color = colors.textPrimary)

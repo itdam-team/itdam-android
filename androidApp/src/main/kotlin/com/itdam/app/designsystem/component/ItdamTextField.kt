@@ -70,7 +70,7 @@ internal fun ItdamTextField(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
                 ) {
-                    Box(modifier = Modifier.weight(1f)) {
+                    Box(modifier = Modifier.weight(FILL_REMAINING_WEIGHT)) {
                         if (value.isEmpty() && placeholder != null) {
                             Text(text = placeholder, style = typography.regular16, color = colors.textTertiary)
                         }

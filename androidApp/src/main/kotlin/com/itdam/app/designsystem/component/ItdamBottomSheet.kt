@@ -93,7 +93,7 @@ private fun SheetHeader(
             text = title.orEmpty(),
             style = ItdamTheme.typography.semiBold20,
             color = ItdamTheme.colors.textPrimary,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
         )
         Box(
             modifier =
