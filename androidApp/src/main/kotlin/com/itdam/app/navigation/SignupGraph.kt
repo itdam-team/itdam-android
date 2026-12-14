@@ -10,6 +10,7 @@ import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.feature.questionnaire.DiagnosedDiseaseScreen
 import com.itdam.app.feature.questionnaire.DiseaseRecordScreen
 import com.itdam.app.feature.questionnaire.DrugReactionScreen
+import com.itdam.app.feature.questionnaire.HospitalizationScreen
 import com.itdam.app.feature.questionnaire.QuestionnaireChecklistScreen
 import com.itdam.app.feature.questionnaire.QuestionnaireStepDoneScreen
 import com.itdam.app.feature.questionnaire.SurgeryScreen
@@ -83,17 +84,11 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     }
     composable<HospitalizationRoute> { entry ->
         val route = entry.toRoute<HospitalizationRoute>()
-        PlaceholderScreen(
-            info = ScreenInfo.HOSPITALIZATION,
-            actions =
-                listOf(
-                    PlaceholderAction(HOSPITALIZATION_YEAR, sheet = yearPickerSheet()),
-                ) + skipActions(navController, surgeryStepSkipTargets) +
-                    listOf(
-                        PlaceholderAction(GO_NEXT, ScreenInfo.MEDICAL_DEVICE) {
-                            navController.navigateOrReturn(MedicalDeviceRoute(editing = route.editing))
-                        },
-                    ),
+        HospitalizationScreen(
+            editing = route.editing,
+            onSaved = { navController.navigateOrReturn(MedicalDeviceRoute(editing = route.editing)) },
+            onSkipped = navController::navigateAfterSkip,
+            onBack = { navController.popBackStack() },
         )
     }
     composable<MedicalDeviceRoute> {
@@ -207,7 +202,6 @@ private val surgeryStepSkipTargets: List<SkipTarget> = listOf(SkipTarget.CURRENT
 private fun yearPickerSheet(): PlaceholderSheet = PlaceholderSheet(ScreenInfo.YEAR_PICKER_SHEET)
 
 private const val GO_NEXT = "다음으로"
-private const val HOSPITALIZATION_YEAR = "입원 연도"
 private const val DEVICE_YEAR = "넣은 연도"
 private const val HAVE_MEDICATION = "있어요"
 private const val EDIT_MEDICATION = "약 내용 수정"
