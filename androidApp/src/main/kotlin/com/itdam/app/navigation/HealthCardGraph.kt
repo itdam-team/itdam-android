@@ -43,16 +43,16 @@ internal fun healthCardActions(navController: NavController): List<PlaceholderAc
             navController.navigateOrReturn(VisitSelectRoute)
         },
         PlaceholderAction(COMPLETE_CARD, ScreenInfo.DIAGNOSED_DISEASE, CASE_FIRST_DIAGNOSED_DISEASE) {
-            navController.navigateOrReturn(DiagnosedDiseaseRoute)
+            navController.navigateOrReturn(DiagnosedDiseaseRoute())
         },
         PlaceholderAction(COMPLETE_CARD, ScreenInfo.DRUG_REACTION, CASE_FIRST_DRUG_REACTION) {
-            navController.navigateOrReturn(DrugReactionRoute)
+            navController.navigateOrReturn(DrugReactionRoute())
         },
         PlaceholderAction(COMPLETE_CARD, ScreenInfo.SURGERY, CASE_FIRST_SURGERY_HOSPITALIZATION) {
-            navController.navigateOrReturn(SurgeryRoute)
+            navController.navigateOrReturn(SurgeryRoute())
         },
         PlaceholderAction(COMPLETE_CARD, ScreenInfo.CURRENT_MEDICATION, CASE_FIRST_CURRENT_MEDICATION) {
-            navController.navigateOrReturn(CurrentMedicationRoute)
+            navController.navigateOrReturn(CurrentMedicationRoute())
         },
     )
 

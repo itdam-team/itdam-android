@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
+import com.itdam.app.domain.model.QuestionnaireItem
 
 /** 01 가입 · 문진 묶음의 화면 이동, 화면은 모두 임시 화면 */
 internal fun NavGraphBuilder.signupGraph(navController: NavController) {
@@ -52,16 +54,16 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             actions =
                 listOf(
                     PlaceholderAction(ITEM_DIAGNOSED_DISEASE, ScreenInfo.DIAGNOSED_DISEASE) {
-                        navController.navigateOrReturn(DiagnosedDiseaseRoute)
+                        navController.navigateOrReturn(DiagnosedDiseaseRoute())
                     },
                     PlaceholderAction(ITEM_DRUG_REACTION, ScreenInfo.DRUG_REACTION) {
-                        navController.navigateOrReturn(DrugReactionRoute)
+                        navController.navigateOrReturn(DrugReactionRoute())
                     },
                     PlaceholderAction(ITEM_SURGERY_HOSPITALIZATION, ScreenInfo.SURGERY) {
-                        navController.navigateOrReturn(SurgeryRoute)
+                        navController.navigateOrReturn(SurgeryRoute())
                     },
                     PlaceholderAction(ITEM_CURRENT_MEDICATION, ScreenInfo.CURRENT_MEDICATION) {
-                        navController.navigateOrReturn(CurrentMedicationRoute)
+                        navController.navigateOrReturn(CurrentMedicationRoute())
                     },
                     PlaceholderAction(LATER_OR_HOME, ScreenInfo.HOME, CASE_DURING_SIGNUP) {
                         navController.navigateToHome()
@@ -73,7 +75,8 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
                 ),
         )
     }
-    composable<DiagnosedDiseaseRoute> {
+    composable<DiagnosedDiseaseRoute> { entry ->
+        val route = entry.toRoute<DiagnosedDiseaseRoute>()
         PlaceholderScreen(
             info = ScreenInfo.DIAGNOSED_DISEASE,
             actions =
@@ -83,10 +86,10 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
                 ) +
                     listOf(
                         PlaceholderAction(GO_NEXT, ScreenInfo.DISEASE_RECORD, CASE_HAS_DISEASE) {
-                            navController.navigateOrReturn(DiseaseRecordRoute)
+                            navController.navigateOrReturn(DiseaseRecordRoute(editing = route.editing))
                         },
                         PlaceholderAction(GO_NEXT, ScreenInfo.QUESTIONNAIRE_STEP_DONE, CASE_NO_DISEASE_FIRST) {
-                            navController.navigateOrReturn(QuestionnaireStepDoneRoute)
+                            navController.navigateOrReturn(QuestionnaireStepDoneRoute(QuestionnaireItem.DIAGNOSED_DISEASE))
                         },
                         PlaceholderAction(GO_NEXT, ScreenInfo.QUESTIONNAIRE_CHECKLIST, CASE_NO_DISEASE_EDIT) {
                             navController.navigateToQuestionnaireChecklist()
@@ -100,7 +103,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             actions =
                 listOf(
                     PlaceholderAction(DIAGNOSED_YEAR, sheet = yearPickerSheet()),
-                ) + finishItemActions(navController, SAVE_RECORD),
+                ) + finishItemActions(navController, SAVE_RECORD, QuestionnaireItem.DIAGNOSED_DISEASE),
         )
     }
     composable<DrugReactionRoute> {
@@ -110,10 +113,11 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
                 skipActions(
                     navController,
                     listOf(SkipTarget.SURGERY_HOSPITALIZATION, SkipTarget.CURRENT_MEDICATION),
-                ) + finishItemActions(navController, GO_NEXT),
+                ) + finishItemActions(navController, GO_NEXT, QuestionnaireItem.DRUG_REACTION),
         )
     }
-    composable<SurgeryRoute> {
+    composable<SurgeryRoute> { entry ->
+        val route = entry.toRoute<SurgeryRoute>()
         PlaceholderScreen(
             info = ScreenInfo.SURGERY,
             actions =
@@ -122,12 +126,13 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
                 ) + skipActions(navController, surgeryStepSkipTargets) +
                     listOf(
                         PlaceholderAction(GO_NEXT, ScreenInfo.HOSPITALIZATION) {
-                            navController.navigateOrReturn(HospitalizationRoute)
+                            navController.navigateOrReturn(HospitalizationRoute(editing = route.editing))
                         },
                     ),
         )
     }
-    composable<HospitalizationRoute> {
+    composable<HospitalizationRoute> { entry ->
+        val route = entry.toRoute<HospitalizationRoute>()
         PlaceholderScreen(
             info = ScreenInfo.HOSPITALIZATION,
             actions =
@@ -136,7 +141,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
                 ) + skipActions(navController, surgeryStepSkipTargets) +
                     listOf(
                         PlaceholderAction(GO_NEXT, ScreenInfo.MEDICAL_DEVICE) {
-                            navController.navigateOrReturn(MedicalDeviceRoute)
+                            navController.navigateOrReturn(MedicalDeviceRoute(editing = route.editing))
                         },
                     ),
         )
@@ -147,7 +152,8 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             actions =
                 listOf(
                     PlaceholderAction(DEVICE_YEAR, sheet = yearPickerSheet()),
-                ) + skipActions(navController, surgeryStepSkipTargets) + finishItemActions(navController, GO_NEXT),
+                ) + skipActions(navController, surgeryStepSkipTargets) +
+                    finishItemActions(navController, GO_NEXT, QuestionnaireItem.SURGERY_HOSPITALIZATION),
         )
     }
     composable<CurrentMedicationRoute> {
@@ -167,7 +173,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
                     PlaceholderAction(SKIP, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
                         navController.navigateToQuestionnaireChecklist()
                     },
-                ) + finishItemActions(navController, GO_NEXT),
+                ) + finishItemActions(navController, GO_NEXT, QuestionnaireItem.CURRENT_MEDICATION),
         )
     }
     composable<QuestionnaireStepDoneRoute> {
@@ -179,16 +185,16 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             actions =
                 listOf(
                     PlaceholderAction(CONTINUE_WRITING, ScreenInfo.DIAGNOSED_DISEASE, CASE_NEXT_DIAGNOSED_DISEASE) {
-                        navController.navigateOrReturn(DiagnosedDiseaseRoute)
+                        navController.navigateOrReturn(DiagnosedDiseaseRoute())
                     },
                     PlaceholderAction(CONTINUE_WRITING, ScreenInfo.DRUG_REACTION, CASE_NEXT_DRUG_REACTION) {
-                        navController.navigateOrReturn(DrugReactionRoute)
+                        navController.navigateOrReturn(DrugReactionRoute())
                     },
                     PlaceholderAction(CONTINUE_WRITING, ScreenInfo.SURGERY, CASE_NEXT_SURGERY_HOSPITALIZATION) {
-                        navController.navigateOrReturn(SurgeryRoute)
+                        navController.navigateOrReturn(SurgeryRoute())
                     },
                     PlaceholderAction(CONTINUE_WRITING, ScreenInfo.CURRENT_MEDICATION, CASE_NEXT_CURRENT_MEDICATION) {
-                        navController.navigateOrReturn(CurrentMedicationRoute)
+                        navController.navigateOrReturn(CurrentMedicationRoute())
                     },
                     PlaceholderAction(BACK_TO_CHECKLIST, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
                         navController.navigateToQuestionnaireChecklist()
@@ -202,10 +208,11 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
 private fun finishItemActions(
     navController: NavController,
     text: String,
+    item: QuestionnaireItem,
 ): List<PlaceholderAction> =
     listOf(
         PlaceholderAction(text, ScreenInfo.QUESTIONNAIRE_STEP_DONE, CASE_FIRST_TIME) {
-            navController.navigateOrReturn(QuestionnaireStepDoneRoute)
+            navController.navigateOrReturn(QuestionnaireStepDoneRoute(item))
         },
         PlaceholderAction(text, ScreenInfo.QUESTIONNAIRE_CHECKLIST, CASE_EDIT) {
             navController.navigateToQuestionnaireChecklist()
@@ -233,9 +240,9 @@ private enum class SkipTarget(
     val info: ScreenInfo,
     val route: ItdamRoute,
 ) {
-    DRUG_REACTION(CASE_NEXT_DRUG_REACTION, ScreenInfo.DRUG_REACTION, DrugReactionRoute),
-    SURGERY_HOSPITALIZATION(CASE_NEXT_SURGERY_HOSPITALIZATION, ScreenInfo.SURGERY, SurgeryRoute),
-    CURRENT_MEDICATION(CASE_NEXT_CURRENT_MEDICATION, ScreenInfo.CURRENT_MEDICATION, CurrentMedicationRoute),
+    DRUG_REACTION(CASE_NEXT_DRUG_REACTION, ScreenInfo.DRUG_REACTION, DrugReactionRoute()),
+    SURGERY_HOSPITALIZATION(CASE_NEXT_SURGERY_HOSPITALIZATION, ScreenInfo.SURGERY, SurgeryRoute()),
+    CURRENT_MEDICATION(CASE_NEXT_CURRENT_MEDICATION, ScreenInfo.CURRENT_MEDICATION, CurrentMedicationRoute()),
 }
 
 // 임시 - 화면정의서에 01-08 · 01-09 · 01-10 [건너뛰기]의 갈 곳 나오면 교체

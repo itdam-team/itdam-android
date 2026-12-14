@@ -13,6 +13,7 @@ package com.itdam.app.navigation
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
+import kotlin.reflect.KClass
 
 /** 쌓인 화면을 모두 지우고 [route]로 이동, 뒤로 가기로 돌아올 곳 없음 */
 internal fun NavController.navigateClearingAll(route: ItdamRoute) {
@@ -32,9 +33,9 @@ internal fun NavController.navigateFromStart(route: ItdamRoute) {
     }
 }
 
-/** [route]가 이미 쌓여 있으면 그 화면까지 되돌아가고, 없으면 새로 쌓음 */
+/** [route]와 같은 화면이 이미 쌓여 있으면 라우트 인자와 관계없이 그 화면까지 되돌아가고, 없으면 새로 쌓음 */
 internal fun NavController.navigateOrReturn(route: ItdamRoute) {
-    if (!popBackStack(route, inclusive = false)) {
+    if (!popBackStack(route::class, inclusive = false)) {
         navigate(route) { launchSingleTop = true }
     }
 }
@@ -78,17 +79,17 @@ internal fun NavController.replaceCurrent(route: ItdamRoute) {
     }
 }
 
-private fun NavDestination.isQuestionnaire(): Boolean = questionnaireRoutes.any { hasRoute(it::class) }
+private fun NavDestination.isQuestionnaire(): Boolean = questionnaireRoutes.any { hasRoute(it) }
 
 /** 01-04에서 들어가는 문진 항목 화면과 01-13 단계 완료 */
-private val questionnaireRoutes: List<ItdamRoute> =
+private val questionnaireRoutes: List<KClass<out ItdamRoute>> =
     listOf(
-        DiagnosedDiseaseRoute,
-        DiseaseRecordRoute,
-        DrugReactionRoute,
-        SurgeryRoute,
-        HospitalizationRoute,
-        MedicalDeviceRoute,
-        CurrentMedicationRoute,
-        QuestionnaireStepDoneRoute,
+        DiagnosedDiseaseRoute::class,
+        DiseaseRecordRoute::class,
+        DrugReactionRoute::class,
+        SurgeryRoute::class,
+        HospitalizationRoute::class,
+        MedicalDeviceRoute::class,
+        CurrentMedicationRoute::class,
+        QuestionnaireStepDoneRoute::class,
     )

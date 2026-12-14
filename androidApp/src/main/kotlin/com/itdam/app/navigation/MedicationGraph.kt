@@ -69,7 +69,7 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
                 listOf(
                     PlaceholderAction(EDIT, sheet = medicationEditSheet()),
                     PlaceholderAction(SAVE, ScreenInfo.CURRENT_MEDICATION, CASE_FROM_QUESTIONNAIRE) {
-                        navController.navigateOrReturn(CurrentMedicationRoute)
+                        navController.navigateOrReturn(CurrentMedicationRoute())
                     },
                     PlaceholderAction(SAVE, ScreenInfo.MEDICATION_REGISTER_DONE, CASE_AFTER_SIGNUP) {
                         navController.navigateOrReturn(MedicationRegisterDoneRoute)
