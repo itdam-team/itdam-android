@@ -12,6 +12,7 @@ import com.itdam.app.feature.questionnaire.DiseaseRecordScreen
 import com.itdam.app.feature.questionnaire.DrugReactionScreen
 import com.itdam.app.feature.questionnaire.QuestionnaireChecklistScreen
 import com.itdam.app.feature.questionnaire.QuestionnaireStepDoneScreen
+import com.itdam.app.feature.questionnaire.SurgeryScreen
 import com.itdam.app.feature.signup.BasicInfoScreen
 import com.itdam.app.feature.signup.LoginScreen
 import com.itdam.app.feature.signup.ServiceConsentScreen
@@ -73,17 +74,11 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     }
     composable<SurgeryRoute> { entry ->
         val route = entry.toRoute<SurgeryRoute>()
-        PlaceholderScreen(
-            info = ScreenInfo.SURGERY,
-            actions =
-                listOf(
-                    PlaceholderAction(SURGERY_YEAR, sheet = yearPickerSheet()),
-                ) + skipActions(navController, surgeryStepSkipTargets) +
-                    listOf(
-                        PlaceholderAction(GO_NEXT, ScreenInfo.HOSPITALIZATION) {
-                            navController.navigateOrReturn(HospitalizationRoute(editing = route.editing))
-                        },
-                    ),
+        SurgeryScreen(
+            editing = route.editing,
+            onSaved = { navController.navigateOrReturn(HospitalizationRoute(editing = route.editing)) },
+            onSkipped = navController::navigateAfterSkip,
+            onBack = { navController.popBackStack() },
         )
     }
     composable<HospitalizationRoute> { entry ->
@@ -212,7 +207,6 @@ private val surgeryStepSkipTargets: List<SkipTarget> = listOf(SkipTarget.CURRENT
 private fun yearPickerSheet(): PlaceholderSheet = PlaceholderSheet(ScreenInfo.YEAR_PICKER_SHEET)
 
 private const val GO_NEXT = "다음으로"
-private const val SURGERY_YEAR = "수술 연도"
 private const val HOSPITALIZATION_YEAR = "입원 연도"
 private const val DEVICE_YEAR = "넣은 연도"
 private const val HAVE_MEDICATION = "있어요"
