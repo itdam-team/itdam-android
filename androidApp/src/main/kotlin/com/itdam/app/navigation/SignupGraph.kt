@@ -8,6 +8,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.feature.questionnaire.DiagnosedDiseaseScreen
+import com.itdam.app.feature.questionnaire.DiseaseRecordScreen
 import com.itdam.app.feature.questionnaire.QuestionnaireChecklistScreen
 import com.itdam.app.feature.questionnaire.QuestionnaireStepDoneScreen
 import com.itdam.app.feature.signup.BasicInfoScreen
@@ -53,13 +54,11 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             onBack = { navController.popBackStack() },
         )
     }
-    composable<DiseaseRecordRoute> {
-        PlaceholderScreen(
-            info = ScreenInfo.DISEASE_RECORD,
-            actions =
-                listOf(
-                    PlaceholderAction(DIAGNOSED_YEAR, sheet = yearPickerSheet()),
-                ) + finishItemActions(navController, SAVE_RECORD, QuestionnaireItem.DIAGNOSED_DISEASE),
+    composable<DiseaseRecordRoute> { entry ->
+        val route = entry.toRoute<DiseaseRecordRoute>()
+        DiseaseRecordScreen(
+            onSaved = { navController.navigateAfterItemFinished(QuestionnaireItem.DIAGNOSED_DISEASE, route.editing) },
+            onBack = { navController.popBackStack() },
         )
     }
     composable<DrugReactionRoute> {
@@ -214,8 +213,6 @@ private val surgeryStepSkipTargets: List<SkipTarget> = listOf(SkipTarget.CURRENT
 private fun yearPickerSheet(): PlaceholderSheet = PlaceholderSheet(ScreenInfo.YEAR_PICKER_SHEET)
 
 private const val GO_NEXT = "다음으로"
-private const val SAVE_RECORD = "작성 내용 저장"
-private const val DIAGNOSED_YEAR = "진단 시기"
 private const val SURGERY_YEAR = "수술 연도"
 private const val HOSPITALIZATION_YEAR = "입원 연도"
 private const val DEVICE_YEAR = "넣은 연도"

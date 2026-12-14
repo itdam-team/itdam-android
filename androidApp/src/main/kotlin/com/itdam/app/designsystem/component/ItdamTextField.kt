@@ -27,6 +27,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
  * 이름표가 위에 붙은 테두리 입력 상자
  * 쓰는 중에는 테두리를 border/brand로 바꿈 (피그마에 값 없음, 2026-12-13 사용자 결정)
  * [trailing]은 상자 오른쪽 끝에 붙는 글자나 아이콘 (예: 달력 ∨)
+ * [enabled]가 거짓이면 회색 바탕 · 흐린 글자로 바꾸고 입력을 막음 (피그마에 값 없음, 2026-12-14 사용자 결정)
  */
 @Composable
 internal fun ItdamTextField(
@@ -36,6 +37,7 @@ internal fun ItdamTextField(
     label: String? = null,
     placeholder: String? = null,
     singleLine: Boolean = true,
+    enabled: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -54,8 +56,9 @@ internal fun ItdamTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = singleLine,
+            enabled = enabled,
             keyboardOptions = keyboardOptions,
-            textStyle = typography.regular16.copy(color = colors.textPrimary),
+            textStyle = typography.regular16.copy(color = if (enabled) colors.textPrimary else colors.textDisabled),
             cursorBrush = SolidColor(colors.borderBrand),
             interactionSource = interactionSource,
             modifier = Modifier.fillMaxWidth(),
@@ -64,8 +67,8 @@ internal fun ItdamTextField(
                     modifier =
                         Modifier
                             .heightIn(min = MinTouchSize)
-                            .background(colors.bgSurface, shape)
-                            .border(BorderWidth, if (isFocused) colors.borderBrand else colors.borderStrong, shape)
+                            .background(if (enabled) colors.bgSurface else colors.bgSurfaceSubtle, shape)
+                            .border(BorderWidth, borderColor(enabled = enabled, isFocused = isFocused), shape)
                             // 여러 줄일 때 글자가 위아래 테두리에 붙지 않도록 위아래도 md (피그마에 값 없음, 2026-12-14 사용자 결정)
                             .padding(ItdamTheme.spacing.md),
                     verticalAlignment = Alignment.CenterVertically,
@@ -73,7 +76,11 @@ internal fun ItdamTextField(
                 ) {
                     Box(modifier = Modifier.weight(FILL_REMAINING_WEIGHT)) {
                         if (value.isEmpty() && placeholder != null) {
-                            Text(text = placeholder, style = typography.regular16, color = colors.textTertiary)
+                            Text(
+                                text = placeholder,
+                                style = typography.regular16,
+                                color = if (enabled) colors.textTertiary else colors.textDisabled,
+                            )
                         }
                         innerTextField()
                     }
@@ -82,6 +89,16 @@ internal fun ItdamTextField(
             },
         )
     }
+}
+
+@Composable
+private fun borderColor(
+    enabled: Boolean,
+    isFocused: Boolean,
+) = when {
+    !enabled -> ItdamTheme.colors.borderDefault
+    isFocused -> ItdamTheme.colors.borderBrand
+    else -> ItdamTheme.colors.borderStrong
 }
 
 private const val PREVIEW_LABEL = "이름"
@@ -99,6 +116,7 @@ private fun ItdamTextFieldPreview() {
     ComponentPreviewSurface {
         ItdamTextField(value = "", onValueChange = {}, label = PREVIEW_LABEL, placeholder = PREVIEW_PLACEHOLDER)
         ItdamTextField(value = PREVIEW_VALUE, onValueChange = {}, label = PREVIEW_LABEL)
+        ItdamTextField(value = "", onValueChange = {}, label = PREVIEW_LABEL, placeholder = PREVIEW_PLACEHOLDER, enabled = false)
         ItdamTextField(
             value = "",
             onValueChange = {},
