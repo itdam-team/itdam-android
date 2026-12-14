@@ -46,6 +46,13 @@ internal fun NavController.navigateAfterLogin(stage: SignupStage) {
     }
 }
 
+/** 01-01 로그인으로 돌아감, 시작 화면에서 바로 들어와 01-01이 쌓여 있지 않으면 쌓인 화면을 지우고 01-01을 엶 */
+internal fun NavController.navigateBackToLogin() {
+    if (!popBackStack(LoginRoute::class, inclusive = false)) {
+        navigateClearingAll(LoginRoute)
+    }
+}
+
 /** [route]와 같은 화면이 이미 쌓여 있으면 라우트 인자와 관계없이 그 화면까지 되돌아가고, 없으면 새로 쌓음 */
 internal fun NavController.navigateOrReturn(route: ItdamRoute) {
     if (!popBackStack(route::class, inclusive = false)) {

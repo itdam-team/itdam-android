@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.feature.signup.LoginScreen
+import com.itdam.app.feature.signup.ServiceConsentScreen
 
 /** 01 가입 · 문진 묶음의 화면 이동, 화면은 모두 임시 화면 */
 internal fun NavGraphBuilder.signupGraph(navController: NavController) {
@@ -14,14 +15,9 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
         LoginScreen(onLoggedIn = navController::navigateAfterLogin)
     }
     composable<ServiceConsentRoute> {
-        PlaceholderScreen(
-            info = ScreenInfo.SERVICE_CONSENT,
-            actions =
-                listOf(
-                    PlaceholderAction(AGREE_AND_START, ScreenInfo.BASIC_INFO_INPUT) {
-                        navController.navigateOrReturn(BasicInfoInputRoute)
-                    },
-                ),
+        ServiceConsentScreen(
+            onSaved = { navController.navigateOrReturn(BasicInfoInputRoute) },
+            onBack = navController::navigateBackToLogin,
         )
     }
     composable<BasicInfoInputRoute> {
@@ -239,7 +235,6 @@ private val surgeryStepSkipTargets: List<SkipTarget> = listOf(SkipTarget.CURRENT
 /** 01-11 연도 고르기 시트, 고르면 시트만 닫히고 다른 화면으로 이동 없음 */
 private fun yearPickerSheet(): PlaceholderSheet = PlaceholderSheet(ScreenInfo.YEAR_PICKER_SHEET)
 
-private const val AGREE_AND_START = "동의하고 시작하기"
 private const val NEXT = "다음"
 private const val GO_NEXT = "다음으로"
 private const val ITEM_DIAGNOSED_DISEASE = "1. 진단받은 병"

@@ -1,6 +1,7 @@
 package com.itdam.app.di
 
 import com.itdam.app.feature.signup.LoginViewModel
+import com.itdam.app.feature.signup.ServiceConsentViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -9,4 +10,5 @@ import org.koin.dsl.module
 internal val appModule: Module =
     module {
         viewModelOf(::LoginViewModel)
+        viewModelOf(::ServiceConsentViewModel)
     }
