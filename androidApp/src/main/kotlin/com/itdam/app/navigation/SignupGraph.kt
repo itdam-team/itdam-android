@@ -1,6 +1,5 @@
 package com.itdam.app.navigation
 
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.remember
 import androidx.navigation.NavController
@@ -9,6 +8,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.feature.questionnaire.QuestionnaireChecklistScreen
+import com.itdam.app.feature.questionnaire.QuestionnaireStepDoneScreen
 import com.itdam.app.feature.signup.BasicInfoScreen
 import com.itdam.app.feature.signup.LoginScreen
 import com.itdam.app.feature.signup.ServiceConsentScreen
@@ -143,30 +143,11 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
                 ) + finishItemActions(navController, GO_NEXT, QuestionnaireItem.CURRENT_MEDICATION),
         )
     }
-    composable<QuestionnaireStepDoneRoute> {
-        // 임시 - 화면정의서에 완료 화면 뒤로 규칙 나오면 교체
-        // 저장을 마친 문진 항목 대신 [체크리스트로 돌아가기]와 같은 곳으로 이동
-        BackHandler { navController.navigateToQuestionnaireChecklist() }
-        PlaceholderScreen(
-            info = ScreenInfo.QUESTIONNAIRE_STEP_DONE,
-            actions =
-                listOf(
-                    PlaceholderAction(CONTINUE_WRITING, ScreenInfo.DIAGNOSED_DISEASE, CASE_NEXT_DIAGNOSED_DISEASE) {
-                        navController.navigateOrReturn(DiagnosedDiseaseRoute())
-                    },
-                    PlaceholderAction(CONTINUE_WRITING, ScreenInfo.DRUG_REACTION, CASE_NEXT_DRUG_REACTION) {
-                        navController.navigateOrReturn(DrugReactionRoute())
-                    },
-                    PlaceholderAction(CONTINUE_WRITING, ScreenInfo.SURGERY, CASE_NEXT_SURGERY_HOSPITALIZATION) {
-                        navController.navigateOrReturn(SurgeryRoute())
-                    },
-                    PlaceholderAction(CONTINUE_WRITING, ScreenInfo.CURRENT_MEDICATION, CASE_NEXT_CURRENT_MEDICATION) {
-                        navController.navigateOrReturn(CurrentMedicationRoute())
-                    },
-                    PlaceholderAction(BACK_TO_CHECKLIST, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
-                        navController.navigateToQuestionnaireChecklist()
-                    },
-                ),
+    composable<QuestionnaireStepDoneRoute> { entry ->
+        QuestionnaireStepDoneScreen(
+            finishedItem = entry.toRoute<QuestionnaireStepDoneRoute>().item,
+            onContinue = { next -> navController.navigateOrReturn(questionnaireItemRoute(next, editing = false)) },
+            onBackToChecklist = navController::navigateToQuestionnaireChecklist,
         )
     }
 }
@@ -241,8 +222,6 @@ private const val HAVE_MEDICATION = "있어요"
 private const val EDIT_MEDICATION = "약 내용 수정"
 private const val ADD_MEDICATION = "약 추가하기"
 private const val SKIP = "건너뛰기"
-private const val CONTINUE_WRITING = "이어서 작성"
-private const val BACK_TO_CHECKLIST = "체크리스트로 돌아가기"
 
 private const val CASE_HAS_DISEASE = "있어요 · 병을 골랐을 때"
 private const val CASE_NO_DISEASE_FIRST = "없어요 · 처음 마쳤을 때"
@@ -250,7 +229,6 @@ private const val CASE_NO_DISEASE_EDIT = "없어요 · 수정일 때"
 private const val CASE_FIRST_TIME = "처음 마쳤을 때"
 private const val CASE_EDIT = "수정일 때"
 private const val CASE_NO_REGISTERED_MEDICATION = "등록된 약이 없을 때"
-private const val CASE_NEXT_DIAGNOSED_DISEASE = "다음 미응답 항목이 진단받은 병일 때"
 private const val CASE_NEXT_DRUG_REACTION = "다음 미응답 항목이 약 반응일 때"
 private const val CASE_NEXT_SURGERY_HOSPITALIZATION = "다음 미응답 항목이 수술·입원 경험일 때"
 private const val CASE_NEXT_CURRENT_MEDICATION = "다음 미응답 항목이 지금 먹는 약일 때"
