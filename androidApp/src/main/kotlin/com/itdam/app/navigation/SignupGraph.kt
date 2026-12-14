@@ -9,6 +9,7 @@ import androidx.navigation.toRoute
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.feature.questionnaire.DiagnosedDiseaseScreen
 import com.itdam.app.feature.questionnaire.DiseaseRecordScreen
+import com.itdam.app.feature.questionnaire.DrugReactionScreen
 import com.itdam.app.feature.questionnaire.QuestionnaireChecklistScreen
 import com.itdam.app.feature.questionnaire.QuestionnaireStepDoneScreen
 import com.itdam.app.feature.signup.BasicInfoScreen
@@ -61,14 +62,13 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             onBack = { navController.popBackStack() },
         )
     }
-    composable<DrugReactionRoute> {
-        PlaceholderScreen(
-            info = ScreenInfo.DRUG_REACTION,
-            actions =
-                skipActions(
-                    navController,
-                    listOf(SkipTarget.SURGERY_HOSPITALIZATION, SkipTarget.CURRENT_MEDICATION),
-                ) + finishItemActions(navController, GO_NEXT, QuestionnaireItem.DRUG_REACTION),
+    composable<DrugReactionRoute> { entry ->
+        val route = entry.toRoute<DrugReactionRoute>()
+        DrugReactionScreen(
+            editing = route.editing,
+            onSaved = { navController.navigateAfterItemFinished(QuestionnaireItem.DRUG_REACTION, route.editing) },
+            onSkipped = navController::navigateAfterSkip,
+            onBack = { navController.popBackStack() },
         )
     }
     composable<SurgeryRoute> { entry ->
@@ -201,7 +201,6 @@ private enum class SkipTarget(
     val info: ScreenInfo,
     val route: ItdamRoute,
 ) {
-    SURGERY_HOSPITALIZATION(CASE_NEXT_SURGERY_HOSPITALIZATION, ScreenInfo.SURGERY, SurgeryRoute()),
     CURRENT_MEDICATION(CASE_NEXT_CURRENT_MEDICATION, ScreenInfo.CURRENT_MEDICATION, CurrentMedicationRoute()),
 }
 
@@ -224,6 +223,5 @@ private const val SKIP = "건너뛰기"
 private const val CASE_FIRST_TIME = "처음 마쳤을 때"
 private const val CASE_EDIT = "수정일 때"
 private const val CASE_NO_REGISTERED_MEDICATION = "등록된 약이 없을 때"
-private const val CASE_NEXT_SURGERY_HOSPITALIZATION = "다음 미응답 항목이 수술·입원 경험일 때"
 private const val CASE_NEXT_CURRENT_MEDICATION = "다음 미응답 항목이 지금 먹는 약일 때"
 private const val CASE_NO_UNANSWERED = "남은 미응답 항목이 없을 때"
