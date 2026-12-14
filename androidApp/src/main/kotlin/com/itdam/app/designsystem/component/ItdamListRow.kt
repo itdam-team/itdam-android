@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
@@ -40,7 +41,7 @@ internal fun ItdamListRow(
                 .clip(shape)
                 .background(colors.bgSurface, shape)
                 .border(BorderWidth, colors.borderStrong, shape)
-                .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
+                .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
                 .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
