@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ private val HandleHeight = 4.dp
 /**
  * 아래에서 올라오는 시트 틀, 손잡이 · 시트 머리글(제목과 [닫기]) · 어두운 배경 표시
  * [닫기]나 바깥을 누르면 [onDismiss]를 불러 닫고 아래 화면은 그대로 둠
+ * 시트는 화면과 다른 창이라 화면의 토스트가 가려지므로, 시트에서 띄울 토스트는 [toastHostState]로 시트 안 아래쪽에 표시
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,6 +40,7 @@ internal fun ItdamBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     title: String? = null,
+    toastHostState: SnackbarHostState? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
@@ -49,7 +52,10 @@ internal fun ItdamBottomSheet(
         scrimColor = ScrimColor,
         dragHandle = { SheetHandle() },
     ) {
-        SheetBody(title = title, onClose = onDismiss, content = content)
+        Box {
+            SheetBody(title = title, onClose = onDismiss, content = content)
+            toastHostState?.let { ItdamToastHost(hostState = it, modifier = Modifier.align(Alignment.BottomCenter)) }
+        }
     }
 }
 
