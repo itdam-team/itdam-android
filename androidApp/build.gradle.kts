@@ -30,6 +30,8 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
 
     implementation(libs.koin.android)
+    // 화면에서 koinViewModel()로 ViewModel을 받는 연결
+    implementation(libs.koin.androidxCompose)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
