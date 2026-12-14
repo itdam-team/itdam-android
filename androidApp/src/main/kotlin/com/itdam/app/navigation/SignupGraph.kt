@@ -11,6 +11,7 @@ import com.itdam.app.feature.questionnaire.DiagnosedDiseaseScreen
 import com.itdam.app.feature.questionnaire.DiseaseRecordScreen
 import com.itdam.app.feature.questionnaire.DrugReactionScreen
 import com.itdam.app.feature.questionnaire.HospitalizationScreen
+import com.itdam.app.feature.questionnaire.MedicalDeviceScreen
 import com.itdam.app.feature.questionnaire.QuestionnaireChecklistScreen
 import com.itdam.app.feature.questionnaire.QuestionnaireStepDoneScreen
 import com.itdam.app.feature.questionnaire.SurgeryScreen
@@ -91,14 +92,13 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             onBack = { navController.popBackStack() },
         )
     }
-    composable<MedicalDeviceRoute> {
-        PlaceholderScreen(
-            info = ScreenInfo.MEDICAL_DEVICE,
-            actions =
-                listOf(
-                    PlaceholderAction(DEVICE_YEAR, sheet = yearPickerSheet()),
-                ) + skipActions(navController, surgeryStepSkipTargets) +
-                    finishItemActions(navController, GO_NEXT, QuestionnaireItem.SURGERY_HOSPITALIZATION),
+    composable<MedicalDeviceRoute> { entry ->
+        val route = entry.toRoute<MedicalDeviceRoute>()
+        MedicalDeviceScreen(
+            editing = route.editing,
+            onSaved = { navController.navigateAfterItemFinished(QuestionnaireItem.SURGERY_HOSPITALIZATION, route.editing) },
+            onSkipped = navController::navigateAfterSkip,
+            onBack = { navController.popBackStack() },
         )
     }
     composable<CurrentMedicationRoute> {
@@ -170,39 +170,7 @@ private fun questionnaireItemRoute(
         QuestionnaireItem.CURRENT_MEDICATION -> CurrentMedicationRoute(editing)
     }
 
-/**
- * [건너뛰기]의 경우별 이동, 건너뜀으로 저장하고 [laterItems] 중 다음 미응답 항목으로 이동
- * 남은 미응답 항목이 없으면 01-04 문진 체크리스트로 이동
- */
-private fun skipActions(
-    navController: NavController,
-    laterItems: List<SkipTarget>,
-): List<PlaceholderAction> =
-    laterItems.map { target ->
-        PlaceholderAction(SKIP, target.info, target.case) { navController.navigateOrReturn(target.route) }
-    } +
-        PlaceholderAction(SKIP, ScreenInfo.QUESTIONNAIRE_CHECKLIST, CASE_NO_UNANSWERED) {
-            navController.navigateToQuestionnaireChecklist()
-        }
-
-/** [건너뛰기]로 갈 수 있는 뒤 번호의 문진 항목 */
-private enum class SkipTarget(
-    val case: String,
-    val info: ScreenInfo,
-    val route: ItdamRoute,
-) {
-    CURRENT_MEDICATION(CASE_NEXT_CURRENT_MEDICATION, ScreenInfo.CURRENT_MEDICATION, CurrentMedicationRoute()),
-}
-
-// 임시 - 화면정의서에 01-08 · 01-09 · 01-10 [건너뛰기]의 갈 곳 나오면 교체
-// 화면정의서에는 "전체 항목 건너뜀 처리"만 있어 01-07과 같게 뒤 번호의 미응답 항목으로 이동
-private val surgeryStepSkipTargets: List<SkipTarget> = listOf(SkipTarget.CURRENT_MEDICATION)
-
-/** 01-11 연도 고르기 시트, 고르면 시트만 닫히고 다른 화면으로 이동 없음 */
-private fun yearPickerSheet(): PlaceholderSheet = PlaceholderSheet(ScreenInfo.YEAR_PICKER_SHEET)
-
 private const val GO_NEXT = "다음으로"
-private const val DEVICE_YEAR = "넣은 연도"
 private const val HAVE_MEDICATION = "있어요"
 private const val EDIT_MEDICATION = "약 내용 수정"
 private const val ADD_MEDICATION = "약 추가하기"
@@ -211,5 +179,3 @@ private const val SKIP = "건너뛰기"
 private const val CASE_FIRST_TIME = "처음 마쳤을 때"
 private const val CASE_EDIT = "수정일 때"
 private const val CASE_NO_REGISTERED_MEDICATION = "등록된 약이 없을 때"
-private const val CASE_NEXT_CURRENT_MEDICATION = "다음 미응답 항목이 지금 먹는 약일 때"
-private const val CASE_NO_UNANSWERED = "남은 미응답 항목이 없을 때"
