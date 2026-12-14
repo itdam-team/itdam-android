@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,7 +26,6 @@ import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonSize
 import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamCard
-import com.itdam.app.designsystem.component.ItdamDialog
 import com.itdam.app.designsystem.component.ItdamDialogContent
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
@@ -125,7 +123,7 @@ internal fun RecordAnswerScreen(
         )
     }
     if (uiState.deletingIndex != null) {
-        RecordDeleteDialog(onDismiss = viewModel::dismissDelete, onDelete = viewModel::confirmDelete)
+        DeleteConfirmDialog(title = DELETE_DIALOG_TITLE, onDismiss = viewModel::dismissDelete, onDelete = viewModel::confirmDelete)
     }
     if (uiState.isLeaveDialogOpen) {
         ItdamUnsavedChangesDialog(
@@ -244,7 +242,7 @@ private fun RecordAnswerContent(
         if (uiState.presence != PresenceAnswer.YES) return@Column
 
         if (uiState.records.isNotEmpty()) {
-            texts.recordsLabel?.let { Text(text = it, style = ItdamTheme.typography.semiBold14, color = ItdamTheme.colors.textPrimary) }
+            texts.recordsLabel?.let { RecordsLabel(text = it) }
         }
         uiState.records.forEachIndexed { index, record ->
             val isEditing = uiState.editingIndex == index
@@ -330,36 +328,10 @@ private fun EditButtons(
     }
 }
 
-/** 기록 삭제 확인 팝업, [삭제]를 누르면 카드가 사라지고 [취소]나 바깥은 팝업만 닫음 */
-@Composable
-private fun RecordDeleteDialog(
-    onDismiss: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    ItdamDialog(onDismiss = onDismiss, title = DELETE_DIALOG_TITLE) {
-        DeleteDialogButtons(onCancel = onDismiss, onDelete = onDelete)
-    }
-}
-
-@Composable
-private fun RowScope.DeleteDialogButtons(
-    onCancel: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    ItdamButton(
-        text = CANCEL,
-        onClick = onCancel,
-        type = ItdamButtonType.Secondary,
-        modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
-    )
-    ItdamButton(text = DELETE_CONFIRM, onClick = onDelete, modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
-}
-
 private const val EDIT = "수정하기"
 private const val CANCEL = "취소"
 private const val DELETE = "삭제하기"
 private const val FINISH_EDIT = "수정 완료"
-private const val DELETE_CONFIRM = "삭제"
 
 // 임시 - 화면정의서 "팝업 문구는 확인 필요", 문구 확정되면 교체
 private const val DELETE_DIALOG_TITLE = "이 기록을 삭제할까요?"
@@ -395,7 +367,7 @@ private fun RecordCardPreviewContent() {
             onCancelEdit = {},
         ) {}
         ItdamDialogContent(title = DELETE_DIALOG_TITLE, message = null) {
-            DeleteDialogButtons(onCancel = {}, onDelete = {})
+            DeleteConfirmButtons(onCancel = {}, onDelete = {})
         }
     }
 }

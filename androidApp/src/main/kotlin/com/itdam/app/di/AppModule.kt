@@ -1,5 +1,6 @@
 package com.itdam.app.di
 
+import com.itdam.app.feature.questionnaire.CurrentMedicationViewModel
 import com.itdam.app.feature.questionnaire.DiagnosedDiseaseViewModel
 import com.itdam.app.feature.questionnaire.DiseaseRecordViewModel
 import com.itdam.app.feature.questionnaire.DrugReactionViewModel
@@ -29,4 +30,5 @@ internal val appModule: Module =
         viewModelOf(::SurgeryViewModel)
         viewModelOf(::HospitalizationViewModel)
         viewModelOf(::MedicalDeviceViewModel)
+        viewModelOf(::CurrentMedicationViewModel)
     }

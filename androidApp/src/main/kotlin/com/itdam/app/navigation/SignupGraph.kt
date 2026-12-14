@@ -7,6 +7,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.itdam.app.domain.model.QuestionnaireItem
+import com.itdam.app.feature.questionnaire.CurrentMedicationScreen
 import com.itdam.app.feature.questionnaire.DiagnosedDiseaseScreen
 import com.itdam.app.feature.questionnaire.DiseaseRecordScreen
 import com.itdam.app.feature.questionnaire.DrugReactionScreen
@@ -19,7 +20,7 @@ import com.itdam.app.feature.signup.BasicInfoScreen
 import com.itdam.app.feature.signup.LoginScreen
 import com.itdam.app.feature.signup.ServiceConsentScreen
 
-/** 01 가입 · 문진 묶음의 화면 이동, 화면은 모두 임시 화면 */
+/** 01 가입 · 문진 묶음의 화면 이동 */
 internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     composable<LoginRoute> {
         LoginScreen(onLoggedIn = navController::navigateAfterLogin)
@@ -101,24 +102,14 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             onBack = { navController.popBackStack() },
         )
     }
-    composable<CurrentMedicationRoute> {
-        PlaceholderScreen(
-            info = ScreenInfo.CURRENT_MEDICATION,
-            actions =
-                listOf(
-                    PlaceholderAction(HAVE_MEDICATION, ScreenInfo.MEDICATION_REGISTER, CASE_NO_REGISTERED_MEDICATION) {
-                        navController.navigateOrReturn(MedicationRegisterRoute)
-                    },
-                    PlaceholderAction(EDIT_MEDICATION, ScreenInfo.MEDICATION_CONFIRM) {
-                        navController.navigateOrReturn(MedicationConfirmRoute)
-                    },
-                    PlaceholderAction(ADD_MEDICATION, ScreenInfo.MEDICATION_REGISTER) {
-                        navController.navigateOrReturn(MedicationRegisterRoute)
-                    },
-                    PlaceholderAction(SKIP, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
-                        navController.navigateToQuestionnaireChecklist()
-                    },
-                ) + finishItemActions(navController, GO_NEXT, QuestionnaireItem.CURRENT_MEDICATION),
+    composable<CurrentMedicationRoute> { entry ->
+        val route = entry.toRoute<CurrentMedicationRoute>()
+        CurrentMedicationScreen(
+            onGoToRegister = { navController.navigateOrReturn(MedicationRegisterRoute) },
+            onGoToConfirm = { navController.navigateOrReturn(MedicationConfirmRoute) },
+            onSaved = { navController.navigateAfterItemFinished(QuestionnaireItem.CURRENT_MEDICATION, route.editing) },
+            onSkipped = navController::navigateToQuestionnaireChecklist,
+            onBack = { navController.popBackStack() },
         )
     }
     composable<QuestionnaireStepDoneRoute> { entry ->
@@ -129,21 +120,6 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
         )
     }
 }
-
-/** 문진 항목 저장 시 두 경우, 처음 마쳤으면 01-13 단계 완료, 수정이면 01-04 문진 체크리스트로 이동 */
-private fun finishItemActions(
-    navController: NavController,
-    text: String,
-    item: QuestionnaireItem,
-): List<PlaceholderAction> =
-    listOf(
-        PlaceholderAction(text, ScreenInfo.QUESTIONNAIRE_STEP_DONE, CASE_FIRST_TIME) {
-            navController.navigateOrReturn(QuestionnaireStepDoneRoute(item))
-        },
-        PlaceholderAction(text, ScreenInfo.QUESTIONNAIRE_CHECKLIST, CASE_EDIT) {
-            navController.navigateToQuestionnaireChecklist()
-        },
-    )
 
 /** 문진 항목을 마친 뒤 이동, 처음 마쳤으면 01-13 단계 완료, 수정이면 01-04 문진 체크리스트 */
 private fun NavController.navigateAfterItemFinished(
@@ -169,13 +145,3 @@ private fun questionnaireItemRoute(
         QuestionnaireItem.SURGERY_HOSPITALIZATION -> SurgeryRoute(editing)
         QuestionnaireItem.CURRENT_MEDICATION -> CurrentMedicationRoute(editing)
     }
-
-private const val GO_NEXT = "다음으로"
-private const val HAVE_MEDICATION = "있어요"
-private const val EDIT_MEDICATION = "약 내용 수정"
-private const val ADD_MEDICATION = "약 추가하기"
-private const val SKIP = "건너뛰기"
-
-private const val CASE_FIRST_TIME = "처음 마쳤을 때"
-private const val CASE_EDIT = "수정일 때"
-private const val CASE_NO_REGISTERED_MEDICATION = "등록된 약이 없을 때"

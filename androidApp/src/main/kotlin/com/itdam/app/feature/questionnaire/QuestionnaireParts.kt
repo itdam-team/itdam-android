@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -19,6 +20,7 @@ import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamChoiceGroup
+import com.itdam.app.designsystem.component.ItdamDialog
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.PresenceAnswer
 
@@ -93,11 +95,49 @@ internal fun QuestionnaireBottomButtons(
     }
 }
 
+/** 기록 카드 목록 위 이름표, 예: "등록된 입원 기록" */
+@Composable
+internal fun RecordsLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(text = text, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary, modifier = modifier)
+}
+
+/** 기록이나 약 묶음 삭제 확인 팝업, [삭제]를 누르면 [onDelete], [취소]나 바깥은 팝업만 닫음 */
+@Composable
+internal fun DeleteConfirmDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    ItdamDialog(onDismiss = onDismiss, title = title) {
+        DeleteConfirmButtons(onCancel = onDismiss, onDelete = onDelete)
+    }
+}
+
+/** 삭제 확인 팝업의 [취소] · [삭제], 팝업 Preview에서도 씀 */
+@Composable
+internal fun RowScope.DeleteConfirmButtons(
+    onCancel: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    ItdamButton(
+        text = CANCEL,
+        onClick = onCancel,
+        type = ItdamButtonType.Secondary,
+        modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
+    )
+    ItdamButton(text = DELETE, onClick = onDelete, modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
+}
+
 /** 01-05 · 01-07 ~ 01-10의 선택 버튼 두 개 */
 private val YesNoOptions = listOf(PresenceAnswer.YES, PresenceAnswer.NO)
 
 private const val SKIP = "건너뛰기"
 private const val NEXT = "다음으로"
+private const val CANCEL = "취소"
+private const val DELETE = "삭제"
 
 private const val LARGE_FONT_SCALE = 2f
 private const val PREVIEW_QUESTION = "진단받은 병이 있나요?"
