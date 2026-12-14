@@ -74,6 +74,9 @@ internal fun NavController.navigateToHome(healthCardExpanded: Boolean = false) {
     currentBackStackEntry?.savedStateHandle?.set(HOME_ARRIVAL_KEY, healthCardExpanded)
 }
 
+/** 홈이 쌓여 있는지, 01-04 문진 체크리스트를 가입을 마친 뒤 연 것인지 가르는 데 씀 */
+internal fun NavController.isHomeInBackStack(): Boolean = runCatching { getBackStackEntry<HomeRoute>() }.isSuccess
+
 /** [navigateToHome]이 홈에 남기는 값, 건강 카드 시트를 펼친 채로 열지 여부 */
 internal const val HOME_ARRIVAL_KEY = "homeArrivalHealthCardExpanded"
 

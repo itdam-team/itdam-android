@@ -1,5 +1,6 @@
 package com.itdam.app.di
 
+import com.itdam.app.feature.questionnaire.QuestionnaireChecklistViewModel
 import com.itdam.app.feature.signup.BasicInfoViewModel
 import com.itdam.app.feature.signup.LoginViewModel
 import com.itdam.app.feature.signup.ServiceConsentViewModel
@@ -13,4 +14,5 @@ internal val appModule: Module =
         viewModelOf(::LoginViewModel)
         viewModelOf(::ServiceConsentViewModel)
         viewModelOf(::BasicInfoViewModel)
+        viewModelOf(::QuestionnaireChecklistViewModel)
     }

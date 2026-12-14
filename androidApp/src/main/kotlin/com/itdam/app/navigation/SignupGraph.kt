@@ -2,11 +2,13 @@ package com.itdam.app.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.remember
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.itdam.app.domain.model.QuestionnaireItem
+import com.itdam.app.feature.questionnaire.QuestionnaireChecklistScreen
 import com.itdam.app.feature.signup.BasicInfoScreen
 import com.itdam.app.feature.signup.LoginScreen
 import com.itdam.app.feature.signup.ServiceConsentScreen
@@ -31,30 +33,13 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
         )
     }
     composable<QuestionnaireChecklistRoute> {
-        PlaceholderScreen(
-            info = ScreenInfo.QUESTIONNAIRE_CHECKLIST,
-            actions =
-                listOf(
-                    PlaceholderAction(ITEM_DIAGNOSED_DISEASE, ScreenInfo.DIAGNOSED_DISEASE) {
-                        navController.navigateOrReturn(DiagnosedDiseaseRoute())
-                    },
-                    PlaceholderAction(ITEM_DRUG_REACTION, ScreenInfo.DRUG_REACTION) {
-                        navController.navigateOrReturn(DrugReactionRoute())
-                    },
-                    PlaceholderAction(ITEM_SURGERY_HOSPITALIZATION, ScreenInfo.SURGERY) {
-                        navController.navigateOrReturn(SurgeryRoute())
-                    },
-                    PlaceholderAction(ITEM_CURRENT_MEDICATION, ScreenInfo.CURRENT_MEDICATION) {
-                        navController.navigateOrReturn(CurrentMedicationRoute())
-                    },
-                    PlaceholderAction(LATER_OR_HOME, ScreenInfo.HOME, CASE_DURING_SIGNUP) {
-                        navController.navigateToHome()
-                    },
-                    // 화면정의서 01-04: 가입 뒤에는 [뒤로]와 아래 버튼 모두 건강 카드 시트가 펼쳐진 홈으로 돌아감
-                    PlaceholderAction(LATER_OR_HOME, ScreenInfo.HEALTH_CARD, CASE_FROM_HEALTH_CARD) {
-                        navController.navigateToHome(healthCardExpanded = true)
-                    },
-                ),
+        // 홈이 쌓여 있으면 가입을 마친 뒤 05-01 건강 카드에서 들어온 것
+        val isAfterSignup = remember { navController.isHomeInBackStack() }
+        QuestionnaireChecklistScreen(
+            isAfterSignup = isAfterSignup,
+            onItemClick = { item, editing -> navController.navigateOrReturn(questionnaireItemRoute(item, editing)) },
+            onBack = { navController.popBackStack() },
+            onFinish = { navController.navigateToHome(healthCardExpanded = isAfterSignup) },
         )
     }
     composable<DiagnosedDiseaseRoute> { entry ->
@@ -201,6 +186,18 @@ private fun finishItemActions(
         },
     )
 
+/** 문진 항목의 첫 화면 라우트, [editing]이면 작성 완료 항목을 수정으로 엶 */
+private fun questionnaireItemRoute(
+    item: QuestionnaireItem,
+    editing: Boolean,
+): ItdamRoute =
+    when (item) {
+        QuestionnaireItem.DIAGNOSED_DISEASE -> DiagnosedDiseaseRoute(editing)
+        QuestionnaireItem.DRUG_REACTION -> DrugReactionRoute(editing)
+        QuestionnaireItem.SURGERY_HOSPITALIZATION -> SurgeryRoute(editing)
+        QuestionnaireItem.CURRENT_MEDICATION -> CurrentMedicationRoute(editing)
+    }
+
 /**
  * [건너뛰기]의 경우별 이동, 건너뜀으로 저장하고 [laterItems] 중 다음 미응답 항목으로 이동
  * 남은 미응답 항목이 없으면 01-04 문진 체크리스트로 이동
@@ -235,11 +232,6 @@ private val surgeryStepSkipTargets: List<SkipTarget> = listOf(SkipTarget.CURRENT
 private fun yearPickerSheet(): PlaceholderSheet = PlaceholderSheet(ScreenInfo.YEAR_PICKER_SHEET)
 
 private const val GO_NEXT = "다음으로"
-private const val ITEM_DIAGNOSED_DISEASE = "1. 진단받은 병"
-private const val ITEM_DRUG_REACTION = "2. 약 반응"
-private const val ITEM_SURGERY_HOSPITALIZATION = "3. 수술·입원 경험"
-private const val ITEM_CURRENT_MEDICATION = "4. 지금 먹는 약"
-private const val LATER_OR_HOME = "나중에 마저 입력하기 · 홈으로"
 private const val SAVE_RECORD = "작성 내용 저장"
 private const val DIAGNOSED_YEAR = "진단 시기"
 private const val SURGERY_YEAR = "수술 연도"
@@ -252,8 +244,6 @@ private const val SKIP = "건너뛰기"
 private const val CONTINUE_WRITING = "이어서 작성"
 private const val BACK_TO_CHECKLIST = "체크리스트로 돌아가기"
 
-private const val CASE_DURING_SIGNUP = "가입할 때"
-private const val CASE_FROM_HEALTH_CARD = "건강 카드에서 들어왔을 때"
 private const val CASE_HAS_DISEASE = "있어요 · 병을 골랐을 때"
 private const val CASE_NO_DISEASE_FIRST = "없어요 · 처음 마쳤을 때"
 private const val CASE_NO_DISEASE_EDIT = "없어요 · 수정일 때"
