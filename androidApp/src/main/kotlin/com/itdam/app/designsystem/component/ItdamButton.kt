@@ -5,12 +5,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,13 +31,20 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 /** 디자인 시스템 버튼 종류, 피그마 디자인 시스템 프레임의 Primary · Secondary · Text */
 internal enum class ItdamButtonType { Primary, Secondary, Text }
 
+/** 디자인 시스템 버튼 크기, 피그마 Component의 lg · sm (카드 안의 작은 버튼은 sm, 2026-12-14 사용자 결정) */
+internal enum class ItdamButtonSize { Large, Small }
+
 /** 디자인 시스템 Secondary 버튼의 테두리 굵기 */
 private val SecondaryBorderWidth = 2.dp
+
+/** sm 버튼의 보이는 높이, 누르는 영역은 [MinTouchSize] 유지 */
+private val SmallButtonHeight = 32.dp
 
 /**
  * 디자인 시스템 버튼, [type]별 기본 · 눌림 · 비활성 모양 표시
  * Secondary · Text의 눌림 모양은 디자인 시스템 색으로 그리고 물결 효과를 쓰지 않음
  * Primary는 피그마의 눌림 색이 기본과 같아 물결 효과로 눌림 표시 (2026-12-14 사용자 결정)
+ * [size]가 Small이면 보이는 크기만 작아지고 누르는 영역은 48dp 유지
  */
 @Composable
 internal fun ItdamButton(
@@ -43,18 +53,24 @@ internal fun ItdamButton(
     modifier: Modifier = Modifier,
     type: ItdamButtonType = ItdamButtonType.Primary,
     enabled: Boolean = true,
+    size: ItdamButtonSize = ItdamButtonSize.Large,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val colors = buttonColors(type = type, enabled = enabled, isPressed = isPressed, theme = ItdamTheme.colors)
-    val shape = RoundedCornerShape(ItdamTheme.radius.md)
+    val shape = RoundedCornerShape(if (size == ItdamButtonSize.Small) ItdamTheme.radius.sm else ItdamTheme.radius.md)
     val indication = if (type == ItdamButtonType.Primary) ripple(color = colors.content) else null
 
     Box(
         modifier =
             modifier
-                .heightIn(min = MinTouchSize)
-                .clip(shape)
+                .then(
+                    if (size == ItdamButtonSize.Small) {
+                        Modifier.minimumInteractiveComponentSize().heightIn(min = SmallButtonHeight)
+                    } else {
+                        Modifier.heightIn(min = MinTouchSize)
+                    },
+                ).clip(shape)
                 .background(colors.container, shape)
                 .then(
                     if (colors.border == null) Modifier else Modifier.border(SecondaryBorderWidth, colors.border, shape),
@@ -64,12 +80,18 @@ internal fun ItdamButton(
                     enabled = enabled,
                     role = Role.Button,
                     onClick = onClick,
-                ).padding(ItdamTheme.spacing.lg),
+                ).then(
+                    if (size == ItdamButtonSize.Small) {
+                        Modifier.padding(horizontal = ItdamTheme.spacing.md, vertical = ItdamTheme.spacing.xs)
+                    } else {
+                        Modifier.padding(ItdamTheme.spacing.lg)
+                    },
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            style = ItdamTheme.typography.semiBold16,
+            style = if (size == ItdamButtonSize.Small) ItdamTheme.typography.semiBold12 else ItdamTheme.typography.semiBold16,
             color = colors.content,
             textAlign = TextAlign.Center,
         )
@@ -115,6 +137,7 @@ private fun buttonColors(
     }
 
 private const val PREVIEW_TEXT = "다음"
+private const val PREVIEW_SMALL_TEXT = "수정하기"
 
 @ComponentPreviews
 @Composable
@@ -123,6 +146,18 @@ private fun ItdamButtonPreview() {
         ItdamButtonType.entries.forEach { type ->
             ItdamButton(text = PREVIEW_TEXT, onClick = {}, type = type, modifier = Modifier.fillMaxWidth())
             ItdamButton(text = PREVIEW_TEXT, onClick = {}, type = type, enabled = false, modifier = Modifier.fillMaxWidth())
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
+            ItdamButtonType.entries.forEach { type ->
+                ItdamButton(text = PREVIEW_SMALL_TEXT, onClick = {}, type = type, size = ItdamButtonSize.Small)
+            }
+            ItdamButton(
+                text = PREVIEW_SMALL_TEXT,
+                onClick = {},
+                type = ItdamButtonType.Secondary,
+                enabled = false,
+                size = ItdamButtonSize.Small,
+            )
         }
     }
 }
