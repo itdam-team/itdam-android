@@ -7,6 +7,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.itdam.app.domain.model.QuestionnaireItem
+import com.itdam.app.feature.questionnaire.DiagnosedDiseaseScreen
 import com.itdam.app.feature.questionnaire.QuestionnaireChecklistScreen
 import com.itdam.app.feature.questionnaire.QuestionnaireStepDoneScreen
 import com.itdam.app.feature.signup.BasicInfoScreen
@@ -44,24 +45,12 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     }
     composable<DiagnosedDiseaseRoute> { entry ->
         val route = entry.toRoute<DiagnosedDiseaseRoute>()
-        PlaceholderScreen(
-            info = ScreenInfo.DIAGNOSED_DISEASE,
-            actions =
-                skipActions(
-                    navController,
-                    listOf(SkipTarget.DRUG_REACTION, SkipTarget.SURGERY_HOSPITALIZATION, SkipTarget.CURRENT_MEDICATION),
-                ) +
-                    listOf(
-                        PlaceholderAction(GO_NEXT, ScreenInfo.DISEASE_RECORD, CASE_HAS_DISEASE) {
-                            navController.navigateOrReturn(DiseaseRecordRoute(editing = route.editing))
-                        },
-                        PlaceholderAction(GO_NEXT, ScreenInfo.QUESTIONNAIRE_STEP_DONE, CASE_NO_DISEASE_FIRST) {
-                            navController.navigateOrReturn(QuestionnaireStepDoneRoute(QuestionnaireItem.DIAGNOSED_DISEASE))
-                        },
-                        PlaceholderAction(GO_NEXT, ScreenInfo.QUESTIONNAIRE_CHECKLIST, CASE_NO_DISEASE_EDIT) {
-                            navController.navigateToQuestionnaireChecklist()
-                        },
-                    ),
+        DiagnosedDiseaseScreen(
+            editing = route.editing,
+            onGoToRecords = { navController.navigateOrReturn(DiseaseRecordRoute(editing = route.editing)) },
+            onFinished = { navController.navigateAfterItemFinished(QuestionnaireItem.DIAGNOSED_DISEASE, route.editing) },
+            onSkipped = navController::navigateAfterSkip,
+            onBack = { navController.popBackStack() },
         )
     }
     composable<DiseaseRecordRoute> {
@@ -167,6 +156,19 @@ private fun finishItemActions(
         },
     )
 
+/** 문진 항목을 마친 뒤 이동, 처음 마쳤으면 01-13 단계 완료, 수정이면 01-04 문진 체크리스트 */
+private fun NavController.navigateAfterItemFinished(
+    item: QuestionnaireItem,
+    editing: Boolean,
+) {
+    if (editing) navigateToQuestionnaireChecklist() else navigateOrReturn(QuestionnaireStepDoneRoute(item))
+}
+
+/** [건너뛰기]로 건너뜀을 저장한 뒤 이동, 뒤 번호의 미응답 항목을 처음 작성으로 열고 없으면 01-04 */
+private fun NavController.navigateAfterSkip(nextItem: QuestionnaireItem?) {
+    if (nextItem == null) navigateToQuestionnaireChecklist() else navigateOrReturn(questionnaireItemRoute(nextItem, editing = false))
+}
+
 /** 문진 항목의 첫 화면 라우트, [editing]이면 작성 완료 항목을 수정으로 엶 */
 private fun questionnaireItemRoute(
     item: QuestionnaireItem,
@@ -200,7 +202,6 @@ private enum class SkipTarget(
     val info: ScreenInfo,
     val route: ItdamRoute,
 ) {
-    DRUG_REACTION(CASE_NEXT_DRUG_REACTION, ScreenInfo.DRUG_REACTION, DrugReactionRoute()),
     SURGERY_HOSPITALIZATION(CASE_NEXT_SURGERY_HOSPITALIZATION, ScreenInfo.SURGERY, SurgeryRoute()),
     CURRENT_MEDICATION(CASE_NEXT_CURRENT_MEDICATION, ScreenInfo.CURRENT_MEDICATION, CurrentMedicationRoute()),
 }
@@ -223,13 +224,9 @@ private const val EDIT_MEDICATION = "약 내용 수정"
 private const val ADD_MEDICATION = "약 추가하기"
 private const val SKIP = "건너뛰기"
 
-private const val CASE_HAS_DISEASE = "있어요 · 병을 골랐을 때"
-private const val CASE_NO_DISEASE_FIRST = "없어요 · 처음 마쳤을 때"
-private const val CASE_NO_DISEASE_EDIT = "없어요 · 수정일 때"
 private const val CASE_FIRST_TIME = "처음 마쳤을 때"
 private const val CASE_EDIT = "수정일 때"
 private const val CASE_NO_REGISTERED_MEDICATION = "등록된 약이 없을 때"
-private const val CASE_NEXT_DRUG_REACTION = "다음 미응답 항목이 약 반응일 때"
 private const val CASE_NEXT_SURGERY_HOSPITALIZATION = "다음 미응답 항목이 수술·입원 경험일 때"
 private const val CASE_NEXT_CURRENT_MEDICATION = "다음 미응답 항목이 지금 먹는 약일 때"
 private const val CASE_NO_UNANSWERED = "남은 미응답 항목이 없을 때"

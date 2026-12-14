@@ -1,5 +1,6 @@
 package com.itdam.app.di
 
+import com.itdam.app.feature.questionnaire.DiagnosedDiseaseViewModel
 import com.itdam.app.feature.questionnaire.QuestionnaireChecklistViewModel
 import com.itdam.app.feature.questionnaire.QuestionnaireStepDoneViewModel
 import com.itdam.app.feature.signup.BasicInfoViewModel
@@ -17,4 +18,5 @@ internal val appModule: Module =
         viewModelOf(::BasicInfoViewModel)
         viewModelOf(::QuestionnaireChecklistViewModel)
         viewModelOf(::QuestionnaireStepDoneViewModel)
+        viewModelOf(::DiagnosedDiseaseViewModel)
     }

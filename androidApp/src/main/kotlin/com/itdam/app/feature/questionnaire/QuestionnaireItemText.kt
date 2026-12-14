@@ -1,5 +1,6 @@
 package com.itdam.app.feature.questionnaire
 
+import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.model.QuestionnaireItemStatus
 
@@ -16,6 +17,20 @@ internal val QuestionnaireItem.checklistName: String
 /** 01-04 항목 줄의 번호 붙은 이름, 예: "1. 진단받은 병" */
 internal val QuestionnaireItem.numberedName: String
     get() = "${ordinal + 1}. $checklistName"
+
+/** 문진 항목 화면 머리글의 제목, 예: "진단받은 병 1/4" */
+internal val QuestionnaireItem.stepTitle: String
+    get() = "$checklistName ${ordinal + 1}/${QuestionnaireItem.entries.size}"
+
+/** "있나요?" 질문의 선택 버튼 글, 건너뜀과 미응답은 버튼이 없어 빈 글 */
+internal val PresenceAnswer.label: String
+    get() =
+        when (this) {
+            PresenceAnswer.YES -> "있어요"
+            PresenceAnswer.NO -> "없어요"
+            PresenceAnswer.NOT_SURE -> "잘 몰라요"
+            PresenceAnswer.SKIPPED, PresenceAnswer.UNANSWERED -> ""
+        }
 
 /** 01-04 항목 줄 아래의 상태 글 */
 internal val QuestionnaireItemStatus.label: String
