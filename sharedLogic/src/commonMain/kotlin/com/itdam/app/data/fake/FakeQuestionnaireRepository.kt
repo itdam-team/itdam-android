@@ -1,0 +1,117 @@
+package com.itdam.app.data.fake
+
+import com.itdam.app.core.result.ApiResult
+import com.itdam.app.domain.model.DiseaseRecord
+import com.itdam.app.domain.model.DrugReactionRecord
+import com.itdam.app.domain.model.HospitalizationRecord
+import com.itdam.app.domain.model.MedicalDeviceRecord
+import com.itdam.app.domain.model.PresenceAnswer
+import com.itdam.app.domain.model.QuestionnaireItem
+import com.itdam.app.domain.model.QuestionnaireItemStatus
+import com.itdam.app.domain.model.RecordAnswer
+import com.itdam.app.domain.model.SurgeryRecord
+import com.itdam.app.domain.repository.QuestionnaireRepository
+
+/**
+ * 가짜 문진 저장소, 답을 메모리에 들고 있고 앱을 다시 열면 모두 미응답으로 돌아감
+ * 임시 - 문진 API 명세 확정되면 실제 저장소로 교체
+ */
+public class FakeQuestionnaireRepository : QuestionnaireRepository {
+    private val statuses =
+        QuestionnaireItem.entries.associateWith { QuestionnaireItemStatus.UNANSWERED }.toMutableMap()
+    private var diagnosedDiseases = RecordAnswer.unanswered<DiseaseRecord>()
+    private var drugReactions = RecordAnswer.unanswered<DrugReactionRecord>()
+    private var surgeries = RecordAnswer.unanswered<SurgeryRecord>()
+    private var hospitalizations = RecordAnswer.unanswered<HospitalizationRecord>()
+    private var medicalDevices = RecordAnswer.unanswered<MedicalDeviceRecord>()
+    private var currentMedication = PresenceAnswer.UNANSWERED
+
+    override suspend fun getItemStatuses(): ApiResult<Map<QuestionnaireItem, QuestionnaireItemStatus>> = ApiResult.Success(statuses.toMap())
+
+    override suspend fun skipItem(item: QuestionnaireItem): ApiResult<Unit> {
+        statuses[item] = QuestionnaireItemStatus.SKIPPED
+        when (item) {
+            QuestionnaireItem.DIAGNOSED_DISEASE -> {
+                diagnosedDiseases = skipped()
+            }
+
+            QuestionnaireItem.DRUG_REACTION -> {
+                drugReactions = skipped()
+            }
+
+            QuestionnaireItem.SURGERY_HOSPITALIZATION -> {
+                surgeries = skipped()
+                hospitalizations = skipped()
+                medicalDevices = skipped()
+            }
+
+            QuestionnaireItem.CURRENT_MEDICATION -> {
+                currentMedication = PresenceAnswer.SKIPPED
+            }
+        }
+        return ApiResult.Success(Unit)
+    }
+
+    override suspend fun getDiagnosedDiseases(): ApiResult<RecordAnswer<DiseaseRecord>> = ApiResult.Success(diagnosedDiseases)
+
+    override suspend fun saveDiagnosedDiseases(
+        presence: PresenceAnswer,
+        diseaseNames: List<String>,
+    ): ApiResult<Unit> {
+        val savedRecords = diagnosedDiseases.records.associateBy { it.diseaseName }
+        val records =
+            if (presence == PresenceAnswer.YES) {
+                diseaseNames.map { name -> savedRecords[name] ?: DiseaseRecord(diseaseName = name) }
+            } else {
+                emptyList()
+            }
+        diagnosedDiseases = RecordAnswer(presence, records)
+        statuses[QuestionnaireItem.DIAGNOSED_DISEASE] = QuestionnaireItemStatus.COMPLETED
+        return ApiResult.Success(Unit)
+    }
+
+    override suspend fun saveDiseaseRecords(records: List<DiseaseRecord>): ApiResult<Unit> {
+        diagnosedDiseases = diagnosedDiseases.copy(records = records)
+        return ApiResult.Success(Unit)
+    }
+
+    override suspend fun getDrugReactions(): ApiResult<RecordAnswer<DrugReactionRecord>> = ApiResult.Success(drugReactions)
+
+    override suspend fun saveDrugReactions(answer: RecordAnswer<DrugReactionRecord>): ApiResult<Unit> {
+        drugReactions = answer
+        statuses[QuestionnaireItem.DRUG_REACTION] = QuestionnaireItemStatus.COMPLETED
+        return ApiResult.Success(Unit)
+    }
+
+    override suspend fun getSurgeries(): ApiResult<RecordAnswer<SurgeryRecord>> = ApiResult.Success(surgeries)
+
+    override suspend fun saveSurgeries(answer: RecordAnswer<SurgeryRecord>): ApiResult<Unit> {
+        surgeries = answer
+        return ApiResult.Success(Unit)
+    }
+
+    override suspend fun getHospitalizations(): ApiResult<RecordAnswer<HospitalizationRecord>> = ApiResult.Success(hospitalizations)
+
+    override suspend fun saveHospitalizations(answer: RecordAnswer<HospitalizationRecord>): ApiResult<Unit> {
+        hospitalizations = answer
+        return ApiResult.Success(Unit)
+    }
+
+    override suspend fun getMedicalDevices(): ApiResult<RecordAnswer<MedicalDeviceRecord>> = ApiResult.Success(medicalDevices)
+
+    override suspend fun saveMedicalDevices(answer: RecordAnswer<MedicalDeviceRecord>): ApiResult<Unit> {
+        medicalDevices = answer
+        statuses[QuestionnaireItem.SURGERY_HOSPITALIZATION] = QuestionnaireItemStatus.COMPLETED
+        return ApiResult.Success(Unit)
+    }
+
+    override suspend fun getCurrentMedicationAnswer(): ApiResult<PresenceAnswer> = ApiResult.Success(currentMedication)
+
+    override suspend fun saveCurrentMedicationAnswer(presence: PresenceAnswer): ApiResult<Unit> {
+        currentMedication = presence
+        statuses[QuestionnaireItem.CURRENT_MEDICATION] = QuestionnaireItemStatus.COMPLETED
+        return ApiResult.Success(Unit)
+    }
+
+    private fun <T> skipped(): RecordAnswer<T> = RecordAnswer(PresenceAnswer.SKIPPED, emptyList())
+}
