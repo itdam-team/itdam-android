@@ -1,11 +1,13 @@
 package com.itdam.app.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.itdam.app.domain.model.QuestionnaireItem
+import com.itdam.app.feature.signup.BasicInfoScreen
 import com.itdam.app.feature.signup.LoginScreen
 import com.itdam.app.feature.signup.ServiceConsentScreen
 
@@ -21,14 +23,11 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
         )
     }
     composable<BasicInfoInputRoute> {
-        PlaceholderScreen(
-            info = ScreenInfo.BASIC_INFO_INPUT,
-            actions =
-                listOf(
-                    PlaceholderAction(NEXT, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
-                        navController.navigateToQuestionnaireChecklist()
-                    },
-                ),
+        val activity = LocalActivity.current
+        BasicInfoScreen(
+            onSaved = navController::navigateToQuestionnaireChecklist,
+            // 시작 화면에서 바로 들어와 돌아갈 화면이 없으면 시스템 뒤로 가기처럼 앱을 닫음
+            onBack = { if (!navController.popBackStack()) activity?.finish() },
         )
     }
     composable<QuestionnaireChecklistRoute> {
@@ -235,7 +234,6 @@ private val surgeryStepSkipTargets: List<SkipTarget> = listOf(SkipTarget.CURRENT
 /** 01-11 연도 고르기 시트, 고르면 시트만 닫히고 다른 화면으로 이동 없음 */
 private fun yearPickerSheet(): PlaceholderSheet = PlaceholderSheet(ScreenInfo.YEAR_PICKER_SHEET)
 
-private const val NEXT = "다음"
 private const val GO_NEXT = "다음으로"
 private const val ITEM_DIAGNOSED_DISEASE = "1. 진단받은 병"
 private const val ITEM_DRUG_REACTION = "2. 약 반응"

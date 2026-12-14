@@ -1,5 +1,6 @@
 package com.itdam.app.di
 
+import com.itdam.app.feature.signup.BasicInfoViewModel
 import com.itdam.app.feature.signup.LoginViewModel
 import com.itdam.app.feature.signup.ServiceConsentViewModel
 import org.koin.core.module.Module
@@ -11,4 +12,5 @@ internal val appModule: Module =
     module {
         viewModelOf(::LoginViewModel)
         viewModelOf(::ServiceConsentViewModel)
+        viewModelOf(::BasicInfoViewModel)
     }
