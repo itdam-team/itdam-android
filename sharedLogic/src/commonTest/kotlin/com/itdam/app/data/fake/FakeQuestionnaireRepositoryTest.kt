@@ -1,0 +1,74 @@
+package com.itdam.app.data.fake
+
+import com.itdam.app.core.result.getOrNull
+import com.itdam.app.domain.model.DiseaseRecord
+import com.itdam.app.domain.model.DrugReactionRecord
+import com.itdam.app.domain.model.PresenceAnswer
+import com.itdam.app.domain.model.QuestionnaireItem
+import com.itdam.app.domain.model.QuestionnaireItemStatus
+import com.itdam.app.domain.model.RecordAnswer
+import com.itdam.app.domain.model.RecordPeriod
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class FakeQuestionnaireRepositoryTest {
+    private val repository = FakeQuestionnaireRepository()
+
+    @Test
+    fun allItems_startUnanswered() =
+        runTest {
+            val statuses = repository.getItemStatuses().getOrNull().orEmpty()
+
+            assertTrue(QuestionnaireItem.entries.all { statuses[it] == QuestionnaireItemStatus.UNANSWERED })
+        }
+
+    @Test
+    fun skip_marksItemSkippedAndClearsAnswer() =
+        runTest {
+            repository.saveDrugReactions(RecordAnswer(PresenceAnswer.YES, listOf(DrugReactionRecord(null, "가상 증상"))))
+            repository.skipItem(QuestionnaireItem.DRUG_REACTION)
+
+            assertEquals(QuestionnaireItemStatus.SKIPPED, statusOf(QuestionnaireItem.DRUG_REACTION))
+            assertEquals(RecordAnswer(PresenceAnswer.SKIPPED, emptyList()), repository.getDrugReactions().getOrNull())
+        }
+
+    @Test
+    fun reselectingDiseases_keepsRecordsOfDiseasesStillSelected() =
+        runTest {
+            repository.saveDiagnosedDiseases(PresenceAnswer.YES, listOf("가상병 가", "가상병 나"))
+            val detailed = DiseaseRecord(diseaseName = "가상병 가", period = RecordPeriod.Year(2022))
+            repository.saveDiseaseRecords(listOf(detailed, DiseaseRecord(diseaseName = "가상병 나")))
+
+            repository.saveDiagnosedDiseases(PresenceAnswer.YES, listOf("가상병 가", "가상병 다"))
+
+            assertEquals(
+                listOf(detailed, DiseaseRecord(diseaseName = "가상병 다")),
+                repository.getDiagnosedDiseases().getOrNull()?.records,
+            )
+            assertEquals(QuestionnaireItemStatus.COMPLETED, statusOf(QuestionnaireItem.DIAGNOSED_DISEASE))
+        }
+
+    @Test
+    fun noDisease_clearsSelectedDiseases() =
+        runTest {
+            repository.saveDiagnosedDiseases(PresenceAnswer.YES, listOf("가상병 가"))
+            repository.saveDiagnosedDiseases(PresenceAnswer.NO, listOf("가상병 가"))
+
+            assertEquals(RecordAnswer(PresenceAnswer.NO, emptyList()), repository.getDiagnosedDiseases().getOrNull())
+        }
+
+    @Test
+    fun surgeryHospitalization_completesOnlyAfterMedicalDevices() =
+        runTest {
+            repository.saveSurgeries(RecordAnswer(PresenceAnswer.NO, emptyList()))
+            repository.saveHospitalizations(RecordAnswer(PresenceAnswer.NO, emptyList()))
+            assertEquals(QuestionnaireItemStatus.UNANSWERED, statusOf(QuestionnaireItem.SURGERY_HOSPITALIZATION))
+
+            repository.saveMedicalDevices(RecordAnswer(PresenceAnswer.NO, emptyList()))
+            assertEquals(QuestionnaireItemStatus.COMPLETED, statusOf(QuestionnaireItem.SURGERY_HOSPITALIZATION))
+        }
+
+    private suspend fun statusOf(item: QuestionnaireItem): QuestionnaireItemStatus? = repository.getItemStatuses().getOrNull()?.get(item)
+}
