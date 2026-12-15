@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.theme.ItdamColors
+import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 
 /** 디자인 시스템 버튼 종류, 피그마 디자인 시스템 프레임의 Primary · Secondary · Text */
@@ -39,6 +40,9 @@ private val SecondaryBorderWidth = 2.dp
 
 /** sm 버튼의 보이는 높이, 누르는 영역은 [MinTouchSize] 유지 */
 private val SmallButtonHeight = 32.dp
+
+/** Primary 버튼의 꺼진 바탕, 맞는 색 역할이 없어 원색 primary100을 씀 */
+private val PrimaryDisabledContainer = ItdamPalette.primary100
 
 /**
  * 디자인 시스템 버튼, [type]별 기본 · 눌림 · 비활성 모양 표시
@@ -105,6 +109,7 @@ private data class ButtonColors(
 )
 
 // 피그마 디자인 시스템 프레임의 버튼 9개(종류 3 × 상태 3) 색을 그대로 옮김
+// Primary의 꺼진 바탕만 High fi 화면을 따라 옅은 브랜드 색 (2026-12-15 사용자 결정)
 private fun buttonColors(
     type: ItdamButtonType,
     enabled: Boolean,
@@ -114,7 +119,7 @@ private fun buttonColors(
     when (type) {
         ItdamButtonType.Primary -> {
             ButtonColors(
-                container = if (enabled) theme.bgBrand else theme.bgDisabled,
+                container = if (enabled) theme.bgBrand else PrimaryDisabledContainer,
                 content = theme.textOnColor,
             )
         }
