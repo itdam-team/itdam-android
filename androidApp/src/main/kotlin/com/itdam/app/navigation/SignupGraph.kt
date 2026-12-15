@@ -1,6 +1,5 @@
 package com.itdam.app.navigation
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.remember
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -32,11 +31,9 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
         )
     }
     composable<BasicInfoInputRoute> {
-        val activity = LocalActivity.current
         BasicInfoScreen(
             onSaved = navController::navigateToQuestionnaireChecklist,
-            // 시작 화면에서 바로 들어와 돌아갈 화면이 없으면 시스템 뒤로 가기처럼 앱을 닫음
-            onBack = { if (!navController.popBackStack()) activity?.finish() },
+            onBack = { navController.popBackStack() },
         )
     }
     composable<QuestionnaireChecklistRoute> {
