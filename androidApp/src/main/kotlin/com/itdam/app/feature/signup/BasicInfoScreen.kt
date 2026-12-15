@@ -51,6 +51,7 @@ import com.itdam.app.domain.model.AboBloodType
 import com.itdam.app.domain.model.Gender
 import com.itdam.app.domain.model.RhType
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.number
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -305,7 +306,7 @@ private val RhType.label: String
         }
 
 // 화면정의서 01-03 그림의 "1958. 3. 2" 형식
-private fun LocalDate.toDisplayText(): String = "$year. ${month.ordinal + 1}. $day"
+private fun LocalDate.toDisplayText(): String = "$year. ${month.number}. $day"
 
 private const val TITLE = "기본 정보"
 private const val HEADER_TITLE = "기본 정보를 알려 주세요"

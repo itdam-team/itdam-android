@@ -21,6 +21,7 @@ import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamChoiceGroup
 import com.itdam.app.designsystem.component.ItdamDialog
+import com.itdam.app.designsystem.component.PreviewWindowInsets
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.PresenceAnswer
 
@@ -158,13 +159,13 @@ private fun QuestionnairePartsPreviewContent() {
                 QuestionHeader(question = PREVIEW_QUESTION, guide = PREVIEW_GUIDE)
                 PresenceChoice(selected = PresenceAnswer.YES, onSelect = {})
             }
-            QuestionnaireBottomButtons(onSkip = {}, onNext = {}, nextEnabled = true, windowInsets = WindowInsets(0))
+            QuestionnaireBottomButtons(onSkip = {}, onNext = {}, nextEnabled = true, windowInsets = PreviewWindowInsets)
             QuestionnaireBottomButtons(
                 onSkip = {},
                 onNext = {},
                 nextEnabled = false,
                 blockedReason = PREVIEW_REASON,
-                windowInsets = WindowInsets(0),
+                windowInsets = PreviewWindowInsets,
             )
         }
     }

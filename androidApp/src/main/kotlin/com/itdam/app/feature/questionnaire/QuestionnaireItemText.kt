@@ -16,11 +16,11 @@ internal val QuestionnaireItem.checklistName: String
 
 /** 01-04 항목 줄의 번호 붙은 이름, 예: "1. 진단받은 병" */
 internal val QuestionnaireItem.numberedName: String
-    get() = "${ordinal + 1}. $checklistName"
+    get() = "$number. $checklistName"
 
 /** 문진 항목 화면 머리글의 제목, 예: "진단받은 병 1/4" */
 internal val QuestionnaireItem.stepTitle: String
-    get() = "$checklistName ${ordinal + 1}/${QuestionnaireItem.entries.size}"
+    get() = "$checklistName $number/${QuestionnaireItem.entries.size}"
 
 /** "있나요?" 질문의 선택 버튼 글, 건너뜀과 미응답은 버튼이 없어 빈 글 */
 internal val PresenceAnswer.label: String
@@ -40,3 +40,9 @@ internal val QuestionnaireItemStatus.label: String
             QuestionnaireItemStatus.SKIPPED -> "건너뜀"
             QuestionnaireItemStatus.UNANSWERED -> "미응답"
         }
+
+/** 화면에 보여 주는 항목 번호, 첫 항목이 1 */
+private val QuestionnaireItem.number: Int
+    get() = ordinal + FIRST_ITEM_NUMBER
+
+private const val FIRST_ITEM_NUMBER = 1
