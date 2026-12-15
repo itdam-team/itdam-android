@@ -64,7 +64,6 @@ internal class RecordCardText(
 @Composable
 internal fun RecordAnswerScreen(
     viewModel: RecordAnswerViewModel<*>,
-    editing: Boolean,
     texts: RecordAnswerTexts,
     cardText: RecordCardText,
     fields: RecordFields,
@@ -78,7 +77,7 @@ internal fun RecordAnswerScreen(
     val requestBack: () -> Unit = { if (!viewModel.requestLeave()) onBack() }
 
     LaunchedEffect(viewModel) {
-        viewModel.start(editing)
+        viewModel.start()
         viewModel.events.collect { event ->
             when (event) {
                 RecordAnswerEvent.Saved -> onSaved()

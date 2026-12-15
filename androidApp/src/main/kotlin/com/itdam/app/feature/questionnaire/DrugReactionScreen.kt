@@ -19,7 +19,6 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 @Composable
 internal fun DrugReactionScreen(
-    editing: Boolean,
     onSaved: () -> Unit,
     onSkipped: (QuestionnaireItem?) -> Unit,
     onBack: () -> Unit,
@@ -28,7 +27,6 @@ internal fun DrugReactionScreen(
 ) {
     RecordAnswerScreen(
         viewModel = viewModel,
-        editing = editing,
         texts = DrugReactionTexts,
         cardText = DrugReactionCardText,
         fields = { draft, onDraftChange, _ -> DrugReactionFields(draft = draft, onDraftChange = onDraftChange) },

@@ -27,11 +27,11 @@ internal class DiagnosedDiseaseViewModel(
 
     private var isStarted = false
 
-    /** 화면에 처음 들어올 때 한 번, 수정이면 적어 둔 답을 불러오고 처음이면 빈 답으로 시작 */
-    fun start(editing: Boolean) {
+    /** 화면에 처음 들어올 때 한 번, 처음 작성이어도 앞서 저장한 답이 있으면 불러옴 (2026-12-15 사용자 결정) */
+    fun start() {
         if (isStarted) return
         isStarted = true
-        if (editing) load() else mutableUiState.update { it.copy(loadState = LoadState.Loaded) }
+        load()
     }
 
     /** 적어 둔 답 조회, 불러오지 못하면 다시 시도 화면 */

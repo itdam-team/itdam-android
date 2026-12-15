@@ -43,7 +43,6 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 @Composable
 internal fun DiagnosedDiseaseScreen(
-    editing: Boolean,
     onGoToRecords: () -> Unit,
     onFinished: () -> Unit,
     onSkipped: (QuestionnaireItem?) -> Unit,
@@ -56,7 +55,7 @@ internal fun DiagnosedDiseaseScreen(
     val requestBack: () -> Unit = { if (!viewModel.requestLeave()) onBack() }
 
     LaunchedEffect(viewModel) {
-        viewModel.start(editing)
+        viewModel.start()
         viewModel.events.collect { event ->
             when (event) {
                 DiagnosedDiseaseEvent.GoToRecords -> onGoToRecords()

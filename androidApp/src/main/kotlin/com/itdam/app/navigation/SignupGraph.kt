@@ -52,7 +52,6 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     composable<DiagnosedDiseaseRoute> { entry ->
         val route = entry.toRoute<DiagnosedDiseaseRoute>()
         DiagnosedDiseaseScreen(
-            editing = route.editing,
             onGoToRecords = { navController.navigateOrReturn(DiseaseRecordRoute(editing = route.editing)) },
             onFinished = { navController.navigateAfterItemFinished(QuestionnaireItem.DIAGNOSED_DISEASE, route.editing) },
             onSkipped = navController::navigateAfterSkip,
@@ -69,7 +68,6 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     composable<DrugReactionRoute> { entry ->
         val route = entry.toRoute<DrugReactionRoute>()
         DrugReactionScreen(
-            editing = route.editing,
             onSaved = { navController.navigateAfterItemFinished(QuestionnaireItem.DRUG_REACTION, route.editing) },
             onSkipped = navController::navigateAfterSkip,
             onBack = { navController.popBackStack() },
@@ -78,7 +76,6 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     composable<SurgeryRoute> { entry ->
         val route = entry.toRoute<SurgeryRoute>()
         SurgeryScreen(
-            editing = route.editing,
             onSaved = { navController.navigateOrReturn(HospitalizationRoute(editing = route.editing)) },
             onSkipped = navController::navigateAfterSkip,
             onBack = { navController.popBackStack() },
@@ -87,7 +84,6 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     composable<HospitalizationRoute> { entry ->
         val route = entry.toRoute<HospitalizationRoute>()
         HospitalizationScreen(
-            editing = route.editing,
             onSaved = { navController.navigateOrReturn(MedicalDeviceRoute(editing = route.editing)) },
             onSkipped = navController::navigateAfterSkip,
             onBack = { navController.popBackStack() },
@@ -96,7 +92,6 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     composable<MedicalDeviceRoute> { entry ->
         val route = entry.toRoute<MedicalDeviceRoute>()
         MedicalDeviceScreen(
-            editing = route.editing,
             onSaved = { navController.navigateAfterItemFinished(QuestionnaireItem.SURGERY_HOSPITALIZATION, route.editing) },
             onSkipped = navController::navigateAfterSkip,
             onBack = { navController.popBackStack() },

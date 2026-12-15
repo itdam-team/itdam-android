@@ -32,7 +32,6 @@ internal abstract class RecordAnswerViewModel<T>(
     val events: Flow<RecordAnswerEvent> = eventChannel.receiveAsFlow()
 
     private var isStarted = false
-    private var isEditing = false
 
     /** 이 화면의 답 조회 */
     protected abstract suspend fun loadAnswer(): ApiResult<RecordAnswer<T>>
@@ -49,20 +48,19 @@ internal abstract class RecordAnswerViewModel<T>(
     /** 연도 고르기 시트의 연도, 연도 칸이 없는 화면은 빈 목록 */
     protected open suspend fun loadYears(): ApiResult<List<Int>> = ApiResult.Success(emptyList())
 
-    /** 화면에 처음 들어올 때 한 번, 수정이면 적어 둔 답도 불러오고 처음이면 빈 답으로 시작 */
-    fun start(editing: Boolean) {
+    /** 화면에 처음 들어올 때 한 번, 처음 작성이어도 앞서 저장한 답이 있으면 불러옴 (2026-12-15 사용자 결정) */
+    fun start() {
         if (isStarted) return
         isStarted = true
-        isEditing = editing
         load()
     }
 
-    /** 연도 목록과 수정일 때 적어 둔 답 조회, 불러오지 못하면 다시 시도 화면 */
+    /** 연도 목록과 적어 둔 답 조회, 불러오지 못하면 다시 시도 화면 */
     fun load() {
         mutableUiState.update { it.copy(loadState = LoadState.Loading) }
         viewModelScope.launch {
             val years = loadYears()
-            val answer = if (isEditing) loadAnswer() else ApiResult.Success(RecordAnswer.unanswered())
+            val answer = loadAnswer()
             if (years !is ApiResult.Success || answer !is ApiResult.Success) {
                 mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
                 return@launch

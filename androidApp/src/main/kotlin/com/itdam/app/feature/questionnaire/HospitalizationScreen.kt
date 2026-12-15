@@ -23,7 +23,6 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 @Composable
 internal fun HospitalizationScreen(
-    editing: Boolean,
     onSaved: () -> Unit,
     onSkipped: (QuestionnaireItem?) -> Unit,
     onBack: () -> Unit,
@@ -32,7 +31,6 @@ internal fun HospitalizationScreen(
 ) {
     RecordAnswerScreen(
         viewModel = viewModel,
-        editing = editing,
         texts = HospitalizationTexts,
         cardText = HospitalizationCardText,
         fields = { draft, onDraftChange, onOpenPeriodPicker ->
