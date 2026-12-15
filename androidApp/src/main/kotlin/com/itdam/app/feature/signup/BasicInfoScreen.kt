@@ -193,7 +193,7 @@ private fun BasicInfoScreen(
     }
 }
 
-/** 이름표가 위에 붙은 입력 묶음, [ItdamTextField]의 이름표와 같은 모양 */
+/** 이름표가 위에 붙은 입력 묶음, #27 전 이름표 모양이라 #28에서 High fi 모양으로 맞춤 */
 @Composable
 private fun LabeledField(
     label: String,

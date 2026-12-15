@@ -111,7 +111,7 @@ internal fun ItdamTextField(
 @Composable
 private fun ClearButton(onClick: () -> Unit) {
     // 보이는 칸은 아이콘 크기로 두어 입력 칸 높이를 High fi 48에 맞추고,
-    // 누르는 영역은 Compose가 터치를 최소 48dp까지 넓혀 받는 동작에 맡김
+    // 누르는 영역은 Compose가 터치를 최소 48dp까지 넓혀 받는 동작에 맡김 (2026-12-16 사용자 결정)
     Box(
         modifier =
             Modifier

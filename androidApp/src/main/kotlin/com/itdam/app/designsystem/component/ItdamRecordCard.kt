@@ -29,7 +29,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 /** 연필 버튼을 TalkBack이 읽는 이름 (2026-12-15 사용자 결정) */
 private const val EDIT_DESCRIPTION = "수정"
 
-/** 연필 버튼의 보이는 칸, 누르는 영역은 Compose가 터치를 최소 48dp까지 넓혀 받음 */
+/** 연필 버튼의 보이는 칸, 누르는 영역은 Compose가 터치를 최소 48dp까지 넓혀 받음 (2026-12-16 사용자 결정) */
 private val EditTouchBoxSize = 24.dp
 
 /** 연필 아이콘 크기, High fi 18 × 19를 20으로 맞춤 (2026-12-15 사용자 결정) */
