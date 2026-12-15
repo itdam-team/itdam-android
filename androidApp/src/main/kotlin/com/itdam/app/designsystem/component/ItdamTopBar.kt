@@ -1,7 +1,7 @@
 package com.itdam.app.designsystem.component
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,10 +27,10 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 private const val BACK_TEXT = "뒤로"
 private const val TRANSPARENT_ALPHA = 0f
 
-private val BackIconSize = 18.dp
+private val BackIconSize = 24.dp
 
 /**
- * 화면 위 머리글, 왼쪽 [뒤로] 버튼과 가운데 제목 표시
+ * 화면 위 머리글, 왼쪽 ‹ 아이콘 [뒤로] 버튼과 가운데 제목 표시 (High fi 기준)
  * [onBack]이 없으면 [뒤로] 버튼 없이 제목만 표시
  */
 @Composable
@@ -46,7 +46,8 @@ internal fun ItdamTopBar(
                 .fillMaxWidth()
                 .windowInsetsPadding(windowInsets)
                 .heightIn(min = MinTouchSize)
-                .padding(horizontal = ItdamTheme.spacing.xl),
+                // 아이콘을 48dp 누르는 영역 가운데에 두어, 화살표가 High fi처럼 화면 끝에서 24dp쯤에 오도록 xs만 띄움
+                .padding(horizontal = ItdamTheme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
@@ -54,7 +55,7 @@ internal fun ItdamTopBar(
         }
         Text(
             text = title,
-            style = ItdamTheme.typography.semiBold16,
+            style = ItdamTheme.typography.semiBold20,
             color = ItdamTheme.colors.textPrimary,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
@@ -79,21 +80,19 @@ private fun BackButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Row(
+    Box(
         modifier =
             modifier
-                .heightIn(min = MinTouchSize)
+                .size(MinTouchSize)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xxs),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_back),
-            contentDescription = null,
+            contentDescription = BACK_TEXT,
             tint = ItdamTheme.colors.iconDefault,
             modifier = Modifier.size(BackIconSize),
         )
-        Text(text = BACK_TEXT, style = ItdamTheme.typography.regular16, color = ItdamTheme.colors.textPrimary)
     }
 }
 
