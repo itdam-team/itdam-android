@@ -121,7 +121,13 @@ private fun NavController.navigateAfterItemFinished(
     item: QuestionnaireItem,
     editing: Boolean,
 ) {
-    if (editing) navigateToQuestionnaireChecklist() else navigateOrReturn(QuestionnaireStepDoneRoute(item))
+    if (editing) navigateToQuestionnaireChecklist() else navigateToStepDone(item)
+}
+
+/** 01-13 단계 완료로 이동, 앞서 마친 항목의 01-13이 쌓여 있으면 지우고 방금 마친 [item]으로 새로 쌓음 */
+private fun NavController.navigateToStepDone(item: QuestionnaireItem) {
+    popBackStack(QuestionnaireStepDoneRoute::class, inclusive = true)
+    navigate(QuestionnaireStepDoneRoute(item)) { launchSingleTop = true }
 }
 
 /** [건너뛰기]로 건너뜀을 저장한 뒤 이동, 뒤 번호의 미응답 항목을 처음 작성으로 열고 없으면 01-04 */
