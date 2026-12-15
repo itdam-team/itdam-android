@@ -46,8 +46,8 @@ internal fun ItdamTopBar(
                 .fillMaxWidth()
                 .windowInsetsPadding(windowInsets)
                 .heightIn(min = MinTouchSize)
-                // 아이콘을 48dp 누르는 영역 가운데에 두어, 화살표가 High fi처럼 화면 끝에서 24dp쯤에 오도록 xs만 띄움
-                .padding(horizontal = ItdamTheme.spacing.xs),
+                // 뒤로 버튼이 있으면 아이콘을 48dp 누르는 영역 가운데에 두어, 화살표가 High fi처럼 화면 끝에서 24dp쯤에 오도록 xs만 띄움
+                .padding(horizontal = if (onBack != null) ItdamTheme.spacing.xs else ItdamTheme.spacing.xl),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
