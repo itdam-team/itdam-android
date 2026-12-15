@@ -45,7 +45,11 @@ internal class CurrentMedicationViewModel(
                 mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
                 return@launch
             }
-            val presence = answer.data.takeIf { it in CurrentMedicationOptions }
+            // 묶음을 모두 지우고 [다음으로] 없이 나갔으면 저장된 답은 [있어요]로 남으므로, 묶음이 없으면 [있어요]를 풀어 보여 줌
+            val presence =
+                answer.data
+                    .takeIf { it in CurrentMedicationOptions }
+                    ?.takeUnless { it == PresenceAnswer.YES && bundles.data.isEmpty() }
             mutableUiState.update {
                 it.copy(loadState = LoadState.Loaded, presence = presence, savedPresence = presence, bundles = bundles.data)
             }
