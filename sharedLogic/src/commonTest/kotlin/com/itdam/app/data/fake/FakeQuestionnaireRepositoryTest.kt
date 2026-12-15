@@ -60,6 +60,24 @@ class FakeQuestionnaireRepositoryTest {
         }
 
     @Test
+    fun diagnosedDisease_withDiseases_completesOnlyAfterDiseaseRecords() =
+        runTest {
+            repository.saveDiagnosedDiseases(PresenceAnswer.YES, listOf("가상병 가"))
+            assertEquals(QuestionnaireItemStatus.UNANSWERED, statusOf(QuestionnaireItem.DIAGNOSED_DISEASE))
+
+            repository.saveDiseaseRecords(listOf(DiseaseRecord(diseaseName = "가상병 가")))
+            assertEquals(QuestionnaireItemStatus.COMPLETED, statusOf(QuestionnaireItem.DIAGNOSED_DISEASE))
+        }
+
+    @Test
+    fun diagnosedDisease_withoutDiseases_completesRightAway() =
+        runTest {
+            repository.saveDiagnosedDiseases(PresenceAnswer.NO, emptyList())
+
+            assertEquals(QuestionnaireItemStatus.COMPLETED, statusOf(QuestionnaireItem.DIAGNOSED_DISEASE))
+        }
+
+    @Test
     fun surgeryHospitalization_completesOnlyAfterMedicalDevices() =
         runTest {
             repository.saveSurgeries(RecordAnswer(PresenceAnswer.NO, emptyList()))
