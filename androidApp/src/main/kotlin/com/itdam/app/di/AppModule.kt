@@ -1,12 +1,34 @@
 package com.itdam.app.di
 
-import com.itdam.app.navigation.SignupStageHolder
+import com.itdam.app.feature.questionnaire.CurrentMedicationViewModel
+import com.itdam.app.feature.questionnaire.DiagnosedDiseaseViewModel
+import com.itdam.app.feature.questionnaire.DiseaseRecordViewModel
+import com.itdam.app.feature.questionnaire.DrugReactionViewModel
+import com.itdam.app.feature.questionnaire.HospitalizationViewModel
+import com.itdam.app.feature.questionnaire.MedicalDeviceViewModel
+import com.itdam.app.feature.questionnaire.QuestionnaireChecklistViewModel
+import com.itdam.app.feature.questionnaire.QuestionnaireStepDoneViewModel
+import com.itdam.app.feature.questionnaire.SurgeryViewModel
+import com.itdam.app.feature.signup.BasicInfoViewModel
+import com.itdam.app.feature.signup.LoginViewModel
+import com.itdam.app.feature.signup.ServiceConsentViewModel
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 /** androidApp 쪽 등록 목록, 화면이 생기면 ViewModel과 저장소를 여기에 등록 */
 internal val appModule: Module =
     module {
-        // 시작 화면과 debug 화면이 같은 값을 보도록 하나만 생성
-        single { SignupStageHolder() }
+        viewModelOf(::LoginViewModel)
+        viewModelOf(::ServiceConsentViewModel)
+        viewModelOf(::BasicInfoViewModel)
+        viewModelOf(::QuestionnaireChecklistViewModel)
+        viewModelOf(::QuestionnaireStepDoneViewModel)
+        viewModelOf(::DiagnosedDiseaseViewModel)
+        viewModelOf(::DiseaseRecordViewModel)
+        viewModelOf(::DrugReactionViewModel)
+        viewModelOf(::SurgeryViewModel)
+        viewModelOf(::HospitalizationViewModel)
+        viewModelOf(::MedicalDeviceViewModel)
+        viewModelOf(::CurrentMedicationViewModel)
     }

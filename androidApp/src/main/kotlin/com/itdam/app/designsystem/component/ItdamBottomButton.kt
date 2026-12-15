@@ -10,7 +10,8 @@ import androidx.compose.ui.Modifier
 import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
- * 화면 아래에 꽉 차게 두는 버튼, Primary 버튼을 좌우 여백과 시스템 내비게이션 바 위에 배치
+ * 화면 아래에 꽉 차게 두는 버튼, 버튼을 좌우 여백과 시스템 내비게이션 바 위에 배치
+ * 기본은 Primary, 그림에서 흰 바탕 버튼은 [type]을 Secondary로 둠 (2026-12-14 사용자 결정)
  * 불러오는 중 · 저장 중에는 [enabled]를 꺼서 비활성으로 표시
  */
 @Composable
@@ -18,12 +19,14 @@ internal fun ItdamBottomButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    type: ItdamButtonType = ItdamButtonType.Primary,
     enabled: Boolean = true,
     windowInsets: WindowInsets = WindowInsets.navigationBars,
 ) {
     ItdamButton(
         text = text,
         onClick = onClick,
+        type = type,
         enabled = enabled,
         modifier =
             modifier
@@ -42,5 +45,11 @@ private fun ItdamBottomButtonPreview() {
     ComponentPreviewSurface {
         ItdamBottomButton(text = PREVIEW_TEXT, onClick = {}, windowInsets = PreviewWindowInsets)
         ItdamBottomButton(text = PREVIEW_TEXT, onClick = {}, enabled = false, windowInsets = PreviewWindowInsets)
+        ItdamBottomButton(
+            text = PREVIEW_TEXT,
+            onClick = {},
+            type = ItdamButtonType.Secondary,
+            windowInsets = PreviewWindowInsets,
+        )
     }
 }

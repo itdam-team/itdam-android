@@ -8,8 +8,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.navigation.ItdamNavHost
-import com.itdam.app.navigation.SignupStageHolder
-import org.koin.android.ext.android.inject
 
 // androidx.activity의 enableEdgeToEdge 기본값과 같은 값, 라이트 모드일 때의 지금 모양 유지
 private const val STATUS_BAR_SCRIM = Color.TRANSPARENT
@@ -17,8 +15,6 @@ private val NAVIGATION_BAR_LIGHT_SCRIM = Color.argb(0xE6, 0xFF, 0xFF, 0xFF)
 private val NAVIGATION_BAR_DARK_SCRIM = Color.argb(0x80, 0x1B, 0x1B, 0x1B)
 
 class MainActivity : ComponentActivity() {
-    private val signupStageHolder: SignupStageHolder by inject()
-
     override fun onCreate(savedInstanceState: Bundle?) {
         // 앱은 라이트 테마만 쓰므로 휴대폰이 다크 모드여도 시스템 바 아이콘을 어둡게 고정
         enableEdgeToEdge(
@@ -29,7 +25,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             ItdamTheme {
-                ItdamNavHost(signupStageHolder = signupStageHolder)
+                ItdamNavHost()
             }
         }
     }

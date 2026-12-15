@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 @Immutable
 internal data class ItdamRadius(
     val xs: Dp = 4.dp,
+    val sm: Dp = 8.dp,
     val md: Dp = 12.dp,
     val xxl: Dp = 32.dp,
     val full: Dp = 999.dp,

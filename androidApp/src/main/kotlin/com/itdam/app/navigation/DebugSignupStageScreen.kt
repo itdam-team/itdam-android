@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.model.SignupStage
 
 /** debug 빌드 전용 값, 임시 화면 맨 아래 debug 버튼이 가입 단계 화면을 열 때 사용 */
 internal val LocalOpenDebugSignupStage = compositionLocalOf<(() -> Unit)?> { null }

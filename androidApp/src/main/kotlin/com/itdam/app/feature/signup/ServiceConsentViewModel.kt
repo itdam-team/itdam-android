@@ -1,0 +1,66 @@
+package com.itdam.app.feature.signup
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.itdam.app.core.result.ApiResult
+import com.itdam.app.domain.repository.SignupRepository
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** 01-02 서비스 이용 동의, 동의 줄 체크와 전문 시트, [동의하고 시작하기] 저장 처리 */
+internal class ServiceConsentViewModel(
+    private val signupRepository: SignupRepository,
+) : ViewModel() {
+    private val mutableUiState = MutableStateFlow(ServiceConsentUiState())
+    val uiState: StateFlow<ServiceConsentUiState> = mutableUiState.asStateFlow()
+
+    private val eventChannel = Channel<ServiceConsentEvent>(Channel.BUFFERED)
+    val events: Flow<ServiceConsentEvent> = eventChannel.receiveAsFlow()
+
+    /** 동의 줄 하나의 체크를 바꿈 */
+    fun toggleTerm(term: ConsentTerm) {
+        mutableUiState.update { state ->
+            val agreed = if (term in state.agreedTerms) state.agreedTerms - term else state.agreedTerms + term
+            state.copy(agreedTerms = agreed)
+        }
+    }
+
+    /** [모두 동의], 모두 체크돼 있으면 모두 풀고 아니면 모두 체크 */
+    fun toggleAll() {
+        mutableUiState.update { state ->
+            state.copy(agreedTerms = if (state.isAllAgreed) emptySet() else ConsentTerm.entries.toSet())
+        }
+    }
+
+    /** 오른쪽 화살표로 전문 시트를 엶 */
+    fun openFullText(term: ConsentTerm) {
+        mutableUiState.update { it.copy(openedTerm = term) }
+    }
+
+    /** 전문 시트를 닫음 */
+    fun closeFullText() {
+        mutableUiState.update { it.copy(openedTerm = null) }
+    }
+
+    /** [동의하고 시작하기], 필수 동의를 모두 했을 때만 저장 */
+    fun submit() {
+        val state = mutableUiState.value
+        if (!state.canSubmit) return
+        mutableUiState.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            val event =
+                when (signupRepository.saveConsent(state.consent)) {
+                    is ApiResult.Success -> ServiceConsentEvent.Saved
+                    else -> ServiceConsentEvent.SaveFailed
+                }
+            mutableUiState.update { it.copy(isSaving = false) }
+            eventChannel.send(event)
+        }
+    }
+}

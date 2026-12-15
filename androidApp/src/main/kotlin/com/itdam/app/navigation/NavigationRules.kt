@@ -5,6 +5,7 @@
 //   시작 화면이 01-02 · 01-03으로 보낼 때는 로그인에서 들어온 것과 같게 아래에 01-01을 깖
 // - 가려는 화면이 이미 쌓여 있으면 새로 쌓지 않고 그 화면까지 되돌아감 (홈 포함)
 // - 01-04 문진 체크리스트가 쌓여 있지 않으면 위에 쌓인 문진 항목 · 01-13을 지우고 01-04를 둠
+// - 01-13 [이어서 작성]과 [건너뛰기]로 여는 문진 항목은 01-04 바로 위에 쌓아, 항목 첫 화면의 뒤로는 01-04 (2026-12-15 사용자 결정, 화면정의서 01-04 진입 경로)
 // - 홈에서 뒤로는 겹친 메뉴 · 팝업 · 시트를 닫고 다 닫혀 있으면 앱 나가기, 그 밖은 들어온 화면으로 돌아감
 // - 04-01 복약 기록과 04-02 먹는 약은 한 페이지 안의 두 탭이라 서로 바꿔 끼움
 // - 03-04 진료 선택에서 들어온 03-02의 [일정 저장]은 03-05로 바꿔 끼워, 03-05에서 뒤로 가면 03-04 (2026-12-13 사용자 결정)
@@ -13,6 +14,8 @@ package com.itdam.app.navigation
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
+import com.itdam.app.domain.model.SignupStage
+import kotlin.reflect.KClass
 
 /** 쌓인 화면을 모두 지우고 [route]로 이동, 뒤로 가기로 돌아올 곳 없음 */
 internal fun NavController.navigateClearingAll(route: ItdamRoute) {
@@ -32,9 +35,28 @@ internal fun NavController.navigateFromStart(route: ItdamRoute) {
     }
 }
 
-/** [route]가 이미 쌓여 있으면 그 화면까지 되돌아가고, 없으면 새로 쌓음 */
+/**
+ * 01-01 로그인을 마친 뒤 가입 단계에 맞는 화면으로 이동
+ * 가입을 마친 계정은 쌓인 화면을 모두 지우고 홈으로, 그 밖은 01-01 위에 01-02 · 01-03을 쌓음
+ */
+internal fun NavController.navigateAfterLogin(stage: SignupStage) {
+    if (stage == SignupStage.COMPLETED) {
+        navigateToHome()
+    } else {
+        navigateOrReturn(startDestinationOf(stage).route)
+    }
+}
+
+/** 01-01 로그인으로 돌아감, 시작 화면에서 바로 들어와 01-01이 쌓여 있지 않으면 쌓인 화면을 지우고 01-01을 엶 */
+internal fun NavController.navigateBackToLogin() {
+    if (!popBackStack(LoginRoute::class, inclusive = false)) {
+        navigateClearingAll(LoginRoute)
+    }
+}
+
+/** [route]와 같은 화면이 이미 쌓여 있으면 라우트 인자와 관계없이 그 화면까지 되돌아가고, 없으면 새로 쌓음 */
 internal fun NavController.navigateOrReturn(route: ItdamRoute) {
-    if (!popBackStack(route, inclusive = false)) {
+    if (!popBackStack(route::class, inclusive = false)) {
         navigate(route) { launchSingleTop = true }
     }
 }
@@ -53,6 +75,9 @@ internal fun NavController.navigateToHome(healthCardExpanded: Boolean = false) {
     currentBackStackEntry?.savedStateHandle?.set(HOME_ARRIVAL_KEY, healthCardExpanded)
 }
 
+/** 홈이 쌓여 있는지, 01-04 문진 체크리스트를 가입을 마친 뒤 연 것인지 가르는 데 씀 */
+internal fun NavController.isHomeInBackStack(): Boolean = runCatching { getBackStackEntry<HomeRoute>() }.isSuccess
+
 /** [navigateToHome]이 홈에 남기는 값, 건강 카드 시트를 펼친 채로 열지 여부 */
 internal const val HOME_ARRIVAL_KEY = "homeArrivalHealthCardExpanded"
 
@@ -69,6 +94,12 @@ internal fun NavController.navigateToQuestionnaireChecklist() {
     navigate(QuestionnaireChecklistRoute) { launchSingleTop = true }
 }
 
+/** 01-13 [이어서 작성] · [건너뛰기]로 다음 문진 항목을 엶, 01-04 위의 문진 화면을 지우고 쌓아 뒤로 가면 01-04 */
+internal fun NavController.navigateToQuestionnaireItemFromChecklist(route: ItdamRoute) {
+    navigateToQuestionnaireChecklist()
+    navigate(route) { launchSingleTop = true }
+}
+
 /** 지금 화면을 [route]로 바꿔 끼움, 뒤로 가기는 지금 화면이 들어온 화면으로 이동 */
 internal fun NavController.replaceCurrent(route: ItdamRoute) {
     val currentId = currentDestination?.id ?: return
@@ -78,17 +109,17 @@ internal fun NavController.replaceCurrent(route: ItdamRoute) {
     }
 }
 
-private fun NavDestination.isQuestionnaire(): Boolean = questionnaireRoutes.any { hasRoute(it::class) }
+private fun NavDestination.isQuestionnaire(): Boolean = questionnaireRoutes.any { hasRoute(it) }
 
 /** 01-04에서 들어가는 문진 항목 화면과 01-13 단계 완료 */
-private val questionnaireRoutes: List<ItdamRoute> =
+private val questionnaireRoutes: List<KClass<out ItdamRoute>> =
     listOf(
-        DiagnosedDiseaseRoute,
-        DiseaseRecordRoute,
-        DrugReactionRoute,
-        SurgeryRoute,
-        HospitalizationRoute,
-        MedicalDeviceRoute,
-        CurrentMedicationRoute,
-        QuestionnaireStepDoneRoute,
+        DiagnosedDiseaseRoute::class,
+        DiseaseRecordRoute::class,
+        DrugReactionRoute::class,
+        SurgeryRoute::class,
+        HospitalizationRoute::class,
+        MedicalDeviceRoute::class,
+        CurrentMedicationRoute::class,
+        QuestionnaireStepDoneRoute::class,
     )

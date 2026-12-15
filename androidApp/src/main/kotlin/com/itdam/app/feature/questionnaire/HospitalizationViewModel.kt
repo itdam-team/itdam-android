@@ -1,0 +1,29 @@
+package com.itdam.app.feature.questionnaire
+
+import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.time.TimeProvider
+import com.itdam.app.domain.model.HospitalizationRecord
+import com.itdam.app.domain.model.QuestionnaireItem
+import com.itdam.app.domain.model.RecordAnswer
+import com.itdam.app.domain.repository.QuestionnaireRepository
+import com.itdam.app.domain.repository.SignupRepository
+
+/** 01-09 입원, 입원 이유는 꼭 적고 연도와 병원은 비워 둘 수 있는 기록 처리 */
+internal class HospitalizationViewModel(
+    private val questionnaireRepository: QuestionnaireRepository,
+    private val signupRepository: SignupRepository,
+    private val timeProvider: TimeProvider,
+) : RecordAnswerViewModel<HospitalizationRecord>(QuestionnaireItem.SURGERY_HOSPITALIZATION, questionnaireRepository) {
+    override suspend fun loadAnswer(): ApiResult<RecordAnswer<HospitalizationRecord>> = questionnaireRepository.getHospitalizations()
+
+    override suspend fun saveAnswer(answer: RecordAnswer<HospitalizationRecord>): ApiResult<Unit> =
+        questionnaireRepository.saveHospitalizations(answer)
+
+    override suspend fun loadYears(): ApiResult<List<Int>> = signupRepository.loadSelectableYears(timeProvider)
+
+    override fun HospitalizationRecord.toDraft(): RecordDraft =
+        RecordDraft(primary = reason, secondary = hospitalName.orEmpty(), period = period)
+
+    override fun RecordDraft.toRecord(): HospitalizationRecord =
+        HospitalizationRecord(reason = primary, period = period, hospitalName = secondary.ifEmpty { null })
+}

@@ -1,5 +1,6 @@
 package com.itdam.app.navigation
 
+import com.itdam.app.domain.model.QuestionnaireItem
 import kotlinx.serialization.Serializable
 
 /** 앱의 화면 이동 경로, 화면 번호와 이름은 [ScreenInfo]에 모음 */
@@ -10,6 +11,8 @@ internal sealed interface ItdamRoute
 internal data object StartRoute : ItdamRoute
 
 // 01 가입 · 문진
+// 문진 항목 화면의 editing은 01-04에서 작성 완료 항목을 눌러 들어온 수정인지 여부 (2026-12-14 사용자 결정)
+// 수정이면 저장 뒤 01-13 없이 01-04로 돌아가고, 항목 안의 다음 화면(01-06 · 01-09 · 01-10)에도 이어서 넘김
 
 /** 01-01 로그인 */
 @Serializable
@@ -29,35 +32,51 @@ internal data object QuestionnaireChecklistRoute : ItdamRoute
 
 /** 01-05 진단받은 병 1/4 */
 @Serializable
-internal data object DiagnosedDiseaseRoute : ItdamRoute
+internal data class DiagnosedDiseaseRoute(
+    val editing: Boolean = false,
+) : ItdamRoute
 
 /** 01-06 병별 기록 */
 @Serializable
-internal data object DiseaseRecordRoute : ItdamRoute
+internal data class DiseaseRecordRoute(
+    val editing: Boolean = false,
+) : ItdamRoute
 
 /** 01-07 약 반응 2/4 */
 @Serializable
-internal data object DrugReactionRoute : ItdamRoute
+internal data class DrugReactionRoute(
+    val editing: Boolean = false,
+) : ItdamRoute
 
 /** 01-08 수술 3/4 */
 @Serializable
-internal data object SurgeryRoute : ItdamRoute
+internal data class SurgeryRoute(
+    val editing: Boolean = false,
+) : ItdamRoute
 
 /** 01-09 입원 3/4 */
 @Serializable
-internal data object HospitalizationRoute : ItdamRoute
+internal data class HospitalizationRoute(
+    val editing: Boolean = false,
+) : ItdamRoute
 
 /** 01-10 의료기구 3/4 */
 @Serializable
-internal data object MedicalDeviceRoute : ItdamRoute
+internal data class MedicalDeviceRoute(
+    val editing: Boolean = false,
+) : ItdamRoute
 
 /** 01-12 지금 먹는 약 4/4 */
 @Serializable
-internal data object CurrentMedicationRoute : ItdamRoute
+internal data class CurrentMedicationRoute(
+    val editing: Boolean = false,
+) : ItdamRoute
 
-/** 01-13 단계 완료 */
+/** 01-13 단계 완료, [item]은 방금 마친 문진 항목 */
 @Serializable
-internal data object QuestionnaireStepDoneRoute : ItdamRoute
+internal data class QuestionnaireStepDoneRoute(
+    val item: QuestionnaireItem,
+) : ItdamRoute
 
 // 02 홈
 

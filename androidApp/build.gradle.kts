@@ -28,8 +28,12 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.navigation.compose)
+    // 다른 화면에서 돌아올 때 목록을 다시 불러오는 LifecycleResumeEffect
+    implementation(libs.androidx.lifecycle.runtimeCompose)
 
     implementation(libs.koin.android)
+    // 화면에서 koinViewModel()로 ViewModel을 받는 연결
+    implementation(libs.koin.androidxCompose)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
