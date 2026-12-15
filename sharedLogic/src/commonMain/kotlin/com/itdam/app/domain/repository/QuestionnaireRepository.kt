@@ -22,13 +22,16 @@ public interface QuestionnaireRepository {
     /** 01-05 · 01-06에 들어올 때 진단받은 병과 병별 기록 조회 */
     public suspend fun getDiagnosedDiseases(): ApiResult<RecordAnswer<DiseaseRecord>>
 
-    /** 01-05 [다음으로]를 누를 때 있나요 답과 고른 병 저장, 다시 고른 병의 병별 기록은 유지 */
+    /**
+     * 01-05 [다음으로]를 누를 때 있나요 답과 고른 병 저장, 다시 고른 병의 병별 기록은 유지
+     * [있어요]가 아니면 항목 작성 완료, [있어요]는 상태를 바꾸지 않음
+     */
     public suspend fun saveDiagnosedDiseases(
         presence: PresenceAnswer,
         diseaseNames: List<String>,
     ): ApiResult<Unit>
 
-    /** 01-06 [작성 내용 저장]을 누를 때 병별 기록 저장 */
+    /** 01-06 [작성 내용 저장]을 누를 때 병별 기록 저장, 항목 작성 완료 */
     public suspend fun saveDiseaseRecords(records: List<DiseaseRecord>): ApiResult<Unit>
 
     /** 01-07에 들어올 때 약 반응 답 조회 */
