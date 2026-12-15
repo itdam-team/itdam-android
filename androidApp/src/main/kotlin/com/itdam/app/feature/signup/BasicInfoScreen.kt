@@ -134,7 +134,7 @@ private fun BasicInfoScreen(
 ) {
     Scaffold(
         modifier = modifier,
-        containerColor = ItdamTheme.colors.bgCanvas,
+        containerColor = ItdamTheme.colors.bgSurface,
         topBar = { ItdamTopBar(title = TITLE, onBack = actions.onBack) },
         bottomBar = { ItdamBottomButton(text = NEXT, onClick = actions.onSubmit, enabled = uiState.canSubmit) },
         snackbarHost = { ItdamToastHost(hostState = toastHostState) },

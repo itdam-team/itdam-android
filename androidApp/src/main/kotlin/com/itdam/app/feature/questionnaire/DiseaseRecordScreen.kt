@@ -126,7 +126,7 @@ private fun DiseaseRecordScreen(
 ) {
     Scaffold(
         modifier = modifier,
-        containerColor = ItdamTheme.colors.bgCanvas,
+        containerColor = ItdamTheme.colors.bgSurface,
         topBar = { ItdamTopBar(title = QuestionnaireItem.DIAGNOSED_DISEASE.stepTitle, onBack = actions.onBack) },
         bottomBar = { ItdamBottomButton(text = SAVE, onClick = actions.onSave, enabled = uiState.canSave) },
         snackbarHost = { ItdamToastHost(hostState = toastHostState) },

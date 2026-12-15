@@ -71,7 +71,7 @@ private fun PeriodFieldPreviewContent() {
         Column(
             modifier =
                 Modifier
-                    .background(ItdamTheme.colors.bgCanvas)
+                    .background(ItdamTheme.colors.bgSurface)
                     .padding(ItdamTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         ) {

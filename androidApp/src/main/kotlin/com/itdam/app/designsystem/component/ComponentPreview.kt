@@ -21,14 +21,14 @@ internal val PreviewWindowInsets = WindowInsets(NO_INSET_PX)
 @Preview(name = "글자 크기 2배", fontScale = LARGE_FONT_SCALE)
 internal annotation class ComponentPreviews
 
-/** 공용 부품 Preview의 바탕, 화면 바탕색(bg/canvas) 위에 부품을 세로로 나열 */
+/** 공용 부품 Preview의 바탕, High fi 화면 바탕과 같은 흰색(bg/surface) 위에 부품을 세로로 나열 */
 @Composable
 internal fun ComponentPreviewSurface(content: @Composable () -> Unit) {
     ItdamTheme {
         Column(
             modifier =
                 Modifier
-                    .background(ItdamTheme.colors.bgCanvas)
+                    .background(ItdamTheme.colors.bgSurface)
                     .padding(ItdamTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
         ) {

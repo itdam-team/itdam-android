@@ -114,7 +114,7 @@ private fun ServiceConsentScreen(
 ) {
     Scaffold(
         modifier = modifier,
-        containerColor = ItdamTheme.colors.bgCanvas,
+        containerColor = ItdamTheme.colors.bgSurface,
         topBar = { ItdamTopBar(title = TITLE, onBack = actions.onBack) },
         bottomBar = { ItdamBottomButton(text = SUBMIT, onClick = actions.onSubmit, enabled = uiState.canSubmit) },
         snackbarHost = { ItdamToastHost(hostState = toastHostState) },

@@ -51,7 +51,7 @@ private fun StartScreen(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.fillMaxSize().background(ItdamTheme.colors.bgCanvas),
+        modifier = modifier.fillMaxSize().background(ItdamTheme.colors.bgSurface),
         contentAlignment = Alignment.Center,
     ) {
         if (isLoadFailed) {

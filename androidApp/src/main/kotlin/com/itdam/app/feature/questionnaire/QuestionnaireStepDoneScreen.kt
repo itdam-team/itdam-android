@@ -71,7 +71,7 @@ private fun QuestionnaireStepDoneScreen(
     val nextItem = (uiState as? QuestionnaireStepDoneUiState.Loaded)?.nextItem
     Scaffold(
         modifier = modifier,
-        containerColor = ItdamTheme.colors.bgCanvas,
+        containerColor = ItdamTheme.colors.bgSurface,
         bottomBar = {
             StepDoneButtons(nextItem = nextItem, onContinue = onContinue, onBackToChecklist = onBackToChecklist)
         },

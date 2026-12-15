@@ -149,7 +149,7 @@ private const val PREVIEW_REASON = "기록을 하나 이상 추가하거나 [없
 private fun QuestionnairePartsPreviewContent() {
     ItdamTheme {
         Column(
-            modifier = Modifier.background(ItdamTheme.colors.bgCanvas),
+            modifier = Modifier.background(ItdamTheme.colors.bgSurface),
             verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
         ) {
             Column(
