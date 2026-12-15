@@ -8,11 +8,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -21,19 +21,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.itdam.app.R
+import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import kotlinx.coroutines.launch
 
+/** × 닫기 버튼을 TalkBack이 읽는 이름, 화면정의서의 [닫기] */
 private const val CLOSE_TEXT = "닫기"
 
-private val HandleWidth = 40.dp
-private val HandleHeight = 4.dp
+// High fi 손잡이 68 × 6, 맞는 색 역할이 없어 원색 gray300을 씀
+private val HandleWidth = 68.dp
+private val HandleHeight = 6.dp
+private val HandleColor = ItdamPalette.gray300
+
+/** 닫기 × 아이콘 크기, High fi 24 */
+private val CloseIconSize = 24.dp
 
 /**
- * 아래에서 올라오는 시트 틀, 손잡이 · 시트 머리글(제목과 [닫기]) · 어두운 배경 표시
- * [닫기]나 바깥을 누르면 시트를 내린 뒤 [onDismiss]를 불러 닫고 아래 화면은 그대로 둠
+ * 아래에서 올라오는 시트 틀, 손잡이 · 시트 머리글(제목과 × 닫기 버튼) · 어두운 배경 표시 (High fi 기준)
+ * × 닫기 버튼이나 바깥을 누르면 시트를 내린 뒤 [onDismiss]를 불러 닫고 아래 화면은 그대로 둠
  * 시트는 화면과 다른 창이라 화면의 토스트가 가려지므로, 시트에서 띄울 토스트는 [toastHostState]로 시트 내용 아래에 표시
  * 토스트는 내용 위에 겹치지 않아 맨 아래 버튼을 가리지 않고, 떠 있는 동안만 시트가 그만큼 길어짐 (2026-12-14 사용자 결정)
  */
@@ -48,7 +59,7 @@ internal fun ItdamBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    // [닫기]도 바깥을 누를 때처럼 시트가 내려가는 움직임을 보인 뒤 닫음
+    // × 닫기 버튼도 바깥을 누를 때처럼 시트가 내려가는 움직임을 보인 뒤 닫음
     val closeSheet: () -> Unit = {
         scope.launch { sheetState.hide() }.invokeOnCompletion {
             if (!sheetState.isVisible) onDismiss()
@@ -78,7 +89,7 @@ private fun SheetHandle() {
             Modifier
                 .padding(top = ItdamTheme.spacing.md)
                 .size(HandleWidth, HandleHeight)
-                .background(ItdamTheme.colors.iconDefault, RoundedCornerShape(ItdamTheme.radius.full)),
+                .background(HandleColor, RoundedCornerShape(ItdamTheme.radius.full)),
     )
 }
 
@@ -116,11 +127,18 @@ private fun SheetHeader(
         Box(
             modifier =
                 Modifier
-                    .heightIn(min = MinTouchSize)
-                    .clickable(role = Role.Button, onClick = onClose),
-            contentAlignment = Alignment.Center,
+                    .size(MinTouchSize)
+                    .clickable(role = Role.Button, onClick = onClose)
+                    .semantics { contentDescription = CLOSE_TEXT },
+            // 누르는 영역은 48dp로 두고 아이콘은 High fi처럼 시트 오른쪽 여백에 붙임
+            contentAlignment = Alignment.CenterEnd,
         ) {
-            Text(text = CLOSE_TEXT, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textPrimary)
+            Icon(
+                painter = painterResource(R.drawable.ic_close),
+                contentDescription = null,
+                tint = ItdamTheme.colors.iconDefault,
+                modifier = Modifier.size(CloseIconSize),
+            )
         }
     }
 }
