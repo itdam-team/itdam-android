@@ -161,7 +161,7 @@ internal data object NotificationsRoute : ItdamRoute
 internal data object DebugSignupStageRoute : ItdamRoute
 
 /**
- * 화면정의서 12/12 반영판의 화면 번호와 이름, 라우트 화면 29장과 시트 · 팝업 · 메뉴 9장을 번호 순서로 정리
+ * 화면정의서 12/15 반영판의 화면 번호와 이름, 라우트 화면 29장과 시트 · 팝업 · 메뉴 7장을 번호 순서로 정리
  * 시작 화면은 번호가 없어서, 05-02 웹 레포트는 앱 밖 화면이라 제외
  */
 internal enum class ScreenInfo(
@@ -190,8 +190,6 @@ internal enum class ScreenInfo(
     VISIT_SELECT("03-04", "진료 선택"),
     CHEAT_SHEET("03-05", "커닝페이퍼"),
     QR_SHORTCUT_SHEET("03-06", "QR 바로가기 시트"),
-    BLOOD_PRESSURE_SHEET("03-07", "수치 입력 · 혈압"),
-    BLOOD_SUGAR_SHEET("03-08", "수치 입력 · 혈당"),
     VISIT_SUMMARY("03-09", "진료 요약"),
     VISIT_DONE("03-10", "완료"),
     MEDICATION_RECORD("04-01", "복약 일정 · 복약 기록"),

@@ -75,34 +75,32 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
         PlaceholderScreen(
             info = ScreenInfo.CHEAT_SHEET,
             actions =
-                measurementActions() +
-                    listOf(
-                        PlaceholderAction(QR_SHORTCUT, sheet = PlaceholderSheet(ScreenInfo.QR_SHORTCUT_SHEET)),
-                        PlaceholderAction(VISIT_FINISHED, ScreenInfo.VISIT_SUMMARY) {
-                            navController.navigateOrReturn(VisitSummaryRoute)
-                        },
-                        PlaceholderAction(SAVE_MEMO, ScreenInfo.HOME, CASE_WRITING_AHEAD) {
-                            navController.navigateToHome()
-                        },
-                        PlaceholderAction(CLOSE_VISIT_FLOW, ScreenInfo.HOME) { navController.navigateToHome() },
-                    ),
+                listOf(
+                    PlaceholderAction(QR_SHORTCUT, sheet = PlaceholderSheet(ScreenInfo.QR_SHORTCUT_SHEET)),
+                    PlaceholderAction(VISIT_FINISHED, ScreenInfo.VISIT_SUMMARY) {
+                        navController.navigateOrReturn(VisitSummaryRoute)
+                    },
+                    PlaceholderAction(SAVE_MEMO, ScreenInfo.HOME, CASE_WRITING_AHEAD) {
+                        navController.navigateToHome()
+                    },
+                    PlaceholderAction(CLOSE_VISIT_FLOW, ScreenInfo.HOME) { navController.navigateToHome() },
+                ),
         )
     }
     composable<VisitSummaryRoute> {
         PlaceholderScreen(
             info = ScreenInfo.VISIT_SUMMARY,
             actions =
-                measurementActions() +
-                    listOf(
-                        PlaceholderAction(REGISTER_RECEIVED_MEDICATION, ScreenInfo.MEDICATION_REGISTER) {
-                            navController.navigateOrReturn(MedicationRegisterRoute)
-                        },
-                        PlaceholderAction(SAVE, ScreenInfo.VISIT_DONE) { navController.navigateOrReturn(VisitDoneRoute) },
-                        PlaceholderAction(DELETE_VISIT_RECORD, ScreenInfo.VISIT_LIST, CASE_FROM_PAST_VISIT) {
-                            navController.navigateOrReturn(VisitListRoute)
-                        },
-                        PlaceholderAction(CLOSE_VISIT_FLOW, ScreenInfo.HOME) { navController.navigateToHome() },
-                    ),
+                listOf(
+                    PlaceholderAction(REGISTER_RECEIVED_MEDICATION, ScreenInfo.MEDICATION_REGISTER) {
+                        navController.navigateOrReturn(MedicationRegisterRoute)
+                    },
+                    PlaceholderAction(SAVE, ScreenInfo.VISIT_DONE) { navController.navigateOrReturn(VisitDoneRoute) },
+                    PlaceholderAction(DELETE_VISIT_RECORD, ScreenInfo.VISIT_LIST, CASE_FROM_PAST_VISIT) {
+                        navController.navigateOrReturn(VisitListRoute)
+                    },
+                    PlaceholderAction(CLOSE_VISIT_FLOW, ScreenInfo.HOME) { navController.navigateToHome() },
+                ),
         )
     }
     composable<VisitDoneRoute> {
@@ -132,21 +130,6 @@ internal fun visitConfirmDialog(navController: NavController): PlaceholderSheet 
         isDialog = true,
     )
 
-/** 03-05 커닝페이퍼와 03-09 진료 요약의 수치 칸, 진료로 가는 병에 따라 혈압이나 혈당 시트를 열고 저장하면 닫힘 */
-private fun measurementActions(): List<PlaceholderAction> =
-    listOf(
-        PlaceholderAction(
-            MEASUREMENT_FIELD,
-            case = CASE_HYPERTENSION,
-            sheet = PlaceholderSheet(ScreenInfo.BLOOD_PRESSURE_SHEET),
-        ),
-        PlaceholderAction(
-            MEASUREMENT_FIELD,
-            case = CASE_DIABETES,
-            sheet = PlaceholderSheet(ScreenInfo.BLOOD_SUGAR_SHEET),
-        ),
-    )
-
 private const val ADD_SCHEDULE = "일정 추가"
 private const val UPCOMING_VISIT_BUTTON = "다가오는 진료 카드 버튼"
 private const val EDIT = "수정"
@@ -166,7 +149,6 @@ private const val CORRECT = "맞아요"
 private const val VISIT_CARD = "진료 카드"
 private const val ADD_IF_NOT_IN_LIST = "목록에 없다면 진료 일정을 추가해보세요"
 private const val ADD_SCHEDULE_WHEN_EMPTY = "진료 일정을 추가해보세요"
-private const val MEASUREMENT_FIELD = "수치 칸"
 
 private const val CASE_EDIT_STATE = "수정 상태"
 private const val CASE_NEW_SCHEDULE = "새 일정"
@@ -177,5 +159,3 @@ private const val CASE_WRITING_AHEAD = "미리 적을 때"
 private const val CASE_VISIT_TODAY = "오늘 진료 · 진료 중 상태로 열림"
 private const val CASE_VISIT_NOT_TODAY = "오늘이 아닌 진료 · 미리 적는 상태로 열림"
 private const val CASE_NO_UPCOMING_VISIT = "예정된 진료가 없을 때"
-private const val CASE_HYPERTENSION = "고혈압으로 가는 진료"
-private const val CASE_DIABETES = "당뇨병으로 가는 진료"
