@@ -110,7 +110,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
     composable<QuestionnaireStepDoneRoute> { entry ->
         QuestionnaireStepDoneScreen(
             finishedItem = entry.toRoute<QuestionnaireStepDoneRoute>().item,
-            onContinue = { next -> navController.navigateOrReturn(questionnaireItemRoute(next, editing = false)) },
+            onContinue = { next -> navController.navigateToQuestionnaireItemFromChecklist(questionnaireItemRoute(next, editing = false)) },
             onBackToChecklist = navController::navigateToQuestionnaireChecklist,
         )
     }
@@ -132,7 +132,13 @@ private fun NavController.navigateToStepDone(item: QuestionnaireItem) {
 
 /** [건너뛰기]로 건너뜀을 저장한 뒤 이동, 뒤 번호의 미응답 항목을 처음 작성으로 열고 없으면 01-04 */
 private fun NavController.navigateAfterSkip(nextItem: QuestionnaireItem?) {
-    if (nextItem == null) navigateToQuestionnaireChecklist() else navigateOrReturn(questionnaireItemRoute(nextItem, editing = false))
+    if (nextItem ==
+        null
+    ) {
+        navigateToQuestionnaireChecklist()
+    } else {
+        navigateToQuestionnaireItemFromChecklist(questionnaireItemRoute(nextItem, editing = false))
+    }
 }
 
 /** 문진 항목의 첫 화면 라우트, [editing]이면 작성 완료 항목을 수정으로 엶 */

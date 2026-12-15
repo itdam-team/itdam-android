@@ -5,6 +5,7 @@
 //   시작 화면이 01-02 · 01-03으로 보낼 때는 로그인에서 들어온 것과 같게 아래에 01-01을 깖
 // - 가려는 화면이 이미 쌓여 있으면 새로 쌓지 않고 그 화면까지 되돌아감 (홈 포함)
 // - 01-04 문진 체크리스트가 쌓여 있지 않으면 위에 쌓인 문진 항목 · 01-13을 지우고 01-04를 둠
+// - 01-13 [이어서 작성]과 [건너뛰기]로 여는 문진 항목은 01-04 바로 위에 쌓아, 항목 첫 화면의 뒤로는 01-04 (2026-12-15 사용자 결정, 화면정의서 01-04 진입 경로)
 // - 홈에서 뒤로는 겹친 메뉴 · 팝업 · 시트를 닫고 다 닫혀 있으면 앱 나가기, 그 밖은 들어온 화면으로 돌아감
 // - 04-01 복약 기록과 04-02 먹는 약은 한 페이지 안의 두 탭이라 서로 바꿔 끼움
 // - 03-04 진료 선택에서 들어온 03-02의 [일정 저장]은 03-05로 바꿔 끼워, 03-05에서 뒤로 가면 03-04 (2026-12-13 사용자 결정)
@@ -91,6 +92,12 @@ internal fun NavController.navigateToQuestionnaireChecklist() {
         popBackStack()
     }
     navigate(QuestionnaireChecklistRoute) { launchSingleTop = true }
+}
+
+/** 01-13 [이어서 작성] · [건너뛰기]로 다음 문진 항목을 엶, 01-04 위의 문진 화면을 지우고 쌓아 뒤로 가면 01-04 */
+internal fun NavController.navigateToQuestionnaireItemFromChecklist(route: ItdamRoute) {
+    navigateToQuestionnaireChecklist()
+    navigate(route) { launchSingleTop = true }
 }
 
 /** 지금 화면을 [route]로 바꿔 끼움, 뒤로 가기는 지금 화면이 들어온 화면으로 이동 */
