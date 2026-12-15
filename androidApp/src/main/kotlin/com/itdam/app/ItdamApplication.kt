@@ -20,6 +20,7 @@ internal class ItdamApplication : Application() {
                     // 네트워크 로그(URL·헤더만)는 debug 빌드 전용
                     enableNetworkLog = BuildConfig.DEBUG,
                 ),
+            // 임시 - API 명세 확정되면 fakeDataModule을 실제 저장소 모듈로 교체
             extraModules = listOf(fakeDataModule, appModule),
         ) {
             androidContext(this@ItdamApplication)
