@@ -95,15 +95,6 @@ internal fun QuestionnaireBottomButtons(
     }
 }
 
-/** 기록 카드 목록 위 이름표, 예: "등록된 입원 기록" */
-@Composable
-internal fun RecordsLabel(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(text = text, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary, modifier = modifier)
-}
-
 /** 기록이나 약 묶음 삭제 확인 팝업, [삭제]를 누르면 [onDelete], [취소]나 바깥은 팝업만 닫음 */
 @Composable
 internal fun DeleteConfirmDialog(
