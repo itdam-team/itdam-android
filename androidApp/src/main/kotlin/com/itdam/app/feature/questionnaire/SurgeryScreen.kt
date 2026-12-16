@@ -47,7 +47,8 @@ private fun SurgeryFields(
     onDraftChange: (RecordDraft) -> Unit,
     onOpenPeriodPicker: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md)) {
+    // High fi 입력 칸 사이 16 ~ 19를 lg로 맞춤
+    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
         ItdamTextField(
             value = draft.primary,
             onValueChange = { onDraftChange(draft.copy(primary = it)) },
@@ -67,14 +68,14 @@ private val SurgeryTexts =
     RecordAnswerTexts(
         stepTitle = QuestionnaireItem.SURGERY_HOSPITALIZATION.stepTitle,
         question = "수술을 받은 적이 있나요?",
-        addButton = "수술 기록 추가",
+        sectionLabel = "수술 이력",
     )
 
-/** 카드 제목은 수술 이름, 둘째 줄은 수술 연도 */
+/** 카드 제목은 수술 이름, 정보 태그는 수술 연도 */
 private val SurgeryCardText =
     RecordCardText(
         title = { it.primary },
-        subtitle = { it.period?.displayText },
+        tags = { listOfNotNull(it.period?.displayText) },
     )
 
 private const val NAME_PLACEHOLDER = "수술 이름"

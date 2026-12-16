@@ -2,17 +2,24 @@ package com.itdam.app.feature.questionnaire
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -20,41 +27,46 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import com.itdam.app.designsystem.component.BorderWidth
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
+import com.itdam.app.designsystem.component.ItdamAddButton
 import com.itdam.app.designsystem.component.ItdamButton
-import com.itdam.app.designsystem.component.ItdamButtonSize
 import com.itdam.app.designsystem.component.ItdamButtonType
-import com.itdam.app.designsystem.component.ItdamCard
 import com.itdam.app.designsystem.component.ItdamDialogContent
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
+import com.itdam.app.designsystem.component.ItdamRecordCard
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.showSaveFailedToast
+import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
 
-/** 01-07 ~ 01-10 화면마다 다른 글, [recordsLabel]은 기록 카드 위 이름표로 기록이 있을 때만 보여 줌 */
+/**
+ * 01-07 ~ 01-10 화면마다 다른 글
+ * [guide]는 질문 아래 작은 글, [sectionLabel]은 [있어요]를 고르면 구분선 아래에 보이는 입력 묶음 이름 (High fi 기준)
+ */
 internal class RecordAnswerTexts(
     val stepTitle: String,
     val question: String,
-    val addButton: String,
+    val sectionLabel: String,
     val guide: String? = null,
-    val recordsLabel: String? = null,
 )
 
 /** 01-07 ~ 01-10 화면마다 다른 기록 입력 칸, 아래 새 기록 칸과 펼친 카드에서 함께 씀 */
 internal typealias RecordFields =
     @Composable (draft: RecordDraft, onDraftChange: (RecordDraft) -> Unit, onOpenPeriodPicker: () -> Unit) -> Unit
 
-/** 01-07 ~ 01-10 기록 카드의 글, 제목 한 줄과 비워 둘 수 있는 둘째 줄 */
+/** 01-07 ~ 01-10 기록 카드의 글, 제목 한 줄과 아래 회색 정보 태그들 (비워 둔 칸은 태그 없음) */
 internal class RecordCardText(
     val title: (RecordDraft) -> String,
-    val subtitle: (RecordDraft) -> String?,
+    val tags: (RecordDraft) -> List<String>,
 )
 
 /**
@@ -229,83 +241,117 @@ private fun RecordAnswerContent(
     fields: RecordFields,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ItdamTheme.spacing
     Column(
         modifier =
             modifier
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = ItdamTheme.spacing.xl, vertical = ItdamTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
+                // High fi 머리글 아래 19를 xl로 맞춤
+                .padding(start = spacing.xl, top = spacing.xl, end = spacing.xl, bottom = spacing.lg),
     ) {
-        QuestionHeader(question = texts.question, guide = texts.guide)
+        QuestionHeader(question = texts.question)
+        texts.guide?.let {
+            // High fi 질문과 작은 글 사이 31을 xl + md로 맞춤
+            Spacer(modifier = Modifier.height(spacing.xl + spacing.md))
+            Text(text = it, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
+            Spacer(modifier = Modifier.height(spacing.md))
+        } ?: Spacer(modifier = Modifier.height(spacing.xl))
         PresenceChoice(selected = uiState.presence, onSelect = actions.onPresenceSelect)
         if (uiState.presence != PresenceAnswer.YES) return@Column
 
-        if (uiState.records.isNotEmpty()) {
-            texts.recordsLabel?.let { RecordsLabel(text = it) }
-        }
+        // High fi 선택 버튼과 구분선 사이는 작은 글이 있으면 25, 없으면 19
+        Spacer(modifier = Modifier.height(if (texts.guide != null) spacing.xl + spacing.xs else spacing.xl))
+        HorizontalDivider(thickness = BorderWidth, color = DividerColor)
+        Spacer(modifier = Modifier.height(spacing.xl))
+        // High fi 묶음 이름의 ∨ 아이콘은 동작이 정해지지 않아 빼고 이름표만 둠 (2026-12-16 사용자 결정)
+        Text(text = texts.sectionLabel, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
+        Spacer(modifier = Modifier.height(spacing.xl))
+        RecordSection(uiState = uiState, actions = actions, cardText = cardText, fields = fields)
+    }
+}
+
+/** 묶음 이름 아래의 기록 카드들, 새 기록 입력 칸, [추가하기] */
+@Composable
+private fun RecordSection(
+    uiState: RecordAnswerUiState,
+    actions: RecordAnswerActions,
+    cardText: RecordCardText,
+    fields: RecordFields,
+) {
+    // High fi 카드와 입력 칸 사이 18 ~ 21을 xl로 맞춤
+    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xl)) {
         uiState.records.forEachIndexed { index, record ->
-            val isEditing = uiState.editingIndex == index
-            RecordCard(
-                title = cardText.title(record),
-                subtitle = cardText.subtitle(record),
-                isEditing = isEditing,
-                canStartEdit = uiState.canStartEdit,
-                onStartEdit = { actions.onStartEdit(index) },
-                onCancelEdit = actions.onCancelEdit,
-            ) {
-                fields(uiState.editingDraft, actions.onEditingDraftChange) { actions.onOpenPeriodPicker(PeriodTarget.EDITING) }
-                EditButtons(
-                    canFinish = uiState.editingDraft.isFilled,
-                    onDelete = actions.onDelete,
-                    onFinish = actions.onFinishEdit,
+            if (uiState.editingIndex == index) {
+                EditingRecordCard(title = cardText.title(record), onCancelEdit = actions.onCancelEdit) {
+                    fields(uiState.editingDraft, actions.onEditingDraftChange) { actions.onOpenPeriodPicker(PeriodTarget.EDITING) }
+                    EditButtons(
+                        canFinish = uiState.editingDraft.isFilled,
+                        onDelete = actions.onDelete,
+                        onFinish = actions.onFinishEdit,
+                    )
+                }
+            } else {
+                // 다른 카드를 고치는 동안은 연필을 숨김, 카드 부품에 꺼진 모양이 없어서임 (2026-12-16 사용자 결정)
+                ItdamRecordCard(
+                    title = cardText.title(record),
+                    tags = cardText.tags(record),
+                    onEdit = { actions.onStartEdit(index) }.takeIf { uiState.canStartEdit },
                 )
             }
         }
-        fields(uiState.newDraft, actions.onNewDraftChange) { actions.onOpenPeriodPicker(PeriodTarget.NEW) }
-        ItdamButton(
-            text = texts.addButton,
-            onClick = actions.onAdd,
-            type = ItdamButtonType.Secondary,
-            enabled = uiState.newDraft.isFilled,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
+            fields(uiState.newDraft, actions.onNewDraftChange) { actions.onOpenPeriodPicker(PeriodTarget.NEW) }
+            ItdamAddButton(
+                text = ADD,
+                onClick = actions.onAdd,
+                enabled = uiState.newDraft.isFilled,
+                modifier = Modifier.align(Alignment.End),
+            )
+        }
     }
 }
 
 /**
- * 저장한 기록 카드, 접힌 동안은 오른쪽 위 [수정하기], 펼친 동안은 [취소]와 [editContent] 표시
- * 다른 카드가 펼쳐져 있으면 [수정하기]를 끔 (2026-12-14 사용자 결정)
+ * 연필을 눌러 펼친 기록 카드, 기록 카드와 같은 테두리에 연필 자리는 [취소], 아래에 [editContent] 표시
+ * High fi에 그림이 없어 사용자가 고른 배치 (2026-12-16 사용자 결정)
  */
 @Composable
-private fun RecordCard(
+private fun EditingRecordCard(
     title: String,
-    subtitle: String?,
-    isEditing: Boolean,
-    canStartEdit: Boolean,
-    onStartEdit: () -> Unit,
     onCancelEdit: () -> Unit,
     editContent: @Composable () -> Unit,
 ) {
-    ItdamCard(modifier = Modifier.fillMaxWidth()) {
+    val shape = RoundedCornerShape(ItdamTheme.radius.md)
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(ItdamTheme.colors.bgSurface, shape)
+                .border(BorderWidth, ItdamTheme.colors.borderDefault, shape)
+                .padding(ItdamTheme.spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         ) {
-            Column(modifier = Modifier.weight(FILL_REMAINING_WEIGHT)) {
-                Text(text = title, style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textPrimary)
-                subtitle?.let { Text(text = it, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary) }
-            }
-            ItdamButton(
-                text = if (isEditing) CANCEL else EDIT,
-                onClick = if (isEditing) onCancelEdit else onStartEdit,
-                type = ItdamButtonType.Secondary,
-                enabled = isEditing || canStartEdit,
-                size = ItdamButtonSize.Small,
+            Text(
+                text = title,
+                style = ItdamTheme.typography.medium16,
+                color = ItdamTheme.colors.textPrimary,
+                modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
+            )
+            Text(
+                text = CANCEL,
+                style = ItdamTheme.typography.medium14,
+                color = ItdamTheme.colors.textTertiary,
+                modifier =
+                    Modifier
+                        .minimumInteractiveComponentSize()
+                        .clickable(role = Role.Button, onClick = onCancelEdit),
             )
         }
-        if (isEditing) {
-            Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md)) { editContent() }
-        }
+        editContent()
     }
 }
 
@@ -327,13 +373,16 @@ private fun EditButtons(
     }
 }
 
-private const val EDIT = "수정하기"
+private const val ADD = "추가하기"
 private const val CANCEL = "취소"
 private const val DELETE = "삭제하기"
 private const val FINISH_EDIT = "수정 완료"
 
 // 임시 - 화면정의서 "팝업 문구는 확인 필요", 문구 확정되면 교체
 private const val DELETE_DIALOG_TITLE = "이 기록을 삭제할까요?"
+
+// High fi 구분선 #EEEEEE, 맞는 색 역할이 없어 원색을 씀
+private val DividerColor = ItdamPalette.gray200
 
 private const val LARGE_FONT_SCALE = 2f
 private const val PREVIEW_TITLE = "CT 조영제"
@@ -345,26 +394,12 @@ private fun RecordCardPreviewContent() {
         modifier = Modifier.background(ItdamTheme.colors.bgSurface).padding(ItdamTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
     ) {
-        RecordCard(
-            title = PREVIEW_TITLE,
-            subtitle = PREVIEW_SUBTITLE,
-            isEditing = true,
-            canStartEdit = false,
-            onStartEdit = {},
-            onCancelEdit = {},
-        ) {
+        EditingRecordCard(title = PREVIEW_TITLE, onCancelEdit = {}) {
             ItdamTextField(value = PREVIEW_TITLE, onValueChange = {}, modifier = Modifier.fillMaxWidth())
             ItdamTextField(value = PREVIEW_SUBTITLE, onValueChange = {}, modifier = Modifier.fillMaxWidth())
             EditButtons(canFinish = true, onDelete = {}, onFinish = {})
         }
-        RecordCard(
-            title = PREVIEW_TITLE,
-            subtitle = null,
-            isEditing = false,
-            canStartEdit = false,
-            onStartEdit = {},
-            onCancelEdit = {},
-        ) {}
+        ItdamRecordCard(title = PREVIEW_TITLE, tags = listOf(PREVIEW_SUBTITLE), onEdit = {})
         ItdamDialogContent(title = DELETE_DIALOG_TITLE, message = null) {
             DeleteConfirmButtons(onCancel = {}, onDelete = {})
         }
