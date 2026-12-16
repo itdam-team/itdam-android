@@ -21,7 +21,7 @@ internal data class BasicInfoUiState(
     val hasInput: Boolean
         get() = name.isNotEmpty() || birthDate != null || gender != null || aboBloodType != null || rhType != null
 
-    /** [다음] 활성 여부, 이름 · 생년월일 · 성별을 채웠고 저장 중이 아닐 때 (이름은 공백만이면 안 됨, 2026-12-14 사용자 결정) */
+    /** [다음으로] 활성 여부, 이름 · 생년월일 · 성별을 채웠고 저장 중이 아닐 때 (이름은 공백만이면 안 됨, 2026-12-14 사용자 결정) */
     val canSubmit: Boolean
         get() = name.isNotBlank() && birthDate != null && gender != null && !isSaving
 }
