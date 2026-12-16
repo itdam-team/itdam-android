@@ -48,7 +48,6 @@ import com.itdam.app.designsystem.component.ItdamBottomButton
 import com.itdam.app.designsystem.component.ItdamBottomSheet
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamCheckbox
-import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamPalette
@@ -69,7 +68,6 @@ internal fun ServiceConsentScreen(
     viewModel: ServiceConsentViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val toastHostState = remember { SnackbarHostState() }
     // 저장 실패 토스트는 동의 시트에서 [동의하고 시작하기]를 누른 뒤에만 떠서 시트 안에 표시
     val sheetToastHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -90,7 +88,7 @@ internal fun ServiceConsentScreen(
     }
     BackHandler(onBack = onBack)
 
-    OnboardingContent(onStart = viewModel::openConsentSheet, toastHostState = toastHostState, modifier = modifier)
+    OnboardingContent(onStart = viewModel::openConsentSheet, modifier = modifier)
 
     if (uiState.isConsentSheetOpen) {
         ItdamBottomSheet(
@@ -126,14 +124,12 @@ private class ConsentSheetActions(
 @Composable
 private fun OnboardingContent(
     onStart: () -> Unit,
-    toastHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
         modifier = modifier,
         containerColor = ItdamTheme.colors.bgCanvas,
         bottomBar = { ItdamBottomButton(text = START, onClick = onStart) },
-        snackbarHost = { ItdamToastHost(hostState = toastHostState) },
     ) { innerPadding ->
         // High fi처럼 내용을 상태 표시줄과 버튼 사이 가운데에 두되, 글자가 커서 넘치면 화면 전체를 스크롤
         BoxWithConstraints(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
@@ -354,7 +350,7 @@ private val previewSheetActions = ConsentSheetActions({}, {}, {}, {})
 @Composable
 private fun ServiceConsentOnboardingPreview() {
     ItdamTheme {
-        OnboardingContent(onStart = {}, toastHostState = remember { SnackbarHostState() })
+        OnboardingContent(onStart = {})
     }
 }
 
@@ -362,7 +358,7 @@ private fun ServiceConsentOnboardingPreview() {
 @Composable
 private fun ServiceConsentOnboardingLargeFontPreview() {
     ItdamTheme {
-        OnboardingContent(onStart = {}, toastHostState = remember { SnackbarHostState() })
+        OnboardingContent(onStart = {})
     }
 }
 
