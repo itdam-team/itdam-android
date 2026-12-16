@@ -2,6 +2,7 @@ package com.itdam.app.data.fake
 
 import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
+import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.SignupRepository
 import com.itdam.app.domain.repository.VisitRepository
@@ -20,4 +21,5 @@ public val fakeDataModule: Module =
         single<QuestionnaireRepository> { FakeQuestionnaireRepository() }
         single<MedicationBundleRepository> { FakeMedicationBundleRepository() }
         single<VisitRepository> { FakeVisitRepository(timeProvider = get()) }
+        single<MedicationCheckRepository> { FakeMedicationCheckRepository(timeProvider = get()) }
     }
