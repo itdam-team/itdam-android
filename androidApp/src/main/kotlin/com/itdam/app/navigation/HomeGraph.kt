@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.itdam.app.R
 import com.itdam.app.feature.home.HomeScreen
 
 /**
@@ -68,18 +69,14 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
                     onOpenHealthCard = {
                         overlay = if (overlay.isAddMenuOpen) overlay.closeAddMenu() else overlay.expandHealthCard()
                     },
-                ) {
-                    addMenuActions(navController).forEach { action ->
-                        PlaceholderActionButton(
-                            action = action,
-                            onClick = {
+                    addMenuItems =
+                        addMenuItems(navController).map { item ->
+                            AddMenuItem(item.text, item.iconRes) {
                                 overlay = overlay.closeAddMenu()
-                                action.onClick()
-                            },
-                            modifier = Modifier.weight(MENU_BUTTON_WEIGHT),
-                        )
-                    }
-                }
+                                item.onClick()
+                            }
+                        },
+                )
             },
             contentOverlay = {
                 // 화면정의서 02-02: 메뉴가 열린 동안 뒤 화면을 어둡게 가리고, 바깥을 누르면 닫힘
@@ -135,12 +132,12 @@ internal fun medicationCheckActions(): List<PlaceholderAction> =
     )
 
 /** 02-02 추가 메뉴의 두 버튼, 홈의 건강 카드 바 위 [+]로 열림 */
-private fun addMenuActions(navController: NavController): List<PlaceholderAction> =
+private fun addMenuItems(navController: NavController): List<AddMenuItem> =
     listOf(
-        PlaceholderAction(REGISTER_SCHEDULE, ScreenInfo.VISIT_SCHEDULE_INPUT) {
+        AddMenuItem(REGISTER_SCHEDULE, R.drawable.ic_calendar_menu) {
             navController.navigateOrReturn(VisitScheduleInputRoute)
         },
-        PlaceholderAction(ADD_MEDICATION, ScreenInfo.MEDICATION_REGISTER) {
+        AddMenuItem(ADD_MEDICATION, R.drawable.ic_pill_menu) {
             navController.navigateOrReturn(MedicationRegisterRoute)
         },
     )
@@ -163,7 +160,6 @@ private const val CHECK_BY_GROUP = "약 묶음 별 체크"
 private const val NO_POPUP_ACTION = -1
 
 // 추가 메뉴의 두 버튼이 너비를 똑같이 나눠 가짐
-private const val MENU_BUTTON_WEIGHT = 1f
 private const val REGISTER_SCHEDULE = "일정 등록"
 private const val ADD_MEDICATION = "먹는 약 추가"
 
