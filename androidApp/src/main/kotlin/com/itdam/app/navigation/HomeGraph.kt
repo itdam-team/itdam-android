@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.itdam.app.feature.home.HomeScreen
 
 /**
  * 02 홈 묶음의 화면 이동, 홈 아래에는 건강 카드 바와 [+]
@@ -46,32 +47,9 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
         // 시트 위 팝업을 연 버튼의 자리, 앱이 종료됐다 되살아나도 같은 팝업을 띄우도록 저장
         var popupActionIndex by rememberSaveable { mutableIntStateOf(NO_POPUP_ACTION) }
 
-        PlaceholderScreen(
-            info = ScreenInfo.HOME,
-            actions =
-                listOf(
-                    PlaceholderAction(MENU, ScreenInfo.MORE) { navController.navigateOrReturn(MoreRoute) },
-                    PlaceholderAction(BELL, ScreenInfo.NOTIFICATIONS) { navController.navigateOrReturn(NotificationsRoute) },
-                    PlaceholderAction(VIEW_ALL_SCHEDULES, ScreenInfo.VISIT_LIST) {
-                        navController.navigateOrReturn(VisitListRoute)
-                    },
-                    PlaceholderAction(WRITE_VISIT_MEMO, ScreenInfo.CHEAT_SHEET) {
-                        navController.navigateOrReturn(CheatSheetRoute)
-                    },
-                    PlaceholderAction(ADD_MEMO, ScreenInfo.CHEAT_SHEET) { navController.navigateOrReturn(CheatSheetRoute) },
-                    PlaceholderAction(START_VISIT, ScreenInfo.CHEAT_SHEET) {
-                        navController.navigateOrReturn(CheatSheetRoute)
-                    },
-                    PlaceholderAction(WRITE_VISIT_SUMMARY, ScreenInfo.VISIT_SUMMARY) {
-                        navController.navigateOrReturn(VisitSummaryRoute)
-                    },
-                    PlaceholderAction(ADD_VISIT_SCHEDULE, ScreenInfo.VISIT_SCHEDULE_INPUT, CASE_NO_UPCOMING_VISIT) {
-                        navController.navigateOrReturn(VisitScheduleInputRoute)
-                    },
-                    PlaceholderAction(VIEW_ALL_MEDICATIONS, ScreenInfo.MEDICATION_LIST) {
-                        navController.navigateOrReturn(MedicationListRoute)
-                    },
-                ) + medicationCheckActions(),
+        HomeScreen(
+            onOpenMore = { navController.navigateOrReturn(MoreRoute) },
+            onOpenNotifications = { navController.navigateOrReturn(NotificationsRoute) },
             bottomBar = {
                 HomeBottomBar(
                     isAddButtonVisible = overlay.isAddButtonVisible,
@@ -170,15 +148,6 @@ private val HomeOverlayStateSaver =
         },
     )
 
-private const val MENU = "≡"
-private const val BELL = "종"
-private const val VIEW_ALL_SCHEDULES = "전체 일정 보기"
-private const val WRITE_VISIT_MEMO = "진료 준비 메모 작성"
-private const val ADD_MEMO = "메모 추가"
-private const val START_VISIT = "진료 시작"
-private const val WRITE_VISIT_SUMMARY = "진료 요약 작성"
-private const val ADD_VISIT_SCHEDULE = "진료 일정 추가하기"
-private const val VIEW_ALL_MEDICATIONS = "먹는 약 전체 보기"
 private const val CHECK_BY_TIME = "시간대별 체크"
 private const val CHECK_BY_GROUP = "약 묶음 별 체크"
 
@@ -190,5 +159,4 @@ private const val MENU_BUTTON_WEIGHT = 1f
 private const val REGISTER_SCHEDULE = "일정 등록"
 private const val ADD_MEDICATION = "먹는 약 추가"
 
-private const val CASE_NO_UPCOMING_VISIT = "예정된 진료가 없을 때"
 private const val CASE_HAS_AS_NEEDED = "필요할 때 먹는 약이 들어 있을 때"

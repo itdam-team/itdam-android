@@ -1,0 +1,330 @@
+package com.itdam.app.feature.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.itdam.app.designsystem.component.ComponentPreviewSurface
+import com.itdam.app.designsystem.component.ComponentPreviews
+import com.itdam.app.designsystem.theme.ItdamPalette
+import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.model.DailyMedicationProgress
+import com.itdam.app.domain.rule.filledFraction
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+import kotlin.math.abs
+
+/**
+ * 02-01 주간 달력, 일요일부터 7일과 날짜마다 복용 진행도 고리 · 진료 띠 표시
+ * 날짜를 누르면 [onDateClick], 좌우로 밀면 [onMoveWeek]로 앞뒤 주 (왼쪽으로 밀면 다음 주)
+ */
+@Composable
+internal fun HomeWeekCalendar(
+    weekDates: List<LocalDate>,
+    today: LocalDate,
+    selectedDate: LocalDate,
+    visitDays: Set<LocalDate>,
+    progress: Map<LocalDate, DailyMedicationProgress>,
+    onDateClick: (LocalDate) -> Unit,
+    onMoveWeek: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val currentOnMoveWeek by rememberUpdatedState(onMoveWeek)
+    // 밀기 거리는 화면정의서에 없어 시스템의 드래그 시작 거리를 넘으면 한 주 옮김
+    val touchSlop = LocalViewConfiguration.current.touchSlop
+
+    Row(
+        modifier =
+            modifier.pointerInput(Unit) {
+                var dragged = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { dragged = 0f },
+                    onDragEnd = {
+                        if (abs(dragged) > touchSlop) currentOnMoveWeek(if (dragged < 0f) NEXT_WEEK else PREVIOUS_WEEK)
+                    },
+                ) { _, dragAmount -> dragged += dragAmount }
+            },
+    ) {
+        weekDates.forEachIndexed { index, date ->
+            DayCell(
+                date = date,
+                today = today,
+                isSelected = date == selectedDate,
+                hasVisit = date in visitDays,
+                progress = progress[date],
+                isLast = index == weekDates.lastIndex,
+                onClick = { onDateClick(date) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DayCell(
+    date: LocalDate,
+    today: LocalDate,
+    isSelected: Boolean,
+    hasVisit: Boolean,
+    progress: DailyMedicationProgress?,
+    isLast: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dividerColor = ItdamTheme.colors.borderDefault
+    val description = if (hasVisit) "${date.fullDayText()}$VISIT_DESCRIPTION_SUFFIX" else date.fullDayText()
+
+    Column(
+        modifier =
+            modifier
+                .drawBehind {
+                    drawDashedVerticalLine(dividerColor, x = 0f)
+                    if (isLast) drawDashedVerticalLine(dividerColor, x = size.width - DividerWidth.toPx())
+                }.clickable(role = Role.Button, onClick = onClick)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = description
+                    selected = isSelected
+                }.padding(vertical = ItdamTheme.spacing.md),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = date.dayOfWeekText(),
+            style = ItdamTheme.typography.regular12,
+            color = ItdamTheme.colors.textTertiary,
+            maxLines = 1,
+        )
+        Spacer(modifier = Modifier.height(ItdamTheme.spacing.sm))
+        DayRing(date = date, today = today, progress = progress)
+        Spacer(modifier = Modifier.height(ItdamTheme.spacing.sm))
+        if (hasVisit) VisitBand() else Spacer(modifier = Modifier.height(VisitBandHeight))
+    }
+}
+
+/**
+ * 날짜 숫자와 복용 진행도 고리, 04-01 High fi 고리 모양 (2026-12-16 사용자 결정)
+ * 지난 날은 실선 고리, 오늘은 옅은 파랑 동그라미 위 파란 고리, 앞으로의 날짜는 점선 고리
+ * 글자가 커지면 고리도 숫자를 감싸도록 커짐
+ */
+@Composable
+private fun DayRing(
+    date: LocalDate,
+    today: LocalDate,
+    progress: DailyMedicationProgress?,
+) {
+    val colors = ItdamTheme.colors
+    val isToday = date == today
+    val isFuture = date > today
+    val fraction = progress?.filledFraction ?: 0f
+    val trackColor = if (isToday) colors.bgBrand.copy(alpha = TODAY_TRACK_ALPHA) else PastTrackColor
+    val fillColor = if (isToday) colors.bgBrand else ItdamPalette.primary400
+    val dashedColor = colors.borderDefault
+    val futureFill = colors.bgCanvas
+
+    Box(
+        modifier =
+            Modifier
+                .sizeIn(minWidth = TodayBackgroundSize, minHeight = TodayBackgroundSize)
+                .then(if (isToday) Modifier.background(colors.bgBrandSubtle, CircleShape) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .sizeIn(minWidth = RingSize, minHeight = RingSize)
+                    .drawBehind {
+                        if (isFuture) {
+                            drawCircle(futureFill)
+                            drawCircle(
+                                color = dashedColor,
+                                radius = size.minDimension / 2 - FutureRingWidth.toPx() / 2,
+                                style = Stroke(width = FutureRingWidth.toPx(), pathEffect = dashEffect()),
+                            )
+                        } else {
+                            drawProgressRing(trackColor = trackColor, fillColor = fillColor, fraction = fraction)
+                        }
+                    }.padding(RingWidth),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = date.day.toString(),
+                style = ItdamTheme.typography.medium16,
+                color = if (isToday) colors.textBrand else colors.textPrimary,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** 진료가 있는 날의 띠, High fi 병원 이름 자리에 「진료」 (2026-12-16 사용자 결정) */
+@Composable
+private fun VisitBand() {
+    val borderColor = ItdamTheme.colors.borderBrand
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = VisitBandHeight)
+                .background(ItdamTheme.colors.bgBrand.copy(alpha = VISIT_BAND_ALPHA))
+                .drawBehind {
+                    drawRect(color = borderColor, size = Size(VisitBandBorderWidth.toPx(), size.height))
+                }.padding(horizontal = ItdamTheme.spacing.sm),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            text = VISIT_BAND_TEXT,
+            style = ItdamTheme.typography.medium10,
+            color = ItdamTheme.colors.textTertiary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private fun DrawScope.drawProgressRing(
+    trackColor: Color,
+    fillColor: Color,
+    fraction: Float,
+) {
+    val stroke = RingWidth.toPx()
+    val diameter = size.minDimension - stroke
+    val topLeft = Offset((size.width - diameter) / 2, (size.height - diameter) / 2)
+    val arcSize = Size(diameter, diameter)
+    drawArc(
+        trackColor,
+        startAngle = 0f,
+        sweepAngle = FULL_CIRCLE,
+        useCenter = false,
+        topLeft = topLeft,
+        size = arcSize,
+        style = Stroke(stroke),
+    )
+    if (fraction > 0f) {
+        drawArc(
+            color = fillColor,
+            startAngle = RING_START_ANGLE,
+            sweepAngle = FULL_CIRCLE * fraction,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(stroke, cap = StrokeCap.Round),
+        )
+    }
+}
+
+private fun DrawScope.drawDashedVerticalLine(
+    color: Color,
+    x: Float,
+) {
+    drawLine(
+        color = color,
+        start = Offset(x, 0f),
+        end = Offset(x, size.height),
+        strokeWidth = DividerWidth.toPx(),
+        pathEffect = dashEffect(),
+    )
+}
+
+private fun DrawScope.dashEffect(): PathEffect = PathEffect.dashPathEffect(floatArrayOf(DashLength.toPx(), DashLength.toPx()))
+
+/** 『11월 9일 (화)』처럼 머리글에 쓰는 날짜 */
+internal fun LocalDate.headerText(): String = "${month.ordinal + 1}$MONTH_SUFFIX ${day}$DAY_SUFFIX (${dayOfWeekText()})"
+
+/** 「11월 18일 수요일」처럼 다른 날짜를 볼 때 쓰는 날짜 */
+internal fun LocalDate.fullDayText(): String = "${month.ordinal + 1}$MONTH_SUFFIX ${day}$DAY_SUFFIX ${dayOfWeekText()}$WEEKDAY_SUFFIX"
+
+/** 일 ~ 토 한 글자 */
+internal fun LocalDate.dayOfWeekText(): String = DAY_OF_WEEK_TEXTS[dayOfWeek.ordinal]
+
+private const val NEXT_WEEK = 1
+private const val PREVIOUS_WEEK = -1
+private const val VISIT_BAND_TEXT = "진료"
+private const val VISIT_DESCRIPTION_SUFFIX = ", 진료"
+private const val MONTH_SUFFIX = "월"
+private const val DAY_SUFFIX = "일"
+private const val WEEKDAY_SUFFIX = "요일"
+
+// kotlinx-datetime DayOfWeek 순서(월 ~ 일)
+private val DAY_OF_WEEK_TEXTS = listOf("월", "화", "수", "목", "금", "토", "일")
+
+// High fi 04-01 고리 32.9 · 선 2.0 ~ 2.2를 토큰 근처 값으로 맞춤 (2026-12-16 사용자 결정)
+private val RingSize = 32.dp
+private val RingWidth = 2.dp
+private val FutureRingWidth = 1.dp
+
+// 04-01의 오늘 동그라미 51.7은 홈 칸 폭 49보다 커서 칸 안에 들어가는 크기로 둠
+private val TodayBackgroundSize = 48.dp
+private const val TODAY_TRACK_ALPHA = 0.3f
+
+// High fi 지난 날 고리 바탕 #ECE7DD는 변수에 없어 가까운 gray200을 씀 (2026-12-17 사용자 결정)
+private val PastTrackColor = ItdamPalette.gray200
+private const val FULL_CIRCLE = 360f
+
+// 12시 방향부터 시계 방향으로 채움
+private const val RING_START_ANGLE = -90f
+private val DividerWidth = 1.dp
+private val DashLength = 2.dp
+private val VisitBandHeight = 16.dp
+private val VisitBandBorderWidth = 2.dp
+
+// High fi 다섯 장 가운데 네 장의 옅은 파랑 (2026-12-17 사용자 결정)
+private const val VISIT_BAND_ALPHA = 0.1f
+
+private val PreviewToday = LocalDate(2026, 11, 18)
+private const val PREVIEW_PLANNED = 4
+private const val PREVIEW_VISIT_DAYS_LATER = 2
+
+@ComponentPreviews
+@Composable
+private fun HomeWeekCalendarPreview() {
+    val weekStart = weekStartOf(PreviewToday)
+    val dates = (0 until DAYS_IN_WEEK).map { weekStart.plus(it, DateTimeUnit.DAY) }
+    ComponentPreviewSurface {
+        HomeWeekCalendar(
+            weekDates = dates,
+            today = PreviewToday,
+            selectedDate = PreviewToday,
+            visitDays = setOf(PreviewToday.plus(PREVIEW_VISIT_DAYS_LATER, DateTimeUnit.DAY)),
+            // 지난 날은 날마다 하나씩 더 체크한 가상 진행도
+            progress =
+                dates.withIndex().associate { (index, date) ->
+                    date to DailyMedicationProgress(date, plannedCount = PREVIEW_PLANNED, checkedCount = index)
+                },
+            onDateClick = {},
+            onMoveWeek = {},
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
