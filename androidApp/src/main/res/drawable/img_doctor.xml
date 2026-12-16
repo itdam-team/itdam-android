@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 의사 캐릭터 그림, 피그마 High fi 01-02 온보딩의 캐릭터 묶음(node 2264:19474)을 SVG로 내보내 옮김 (01-13 단계 완료에도 씀) -->
+<!-- 의사 캐릭터 그림, 피그마 High fi 01-02 온보딩의 캐릭터 묶음(node 2264:19474)을 SVG로 내보내 옮김 -->
 <!-- 종이 위 줄 6개는 같은 모양을 10씩 내린 것이라 한 줄을 그룹으로 옮겨 그림 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="148dp"
