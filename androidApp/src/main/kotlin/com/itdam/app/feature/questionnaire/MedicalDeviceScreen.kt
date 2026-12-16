@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.itdam.app.designsystem.component.ItdamChip
 import com.itdam.app.designsystem.component.ItdamTextField
@@ -44,7 +45,7 @@ internal fun MedicalDeviceScreen(
 
 /**
  * 종류 칸과 종류 칩, 넣은 연도 칸, 비고 칸
- * 칩을 누르면 종류 칸에 그 이름이 들어가고, 없는 종류는 직접 적음
+ * 칩을 누르면 종류 칸에 그 이름이 들어가고 칸과 같은 칩은 골라진 모양, 없는 종류는 직접 적음
  * 펼친 카드에도 같은 칸을 둠 (2026-12-14 사용자 결정)
  */
 @Composable
@@ -53,7 +54,8 @@ private fun MedicalDeviceFields(
     onDraftChange: (RecordDraft) -> Unit,
     onOpenPeriodPicker: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md)) {
+    // High fi 입력 칸 사이 16 ~ 19를 lg로 맞춤
+    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
         ItdamTextField(
             value = draft.primary,
             onValueChange = { onDraftChange(draft.copy(primary = it)) },
@@ -65,13 +67,19 @@ private fun MedicalDeviceFields(
             verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         ) {
             DeviceTypes.forEach { type ->
-                ItdamChip(text = type, onClick = { onDraftChange(draft.copy(primary = type)) })
+                ItdamChip(
+                    text = type,
+                    selected = draft.primary == type,
+                    role = Role.RadioButton,
+                    onClick = { onDraftChange(draft.copy(primary = type)) },
+                )
             }
         }
         PeriodField(
             period = draft.period,
             placeholder = PERIOD_PLACEHOLDER,
             onClick = onOpenPeriodPicker,
+            label = PERIOD_LABEL,
             modifier = Modifier.fillMaxWidth(),
         )
         ItdamTextField(
@@ -87,27 +95,24 @@ private val MedicalDeviceTexts =
     RecordAnswerTexts(
         stepTitle = QuestionnaireItem.SURGERY_HOSPITALIZATION.stepTitle,
         question = "몸 안에 넣은 의료기구가 있나요?",
-        addButton = "의료기구 기록 추가",
+        sectionLabel = "의료기구",
+        periodTitle = PERIOD_LABEL,
     )
 
-/** 카드 제목은 종류, 둘째 줄은 연도와 비고 중 적은 것 (2026-12-14 사용자 결정) */
+/** 카드 제목은 종류, 정보 태그는 연도와 비고 중 적은 것 (2026-12-14 사용자 결정) */
 private val MedicalDeviceCardText =
     RecordCardText(
         title = { it.primary },
-        subtitle = { draft ->
-            listOfNotNull(draft.period?.displayText, draft.secondary.ifEmpty { null })
-                .joinToString(SUBTITLE_SEPARATOR)
-                .ifEmpty { null }
-        },
+        tags = { draft -> listOfNotNull(draft.period?.displayText, draft.secondary.ifEmpty { null }) },
     )
 
 /** 종류 칩, 화면정의서의 순서대로 둠 */
 private val DeviceTypes = listOf("스텐트", "심박동기", "인공관절", "인공판막")
 
-private const val TYPE_PLACEHOLDER = "의료기구 종류"
-private const val PERIOD_PLACEHOLDER = "넣은 연도"
+private const val TYPE_PLACEHOLDER = "의료기구 이름"
+private const val PERIOD_LABEL = "넣은 연도"
+private const val PERIOD_PLACEHOLDER = "연도 고르기"
 private const val NOTE_PLACEHOLDER = "비고 (예: 무릎 인공관절 / 다리 스텐트 등)"
-private const val SUBTITLE_SEPARATOR = " · "
 
 private const val LARGE_FONT_SCALE = 2f
 

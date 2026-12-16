@@ -24,7 +24,17 @@ internal class LoginViewModel(
     private val eventChannel = Channel<LoginEvent>(Channel.BUFFERED)
     val events: Flow<LoginEvent> = eventChannel.receiveAsFlow()
 
-    /** [Google로 계속하기] · [카카오로 계속하기], 처리 중에 다시 누르면 무시 */
+    /** 버튼 아래 약관 링크, 01-02와 같은 전문 시트를 엶 */
+    fun openFullText(term: ConsentTerm) {
+        mutableUiState.update { it.copy(openedTerm = term) }
+    }
+
+    /** 전문 시트의 × 닫기나 바깥 누름 */
+    fun closeFullText() {
+        mutableUiState.update { it.copy(openedTerm = null) }
+    }
+
+    /** [카카오로 계속하기] · [Google로 계속하기], 처리 중에 다시 누르면 무시 */
     fun login(provider: LoginProvider) {
         if (mutableUiState.value.isLoggingIn) return
         mutableUiState.update { it.copy(isLoggingIn = true) }

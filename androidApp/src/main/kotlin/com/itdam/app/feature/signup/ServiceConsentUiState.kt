@@ -13,8 +13,12 @@ internal enum class ConsentTerm(
     HEALTH_INFORMATION("건강정보 수집·이용방침", hasFullText = true),
 }
 
-/** 01-02 서비스 이용 동의 화면 상태 */
+/**
+ * 01-02 서비스 이용 동의 화면 상태, 온보딩 위에 동의 시트가 열렸는지와 시트의 체크 표시
+ * 시트를 닫아도 이 화면에 머무는 동안 체크는 그대로 둠 (2026-12-16 사용자 결정)
+ */
 internal data class ServiceConsentUiState(
+    val isConsentSheetOpen: Boolean = false,
     val agreedTerms: Set<ConsentTerm> = emptySet(),
     val openedTerm: ConsentTerm? = null,
     val isSaving: Boolean = false,
@@ -28,7 +32,7 @@ internal data class ServiceConsentUiState(
                 healthInformation = ConsentTerm.HEALTH_INFORMATION in agreedTerms,
             )
 
-    /** [모두 동의] 체크 표시, 네 줄이 모두 체크되면 체크 */
+    /** [전체 동의하기] 체크 표시, 네 줄이 모두 체크되면 체크 */
     val isAllAgreed: Boolean
         get() = consent.isAllRequiredAgreed
 

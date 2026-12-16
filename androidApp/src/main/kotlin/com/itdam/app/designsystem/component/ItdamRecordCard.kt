@@ -80,7 +80,7 @@ internal fun ItdamRecordCard(
                 horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
             ) {
-                tags.forEach { InfoTag(text = it) }
+                tags.forEach { ItdamInfoTag(text = it) }
             }
         }
     }
@@ -106,15 +106,18 @@ private fun EditButton(onClick: () -> Unit) {
     }
 }
 
-/** 기록 카드 아래 회색 정보 태그 (예: 기간) */
+/** 회색 정보 태그, 기록 카드 아래 기간 같은 정보 표시 */
 @Composable
-private fun InfoTag(text: String) {
+internal fun ItdamInfoTag(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = text,
         style = ItdamTheme.typography.medium12,
         color = InfoTagTextColor,
         modifier =
-            Modifier
+            modifier
                 .background(ItdamTheme.colors.bgCanvas, RoundedCornerShape(ItdamTheme.radius.xs))
                 // High fi 위아래 4 · 좌우 5를 xs로 맞춤 (2026-12-15 사용자 결정)
                 .padding(ItdamTheme.spacing.xs),
@@ -130,5 +133,13 @@ private fun ItdamRecordCardPreview() {
     ComponentPreviewSurface {
         ItdamRecordCard(title = PREVIEW_TITLE, tags = listOf(PREVIEW_PERIOD), onEdit = {})
         ItdamRecordCard(title = PREVIEW_TITLE)
+    }
+}
+
+@ComponentPreviews
+@Composable
+private fun ItdamInfoTagPreview() {
+    ComponentPreviewSurface {
+        ItdamInfoTag(text = PREVIEW_PERIOD)
     }
 }

@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
-/** 01-03 기본 정보 입력, 이름 · 생년월일 · 성별 · 혈액형 입력과 [다음] 저장 처리 */
+/** 01-03 기본 정보 입력, 이름 · 생년월일 · 성별 · 혈액형 입력과 [다음으로] 저장 처리 */
 internal class BasicInfoViewModel(
     private val signupRepository: SignupRepository,
     timeProvider: TimeProvider,
@@ -63,9 +63,9 @@ internal class BasicInfoViewModel(
         mutableUiState.update { it.copy(aboBloodType = if (it.aboBloodType == type) null else type) }
     }
 
-    /** Rh 목록에서 고름, null이면 [선택 안 함] */
-    fun selectRhType(type: RhType?) {
-        mutableUiState.update { it.copy(rhType = type) }
+    /** Rh 칩, 고른 칩을 다시 누르면 풀림 (ABO 칩과 같게, 2026-12-16 사용자 결정) */
+    fun toggleRhType(type: RhType) {
+        mutableUiState.update { it.copy(rhType = if (it.rhType == type) null else type) }
     }
 
     /** [뒤로], 입력이 있으면 나가기 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓 */
@@ -80,7 +80,7 @@ internal class BasicInfoViewModel(
         mutableUiState.update { it.copy(isLeaveDialogOpen = false) }
     }
 
-    /** [다음], 필수 칸을 채웠을 때만 저장 */
+    /** [다음으로], 필수 칸을 채웠을 때만 저장 */
     fun submit() {
         val state = mutableUiState.value
         if (!state.canSubmit) return

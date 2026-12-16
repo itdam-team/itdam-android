@@ -1,6 +1,7 @@
 package com.itdam.app.feature.signup
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,9 +30,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -42,17 +46,19 @@ import com.itdam.app.designsystem.component.BorderWidth
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamBottomButton
 import com.itdam.app.designsystem.component.ItdamBottomSheet
+import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamCheckbox
-import com.itdam.app.designsystem.component.ItdamToastHost
-import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.showSaveFailedToast
+import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * 01-02 서비스 이용 동의, 필수 동의를 모두 체크해야 [동의하고 시작하기]가 켜지고 저장 뒤 01-03으로 이동
- * [뒤로]와 시스템 뒤로 가기는 저장하지 않고 01-01로 돌아감, 체크는 다시 누르면 되는 입력이라 확인 팝업 없음 (2026-12-14 사용자 결정)
+ * 01-02 서비스 이용 동의, 온보딩에서 [약관 동의하고 시작하기]를 누르면 동의 시트를 엶
+ * 시트에서 필수 동의를 모두 체크해야 [동의하고 시작하기]가 켜지고 저장 뒤 01-03으로 이동
+ * 시스템 뒤로 가기는 시트가 열려 있으면 시트를 먼저 닫고, 아니면 저장하지 않고 01-01로 돌아감
  */
 @Composable
 internal fun ServiceConsentScreen(
@@ -62,64 +68,70 @@ internal fun ServiceConsentScreen(
     viewModel: ServiceConsentViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val toastHostState = remember { SnackbarHostState() }
+    // 저장 실패 토스트는 동의 시트에서 [동의하고 시작하기]를 누른 뒤에만 떠서 시트 안에 표시
+    val sheetToastHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 ServiceConsentEvent.Saved -> onSaved()
-                ServiceConsentEvent.SaveFailed -> toastHostState.showSaveFailedToast()
+
+                // 토스트가 떠 있는 동안 다음 이동이 밀리지 않도록 따로 띄움
+                ServiceConsentEvent.SaveFailed -> scope.launch { sheetToastHostState.showSaveFailedToast() }
             }
         }
     }
+    // 시트를 닫으면 남은 토스트를 지워 다시 열 때 이전 토스트가 뜨지 않게 함
+    LaunchedEffect(uiState.isConsentSheetOpen) {
+        if (!uiState.isConsentSheetOpen) sheetToastHostState.currentSnackbarData?.dismiss()
+    }
     BackHandler(onBack = onBack)
 
-    ServiceConsentScreen(
-        uiState = uiState,
-        actions =
-            ServiceConsentActions(
-                onBack = onBack,
-                onToggleTerm = viewModel::toggleTerm,
-                onToggleAll = viewModel::toggleAll,
-                onOpenFullText = viewModel::openFullText,
-                onSubmit = viewModel::submit,
-            ),
-        toastHostState = toastHostState,
-        modifier = modifier,
-    )
+    OnboardingContent(onStart = viewModel::openConsentSheet, modifier = modifier)
 
-    uiState.openedTerm?.let { term ->
-        ItdamBottomSheet(onDismiss = viewModel::closeFullText, title = term.label) {
-            // 임시 - 약관 전문 나오면 교체 (2026-12-14 사용자 결정)
-            Text(text = FULL_TEXT_PLACEHOLDER, style = ItdamTheme.typography.regular16, color = ItdamTheme.colors.textPrimary)
+    if (uiState.isConsentSheetOpen) {
+        ItdamBottomSheet(
+            onDismiss = viewModel::closeConsentSheet,
+            title = SHEET_TITLE,
+            toastHostState = sheetToastHostState,
+            dismissible = !uiState.isSaving,
+        ) {
+            ConsentSheetContent(
+                uiState = uiState,
+                actions =
+                    ConsentSheetActions(
+                        onToggleTerm = viewModel::toggleTerm,
+                        onToggleAll = viewModel::toggleAll,
+                        onOpenFullText = viewModel::openFullText,
+                        onSubmit = viewModel::submit,
+                    ),
+            )
         }
     }
+    uiState.openedTerm?.let { term -> TermsFullTextSheet(term = term, onDismiss = viewModel::closeFullText) }
 }
 
-/** 01-02 화면에서 사용자가 누르는 일 묶음 */
-private class ServiceConsentActions(
-    val onBack: () -> Unit,
+/** 01-02 동의 시트에서 사용자가 누르는 일 묶음 */
+private class ConsentSheetActions(
     val onToggleTerm: (ConsentTerm) -> Unit,
     val onToggleAll: () -> Unit,
     val onOpenFullText: (ConsentTerm) -> Unit,
     val onSubmit: () -> Unit,
 )
 
+/** 01-02 온보딩, 캐릭터 그림 · 제목 · 사용 요약 세 줄과 [약관 동의하고 시작하기] 표시 */
 @Composable
-private fun ServiceConsentScreen(
-    uiState: ServiceConsentUiState,
-    actions: ServiceConsentActions,
-    toastHostState: SnackbarHostState,
+private fun OnboardingContent(
+    onStart: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
         modifier = modifier,
-        containerColor = ItdamTheme.colors.bgSurface,
-        topBar = { ItdamTopBar(title = TITLE, onBack = actions.onBack) },
-        bottomBar = { ItdamBottomButton(text = SUBMIT, onClick = actions.onSubmit, enabled = uiState.canSubmit) },
-        snackbarHost = { ItdamToastHost(hostState = toastHostState) },
+        containerColor = ItdamTheme.colors.bgCanvas,
+        bottomBar = { ItdamBottomButton(text = START, onClick = onStart) },
     ) { innerPadding ->
-        // 동의 줄을 화면 아래쪽에 두되, 글자가 커서 넘치면 화면 전체를 스크롤
+        // High fi처럼 내용을 상태 표시줄과 버튼 사이 가운데에 두되, 글자가 커서 넘치면 화면 전체를 스크롤
         BoxWithConstraints(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
             Column(
                 modifier =
@@ -127,79 +139,107 @@ private fun ServiceConsentScreen(
                         .heightIn(min = maxHeight)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = ItdamTheme.spacing.xl, vertical = ItdamTheme.spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
             ) {
-                ConsentHeader()
+                Spacer(modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
+                Image(
+                    painter = painterResource(R.drawable.img_doctor),
+                    // 꾸미는 그림이라 화면 읽기에서 건너뜀
+                    contentDescription = null,
+                    modifier = Modifier.padding(horizontal = ItdamTheme.spacing.sm),
+                )
+                Spacer(modifier = Modifier.height(ItdamTheme.spacing.lg))
+                Text(
+                    text = HEADER_TITLE,
+                    style = ItdamTheme.typography.semiBold24,
+                    color = ItdamTheme.colors.textPrimary,
+                    modifier = Modifier.semantics { heading() },
+                )
+                // High fi 36, 간격 토큰에 맞는 값이 없어 xl + lg로 맞춤
+                Spacer(modifier = Modifier.height(ItdamTheme.spacing.xl + ItdamTheme.spacing.lg))
                 UsageSummary()
                 Spacer(modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
-                ConsentRows(uiState = uiState, actions = actions)
             }
         }
     }
 }
 
-@Composable
-private fun ConsentHeader() {
-    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs)) {
-        Text(
-            text = HEADER_TITLE,
-            style = ItdamTheme.typography.semiBold20,
-            color = ItdamTheme.colors.textPrimary,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(text = HEADER_GUIDE, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
-    }
-}
+/** 사용 요약 줄 하나, 왼쪽 아이콘 칸 바탕색 */
+private data class UsageSummaryLine(
+    val title: String,
+    val description: String,
+    val iconBackground: Color,
+)
 
 // 임시 - 문구 확정되면 교체, 화면정의서 01-02의 예시 문구 (문구 확인 필요)
-private val usageSummaryLines: List<Pair<String, String>> =
+private val usageSummaryLines: List<UsageSummaryLine> =
     listOf(
-        "모으는 것" to "문진 내용, 먹는 약, 진료 메모",
-        "쓰는 곳" to "진료 준비와 건강 카드",
-        "철회" to "설정에서 언제든 할 수 있어요",
+        UsageSummaryLine("모으는 것", "문진 내용, 먹는 약, 진료 메모", ItdamPalette.primary50),
+        UsageSummaryLine("쓰는 곳", "진료 준비와 건강 카드", ItdamPalette.secondary50),
+        UsageSummaryLine("철회", "설정에서 언제든 할 수 있어요", ItdamPalette.gray100),
     )
 
-// 요약 줄 왼쪽 아이콘은 디자인에서 나오면 넣음 (2026-12-14 사용자 결정)
 @Composable
 private fun UsageSummary() {
     Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
-        usageSummaryLines.forEach { (title, description) ->
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .background(ItdamTheme.colors.bgSurfaceSubtle, RoundedCornerShape(ItdamTheme.radius.xs))
-                        .padding(ItdamTheme.spacing.md),
-                verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xxs),
-            ) {
-                Text(text = title, style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textPrimary)
-                Text(text = description, style = ItdamTheme.typography.regular12, color = ItdamTheme.colors.textSecondary)
-            }
-        }
+        usageSummaryLines.forEach { line -> UsageSummaryRow(line) }
     }
 }
 
 @Composable
-private fun ConsentRows(
-    uiState: ServiceConsentUiState,
-    actions: ServiceConsentActions,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md)) {
-        ConsentRow(
-            text = AGREE_ALL,
-            checked = uiState.isAllAgreed,
-            onToggle = actions.onToggleAll,
-            isHighlighted = true,
+private fun UsageSummaryRow(line: UsageSummaryLine) {
+    val shape = RoundedCornerShape(ItdamTheme.radius.md)
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(ItdamTheme.colors.bgSurface, shape)
+                .border(BorderWidth, SummaryBorderColor, shape)
+                .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
+    ) {
+        // 임시 - 아이콘 나오면 교체, High fi의 아이콘 자리가 비어 있어 바탕색 칸만 둠 (2026-12-16 사용자 결정)
+        Box(
+            modifier =
+                Modifier
+                    .size(SummaryIconBoxSize)
+                    .background(line.iconBackground, RoundedCornerShape(ItdamTheme.radius.md)),
         )
-        ConsentTerm.entries.forEach { term ->
-            ConsentRow(
-                text = term.label + REQUIRED_SUFFIX,
-                checked = term in uiState.agreedTerms,
-                onToggle = { actions.onToggleTerm(term) },
-                onOpenFullText = if (term.hasFullText) ({ actions.onOpenFullText(term) }) else null,
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xxs)) {
+            Text(text = line.title, style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textPrimary)
+            Text(text = line.description, style = ItdamTheme.typography.regular14, color = SummaryDescriptionColor)
         }
-        Text(text = HEALTH_INFORMATION_GUIDE, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
+    }
+}
+
+/** 01-02 동의 시트 내용, 동의 줄 네 개 · [전체 동의하기] · [동의하고 시작하기] 표시 */
+@Composable
+private fun ConsentSheetContent(
+    uiState: ServiceConsentUiState,
+    actions: ConsentSheetActions,
+) {
+    // 글자가 커지면 시트보다 길어져 시트 안을 스크롤
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
+            ConsentTerm.entries.forEach { term ->
+                ConsentRow(
+                    text = term.label + REQUIRED_SUFFIX,
+                    checked = term in uiState.agreedTerms,
+                    onToggle = { actions.onToggleTerm(term) },
+                    onOpenFullText = if (term.hasFullText) ({ actions.onOpenFullText(term) }) else null,
+                )
+            }
+        }
+        AgreeAllRow(checked = uiState.isAllAgreed, onToggle = actions.onToggleAll)
+        ItdamButton(
+            text = SUBMIT,
+            onClick = actions.onSubmit,
+            enabled = uiState.canSubmit,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -209,26 +249,18 @@ private fun ConsentRow(
     text: String,
     checked: Boolean,
     onToggle: () -> Unit,
-    isHighlighted: Boolean = false,
-    onOpenFullText: (() -> Unit)? = null,
+    onOpenFullText: (() -> Unit)?,
 ) {
     val colors = ItdamTheme.colors
-    val shape = RoundedCornerShape(ItdamTheme.radius.xs)
-    val rowStyle =
-        if (isHighlighted) {
-            Modifier.background(colors.bgSurfaceSubtle, shape)
-        } else {
-            Modifier
-                .background(colors.bgSurface, shape)
-                .border(BorderWidth, colors.borderStrong, shape)
-        }
+    val shape = RoundedCornerShape(ItdamTheme.radius.md)
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = MinTouchSize)
                 .clip(shape)
-                .then(rowStyle),
+                .background(colors.bgSurface, shape)
+                .border(BorderWidth, colors.borderDefault, shape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -237,12 +269,12 @@ private fun ConsentRow(
                     .weight(FILL_REMAINING_WEIGHT)
                     .heightIn(min = MinTouchSize)
                     .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
-                    .padding(horizontal = ItdamTheme.spacing.lg),
+                    .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         ) {
             ItdamCheckbox(checked = checked, onCheckedChange = null)
-            Text(text = text, style = ItdamTheme.typography.medium16, color = colors.textPrimary)
+            Text(text = text, style = ItdamTheme.typography.medium14, color = colors.textSecondary)
         }
         onOpenFullText?.let { FullTextButton(contentDescription = text + FULL_TEXT_DESCRIPTION_SUFFIX, onClick = it) }
     }
@@ -269,47 +301,89 @@ private fun FullTextButton(
     }
 }
 
-/** 동의 줄 오른쪽 화살표 크기, 피그마 24 ÷ 1.5 */
-private val ArrowIconSize = 16.dp
+/** [전체 동의하기], 동의 줄 아래 테두리 없는 줄로 두고 누르면 네 줄을 한꺼번에 체크하거나 풂 */
+@Composable
+private fun AgreeAllRow(
+    checked: Boolean,
+    onToggle: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTouchSize)
+                .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
+                .padding(horizontal = ItdamTheme.spacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
+    ) {
+        ItdamCheckbox(checked = checked, onCheckedChange = null)
+        Text(text = AGREE_ALL, style = ItdamTheme.typography.regular12, color = ItdamTheme.colors.textSecondary)
+    }
+}
 
-private const val TITLE = "서비스 이용 동의"
-private const val HEADER_TITLE = "잇담은 이렇게 사용해요"
-private const val HEADER_GUIDE = "기록을 시작하기 전에 확인해 주세요."
-private const val AGREE_ALL = "모두 동의"
+/** 요약 줄 왼쪽 아이콘 칸 크기, High fi 44 */
+private val SummaryIconBoxSize = 44.dp
+
+// High fi #F5F5F5 · #888888, 맞는 색 역할이 없어 가장 가까운 원색 gray100 · gray500을 씀
+private val SummaryBorderColor = ItdamPalette.gray100
+private val SummaryDescriptionColor = ItdamPalette.gray500
+
+/** 동의 줄 오른쪽 화살표 크기, High fi 20 */
+private val ArrowIconSize = 20.dp
+
+private const val HEADER_TITLE = "잇담과 함께 손쉬운\n진료 기록을 시작해보세요"
+private const val START = "약관 동의하고 시작하기"
+private const val SHEET_TITLE = "서비스 이용 약관"
+private const val AGREE_ALL = "전체 동의하기"
 private const val REQUIRED_SUFFIX = " (필수)"
-private const val HEALTH_INFORMATION_GUIDE = "문진에 적은 내용과 건강기록을 진료 준비에 사용해요."
 private const val SUBMIT = "동의하고 시작하기"
-
-// 임시 - 약관 전문 나오면 교체 (2026-12-14 사용자 결정)
-private const val FULL_TEXT_PLACEHOLDER = "전문은 준비 중이에요"
 
 // 임시 - 화면 읽기 문구 확정되면 교체, 화살표에 붙는 설명
 private const val FULL_TEXT_DESCRIPTION_SUFFIX = " 전문 보기"
 
 private const val LARGE_FONT_SCALE = 2f
 
-private val previewActions = ServiceConsentActions({}, {}, {}, {}, {})
+private val previewSheetActions = ConsentSheetActions({}, {}, {}, {})
 
 @Preview
 @Composable
-private fun ServiceConsentScreenPreview() {
+private fun ServiceConsentOnboardingPreview() {
     ItdamTheme {
-        ServiceConsentScreen(
-            uiState = ServiceConsentUiState(agreedTerms = setOf(ConsentTerm.FOURTEEN_OR_OLDER)),
-            actions = previewActions,
-            toastHostState = remember { SnackbarHostState() },
-        )
+        OnboardingContent(onStart = {})
     }
 }
 
 @Preview(fontScale = LARGE_FONT_SCALE)
 @Composable
-private fun ServiceConsentScreenLargeFontPreview() {
+private fun ServiceConsentOnboardingLargeFontPreview() {
     ItdamTheme {
-        ServiceConsentScreen(
-            uiState = ServiceConsentUiState(agreedTerms = ConsentTerm.entries.toSet()),
-            actions = previewActions,
-            toastHostState = remember { SnackbarHostState() },
-        )
+        OnboardingContent(onStart = {})
+    }
+}
+
+@Preview
+@Composable
+private fun ConsentSheetContentPreview() {
+    ItdamTheme {
+        Column(modifier = Modifier.background(ItdamTheme.colors.bgSurface).padding(ItdamTheme.spacing.xl)) {
+            ConsentSheetContent(
+                uiState = ServiceConsentUiState(agreedTerms = setOf(ConsentTerm.FOURTEEN_OR_OLDER)),
+                actions = previewSheetActions,
+            )
+        }
+    }
+}
+
+@Preview(fontScale = LARGE_FONT_SCALE)
+@Composable
+private fun ConsentSheetContentLargeFontPreview() {
+    ItdamTheme {
+        Column(modifier = Modifier.background(ItdamTheme.colors.bgSurface).padding(ItdamTheme.spacing.xl)) {
+            ConsentSheetContent(
+                uiState = ServiceConsentUiState(agreedTerms = ConsentTerm.entries.toSet()),
+                actions = previewSheetActions,
+            )
+        }
     }
 }

@@ -4,11 +4,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -21,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import com.itdam.app.designsystem.component.BorderWidth
 import com.itdam.app.designsystem.component.ItdamBottomSheet
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamChip
@@ -31,13 +35,14 @@ import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.showSaveFailedToast
+import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * 01-05 진단받은 병 1/4, [있어요]면 병을 여러 개 고르고 [+]로 직접 적어 넣음
+ * 01-05 진단받은 병 1/4, [있어요]면 구분선 아래 병 칩을 여러 개 고르고 [+]로 직접 적어 넣음
  * [다음으로]는 [있어요]면 01-06, [없어요]면 처음은 01-13 · 수정은 01-04로 이동
  * [건너뛰기]는 완료 화면 없이 뒤 번호의 미응답 항목으로, 없으면 01-04로 이동
  */
@@ -150,16 +155,25 @@ private fun DiagnosedDiseaseContent(
     actions: DiagnosedDiseaseActions,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ItdamTheme.spacing
     Column(
         modifier =
             modifier
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = ItdamTheme.spacing.xl, vertical = ItdamTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
+                // High fi 머리글 아래 19를 xl로 맞춤
+                .padding(start = spacing.xl, top = spacing.xl, end = spacing.xl, bottom = spacing.lg),
     ) {
-        QuestionHeader(question = QUESTION, guide = QUESTION_GUIDE)
+        QuestionHeader(question = QUESTION)
+        // High fi 질문과 안내 글 사이 31을 xl + md로 맞춤
+        Spacer(modifier = Modifier.height(spacing.xl + spacing.md))
+        Text(text = QUESTION_GUIDE, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
+        Spacer(modifier = Modifier.height(spacing.md))
         PresenceChoice(selected = uiState.answer.presence, onSelect = actions.onPresenceSelect)
         if (uiState.answer.presence == PresenceAnswer.YES) {
+            // High fi 선택 버튼과 구분선 사이 25를 xl + xs로 맞춤
+            Spacer(modifier = Modifier.height(spacing.xl + spacing.xs))
+            HorizontalDivider(thickness = BorderWidth, color = DividerColor)
+            Spacer(modifier = Modifier.height(spacing.xl))
             DiseaseChips(
                 options = uiState.diseaseOptions,
                 selected = uiState.answer.selectedDiseases,
@@ -177,8 +191,11 @@ private fun DiseaseChips(
     onToggle: (String) -> Unit,
     onAdd: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
-        Text(text = DISEASE_LABEL, style = ItdamTheme.typography.semiBold14, color = ItdamTheme.colors.textPrimary)
+    val spacing = ItdamTheme.spacing
+    // High fi 묶음 이름의 ∨ 아이콘은 동작이 정해지지 않아 빼고 이름표만 둠 (2026-12-16 사용자 결정)
+    Column {
+        Text(text = DISEASE_LABEL, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
+        Spacer(modifier = Modifier.height(spacing.md))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
@@ -192,7 +209,9 @@ private fun DiseaseChips(
                 modifier = Modifier.semantics { contentDescription = ADD_CHIP_DESCRIPTION },
             )
         }
-        Text(text = ADD_GUIDE, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
+        // High fi 칩과 안내 글 사이 25를 xl + xs로 맞춤
+        Spacer(modifier = Modifier.height(spacing.xl + spacing.xs))
+        Text(text = ADD_GUIDE, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
     }
 }
 
@@ -241,6 +260,9 @@ private const val ADD_GUIDE = "[+] 버튼 눌러 병명 직접 입력하기"
 private const val ADD_SHEET_TITLE = "병명 직접 입력"
 private const val ADD_SHEET_PLACEHOLDER = "병명을 적어 주세요"
 private const val ADD_SHEET_BUTTON = "추가하기"
+
+// High fi 구분선 #EEEEEE, 맞는 색 역할이 없어 원색을 씀
+private val DividerColor = ItdamPalette.gray200
 
 private const val LARGE_FONT_SCALE = 2f
 private const val PREVIEW_CUSTOM_DISEASE = "가상질환"

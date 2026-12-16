@@ -43,7 +43,8 @@ private fun DrugReactionFields(
     draft: RecordDraft,
     onDraftChange: (RecordDraft) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md)) {
+    // High fi 입력 칸 사이 16 ~ 19를 lg로 맞춤
+    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
         ItdamTextField(
             value = draft.secondary,
             onValueChange = { onDraftChange(draft.copy(secondary = it)) },
@@ -54,6 +55,8 @@ private fun DrugReactionFields(
             value = draft.primary,
             onValueChange = { onDraftChange(draft.copy(primary = it)) },
             placeholder = SYMPTOM_PLACEHOLDER,
+            // High fi 증상 칸은 여러 줄 칸
+            singleLine = false,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -62,20 +65,20 @@ private fun DrugReactionFields(
 private val DrugReactionTexts =
     RecordAnswerTexts(
         stepTitle = QuestionnaireItem.DRUG_REACTION.stepTitle,
-        question = "약이나 주사, 조영제를 사용한 뒤\n불편한 증상이 있었나요?",
-        guide = "설사나 어지러움 등 겪었던 증상을 모두 적어 주세요.",
-        addButton = "약 반응 기록 추가",
+        question = "약 반응 관련 경험을 알려 주세요",
+        sectionLabel = "약 정보",
+        guide = "약을 먹거나 주사를 맞고 반응이 있었던 적이 있나요?",
     )
 
-/** 카드 제목은 약 이름, 약 이름을 비워 두었으면 증상을 제목으로 씀 */
+/** 카드 제목은 약 이름, 정보 태그는 증상, 약 이름을 비워 두었으면 증상을 제목으로 씀 */
 private val DrugReactionCardText =
     RecordCardText(
         title = { it.secondary.ifEmpty { it.primary } },
-        subtitle = { draft -> draft.primary.takeIf { draft.secondary.isNotEmpty() } },
+        tags = { draft -> listOfNotNull(draft.primary.takeIf { draft.secondary.isNotEmpty() }) },
     )
 
-private const val DRUG_NAME_PLACEHOLDER = "약 이름을 알려주세요"
-private const val SYMPTOM_PLACEHOLDER = "어떤 증상이 있으셨나요? 예) 어지러움, 설사"
+private const val DRUG_NAME_PLACEHOLDER = "약 이름"
+private const val SYMPTOM_PLACEHOLDER = "증상 내용 예) 어지러움, 설사"
 
 private const val LARGE_FONT_SCALE = 2f
 private const val PREVIEW_DRUG_NAME = "CT 조영제"
