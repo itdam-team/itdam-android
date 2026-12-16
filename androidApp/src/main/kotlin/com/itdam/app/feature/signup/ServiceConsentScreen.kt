@@ -88,6 +88,7 @@ internal fun ServiceConsentScreen(
             onDismiss = viewModel::closeConsentSheet,
             title = SHEET_TITLE,
             toastHostState = sheetToastHostState,
+            dismissible = !uiState.isSaving,
         ) {
             ConsentSheetContent(
                 uiState = uiState,
