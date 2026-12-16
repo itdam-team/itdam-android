@@ -25,6 +25,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.PreviewWindowInsets
+import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.rule.VisitCardAction
 import com.itdam.app.feature.questionnaire.LoadState
@@ -65,6 +67,8 @@ internal fun HomeScreen(
     onOpenCheatSheet: () -> Unit,
     onOpenVisitSummary: () -> Unit,
     onAddVisitSchedule: () -> Unit,
+    onOpenMedicationList: () -> Unit,
+    onRegisterMedication: () -> Unit,
     bottomBar: @Composable () -> Unit,
     contentOverlay: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -73,6 +77,13 @@ internal fun HomeScreen(
     val uiState by viewModel.uiState.collectAsState()
     val toastHostState = remember { SnackbarHostState() }
 
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                HomeEvent.SaveFailed -> toastHostState.showSaveFailedToast()
+            }
+        }
+    }
     // 다른 화면에서 진료 · 약을 바꾸고 돌아오면 다시 불러옴
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
@@ -94,6 +105,17 @@ internal fun HomeScreen(
                     if (action == VisitCardAction.WRITE_SUMMARY) onOpenVisitSummary() else onOpenCheatSheet()
                 },
                 onAddVisit = onAddVisitSchedule,
+                medication =
+                    HomeMedicationActions(
+                        onViewAll = onOpenMedicationList,
+                        onToday = viewModel::goToToday,
+                        onRetry = viewModel::retryMedication,
+                        onRegister = onRegisterMedication,
+                        onTimeSlotTap = viewModel::onTimeSlotTap,
+                        onBundleTap = viewModel::onBundleTap,
+                        onToggleExpanded = viewModel::toggleExpanded,
+                        onMedicationTap = viewModel::onMedicationTap,
+                    ),
             ),
         toastHostState = toastHostState,
         bottomBar = bottomBar,
@@ -112,6 +134,7 @@ private class HomeActions(
     val onViewAllVisits: () -> Unit,
     val onVisitAction: (VisitCardAction) -> Unit,
     val onAddVisit: () -> Unit,
+    val medication: HomeMedicationActions,
 )
 
 @Composable
@@ -145,6 +168,8 @@ private fun HomeScreen(
                         onCardAction = actions.onVisitAction,
                         onAddVisit = actions.onAddVisit,
                     )
+                    Spacer(modifier = Modifier.height(SectionSpacing))
+                    HomeMedicationSection(uiState = uiState, actions = actions.medication)
                     Spacer(modifier = Modifier.height(SectionSpacing))
                 }
             } else {
@@ -306,6 +331,17 @@ private val PreviewActions =
         onViewAllVisits = {},
         onVisitAction = {},
         onAddVisit = {},
+        medication =
+            HomeMedicationActions(
+                onViewAll = {},
+                onToday = {},
+                onRetry = {},
+                onRegister = {},
+                onTimeSlotTap = {},
+                onBundleTap = { _, _ -> },
+                onToggleExpanded = { _, _ -> },
+                onMedicationTap = { _, _, _ -> },
+            ),
     )
 
 @Composable

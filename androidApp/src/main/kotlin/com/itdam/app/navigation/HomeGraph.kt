@@ -54,6 +54,9 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             onOpenCheatSheet = { navController.navigateOrReturn(CheatSheetRoute) },
             onOpenVisitSummary = { navController.navigateOrReturn(VisitSummaryRoute) },
             onAddVisitSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute) },
+            onOpenMedicationList = { navController.navigateOrReturn(MedicationListRoute) },
+            // 화면정의서에 [약 등록]의 이동이 없어 다른 약 추가 버튼과 같은 04-04로 보냄 (2026-12-17 사용자 결정)
+            onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
             bottomBar = {
                 HomeBottomBar(
                     isAddButtonVisible = overlay.isAddButtonVisible,

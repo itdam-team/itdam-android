@@ -160,7 +160,7 @@ private fun VisitCardButtons(
     Row(horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md)) {
         actions.forEachIndexed { index, action ->
             val isPrimary = actions.size > 1 && index == actions.lastIndex
-            CardButton(
+            HomeCardButton(
                 text = action.text(),
                 containerColor = if (isPrimary) ItdamTheme.colors.bgBrand else ItdamTheme.colors.bgInverse,
                 onClick = { onAction(action) },
@@ -179,8 +179,9 @@ private fun VisitCardButtons(
     }
 }
 
+/** 홈 카드 안의 꽉 찬 버튼, 흰 글자와 왼쪽 아이콘(있으면) */
 @Composable
-private fun CardButton(
+internal fun HomeCardButton(
     text: String,
     containerColor: Color,
     onClick: () -> Unit,
@@ -230,7 +231,7 @@ private fun NoVisitCard(
                 .background(ItdamTheme.colors.bgSurface, shape)
                 .padding(ItdamTheme.spacing.xl),
     ) {
-        CardButton(
+        HomeCardButton(
             text = ADD_VISIT_TEXT,
             containerColor = ItdamTheme.colors.bgInverse,
             onClick = onAddVisit,

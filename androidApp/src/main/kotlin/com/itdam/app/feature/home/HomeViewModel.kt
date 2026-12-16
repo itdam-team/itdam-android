@@ -5,13 +5,25 @@ import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
+import com.itdam.app.domain.model.MedicationCheckKey
+import com.itdam.app.domain.model.MedicationTimeSlot
+import com.itdam.app.domain.model.ScheduledBundle
+import com.itdam.app.domain.model.ScheduledMedication
+import com.itdam.app.domain.model.TimeSlotMedications
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.VisitRepository
+import com.itdam.app.domain.rule.CheckPlan
+import com.itdam.app.domain.rule.checkKey
+import com.itdam.app.domain.rule.planBundleTap
+import com.itdam.app.domain.rule.planTimeSlotTap
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
@@ -20,7 +32,7 @@ import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
-/** 02-01 홈, 진료 카드 · 주간 달력 · 고른 날짜의 복약 체크 조회 */
+/** 02-01 홈, 진료 카드 · 주간 달력 · 고른 날짜의 복약 체크 조회와 체크 저장 */
 internal class HomeViewModel(
     private val visitRepository: VisitRepository,
     private val medicationCheckRepository: MedicationCheckRepository,
@@ -31,6 +43,9 @@ internal class HomeViewModel(
             timeProvider.today().let { today -> HomeUiState(today = today, weekStart = weekStartOf(today), selectedDate = today) },
         )
     val uiState: StateFlow<HomeUiState> = mutableUiState.asStateFlow()
+
+    private val eventChannel = Channel<HomeEvent>(Channel.BUFFERED)
+    val events: Flow<HomeEvent> = eventChannel.receiveAsFlow()
 
     init {
         load()
@@ -51,20 +66,91 @@ internal class HomeViewModel(
         viewModelScope.launch { fetchAll() }
     }
 
+    /** 약 구역만 다시 조회, 약 구역의 [다시 시도] */
+    fun retryMedication() {
+        mutableUiState.update { it.copy(medicationLoadState = LoadState.Loading) }
+        viewModelScope.launch {
+            val state = mutableUiState.value
+            val loaded = fetchWeek(state.weekStart) && fetchDailyChecks(state.selectedDate)
+            if (!loaded) mutableUiState.update { it.copy(medicationLoadState = LoadState.LoadFailed) }
+        }
+    }
+
     /** 달력 날짜를 누르면 약 구역만 그 날짜로 바뀜, 진료 카드는 그대로 */
     fun selectDate(date: LocalDate) {
         if (date == mutableUiState.value.selectedDate) return
         mutableUiState.update {
-            it.copy(selectedDate = date, dailyChecks = null, medicationLoadState = LoadState.Loading)
+            it.copy(selectedDate = date, dailyChecks = null, expandedBundleKeys = emptySet(), medicationLoadState = LoadState.Loading)
         }
         viewModelScope.launch {
             if (!fetchDailyChecks(date)) mutableUiState.update { it.copy(medicationLoadState = LoadState.LoadFailed) }
         }
     }
 
+    /** [오늘], 오늘이 든 주로 돌아가 약 구역도 오늘로 바꿈 */
+    fun goToToday() {
+        val today = mutableUiState.value.today
+        showWeek(weekStartOf(today))
+        selectDate(today)
+    }
+
     /** 달력을 좌우로 밀어 앞뒤 주로 옮김, [weeks]가 음수면 앞 주 */
     fun moveWeek(weeks: Int) {
         showWeek(mutableUiState.value.weekStart.plus(weeks * DAYS_IN_WEEK, DateTimeUnit.DAY))
+    }
+
+    /** [전체보기] · [접기] */
+    fun toggleExpanded(
+        timeSlot: MedicationTimeSlot,
+        bundle: ScheduledBundle,
+    ) {
+        val key = expandedKey(timeSlot, bundle)
+        mutableUiState.update {
+            it.copy(expandedBundleKeys = if (key in it.expandedBundleKeys) it.expandedBundleKeys - key else it.expandedBundleKeys + key)
+        }
+    }
+
+    /** 시간대의 『다 먹었어요』 동그라미 */
+    fun onTimeSlotTap(slot: TimeSlotMedications) {
+        if (mutableUiState.value.canEditChecks) runPlan(planTimeSlotTap(slot))
+    }
+
+    /** 묶음 동그라미 */
+    fun onBundleTap(
+        timeSlot: MedicationTimeSlot,
+        bundle: ScheduledBundle,
+    ) {
+        if (mutableUiState.value.canEditChecks) runPlan(planBundleTap(timeSlot, bundle))
+    }
+
+    /** 펼친 목록의 약마다 체크 상자, 팝업 없이 그 약만 바꿈 */
+    fun onMedicationTap(
+        timeSlot: MedicationTimeSlot,
+        bundle: ScheduledBundle,
+        medication: ScheduledMedication,
+    ) {
+        if (!mutableUiState.value.canEditChecks) return
+        save(listOf(medication.checkKey(timeSlot, bundle.id)), checked = !medication.isChecked)
+    }
+
+    private fun runPlan(plan: CheckPlan) {
+        if (plan.keys.isNotEmpty()) save(plan.keys, plan.checked)
+    }
+
+    // 저장한 뒤 고른 날짜의 체크와 그 주의 고리를 다시 조회, 고리는 서버가 계산
+    private fun save(
+        keys: List<MedicationCheckKey>,
+        checked: Boolean,
+    ) {
+        val date = mutableUiState.value.selectedDate
+        mutableUiState.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            val result = medicationCheckRepository.setChecked(date, keys, checked)
+            if (result !is ApiResult.Success) eventChannel.send(HomeEvent.SaveFailed)
+            fetchDailyChecks(date)
+            fetchWeek(mutableUiState.value.weekStart)
+            mutableUiState.update { it.copy(isSaving = false) }
+        }
     }
 
     private fun showWeek(weekStart: LocalDate) {

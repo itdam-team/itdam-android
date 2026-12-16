@@ -1,6 +1,7 @@
 package com.itdam.app.feature.home
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,21 +20,29 @@ import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.theme.ItdamTheme
 
-/** 홈 구역 제목 줄, 왼쪽 제목과 오른쪽 『전체 ~ 보기 ›』 이동 글자 */
+/** 홈 구역 제목 줄, 왼쪽 제목(뒤에 [titleTrailing])과 오른쪽 『전체 ~ 보기 ›』 이동 글자 */
 @Composable
 internal fun HomeSectionHeader(
     title: String,
     linkText: String,
     onLinkClick: () -> Unit,
     modifier: Modifier = Modifier,
+    titleTrailing: (@Composable () -> Unit)? = null,
 ) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = title,
-            style = ItdamTheme.typography.semiBold20,
-            color = ItdamTheme.colors.textPrimary,
+        Row(
             modifier = Modifier.weight(1f),
-        )
+            horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = ItdamTheme.typography.semiBold20,
+                color = ItdamTheme.colors.textPrimary,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            titleTrailing?.invoke()
+        }
         Row(
             modifier =
                 Modifier
