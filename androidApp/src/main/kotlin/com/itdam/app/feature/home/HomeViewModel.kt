@@ -12,6 +12,7 @@ import com.itdam.app.domain.model.ScheduledMedication
 import com.itdam.app.domain.model.TimeSlotMedications
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.VisitRepository
+import com.itdam.app.domain.rule.AsNeededAnswer
 import com.itdam.app.domain.rule.CheckPlan
 import com.itdam.app.domain.rule.checkKey
 import com.itdam.app.domain.rule.planBundleTap
@@ -32,7 +33,7 @@ import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
-/** 02-01 홈, 진료 카드 · 주간 달력 · 고른 날짜의 복약 체크 조회와 체크 저장 */
+/** 02-01 홈, 진료 카드 · 주간 달력 · 고른 날짜의 복약 체크 조회와 체크 저장, 02-03 팝업 차례 관리 */
 internal class HomeViewModel(
     private val visitRepository: VisitRepository,
     private val medicationCheckRepository: MedicationCheckRepository,
@@ -133,7 +134,15 @@ internal class HomeViewModel(
         save(listOf(medication.checkKey(timeSlot, bundle.id)), checked = !medication.isChecked)
     }
 
+    /** 02-03의 답, 바깥을 눌러 닫으면 [AsNeededAnswer.NOT_TAKEN]으로 받음 (2026-12-17 사용자 결정) */
+    fun answerConfirmation(answer: AsNeededAnswer) {
+        val confirmation = mutableUiState.value.currentConfirmation ?: return
+        mutableUiState.update { it.copy(pendingConfirmations = it.pendingConfirmations.drop(1)) }
+        save(confirmation.keysToCheck(answer), checked = true)
+    }
+
     private fun runPlan(plan: CheckPlan) {
+        mutableUiState.update { it.copy(pendingConfirmations = plan.confirmations) }
         if (plan.keys.isNotEmpty()) save(plan.keys, plan.checked)
     }
 

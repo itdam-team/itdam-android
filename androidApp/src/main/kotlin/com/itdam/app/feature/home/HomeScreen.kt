@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -122,6 +123,13 @@ internal fun HomeScreen(
         contentOverlay = contentOverlay,
         modifier = modifier,
     )
+
+    uiState.currentConfirmation?.let { confirmation ->
+        // 여러 묶음이면 답할 때마다 다음 묶음의 팝업으로 바뀜
+        key(confirmation) {
+            AsNeededConfirmDialog(confirmation = confirmation, onAnswer = viewModel::answerConfirmation)
+        }
+    }
 }
 
 /** 02-01 홈에서 사용자가 누르는 일 묶음 */

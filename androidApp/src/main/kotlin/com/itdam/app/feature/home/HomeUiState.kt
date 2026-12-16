@@ -6,6 +6,7 @@ import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.ScheduledBundle
 import com.itdam.app.domain.model.TimeSlotMedications
 import com.itdam.app.domain.model.VisitCard
+import com.itdam.app.domain.rule.AsNeededConfirmation
 import com.itdam.app.domain.rule.VisitHeadline
 import com.itdam.app.domain.rule.daysLeft
 import com.itdam.app.domain.rule.isCheckEditable
@@ -27,6 +28,7 @@ internal data class HomeUiState(
     val medicationLoadState: LoadState = LoadState.Loading,
     val dailyChecks: DailyMedicationChecks? = null,
     val expandedBundleKeys: Set<String> = emptySet(),
+    val pendingConfirmations: List<AsNeededConfirmation> = emptyList(),
     val isSaving: Boolean = false,
 ) {
     /** 보이는 주의 일요일부터 토요일까지 */
@@ -60,6 +62,10 @@ internal data class HomeUiState(
     /** 그 날짜에 먹는 약이 하나도 없는지 */
     val hasNoMedication: Boolean
         get() = dailyChecks?.timeSlots.isNullOrEmpty()
+
+    /** 지금 띄울 02-03 팝업, 여러 묶음이면 차례로 */
+    val currentConfirmation: AsNeededConfirmation?
+        get() = pendingConfirmations.firstOrNull()
 }
 
 /** 펼친 묶음을 가리키는 값, 같은 묶음이 여러 시간대에 있어 시간대와 함께 씀 */
