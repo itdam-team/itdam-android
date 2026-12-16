@@ -1,17 +1,24 @@
 package com.itdam.app.feature.questionnaire
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -22,21 +29,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.itdam.app.R
+import com.itdam.app.designsystem.component.BorderWidth
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamBottomButton
-import com.itdam.app.designsystem.component.ItdamCard
 import com.itdam.app.designsystem.component.ItdamCheckbox
 import com.itdam.app.designsystem.component.ItdamChoiceGroup
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
+import com.itdam.app.designsystem.component.ItdamStatusTag
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.showSaveFailedToast
+import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.DiseaseRecord
 import com.itdam.app.domain.model.QuestionnaireItem
@@ -146,8 +160,15 @@ private fun DiseaseRecordScreen(
                     modifier =
                         contentModifier
                             .verticalScroll(rememberScrollState())
-                            .padding(horizontal = ItdamTheme.spacing.xl, vertical = ItdamTheme.spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
+                            // High fi 머리글 아래 19를 xl로 맞춤
+                            .padding(
+                                start = ItdamTheme.spacing.xl,
+                                top = ItdamTheme.spacing.xl,
+                                end = ItdamTheme.spacing.xl,
+                                bottom = ItdamTheme.spacing.lg,
+                            ),
+                    // High fi 질문과 카드, 카드 사이 19 · 21을 xl로 맞춤
+                    verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xl),
                 ) {
                     QuestionHeader(question = QUESTION)
                     uiState.records.forEach { record ->
@@ -163,38 +184,74 @@ private fun DiseaseRecordScreen(
     }
 }
 
+/** 병 하나의 카드, 머리를 누르면 펼치고 접음 (High fi 병 카드 기준) */
 @Composable
 private fun DiseaseCard(
     record: DiseaseRecord,
     expanded: Boolean,
     actions: DiseaseRecordActions,
 ) {
-    val name = record.diseaseName
-    ItdamCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = MinTouchSize)
-                    .clickable(role = Role.Button, onClick = { actions.onToggleExpanded(name) }),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-        ) {
-            Column(modifier = Modifier.weight(FILL_REMAINING_WEIGHT)) {
-                Text(text = name, style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textPrimary)
-                if (!expanded) {
-                    Text(text = record.summary, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
-                }
-            }
-            Text(
-                text = if (expanded) COLLAPSE else EXPAND,
-                style = ItdamTheme.typography.regular14,
-                color = ItdamTheme.colors.textPrimary,
-            )
-        }
+    val shape = RoundedCornerShape(ItdamTheme.radius.md)
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(ItdamTheme.colors.bgSurface, shape)
+                .border(BorderWidth, ItdamTheme.colors.borderDefault, shape)
+                .padding(ItdamTheme.spacing.lg),
+        // High fi 카드 안 간격 15를 lg로 맞춤
+        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
+    ) {
+        DiseaseCardHeader(record = record, expanded = expanded, onClick = { actions.onToggleExpanded(record.diseaseName) })
         if (expanded) {
+            HorizontalDivider(thickness = BorderWidth, color = DividerColor)
             DiseaseFields(record = record, actions = actions)
         }
+    }
+}
+
+/** 카드 머리, 병 이름 아래 상태 태그와 접혔을 때의 요약 태그, 오른쪽 ∨ (펼치면 ∧) */
+@Composable
+private fun DiseaseCardHeader(
+    record: DiseaseRecord,
+    expanded: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTouchSize)
+                .clickable(role = Role.Button, onClickLabel = if (expanded) COLLAPSE else EXPAND, onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
+    ) {
+        Column(
+            modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
+            // High fi 이름과 태그 사이 10을 md로 맞춤
+            verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
+        ) {
+            Text(text = record.diseaseName, style = ItdamTheme.typography.medium16, color = ItdamTheme.colors.textPrimary)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
+                verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
+            ) {
+                ItdamStatusTag(
+                    text = if (record.isComplete) STATUS_COMPLETE else STATUS_WRITING,
+                    completed = record.isComplete,
+                )
+                record.summary.takeIf { !expanded && it.isNotEmpty() }?.let { ItdamStatusTag(text = it) }
+            }
+        }
+        Icon(
+            painter = painterResource(R.drawable.ic_expand),
+            contentDescription = null,
+            tint = ItdamTheme.colors.iconDefault,
+            modifier =
+                Modifier
+                    .size(ExpandIconSize)
+                    .rotate(if (expanded) EXPANDED_ROTATION else COLLAPSED_ROTATION),
+        )
     }
 }
 
@@ -204,40 +261,39 @@ private fun DiseaseFields(
     actions: DiseaseRecordActions,
 ) {
     val name = record.diseaseName
-    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md)) {
-        FieldGroup(label = PERIOD_LABEL) {
-            PeriodField(
-                period = record.period,
-                placeholder = PERIOD_PLACEHOLDER,
-                onClick = { actions.onOpenPeriodPicker(name) },
-                modifier = Modifier.fillMaxWidth(),
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
+        PeriodField(
+            period = record.period,
+            placeholder = PERIOD_PLACEHOLDER,
+            onClick = { actions.onOpenPeriodPicker(name) },
+            label = PERIOD_LABEL,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        ItdamTextField(
+            value = record.hospitalName.orEmpty(),
+            onValueChange = { actions.onHospitalNameChange(name, it) },
+            label = HOSPITAL_LABEL,
+            placeholder = HOSPITAL_PLACEHOLDER,
+            enabled = !record.isHospitalUnknown,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            modifier =
+                Modifier
+                    .heightIn(min = MinTouchSize)
+                    .toggleable(
+                        value = record.isHospitalUnknown,
+                        role = Role.Checkbox,
+                        onValueChange = { actions.onToggleHospitalUnknown(name) },
+                    ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
+        ) {
+            ItdamCheckbox(checked = record.isHospitalUnknown, onCheckedChange = null)
+            Text(text = HOSPITAL_UNKNOWN, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
         }
-        FieldGroup(label = HOSPITAL_LABEL) {
-            ItdamTextField(
-                value = record.hospitalName.orEmpty(),
-                onValueChange = { actions.onHospitalNameChange(name, it) },
-                placeholder = HOSPITAL_PLACEHOLDER,
-                enabled = !record.isHospitalUnknown,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(
-                modifier =
-                    Modifier
-                        .heightIn(min = MinTouchSize)
-                        .toggleable(
-                            value = record.isHospitalUnknown,
-                            role = Role.Checkbox,
-                            onValueChange = { actions.onToggleHospitalUnknown(name) },
-                        ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-            ) {
-                ItdamCheckbox(checked = record.isHospitalUnknown, onCheckedChange = null)
-                Text(text = HOSPITAL_UNKNOWN, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textPrimary)
-            }
-        }
-        FieldGroup(label = TREATMENT_LABEL) {
+        Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md)) {
+            Text(text = TREATMENT_LABEL, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
             ItdamChoiceGroup(
                 options = TreatmentStatus.entries,
                 selected = record.treatment,
@@ -248,25 +304,11 @@ private fun DiseaseFields(
     }
 }
 
-/** 이름표가 위에 붙은 입력 묶음 */
-@Composable
-private fun FieldGroup(
-    label: String,
-    content: @Composable () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
-        Text(text = label, style = ItdamTheme.typography.semiBold14, color = ItdamTheme.colors.textPrimary)
-        content()
-    }
-}
-
-/** 접힌 카드의 한 줄 요약, 예: "입력 완료 · 2022년 / 예시의원 / 치료 중", 비워 둔 칸은 뺌 */
+/** 접힌 카드의 요약 태그 글, 예: "2022년 / 예시의원 / 치료 중", 비워 둔 칸은 빼고 모두 비면 빈 글 */
 private val DiseaseRecord.summary: String
     get() {
         val hospital = if (isHospitalUnknown) HOSPITAL_UNKNOWN_SUMMARY else hospitalName?.trim()?.ifEmpty { null }
-        val parts = listOfNotNull(period?.displayText, hospital, treatment?.label)
-        val status = if (isComplete) STATUS_COMPLETE else STATUS_WRITING
-        return if (parts.isEmpty()) status else "$status · ${parts.joinToString(SUMMARY_SEPARATOR)}"
+        return listOfNotNull(period?.displayText, hospital, treatment?.label).joinToString(SUMMARY_SEPARATOR)
     }
 
 /**
@@ -282,21 +324,33 @@ private val TreatmentStatus.label: String
         }
 
 private const val QUESTION = "진단받은 병에 대해 자세히 알려 주세요"
-private const val EXPAND = "펼치기 ∨"
-private const val COLLAPSE = "접기 ∧"
+
+// TalkBack이 카드 머리를 누르면 일어날 일로 읽는 이름, 접기 머리글과 같음
+private const val EXPAND = "펼치기"
+private const val COLLAPSE = "접기"
 private const val PERIOD_LABEL = "진단 시기"
 private const val PERIOD_PLACEHOLDER = "연도 고르기"
 private const val HOSPITAL_LABEL = "진단받은 병원"
-private const val HOSPITAL_PLACEHOLDER = "병원 이름 입력"
-private const val HOSPITAL_UNKNOWN = "병원을 몰라요"
+private const val HOSPITAL_PLACEHOLDER = "이름"
+private const val HOSPITAL_UNKNOWN = "병원 이름을 몰라요"
 private const val TREATMENT_LABEL = "지금도 치료받고 있나요?"
 private const val SAVE = "작성 내용 저장"
 private const val STATUS_COMPLETE = "입력 완료"
 private const val STATUS_WRITING = "작성 중"
 private const val SUMMARY_SEPARATOR = " / "
 
-// 임시 - 요약 줄의 [병원을 몰라요] 표기 확정되면 교체 (2026-12-14 사용자 결정)
+// 임시 - 요약 태그의 [병원 이름을 몰라요] 표기 확정되면 교체 (2026-12-14 사용자 결정)
 private const val HOSPITAL_UNKNOWN_SUMMARY = "병원 모름"
+
+/** ∨ 아이콘 크기, High fi 24 */
+private val ExpandIconSize = 24.dp
+
+/** 펼쳤을 때 ∨를 ∧로 돌리는 각도, 접기 머리글과 같음 */
+private const val EXPANDED_ROTATION = 180f
+private const val COLLAPSED_ROTATION = 0f
+
+// High fi 구분선 #EEEEEE, 맞는 색 역할이 없어 원색을 씀
+private val DividerColor = ItdamPalette.gray200
 
 private const val LARGE_FONT_SCALE = 2f
 private const val PREVIEW_YEAR = 2022
