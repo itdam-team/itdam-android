@@ -15,9 +15,12 @@ internal data class CurrentMedicationUiState(
     val isLeaveDialogOpen: Boolean = false,
     val isSaving: Boolean = false,
 ) {
-    /** 들어올 때의 답에서 바뀌었는지, 묶음 삭제는 바로 저장되므로 답만 봄 */
+    /**
+     * 나갈 때 확인 팝업을 띄울지, 들어올 때의 답에서 바뀌었거나 [있어요]인데 등록한 약을 모두 지웠을 때
+     * 묶음 삭제는 바로 저장되지만 [있어요]만 남으면 답과 약이 맞지 않아 물음 (2026-12-16 사용자 결정)
+     */
     val hasChanges: Boolean
-        get() = presence != savedPresence
+        get() = presence != savedPresence || (presence == PresenceAnswer.YES && bundles.isEmpty())
 
     /** [있어요]는 등록한 묶음이 하나 이상일 때만, [없어요] · [잘 몰라요]는 바로 [다음으로]를 누를 수 있음 */
     val canGoNext: Boolean
