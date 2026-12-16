@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.itdam.app.designsystem.component.ItdamChip
 import com.itdam.app.designsystem.component.ItdamTextField
@@ -66,7 +67,12 @@ private fun MedicalDeviceFields(
             verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         ) {
             DeviceTypes.forEach { type ->
-                ItdamChip(text = type, selected = draft.primary == type, onClick = { onDraftChange(draft.copy(primary = type)) })
+                ItdamChip(
+                    text = type,
+                    selected = draft.primary == type,
+                    role = Role.RadioButton,
+                    onClick = { onDraftChange(draft.copy(primary = type)) },
+                )
             }
         }
         PeriodField(

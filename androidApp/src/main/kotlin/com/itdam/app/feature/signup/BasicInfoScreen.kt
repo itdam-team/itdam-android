@@ -18,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -157,6 +158,7 @@ private fun BasicInfoScreen(
                         ItdamChip(
                             text = gender.label,
                             selected = uiState.gender == gender,
+                            role = Role.RadioButton,
                             onClick = { actions.onGenderSelect(gender) },
                         )
                     }
@@ -168,6 +170,7 @@ private fun BasicInfoScreen(
                         ItdamChip(
                             text = type.label,
                             selected = uiState.rhType == type,
+                            role = Role.RadioButton,
                             onClick = { actions.onRhTypeToggle(type) },
                         )
                     }
@@ -177,6 +180,7 @@ private fun BasicInfoScreen(
                         ItdamChip(
                             text = type.label,
                             selected = uiState.aboBloodType == type,
+                            role = Role.RadioButton,
                             onClick = { actions.onAboBloodTypeToggle(type) },
                         )
                     }
