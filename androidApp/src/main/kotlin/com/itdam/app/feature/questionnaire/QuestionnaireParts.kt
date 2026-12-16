@@ -3,13 +3,11 @@ package com.itdam.app.feature.questionnaire
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,6 +15,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
+import com.itdam.app.designsystem.component.ItdamBottomButtonRow
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamChoiceGroup
@@ -61,7 +60,7 @@ internal fun PresenceChoice(
 }
 
 /**
- * 문진 항목 화면 아래의 [건너뛰기] · [다음으로] 버튼 줄
+ * 문진 항목 화면 아래의 [건너뛰기] · [다음으로] 버튼 줄 (High fi 버튼 줄 모양)
  * [blockedReason]이 있으면 버튼 위에 [다음으로]를 누를 수 없는 이유 한 줄을 계속 보여 줌
  */
 @Composable
@@ -74,25 +73,25 @@ internal fun QuestionnaireBottomButtons(
     blockedReason: String? = null,
     windowInsets: WindowInsets = WindowInsets.navigationBars,
 ) {
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(windowInsets)
-                // ItdamBottomButton과 같은 바깥 여백
-                .padding(start = ItdamTheme.spacing.xl, end = ItdamTheme.spacing.xl, bottom = ItdamTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-    ) {
-        blockedReason?.let { Text(text = it, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary) }
-        Row(horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md)) {
-            ItdamButton(text = SKIP, onClick = onSkip, type = ItdamButtonType.Secondary, enabled = skipEnabled)
-            ItdamButton(
-                text = NEXT,
-                onClick = onNext,
-                enabled = nextEnabled,
-                modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
+    Column(modifier = modifier.fillMaxWidth()) {
+        blockedReason?.let {
+            Text(
+                text = it,
+                style = ItdamTheme.typography.regular14,
+                color = ItdamTheme.colors.textSecondary,
+                // 버튼 줄과 같은 좌우 여백
+                modifier = Modifier.padding(start = ItdamTheme.spacing.xl, end = ItdamTheme.spacing.xl, bottom = ItdamTheme.spacing.sm),
             )
         }
+        ItdamBottomButtonRow(
+            skipText = SKIP,
+            onSkip = onSkip,
+            nextText = NEXT,
+            onNext = onNext,
+            nextEnabled = nextEnabled,
+            skipEnabled = skipEnabled,
+            windowInsets = windowInsets,
+        )
     }
 }
 

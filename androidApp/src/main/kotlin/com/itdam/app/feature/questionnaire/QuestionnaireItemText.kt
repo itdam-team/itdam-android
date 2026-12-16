@@ -18,9 +18,12 @@ internal val QuestionnaireItem.checklistName: String
 internal val QuestionnaireItem.numberedName: String
     get() = "$number. $checklistName"
 
-/** 문진 항목 화면 머리글의 제목, 예: "진단받은 병 1/4" */
+/**
+ * 문진 항목 화면 머리글의 제목, 예: "진단받은 병"
+ * 순서 없이 고를 수 있어 진행도로 보이는 "1/4"는 빼고 High fi대로 이름만 씀 (2026-12-16 사용자 결정)
+ */
 internal val QuestionnaireItem.stepTitle: String
-    get() = "$checklistName $number/${QuestionnaireItem.entries.size}"
+    get() = checklistName
 
 /** "있나요?" 질문의 선택 버튼 글, 건너뜀과 미응답은 버튼이 없어 빈 글 */
 internal val PresenceAnswer.label: String
