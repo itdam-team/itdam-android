@@ -2,9 +2,10 @@ package com.itdam.app.feature.signup
 
 import com.itdam.app.domain.model.SignupStage
 
-/** 01-01 로그인 화면 상태, 로그인 처리 중에는 버튼을 막음 */
+/** 01-01 로그인 화면 상태, 로그인 처리 중에는 버튼을 막음, [openedTerm]이 있으면 그 약관의 전문 시트를 엶 */
 internal data class LoginUiState(
     val isLoggingIn: Boolean = false,
+    val openedTerm: ConsentTerm? = null,
 )
 
 /** 01-01 로그인 화면에 한 번만 전하는 일 */

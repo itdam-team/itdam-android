@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import com.itdam.app.designsystem.component.ItdamBottomSheet
 import com.itdam.app.designsystem.theme.ItdamTheme
 
-/** 약관 · 방침 전문 시트, 01-02 동의 줄 화살표에서 열고 제목은 [term]의 이름 */
+/** 약관 · 방침 전문 시트, 01-01 약관 링크와 01-02 동의 줄 화살표에서 열고 제목은 [term]의 이름 */
 @Composable
 internal fun TermsFullTextSheet(
     term: ConsentTerm,
