@@ -19,7 +19,7 @@ internal data class CurrentMedicationUiState(
     val hasChanges: Boolean
         get() = presence != savedPresence
 
-    /** [있어요]는 묶음이 있을 때만 고를 수 있어 바로 [다음으로]를 누를 수 있고, [없어요] · [잘 몰라요]도 같음 */
+    /** [있어요]는 등록한 묶음이 하나 이상일 때만, [없어요] · [잘 몰라요]는 바로 [다음으로]를 누를 수 있음 */
     val canGoNext: Boolean
         get() =
             loadState == LoadState.Loaded &&
@@ -29,11 +29,15 @@ internal data class CurrentMedicationUiState(
                     PresenceAnswer.NO, PresenceAnswer.NOT_SURE -> true
                     else -> false
                 }
+
+    /** [있어요]인데 등록한 약이 없을 때 [다음으로] 위에 계속 보여 줄 이유 한 줄 */
+    val blockedReason: String?
+        get() = if (presence == PresenceAnswer.YES && bundles.isEmpty()) MEDICATION_REQUIRED_REASON else null
 }
 
 /** 01-12에서 화면 밖으로 알리는 일 */
 internal sealed interface CurrentMedicationEvent {
-    /** [있어요](묶음이 없을 때)나 [약 추가하기], 04-04 무슨 약인가요?로 이동 */
+    /** [약 추가하기], 04-04 무슨 약인가요?로 이동 */
     data object GoToRegister : CurrentMedicationEvent
 
     /** [약 내용 수정], 04-05 약봉투 내용이 맞나요?로 이동 */
@@ -47,3 +51,6 @@ internal sealed interface CurrentMedicationEvent {
 
     data object SaveFailed : CurrentMedicationEvent
 }
+
+// 임시 - 화면정의서에 문구 없음, 문구 확정되면 교체 (2026-12-16 사용자 결정)
+private const val MEDICATION_REQUIRED_REASON = "약을 하나 이상 추가하거나 [없어요]나 [잘 몰라요]를 골라 주세요"

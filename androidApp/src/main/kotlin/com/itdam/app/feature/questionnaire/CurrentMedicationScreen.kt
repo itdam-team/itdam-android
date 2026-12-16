@@ -41,7 +41,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * 01-12 지금 먹는 약 4/4, [있어요]면 등록한 약 묶음을 보여 주고 펼쳐서 약 목록 확인 · 삭제
- * 묶음이 없을 때 [있어요]와 [약 추가하기]는 04-04, [약 내용 수정]은 04-05로 이동
+ * [약 추가하기]는 04-04, [약 내용 수정]은 04-05로 이동하고 마치면 이 화면으로 돌아옴
+ * [있어요]인데 등록한 약이 없으면 [다음으로]를 끄고 이유 한 줄 표시
  * [다음으로]는 처음이면 01-13 · 수정이면 01-04, [건너뛰기]는 01-04로 이동
  */
 @Composable
@@ -149,6 +150,7 @@ private fun CurrentMedicationScreen(
                 onNext = actions.onNext,
                 nextEnabled = uiState.canGoNext,
                 skipEnabled = uiState.loadState == LoadState.Loaded && !uiState.isSaving,
+                blockedReason = uiState.blockedReason,
             )
         },
         snackbarHost = { ItdamToastHost(hostState = toastHostState) },

@@ -28,9 +28,6 @@ internal class CurrentMedicationViewModel(
     private val eventChannel = Channel<CurrentMedicationEvent>(Channel.BUFFERED)
     val events: Flow<CurrentMedicationEvent> = eventChannel.receiveAsFlow()
 
-    // 묶음이 없을 때 [있어요]를 눌러 약 등록으로 갔는지, 돌아와서 묶음이 생겼으면 [있어요]를 고름
-    private var isWaitingForRegister = false
-
     init {
         load()
     }
@@ -45,11 +42,7 @@ internal class CurrentMedicationViewModel(
                 mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
                 return@launch
             }
-            // 묶음을 모두 지우고 [다음으로] 없이 나갔으면 저장된 답은 [있어요]로 남으므로, 묶음이 없으면 [있어요]를 풀어 보여 줌
-            val presence =
-                answer.data
-                    .takeIf { it in CurrentMedicationOptions }
-                    ?.takeUnless { it == PresenceAnswer.YES && bundles.data.isEmpty() }
+            val presence = answer.data.takeIf { it in CurrentMedicationOptions }
             mutableUiState.update {
                 it.copy(loadState = LoadState.Loaded, presence = presence, savedPresence = presence, bundles = bundles.data)
             }
@@ -66,24 +59,14 @@ internal class CurrentMedicationViewModel(
     }
 
     /**
-     * [있어요]는 묶음이 있을 때만 고르고, 없으면 고르지 않고 04-04로 이동 (2026-12-14 사용자 결정)
+     * [있어요]는 고르기만 하고 화면을 옮기지 않음, 약은 [약 추가하기]로 등록 (2026-12-16 사용자 결정)
      * [없어요] · [잘 몰라요]는 묶음이 있으면 등록한 약을 지울지 묻는 팝업을 띄움
      */
     fun selectPresence(presence: PresenceAnswer) {
-        val state = mutableUiState.value
-        when {
-            presence == PresenceAnswer.YES && state.bundles.isEmpty() -> {
-                isWaitingForRegister = true
-                viewModelScope.launch { eventChannel.send(CurrentMedicationEvent.GoToRegister) }
-            }
-
-            presence != PresenceAnswer.YES && state.bundles.isNotEmpty() -> {
-                mutableUiState.update { it.copy(clearingPresence = presence) }
-            }
-
-            else -> {
-                mutableUiState.update { it.copy(presence = presence) }
-            }
+        if (presence != PresenceAnswer.YES && mutableUiState.value.bundles.isNotEmpty()) {
+            mutableUiState.update { it.copy(clearingPresence = presence) }
+        } else {
+            mutableUiState.update { it.copy(presence = presence) }
         }
     }
 
@@ -201,23 +184,11 @@ internal class CurrentMedicationViewModel(
         mutableUiState.update { it.copy(isLeaveDialogOpen = false) }
     }
 
-    /**
-     * 새 묶음 목록 반영, 약 등록에서 돌아와 묶음이 생겼으면 [있어요]를 고름
-     * 묶음이 모두 없어지면 [있어요]를 풀어 다시 고르게 함
-     */
+    /** 새 묶음 목록 반영, 묶음이 모두 없어져도 [있어요]는 그대로 두고 [다음으로]만 끔 */
     private fun applyBundles(bundles: List<MedicationBundle>) {
-        val shouldSelectYes = isWaitingForRegister && bundles.isNotEmpty()
-        if (bundles.isNotEmpty()) isWaitingForRegister = false
         mutableUiState.update { state ->
-            val presence =
-                when {
-                    shouldSelectYes -> PresenceAnswer.YES
-                    bundles.isEmpty() && state.presence == PresenceAnswer.YES -> null
-                    else -> state.presence
-                }
             state.copy(
                 bundles = bundles,
-                presence = presence,
                 expandedBundleIds = state.expandedBundleIds.filter { id -> bundles.any { it.id == id } }.toSet(),
             )
         }
