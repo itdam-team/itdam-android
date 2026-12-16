@@ -32,9 +32,9 @@ import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonSize
 import com.itdam.app.designsystem.component.ItdamButtonType
+import com.itdam.app.designsystem.component.ItdamInfoTag
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
-import com.itdam.app.designsystem.component.ItdamStatusTag
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
@@ -253,7 +253,7 @@ private fun BundleCard(
                 size = ItdamButtonSize.Small,
             )
         }
-        ItdamStatusTag(text = bundle.summary)
+        ItdamInfoTag(text = bundle.summary)
         if (expanded) {
             HorizontalDivider(thickness = BorderWidth, color = DividerColor)
             bundle.medications.forEach { medication ->
