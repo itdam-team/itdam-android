@@ -1,0 +1,26 @@
+package com.itdam.app.domain.model
+
+import kotlinx.datetime.LocalDateTime
+
+/** 02-01 홈 캐러셀의 진료 카드 하나, 다가오는 진료의 날짜 · 시각 · 병원 · 상태 */
+public data class VisitCard(
+    public val id: String,
+    public val dateTime: LocalDateTime,
+    public val hospitalName: String,
+    public val status: VisitCardStatus,
+)
+
+/** 진료 카드의 상태, 화면정의서 02-01 데이터 표의 메모 전 / 메모 뒤 / 당일 / 진료 시작함 */
+public enum class VisitCardStatus {
+    /** 진료 전이고 진료 준비 메모를 적기 전 */
+    BEFORE_MEMO,
+
+    /** 진료 전이고 메모를 적은 뒤 */
+    AFTER_MEMO,
+
+    /** 진료 날짜의 0시부터 그날 내내, [진료 시작]을 누르기 전 */
+    VISIT_DAY,
+
+    /** 진료 당일 [진료 시작]을 누른 뒤 */
+    VISIT_STARTED,
+}

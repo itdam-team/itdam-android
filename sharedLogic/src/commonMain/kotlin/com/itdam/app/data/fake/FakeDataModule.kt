@@ -4,6 +4,7 @@ import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.SignupRepository
+import com.itdam.app.domain.repository.VisitRepository
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -18,4 +19,5 @@ public val fakeDataModule: Module =
         single<SignupRepository> { FakeSignupRepository(account = get()) }
         single<QuestionnaireRepository> { FakeQuestionnaireRepository() }
         single<MedicationBundleRepository> { FakeMedicationBundleRepository() }
+        single<VisitRepository> { FakeVisitRepository(timeProvider = get()) }
     }
