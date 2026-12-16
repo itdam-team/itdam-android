@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +53,7 @@ import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -70,14 +72,21 @@ internal fun ServiceConsentScreen(
     val toastHostState = remember { SnackbarHostState() }
     // 저장 실패 토스트는 동의 시트에서 [동의하고 시작하기]를 누른 뒤에만 떠서 시트 안에 표시
     val sheetToastHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 ServiceConsentEvent.Saved -> onSaved()
-                ServiceConsentEvent.SaveFailed -> sheetToastHostState.showSaveFailedToast()
+
+                // 토스트가 떠 있는 동안 다음 이동이 밀리지 않도록 따로 띄움
+                ServiceConsentEvent.SaveFailed -> scope.launch { sheetToastHostState.showSaveFailedToast() }
             }
         }
+    }
+    // 시트를 닫으면 남은 토스트를 지워 다시 열 때 이전 토스트가 뜨지 않게 함
+    LaunchedEffect(uiState.isConsentSheetOpen) {
+        if (!uiState.isConsentSheetOpen) sheetToastHostState.currentSnackbarData?.dismiss()
     }
     BackHandler(onBack = onBack)
 
