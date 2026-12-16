@@ -58,7 +58,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * 02-01 홈, 머리글 · 주간 달력 · 진료 카드 · 고른 날짜의 약 구역 표시
- * 아래의 건강 카드 바와 02-02 추가 메뉴는 [bottomBar] · [contentOverlay]로 받아 홈 위에 겹침
+ * 아래의 건강 카드 바와 02-02 추가 메뉴는 [bottomBar] · [contentOverlay]로 받아 홈 위에 겹침, 바에는 기본 정보의 이름을 넘김
  */
 @Composable
 internal fun HomeScreen(
@@ -70,7 +70,7 @@ internal fun HomeScreen(
     onAddVisitSchedule: () -> Unit,
     onOpenMedicationList: () -> Unit,
     onRegisterMedication: () -> Unit,
-    bottomBar: @Composable () -> Unit,
+    bottomBar: @Composable (userName: String?) -> Unit,
     contentOverlay: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = koinViewModel(),
@@ -119,7 +119,7 @@ internal fun HomeScreen(
                     ),
             ),
         toastHostState = toastHostState,
-        bottomBar = bottomBar,
+        bottomBar = { bottomBar(uiState.userName) },
         contentOverlay = contentOverlay,
         modifier = modifier,
     )
@@ -163,7 +163,9 @@ private fun HomeScreen(
         snackbarHost = { ItdamToastHost(hostState = toastHostState) },
         contentWindowInsets = contentWindowInsets,
     ) { innerPadding ->
-        Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+        // 홈이 건강 카드 바의 둥근 모서리와 [+] 뒤로 지나가도록 아래 여백은 스크롤 끝에만 둠
+        val bottomBarHeight = innerPadding.calculateBottomPadding()
+        Box(modifier = Modifier.padding(top = innerPadding.calculateTopPadding()).fillMaxSize()) {
             if (uiState.loadState == LoadState.Loaded) {
                 Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     HeaderPanel(uiState = uiState, actions = actions)
@@ -178,10 +180,10 @@ private fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(SectionSpacing))
                     HomeMedicationSection(uiState = uiState, actions = actions.medication)
-                    Spacer(modifier = Modifier.height(SectionSpacing))
+                    Spacer(modifier = Modifier.height(SectionSpacing + bottomBarHeight))
                 }
             } else {
-                Column(modifier = Modifier.fillMaxSize()) {
+                Column(modifier = Modifier.fillMaxSize().padding(bottom = bottomBarHeight)) {
                     HeaderPanel(uiState = uiState, actions = actions)
                     LoadingOrError(loadState = uiState.loadState, onRetry = actions.onRetry)
                 }

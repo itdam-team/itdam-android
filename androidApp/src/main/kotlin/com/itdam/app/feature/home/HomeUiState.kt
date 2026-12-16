@@ -16,7 +16,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 
-/** 02-01 홈 화면 상태, 주간 달력 · 진료 카드 · 고른 날짜의 약 구역 */
+/** 02-01 홈 화면 상태, 주간 달력 · 진료 카드 · 고른 날짜의 약 구역 · 건강 카드 바의 이름 */
 internal data class HomeUiState(
     val today: LocalDate,
     val weekStart: LocalDate,
@@ -30,6 +30,7 @@ internal data class HomeUiState(
     val expandedBundleKeys: Set<String> = emptySet(),
     val pendingConfirmations: List<AsNeededConfirmation> = emptyList(),
     val isSaving: Boolean = false,
+    val userName: String? = null,
 ) {
     /** 보이는 주의 일요일부터 토요일까지 */
     val weekDates: List<LocalDate>

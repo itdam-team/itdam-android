@@ -11,6 +11,7 @@ import com.itdam.app.domain.model.ScheduledBundle
 import com.itdam.app.domain.model.ScheduledMedication
 import com.itdam.app.domain.model.TimeSlotMedications
 import com.itdam.app.domain.repository.MedicationCheckRepository
+import com.itdam.app.domain.repository.SignupRepository
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.AsNeededAnswer
 import com.itdam.app.domain.rule.CheckPlan
@@ -37,6 +38,7 @@ import kotlinx.datetime.plus
 internal class HomeViewModel(
     private val visitRepository: VisitRepository,
     private val medicationCheckRepository: MedicationCheckRepository,
+    private val signupRepository: SignupRepository,
     timeProvider: TimeProvider,
 ) : ViewModel() {
     private val mutableUiState =
@@ -59,12 +61,14 @@ internal class HomeViewModel(
             val loaded = fetchAll()
             mutableUiState.update { it.copy(loadState = if (loaded) LoadState.Loaded else LoadState.LoadFailed) }
         }
+        viewModelScope.launch { fetchUserName() }
     }
 
     /** 다른 화면에서 돌아올 때 불러오는 표시 없이 다시 조회, 처음 불러오기 전이면 하지 않음 */
     fun refresh() {
         if (mutableUiState.value.loadState != LoadState.Loaded) return
         viewModelScope.launch { fetchAll() }
+        viewModelScope.launch { fetchUserName() }
     }
 
     /** 약 구역만 다시 조회, 약 구역의 [다시 시도] */
@@ -168,6 +172,12 @@ internal class HomeViewModel(
         viewModelScope.launch {
             if (!fetchWeek(weekStart)) mutableUiState.update { it.copy(medicationLoadState = LoadState.LoadFailed) }
         }
+    }
+
+    // 건강 카드 바의 이름, 불러오지 못하면 이름 자리만 비우고 홈은 그대로 (2026-12-17 사용자 결정)
+    private suspend fun fetchUserName() {
+        val result = signupRepository.getBasicInfo()
+        if (result is ApiResult.Success) mutableUiState.update { it.copy(userName = result.data?.name) }
     }
 
     private suspend fun fetchAll(): Boolean {
