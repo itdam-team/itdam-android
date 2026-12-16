@@ -2,6 +2,7 @@ package com.itdam.app.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -11,9 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,12 +25,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.itdam.app.R
+import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
- * 이름표가 위에 붙은 테두리 입력 상자
- * 쓰는 중에는 테두리를 border/brand로 바꿈 (피그마에 값 없음, 2026-12-13 사용자 결정)
- * [trailing]은 상자 오른쪽 끝에 붙는 글자나 아이콘 (예: 달력 ∨)
+ * 이름표가 위에 붙은 입력 상자 (High fi Text Input 기준)
+ * 옅은 회색 바탕에 테두리를 두고, 쓰는 중에는 테두리를 border/brand로 바꿈 (피그마에 값 없음, 2026-12-13 사용자 결정)
+ * 값이 있으면 오른쪽에 지우기 × 버튼을 표시하고, 누르면 값을 비움
+ * [trailing]은 지우기 버튼 뒤, 상자 오른쪽 끝에 붙는 글자나 아이콘
  * [enabled]가 거짓이면 회색 바탕 · 흐린 글자로 바꾸고 입력을 막음 (피그마에 값 없음, 2026-12-14 사용자 결정)
  */
 @Composable
@@ -43,7 +55,7 @@ internal fun ItdamTextField(
 ) {
     val colors = ItdamTheme.colors
     val typography = ItdamTheme.typography
-    val shape = RoundedCornerShape(ItdamTheme.radius.xs)
+    val shape = RoundedCornerShape(ItdamTheme.radius.sm)
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
 
@@ -51,14 +63,14 @@ internal fun ItdamTextField(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
     ) {
-        label?.let { Text(text = it, style = typography.semiBold14, color = colors.textPrimary) }
+        label?.let { Text(text = it, style = typography.medium14, color = colors.textTertiary) }
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = singleLine,
             enabled = enabled,
             keyboardOptions = keyboardOptions,
-            textStyle = typography.regular16.copy(color = if (enabled) colors.textPrimary else colors.textDisabled),
+            textStyle = typography.medium16.copy(color = if (enabled) colors.textPrimary else colors.textDisabled),
             cursorBrush = SolidColor(colors.borderBrand),
             interactionSource = interactionSource,
             modifier = Modifier.fillMaxWidth(),
@@ -67,10 +79,11 @@ internal fun ItdamTextField(
                     modifier =
                         Modifier
                             .heightIn(min = MinTouchSize)
-                            .background(if (enabled) colors.bgSurface else colors.bgSurfaceSubtle, shape)
+                            // High fi 바탕 #F4F5F8은 화면 바탕과 같은 gray100이라 bg/canvas를 씀
+                            .background(if (enabled) colors.bgCanvas else colors.bgSurfaceSubtle, shape)
                             .border(BorderWidth, borderColor(enabled = enabled, isFocused = isFocused), shape)
-                            // 여러 줄일 때 글자가 위아래 테두리에 붙지 않도록 위아래도 md (피그마에 값 없음, 2026-12-14 사용자 결정)
-                            .padding(ItdamTheme.spacing.md),
+                            // High fi 위아래 12 · 좌우 15를 md · lg로 맞춤 (2026-12-15 사용자 결정)
+                            .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.md),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
                 ) {
@@ -78,11 +91,14 @@ internal fun ItdamTextField(
                         if (value.isEmpty() && placeholder != null) {
                             Text(
                                 text = placeholder,
-                                style = typography.regular16,
-                                color = if (enabled) colors.textTertiary else colors.textDisabled,
+                                style = typography.medium16,
+                                color = colors.textDisabled,
                             )
                         }
                         innerTextField()
+                    }
+                    if (enabled && value.isNotEmpty()) {
+                        ClearButton(onClick = { onValueChange("") })
                     }
                     trailing?.invoke()
                 }
@@ -91,22 +107,64 @@ internal fun ItdamTextField(
     }
 }
 
+/** 입력 칸의 지우기 × 버튼, 옅은 회색 원 안에 진회색 × 표시 */
+@Composable
+private fun ClearButton(onClick: () -> Unit) {
+    // 보이는 칸은 아이콘 크기로 두어 입력 칸 높이를 High fi 48에 맞추고,
+    // 누르는 영역은 Compose가 터치를 최소 48dp까지 넓혀 받는 동작에 맡김 (2026-12-16 사용자 결정)
+    Box(
+        modifier =
+            Modifier
+                .size(ClearTouchBoxSize)
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = CLEAR_DESCRIPTION },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier.size(ClearCircleSize).background(ClearCircleColor, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_close),
+                contentDescription = null,
+                tint = ClearGlyphColor,
+                modifier = Modifier.size(ClearGlyphSize),
+            )
+        }
+    }
+}
+
+/** 지우기 버튼을 TalkBack이 읽는 이름 (2026-12-15 사용자 결정) */
+private const val CLEAR_DESCRIPTION = "지우기"
+
+/** 지우기 버튼의 보이는 칸, 아이콘 기본 크기 */
+private val ClearTouchBoxSize = 24.dp
+
+/** 지우기 원 크기, High fi 15를 16으로 맞춤 (2026-12-15 사용자 결정) */
+private val ClearCircleSize = 16.dp
+
+/** 원 안 × 아이콘 크기, Material close 아이콘의 × 획이 High fi처럼 6쯤 되는 크기 */
+private val ClearGlyphSize = 10.dp
+
+// High fi #DBDBDB · #585858에 가장 가까운 원색, 맞는 색 역할이 없어 원색을 씀 (2026-12-15 사용자 결정)
+private val ClearCircleColor = ItdamPalette.gray300
+private val ClearGlyphColor = ItdamPalette.gray700
+
 @Composable
 private fun borderColor(
     enabled: Boolean,
     isFocused: Boolean,
 ) = when {
-    !enabled -> ItdamTheme.colors.borderDefault
-    isFocused -> ItdamTheme.colors.borderBrand
-    else -> ItdamTheme.colors.borderStrong
+    isFocused && enabled -> ItdamTheme.colors.borderBrand
+    else -> ItdamTheme.colors.borderDefault
 }
 
 private const val PREVIEW_LABEL = "이름"
 private const val PREVIEW_PLACEHOLDER = "이름"
 private const val PREVIEW_VALUE = "홍길동"
-private const val PREVIEW_DATE_LABEL = "생년월일"
-private const val PREVIEW_DATE_PLACEHOLDER = "날짜를 골라 주세요"
-private const val PREVIEW_TRAILING = "달력 ∨"
+private const val PREVIEW_UNIT_LABEL = "키"
+private const val PREVIEW_UNIT_PLACEHOLDER = "키"
+private const val PREVIEW_UNIT = "cm"
 private const val PREVIEW_MEMO_LABEL = "메모"
 private const val PREVIEW_MEMO_VALUE = "약 먹고 머리 아팠음\n저녁에는 괜찮아짐"
 
@@ -120,10 +178,10 @@ private fun ItdamTextFieldPreview() {
         ItdamTextField(
             value = "",
             onValueChange = {},
-            label = PREVIEW_DATE_LABEL,
-            placeholder = PREVIEW_DATE_PLACEHOLDER,
+            label = PREVIEW_UNIT_LABEL,
+            placeholder = PREVIEW_UNIT_PLACEHOLDER,
             trailing = {
-                Text(text = PREVIEW_TRAILING, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
+                Text(text = PREVIEW_UNIT, style = ItdamTheme.typography.medium16, color = ItdamTheme.colors.textTertiary)
             },
         )
         ItdamTextField(value = PREVIEW_MEMO_VALUE, onValueChange = {}, label = PREVIEW_MEMO_LABEL, singleLine = false)

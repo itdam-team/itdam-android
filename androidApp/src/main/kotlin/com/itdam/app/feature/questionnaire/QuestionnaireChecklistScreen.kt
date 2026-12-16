@@ -73,7 +73,7 @@ private fun QuestionnaireChecklistScreen(
     val hasUnanswered = (uiState as? QuestionnaireChecklistUiState.Loaded)?.hasUnanswered ?: true
     Scaffold(
         modifier = modifier,
-        containerColor = ItdamTheme.colors.bgCanvas,
+        containerColor = ItdamTheme.colors.bgSurface,
         topBar = { ItdamTopBar(title = TITLE, onBack = onBack) },
         bottomBar = {
             ItdamBottomButton(

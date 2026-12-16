@@ -183,7 +183,7 @@ internal fun RecordAnswerScreen(
 ) {
     Scaffold(
         modifier = modifier,
-        containerColor = ItdamTheme.colors.bgCanvas,
+        containerColor = ItdamTheme.colors.bgSurface,
         topBar = { ItdamTopBar(title = texts.stepTitle, onBack = actions.onBack) },
         bottomBar = {
             QuestionnaireBottomButtons(
@@ -342,7 +342,7 @@ private const val PREVIEW_SUBTITLE = "어지러움"
 @Composable
 private fun RecordCardPreviewContent() {
     Column(
-        modifier = Modifier.background(ItdamTheme.colors.bgCanvas).padding(ItdamTheme.spacing.lg),
+        modifier = Modifier.background(ItdamTheme.colors.bgSurface).padding(ItdamTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
     ) {
         RecordCard(

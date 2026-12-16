@@ -123,7 +123,7 @@ private fun DiagnosedDiseaseScreen(
 ) {
     Scaffold(
         modifier = modifier,
-        containerColor = ItdamTheme.colors.bgCanvas,
+        containerColor = ItdamTheme.colors.bgSurface,
         topBar = { ItdamTopBar(title = QuestionnaireItem.DIAGNOSED_DISEASE.stepTitle, onBack = actions.onBack) },
         bottomBar = {
             QuestionnaireBottomButtons(

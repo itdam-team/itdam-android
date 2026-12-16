@@ -74,7 +74,7 @@ private fun LoginScreen(
 ) {
     Scaffold(
         modifier = modifier,
-        containerColor = ItdamTheme.colors.bgCanvas,
+        containerColor = ItdamTheme.colors.bgSurface,
         snackbarHost = { ItdamToastHost(hostState = toastHostState) },
     ) { innerPadding ->
         // 로고 상자가 남는 높이를 채우되, 글자가 커서 넘치면 화면 전체를 스크롤

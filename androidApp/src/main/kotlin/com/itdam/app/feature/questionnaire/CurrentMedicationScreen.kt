@@ -141,7 +141,7 @@ private fun CurrentMedicationScreen(
 ) {
     Scaffold(
         modifier = modifier,
-        containerColor = ItdamTheme.colors.bgCanvas,
+        containerColor = ItdamTheme.colors.bgSurface,
         topBar = { ItdamTopBar(title = QuestionnaireItem.CURRENT_MEDICATION.stepTitle, onBack = actions.onBack) },
         bottomBar = {
             QuestionnaireBottomButtons(
