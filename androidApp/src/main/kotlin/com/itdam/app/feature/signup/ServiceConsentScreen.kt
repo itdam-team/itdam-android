@@ -41,7 +41,6 @@ import com.itdam.app.R
 import com.itdam.app.designsystem.component.BorderWidth
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamBottomButton
-import com.itdam.app.designsystem.component.ItdamBottomSheet
 import com.itdam.app.designsystem.component.ItdamCheckbox
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
@@ -88,12 +87,7 @@ internal fun ServiceConsentScreen(
         modifier = modifier,
     )
 
-    uiState.openedTerm?.let { term ->
-        ItdamBottomSheet(onDismiss = viewModel::closeFullText, title = term.label) {
-            // 임시 - 약관 전문 나오면 교체 (2026-12-14 사용자 결정)
-            Text(text = FULL_TEXT_PLACEHOLDER, style = ItdamTheme.typography.regular16, color = ItdamTheme.colors.textPrimary)
-        }
-    }
+    uiState.openedTerm?.let { term -> TermsFullTextSheet(term = term, onDismiss = viewModel::closeFullText) }
 }
 
 /** 01-02 화면에서 사용자가 누르는 일 묶음 */
@@ -279,9 +273,6 @@ private const val AGREE_ALL = "모두 동의"
 private const val REQUIRED_SUFFIX = " (필수)"
 private const val HEALTH_INFORMATION_GUIDE = "문진에 적은 내용과 건강기록을 진료 준비에 사용해요."
 private const val SUBMIT = "동의하고 시작하기"
-
-// 임시 - 약관 전문 나오면 교체 (2026-12-14 사용자 결정)
-private const val FULL_TEXT_PLACEHOLDER = "전문은 준비 중이에요"
 
 // 임시 - 화면 읽기 문구 확정되면 교체, 화살표에 붙는 설명
 private const val FULL_TEXT_DESCRIPTION_SUFFIX = " 전문 보기"
