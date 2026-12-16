@@ -3,6 +3,9 @@ package com.itdam.app.feature.home
 import com.itdam.app.domain.model.DailyMedicationChecks
 import com.itdam.app.domain.model.DailyMedicationProgress
 import com.itdam.app.domain.model.VisitCard
+import com.itdam.app.domain.rule.VisitHeadline
+import com.itdam.app.domain.rule.daysLeft
+import com.itdam.app.domain.rule.visitHeadline
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -23,6 +26,14 @@ internal data class HomeUiState(
     /** 보이는 주의 일요일부터 토요일까지 */
     val weekDates: List<LocalDate>
         get() = (0 until DAYS_IN_WEEK).map { weekStart.plus(it, DateTimeUnit.DAY) }
+
+    /** 진료 캐러셀 위 제목 */
+    val headline: VisitHeadline
+        get() = visitHeadline(visitCards, today)
+
+    /** 캐러셀에 놓을 오늘과 앞으로의 진료, 가까운 진료부터 */
+    val upcomingVisitCards: List<VisitCard>
+        get() = visitCards.filter { it.daysLeft(today) >= 0 }.sortedBy { it.dateTime }
 }
 
 internal const val DAYS_IN_WEEK = 7

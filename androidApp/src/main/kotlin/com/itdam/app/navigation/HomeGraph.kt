@@ -50,6 +50,10 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
         HomeScreen(
             onOpenMore = { navController.navigateOrReturn(MoreRoute) },
             onOpenNotifications = { navController.navigateOrReturn(NotificationsRoute) },
+            onOpenVisitList = { navController.navigateOrReturn(VisitListRoute) },
+            onOpenCheatSheet = { navController.navigateOrReturn(CheatSheetRoute) },
+            onOpenVisitSummary = { navController.navigateOrReturn(VisitSummaryRoute) },
+            onAddVisitSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute) },
             bottomBar = {
                 HomeBottomBar(
                     isAddButtonVisible = overlay.isAddButtonVisible,

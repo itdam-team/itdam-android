@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -47,6 +48,7 @@ import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.PreviewWindowInsets
 import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.rule.VisitCardAction
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
@@ -59,6 +61,10 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun HomeScreen(
     onOpenMore: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenVisitList: () -> Unit,
+    onOpenCheatSheet: () -> Unit,
+    onOpenVisitSummary: () -> Unit,
+    onAddVisitSchedule: () -> Unit,
     bottomBar: @Composable () -> Unit,
     contentOverlay: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -82,6 +88,12 @@ internal fun HomeScreen(
                 onRetry = viewModel::load,
                 onDateClick = viewModel::selectDate,
                 onMoveWeek = viewModel::moveWeek,
+                onViewAllVisits = onOpenVisitList,
+                // 화면정의서 02-01: 메모 작성 · 메모 추가 · 진료 시작은 03-05 커닝페이퍼, 진료 요약 작성은 03-09
+                onVisitAction = { action ->
+                    if (action == VisitCardAction.WRITE_SUMMARY) onOpenVisitSummary() else onOpenCheatSheet()
+                },
+                onAddVisit = onAddVisitSchedule,
             ),
         toastHostState = toastHostState,
         bottomBar = bottomBar,
@@ -97,6 +109,9 @@ private class HomeActions(
     val onRetry: () -> Unit,
     val onDateClick: (LocalDate) -> Unit,
     val onMoveWeek: (Int) -> Unit,
+    val onViewAllVisits: () -> Unit,
+    val onVisitAction: (VisitCardAction) -> Unit,
+    val onAddVisit: () -> Unit,
 )
 
 @Composable
@@ -121,6 +136,16 @@ private fun HomeScreen(
             if (uiState.loadState == LoadState.Loaded) {
                 Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     HeaderPanel(uiState = uiState, actions = actions)
+                    Spacer(modifier = Modifier.height(PanelToSectionSpacing))
+                    HomeVisitSection(
+                        headline = uiState.headline,
+                        cards = uiState.upcomingVisitCards,
+                        today = uiState.today,
+                        onViewAll = actions.onViewAllVisits,
+                        onCardAction = actions.onVisitAction,
+                        onAddVisit = actions.onAddVisit,
+                    )
+                    Spacer(modifier = Modifier.height(SectionSpacing))
                 }
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -250,6 +275,10 @@ private val HeaderIconSize = 32.dp
 
 // High fi 달력 좌우 29 · 30을 토큰 조합 xl + sm으로 맞춤 (2026-12-17 사용자 결정)
 private val CalendarHorizontalPadding = 28.dp
+
+// High fi 33 · 24를 토큰 조합 xl + md · xl + xs로 맞춤 (2026-12-17 사용자 결정)
+private val PanelToSectionSpacing = 32.dp
+private val SectionSpacing = 24.dp
 private val ShadowBlur = 4.dp
 private val ShadowOffsetY = 2.dp
 private const val SHADOW_ALPHA = 0.04f
@@ -268,7 +297,16 @@ private val PreviewUiState =
     )
 
 private val PreviewActions =
-    HomeActions(onOpenMore = {}, onOpenNotifications = {}, onRetry = {}, onDateClick = {}, onMoveWeek = {})
+    HomeActions(
+        onOpenMore = {},
+        onOpenNotifications = {},
+        onRetry = {},
+        onDateClick = {},
+        onMoveWeek = {},
+        onViewAllVisits = {},
+        onVisitAction = {},
+        onAddVisit = {},
+    )
 
 @Composable
 private fun HomeScreenPreviewContent(uiState: HomeUiState) {
