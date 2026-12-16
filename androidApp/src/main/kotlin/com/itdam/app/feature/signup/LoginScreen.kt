@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -129,9 +130,12 @@ private fun LoginContent(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = ItdamTheme.spacing.xl, vertical = ItdamTheme.spacing.xl),
     ) {
-        Box(modifier = Modifier.weight(FILL_REMAINING_WEIGHT).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        // 로고 묶음은 위아래 남는 높이를 나눠 가운데에 두고, 남는 높이가 없으면 줄지 않고 화면 전체가 스크롤됨
+        Spacer(modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             BrandBlock()
         }
+        Spacer(modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
         Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
             SocialLoginButton(
                 text = KAKAO_BUTTON,
