@@ -87,7 +87,7 @@ private fun textSamples(): List<Pair<String, TextStyle>> =
 @Composable
 private fun radiusSamples(): List<Pair<String, Dp>> =
     with(ItdamTheme.radius) {
-        listOf("radius/xs" to xs, "radius/sm" to sm, "radius/md" to md, "radius/2xl" to xxl, "radius/full" to full)
+        listOf("radius/xs" to xs, "radius/sm" to sm, "radius/md" to md, "radius/xl" to xl, "radius/2xl" to xxl, "radius/full" to full)
     }
 
 @Composable
