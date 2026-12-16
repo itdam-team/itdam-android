@@ -41,18 +41,20 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
- * 01-11 연도 고르기 시트, 연도 목록을 위아래로 밀어 가운데 연도를 [선택 완료]로 넣음
- * 대략 시기 칩은 누르면 바로 넣고 닫음, [닫기]나 바깥을 누르면 칸은 그대로
+ * 01-11 연도 고르기 시트, 연도 목록을 위아래로 밀어 가운데 연도를 [완료]로 넣음
+ * 대략 시기 칩은 누르면 바로 넣고 닫음, ×나 바깥을 누르면 칸은 그대로
+ * [title]은 시트를 연 시기 칸의 이름, 예: "진단 시기" (2026-12-16 사용자 결정)
  * 처음 가운데 연도는 칸에 고른 연도, 없으면 올해 (2026-12-14 사용자 결정)
  */
 @Composable
 internal fun YearPickerSheet(
+    title: String,
     years: List<Int>,
     selected: RecordPeriod?,
     onSelect: (RecordPeriod) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ItdamBottomSheet(onDismiss = onDismiss, title = TITLE) {
+    ItdamBottomSheet(onDismiss = onDismiss, title = title) {
         YearPickerContent(years = years, selected = selected, onSelect = onSelect)
     }
 }
@@ -133,7 +135,7 @@ private fun YearRow(
             Modifier
                 .fillMaxWidth()
                 .height(height)
-                .background(if (selected) colors.bgSurfaceSubtle else colors.bgSurface, shape)
+                .background(if (selected) colors.bgCanvas else colors.bgSurface, shape)
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -176,8 +178,7 @@ private val ApproximatePeriodOptions: List<Pair<RecordPeriod, String>> =
         RecordPeriod.Unknown to "기억이 안나요",
     )
 
-private const val TITLE = "언제였나요?"
-private const val SELECT_DONE = "선택 완료"
+private const val SELECT_DONE = "완료"
 private const val APPROXIMATE_GUIDE = "정확히 모르면 골라 주세요"
 
 /** 한 번에 보이는 연도 줄 수와 가운데 줄 위아래의 줄 수, 그림 기준 */

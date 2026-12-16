@@ -83,6 +83,7 @@ private val HospitalizationTexts =
         stepTitle = QuestionnaireItem.SURGERY_HOSPITALIZATION.stepTitle,
         question = "수술 외의 이유로 병원에 입원한 적이 있나요?",
         sectionLabel = "입원 이유",
+        periodTitle = PERIOD_PLACEHOLDER,
     )
 
 /** 카드 제목은 입원 이유, 정보 태그는 연도와 병원 중 적은 것 */

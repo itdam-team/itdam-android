@@ -69,6 +69,7 @@ private val SurgeryTexts =
         stepTitle = QuestionnaireItem.SURGERY_HOSPITALIZATION.stepTitle,
         question = "수술을 받은 적이 있나요?",
         sectionLabel = "수술 이력",
+        periodTitle = PERIOD_PLACEHOLDER,
     )
 
 /** 카드 제목은 수술 이름, 정보 태그는 수술 연도 */

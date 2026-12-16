@@ -102,6 +102,7 @@ internal fun DiseaseRecordScreen(
 
     uiState.periodPickingDisease?.let { diseaseName ->
         YearPickerSheet(
+            title = PERIOD_LABEL,
             years = uiState.years,
             selected = uiState.records.firstOrNull { it.diseaseName == diseaseName }?.period,
             onSelect = viewModel::selectPeriod,

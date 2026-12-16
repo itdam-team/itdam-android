@@ -51,12 +51,14 @@ import com.itdam.app.domain.model.QuestionnaireItem
 /**
  * 01-07 ~ 01-10 화면마다 다른 글
  * [guide]는 질문 아래 작은 글, [sectionLabel]은 [있어요]를 고르면 구분선 아래에 보이는 입력 묶음 이름 (High fi 기준)
+ * [periodTitle]은 시기 칸을 눌러 여는 01-11 시트의 제목, 시기 칸이 없는 화면은 비워 둠
  */
 internal class RecordAnswerTexts(
     val stepTitle: String,
     val question: String,
     val sectionLabel: String,
     val guide: String? = null,
+    val periodTitle: String = "",
 )
 
 /** 01-07 ~ 01-10 화면마다 다른 기록 입력 칸, 아래 새 기록 칸과 펼친 카드에서 함께 씀 */
@@ -127,6 +129,7 @@ internal fun RecordAnswerScreen(
 
     if (uiState.periodTarget != null) {
         YearPickerSheet(
+            title = texts.periodTitle,
             years = uiState.years,
             selected = uiState.pickingPeriod,
             onSelect = viewModel::selectPeriod,

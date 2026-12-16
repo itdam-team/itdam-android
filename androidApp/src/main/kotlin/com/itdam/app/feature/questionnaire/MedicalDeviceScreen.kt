@@ -90,6 +90,7 @@ private val MedicalDeviceTexts =
         stepTitle = QuestionnaireItem.SURGERY_HOSPITALIZATION.stepTitle,
         question = "몸 안에 넣은 의료기구가 있나요?",
         sectionLabel = "의료기구",
+        periodTitle = PERIOD_LABEL,
     )
 
 /** 카드 제목은 종류, 정보 태그는 연도와 비고 중 적은 것 (2026-12-14 사용자 결정) */
