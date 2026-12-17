@@ -1,0 +1,69 @@
+package com.itdam.app.domain.model
+
+import kotlinx.datetime.LocalDate
+
+/** 복약 시간대, 화면정의서 02-01 데이터 표의 아침 / 점심 / 저녁 / 취침 전 / 필요할 때 */
+public enum class MedicationTimeSlot {
+    MORNING,
+    LUNCH,
+    DINNER,
+    BEDTIME,
+
+    /** 필요할 때 먹는 약만 든 묶음의 자리, 시간대 구역들 맨 아래에 묶음만 표시 */
+    AS_NEEDED,
+}
+
+/** 약의 용법, 묶음 이름 옆 칩으로 표시 */
+public enum class MedicationTiming {
+    BEFORE_MEAL,
+    AFTER_MEAL,
+    WITH_MEAL,
+    ANY_TIME,
+}
+
+/** 하루의 복약 체크, 02-01 홈 약 구역과 04-01 복약 기록이 같은 기록을 봄 */
+public data class DailyMedicationChecks(
+    public val date: LocalDate,
+    public val timeSlots: List<TimeSlotMedications>,
+)
+
+/** 한 시간대에 먹는 묶음들 */
+public data class TimeSlotMedications(
+    public val timeSlot: MedicationTimeSlot,
+    public val bundles: List<ScheduledBundle>,
+)
+
+/** 한 시간대에 먹는 묶음 하나와 그 시간대의 약들 */
+public data class ScheduledBundle(
+    public val id: String,
+    public val name: String,
+    public val medications: List<ScheduledMedication>,
+) {
+    /** 묶음에 든 약의 용법, 섞여 있으면 모두 */
+    public val timings: List<MedicationTiming>
+        get() = medications.map { it.timing }.distinct()
+}
+
+/** 그 시간대에 먹는 약 하나와 체크 여부 */
+public data class ScheduledMedication(
+    public val id: String,
+    public val name: String,
+    public val dose: String,
+    public val timing: MedicationTiming,
+    public val isAsNeeded: Boolean,
+    public val isChecked: Boolean,
+)
+
+/** 체크를 저장할 약 하나의 자리, 날짜 · 시간대 · 묶음 · 약 단위 */
+public data class MedicationCheckKey(
+    public val timeSlot: MedicationTimeSlot,
+    public val bundleId: String,
+    public val medicationId: String,
+)
+
+/** 날짜별 복용 진행도, 그날 먹을 약 수와 체크한 약 수 (필요할 때 먹는 약은 뺌) */
+public data class DailyMedicationProgress(
+    public val date: LocalDate,
+    public val plannedCount: Int,
+    public val checkedCount: Int,
+)

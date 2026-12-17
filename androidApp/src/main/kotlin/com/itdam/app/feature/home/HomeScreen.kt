@@ -1,0 +1,397 @@
+package com.itdam.app.feature.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.itdam.app.R
+import com.itdam.app.designsystem.component.ItdamLoadError
+import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
+import com.itdam.app.designsystem.component.ItdamToastHost
+import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.PreviewWindowInsets
+import com.itdam.app.designsystem.component.showSaveFailedToast
+import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.rule.VisitCardAction
+import com.itdam.app.feature.questionnaire.LoadState
+import kotlinx.datetime.LocalDate
+import org.koin.compose.viewmodel.koinViewModel
+
+/**
+ * 02-01 홈, 머리글 · 주간 달력 · 진료 카드 · 고른 날짜의 약 구역 표시
+ * 아래의 건강 카드 바와 02-02 추가 메뉴는 [bottomBar] · [contentOverlay]로 받아 홈 위에 겹침, 바에는 기본 정보의 이름을 넘김
+ */
+@Composable
+internal fun HomeScreen(
+    onOpenMore: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpenVisitList: () -> Unit,
+    onOpenCheatSheet: () -> Unit,
+    onOpenVisitSummary: () -> Unit,
+    onAddVisitSchedule: () -> Unit,
+    onOpenMedicationList: () -> Unit,
+    onRegisterMedication: () -> Unit,
+    bottomBar: @Composable (userName: String?) -> Unit,
+    contentOverlay: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: HomeViewModel = koinViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val toastHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                HomeEvent.SaveFailed -> toastHostState.showSaveFailedToast()
+            }
+        }
+    }
+    // 다른 화면에서 진료 · 약을 바꾸고 돌아오면 다시 불러옴
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose {}
+    }
+
+    HomeScreen(
+        uiState = uiState,
+        actions =
+            HomeActions(
+                onOpenMore = onOpenMore,
+                onOpenNotifications = onOpenNotifications,
+                onRetry = viewModel::load,
+                onDateClick = viewModel::selectDate,
+                onMoveWeek = viewModel::moveWeek,
+                onViewAllVisits = onOpenVisitList,
+                // 화면정의서 02-01: 메모 작성 · 메모 추가 · 진료 시작은 03-05 커닝페이퍼, 진료 요약 작성은 03-09
+                onVisitAction = { action ->
+                    if (action == VisitCardAction.WRITE_SUMMARY) onOpenVisitSummary() else onOpenCheatSheet()
+                },
+                onAddVisit = onAddVisitSchedule,
+                medication =
+                    HomeMedicationActions(
+                        onViewAll = onOpenMedicationList,
+                        onToday = viewModel::goToToday,
+                        onRetry = viewModel::retryMedication,
+                        onRegister = onRegisterMedication,
+                        onTimeSlotTap = viewModel::onTimeSlotTap,
+                        onBundleTap = viewModel::onBundleTap,
+                        onToggleExpanded = viewModel::toggleExpanded,
+                        onMedicationTap = viewModel::onMedicationTap,
+                    ),
+            ),
+        toastHostState = toastHostState,
+        bottomBar = { bottomBar(uiState.userName) },
+        contentOverlay = contentOverlay,
+        modifier = modifier,
+    )
+
+    uiState.currentConfirmation?.let { confirmation ->
+        // 여러 묶음이면 답할 때마다 다음 묶음의 팝업으로 바뀜
+        key(confirmation) {
+            AsNeededConfirmDialog(confirmation = confirmation, onAnswer = viewModel::answerConfirmation)
+        }
+    }
+}
+
+/** 02-01 홈에서 사용자가 누르는 일 묶음 */
+private class HomeActions(
+    val onOpenMore: () -> Unit,
+    val onOpenNotifications: () -> Unit,
+    val onRetry: () -> Unit,
+    val onDateClick: (LocalDate) -> Unit,
+    val onMoveWeek: (Int) -> Unit,
+    val onViewAllVisits: () -> Unit,
+    val onVisitAction: (VisitCardAction) -> Unit,
+    val onAddVisit: () -> Unit,
+    val medication: HomeMedicationActions,
+)
+
+@Composable
+private fun HomeScreen(
+    uiState: HomeUiState,
+    actions: HomeActions,
+    toastHostState: SnackbarHostState,
+    bottomBar: @Composable () -> Unit,
+    contentOverlay: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    contentWindowInsets: WindowInsets = NoContentInsets,
+) {
+    // 머리글의 흰 판이 상태 표시줄 뒤까지 깔리도록 Scaffold 여백 대신 판 안에서 상태 표시줄 높이만큼 띄움
+    Scaffold(
+        modifier = modifier,
+        containerColor = ItdamTheme.colors.bgCanvas,
+        bottomBar = bottomBar,
+        snackbarHost = { ItdamToastHost(hostState = toastHostState) },
+        contentWindowInsets = contentWindowInsets,
+    ) { innerPadding ->
+        // 홈이 건강 카드 바의 둥근 모서리와 [+] 뒤로 지나가도록 아래 여백은 스크롤 끝에만 둠
+        val bottomBarHeight = innerPadding.calculateBottomPadding()
+        Box(modifier = Modifier.padding(top = innerPadding.calculateTopPadding()).fillMaxSize()) {
+            if (uiState.loadState == LoadState.Loaded) {
+                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    HeaderPanel(uiState = uiState, actions = actions)
+                    Spacer(modifier = Modifier.height(PanelToSectionSpacing))
+                    HomeVisitSection(
+                        headline = uiState.headline,
+                        cards = uiState.upcomingVisitCards,
+                        today = uiState.today,
+                        onViewAll = actions.onViewAllVisits,
+                        onCardAction = actions.onVisitAction,
+                        onAddVisit = actions.onAddVisit,
+                    )
+                    Spacer(modifier = Modifier.height(SectionSpacing))
+                    HomeMedicationSection(uiState = uiState, actions = actions.medication)
+                    Spacer(modifier = Modifier.height(SectionSpacing + bottomBarHeight))
+                }
+            } else {
+                Column(modifier = Modifier.fillMaxSize().padding(bottom = bottomBarHeight)) {
+                    HeaderPanel(uiState = uiState, actions = actions)
+                    LoadingOrError(loadState = uiState.loadState, onRetry = actions.onRetry)
+                }
+            }
+            // 스크롤한 내용이 상태 표시줄 밑으로 비치지 않도록 그 자리에 흰 배경을 고정 (2026-12-17 사용자 결정)
+            Spacer(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .windowInsetsTopHeight(WindowInsets.statusBars)
+                        .background(ItdamTheme.colors.bgSurface),
+            )
+            contentOverlay()
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.LoadingOrError(
+    loadState: LoadState,
+    onRetry: () -> Unit,
+) {
+    val contentModifier =
+        Modifier
+            .fillMaxWidth()
+            .weight(1f)
+            .padding(ItdamTheme.spacing.xl)
+    if (loadState == LoadState.LoadFailed) {
+        ItdamLoadError(onRetry = onRetry, modifier = contentModifier.wrapContentSize(Alignment.Center))
+    } else {
+        ItdamLoadingPlaceholder(modifier = contentModifier)
+    }
+}
+
+/** 머리글과 주간 달력을 담은 흰 판, 아래에 옅은 그림자 */
+@Composable
+private fun HeaderPanel(
+    uiState: HomeUiState,
+    actions: HomeActions,
+) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .homeShadow(RectangleShape)
+                .background(ItdamTheme.colors.bgSurface)
+                .statusBarsPadding()
+                .padding(bottom = ItdamTheme.spacing.xl),
+    ) {
+        HomeHeader(today = uiState.today, onOpenNotifications = actions.onOpenNotifications, onOpenMore = actions.onOpenMore)
+        HomeWeekCalendar(
+            weekDates = uiState.weekDates,
+            today = uiState.today,
+            selectedDate = uiState.selectedDate,
+            visitDays = uiState.visitDays,
+            progress = uiState.progress,
+            onDateClick = actions.onDateClick,
+            onMoveWeek = actions.onMoveWeek,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = CalendarHorizontalPadding),
+        )
+    }
+}
+
+/** 머리글, 왼쪽에 오늘 날짜 하나 (2026-12-16 사용자 결정), 오른쪽에 종 → 06-04 알림 · ≡ → 06-01 더보기 */
+@Composable
+private fun HomeHeader(
+    today: LocalDate,
+    onOpenNotifications: () -> Unit,
+    onOpenMore: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = HeaderHeight)
+                .padding(start = ItdamTheme.spacing.xl, end = ItdamTheme.spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = today.headerText(),
+            style = ItdamTheme.typography.semiBold20,
+            color = ItdamTheme.colors.textPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        // 누르는 영역 48을 지키면서 High fi 아이콘 사이 간격 8에 맞추려고 종을 오른쪽으로 겹쳐 둠
+        HeaderIconButton(
+            iconRes = R.drawable.ic_bell,
+            description = NOTIFICATIONS_DESCRIPTION,
+            onClick = onOpenNotifications,
+            modifier = Modifier.offset(x = ItdamTheme.spacing.sm),
+        )
+        HeaderIconButton(iconRes = R.drawable.ic_menu, description = MORE_DESCRIPTION, onClick = onOpenMore)
+    }
+}
+
+@Composable
+private fun HeaderIconButton(
+    iconRes: Int,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier =
+            modifier
+                .size(MinTouchSize)
+                .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = description,
+            tint = ItdamTheme.colors.iconDefault,
+            modifier = Modifier.size(HeaderIconSize),
+        )
+    }
+}
+
+/** 홈의 흰 판 · 카드 그림자, High fi 검정 4% · 아래로 2 · 흐림 4 */
+internal fun Modifier.homeShadow(shape: Shape): Modifier =
+    dropShadow(shape, Shadow(radius = ShadowBlur, color = ShadowColor, offset = DpOffset(x = 0.dp, y = ShadowOffsetY)))
+
+private const val NOTIFICATIONS_DESCRIPTION = "알림"
+private const val MORE_DESCRIPTION = "더보기"
+
+// High fi 상태 표시줄 아래 머리글 줄 높이
+private val HeaderHeight = 56.dp
+private val HeaderIconSize = 32.dp
+
+// High fi 달력 좌우 29 · 30을 토큰 조합 xl + sm으로 맞춤 (2026-12-17 사용자 결정)
+private val CalendarHorizontalPadding = 28.dp
+
+// High fi 33 · 24를 토큰 조합 xl + md · xl + xs로 맞춤 (2026-12-17 사용자 결정)
+private val PanelToSectionSpacing = 32.dp
+private val SectionSpacing = 24.dp
+private val ShadowBlur = 4.dp
+private val ShadowOffsetY = 2.dp
+private const val SHADOW_ALPHA = 0.04f
+private val ShadowColor = Color.Black.copy(alpha = SHADOW_ALPHA)
+private val NoContentInsets = WindowInsets(0)
+
+private const val LARGE_FONT_SCALE = 2f
+private val PreviewToday = LocalDate(2026, 11, 18)
+
+private val PreviewUiState =
+    HomeUiState(
+        today = PreviewToday,
+        weekStart = weekStartOf(PreviewToday),
+        selectedDate = PreviewToday,
+        loadState = LoadState.Loaded,
+    )
+
+private val PreviewActions =
+    HomeActions(
+        onOpenMore = {},
+        onOpenNotifications = {},
+        onRetry = {},
+        onDateClick = {},
+        onMoveWeek = {},
+        onViewAllVisits = {},
+        onVisitAction = {},
+        onAddVisit = {},
+        medication =
+            HomeMedicationActions(
+                onViewAll = {},
+                onToday = {},
+                onRetry = {},
+                onRegister = {},
+                onTimeSlotTap = {},
+                onBundleTap = { _, _ -> },
+                onToggleExpanded = { _, _ -> },
+                onMedicationTap = { _, _, _ -> },
+            ),
+    )
+
+@Composable
+private fun HomeScreenPreviewContent(uiState: HomeUiState) {
+    ItdamTheme {
+        HomeScreen(
+            uiState = uiState,
+            actions = PreviewActions,
+            toastHostState = SnackbarHostState(),
+            bottomBar = {},
+            contentOverlay = {},
+            contentWindowInsets = PreviewWindowInsets,
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun HomeScreenPreview() {
+    HomeScreenPreviewContent(PreviewUiState)
+}
+
+@Preview(fontScale = LARGE_FONT_SCALE)
+@Composable
+private fun HomeScreenLargeFontPreview() {
+    HomeScreenPreviewContent(PreviewUiState)
+}
+
+@Preview
+@Composable
+private fun HomeScreenLoadFailedPreview() {
+    HomeScreenPreviewContent(PreviewUiState.copy(loadState = LoadState.LoadFailed))
+}

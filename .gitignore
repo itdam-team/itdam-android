@@ -31,4 +31,4 @@ GoogleService-Info.plist
 .claude/
 
 # 화면정의서 참고 문서 (로컬 전용)
-docs/spec/
+docs/

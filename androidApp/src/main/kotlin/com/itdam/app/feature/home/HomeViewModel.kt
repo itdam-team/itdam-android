@@ -1,0 +1,223 @@
+package com.itdam.app.feature.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.time.TimeProvider
+import com.itdam.app.core.time.today
+import com.itdam.app.domain.model.MedicationCheckKey
+import com.itdam.app.domain.model.MedicationTimeSlot
+import com.itdam.app.domain.model.ScheduledBundle
+import com.itdam.app.domain.model.ScheduledMedication
+import com.itdam.app.domain.model.TimeSlotMedications
+import com.itdam.app.domain.repository.MedicationCheckRepository
+import com.itdam.app.domain.repository.SignupRepository
+import com.itdam.app.domain.repository.VisitRepository
+import com.itdam.app.domain.rule.AsNeededAnswer
+import com.itdam.app.domain.rule.CheckPlan
+import com.itdam.app.domain.rule.checkKey
+import com.itdam.app.domain.rule.planBundleTap
+import com.itdam.app.domain.rule.planTimeSlotTap
+import com.itdam.app.feature.questionnaire.LoadState
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+
+/** 02-01 홈, 진료 카드 · 주간 달력 · 고른 날짜의 복약 체크 조회와 체크 저장, 02-03 팝업 차례 관리 */
+internal class HomeViewModel(
+    private val visitRepository: VisitRepository,
+    private val medicationCheckRepository: MedicationCheckRepository,
+    private val signupRepository: SignupRepository,
+    timeProvider: TimeProvider,
+) : ViewModel() {
+    private val mutableUiState =
+        MutableStateFlow(
+            timeProvider.today().let { today -> HomeUiState(today = today, weekStart = weekStartOf(today), selectedDate = today) },
+        )
+    val uiState: StateFlow<HomeUiState> = mutableUiState.asStateFlow()
+
+    private val eventChannel = Channel<HomeEvent>(Channel.BUFFERED)
+    val events: Flow<HomeEvent> = eventChannel.receiveAsFlow()
+
+    init {
+        load()
+    }
+
+    /** 진료 카드 · 보이는 주 · 고른 날짜의 약을 한 번에 조회, 하나라도 실패하면 다시 시도 화면 */
+    fun load() {
+        mutableUiState.update { it.copy(loadState = LoadState.Loading) }
+        viewModelScope.launch {
+            val loaded = fetchAll()
+            mutableUiState.update { it.copy(loadState = if (loaded) LoadState.Loaded else LoadState.LoadFailed) }
+        }
+        viewModelScope.launch { fetchUserName() }
+    }
+
+    /** 다른 화면에서 돌아올 때 불러오는 표시 없이 다시 조회, 처음 불러오기 전이면 하지 않음 */
+    fun refresh() {
+        if (mutableUiState.value.loadState != LoadState.Loaded) return
+        viewModelScope.launch { fetchAll() }
+        viewModelScope.launch { fetchUserName() }
+    }
+
+    /** 약 구역만 다시 조회, 약 구역의 [다시 시도] */
+    fun retryMedication() {
+        mutableUiState.update { it.copy(medicationLoadState = LoadState.Loading) }
+        viewModelScope.launch {
+            val state = mutableUiState.value
+            val loaded = fetchWeek(state.weekStart) && fetchDailyChecks(state.selectedDate)
+            if (!loaded) mutableUiState.update { it.copy(medicationLoadState = LoadState.LoadFailed) }
+        }
+    }
+
+    /** 달력 날짜를 누르면 약 구역만 그 날짜로 바뀜, 진료 카드는 그대로 */
+    fun selectDate(date: LocalDate) {
+        if (date == mutableUiState.value.selectedDate) return
+        mutableUiState.update {
+            it.copy(selectedDate = date, dailyChecks = null, expandedBundleKeys = emptySet(), medicationLoadState = LoadState.Loading)
+        }
+        viewModelScope.launch {
+            if (!fetchDailyChecks(date)) mutableUiState.update { it.copy(medicationLoadState = LoadState.LoadFailed) }
+        }
+    }
+
+    /** [오늘], 오늘이 든 주로 돌아가 약 구역도 오늘로 바꿈 */
+    fun goToToday() {
+        val today = mutableUiState.value.today
+        showWeek(weekStartOf(today))
+        selectDate(today)
+    }
+
+    /** 달력을 좌우로 밀어 앞뒤 주로 옮김, [weeks]가 음수면 앞 주 */
+    fun moveWeek(weeks: Int) {
+        showWeek(mutableUiState.value.weekStart.plus(weeks * DAYS_IN_WEEK, DateTimeUnit.DAY))
+    }
+
+    /** [전체보기] · [접기] */
+    fun toggleExpanded(
+        timeSlot: MedicationTimeSlot,
+        bundle: ScheduledBundle,
+    ) {
+        val key = expandedKey(timeSlot, bundle)
+        mutableUiState.update {
+            it.copy(expandedBundleKeys = if (key in it.expandedBundleKeys) it.expandedBundleKeys - key else it.expandedBundleKeys + key)
+        }
+    }
+
+    /** 시간대의 『다 먹었어요』 동그라미 */
+    fun onTimeSlotTap(slot: TimeSlotMedications) {
+        if (mutableUiState.value.canEditChecks) runPlan(planTimeSlotTap(slot))
+    }
+
+    /** 묶음 동그라미 */
+    fun onBundleTap(
+        timeSlot: MedicationTimeSlot,
+        bundle: ScheduledBundle,
+    ) {
+        if (mutableUiState.value.canEditChecks) runPlan(planBundleTap(timeSlot, bundle))
+    }
+
+    /** 펼친 목록의 약마다 체크 상자, 팝업 없이 그 약만 바꿈 */
+    fun onMedicationTap(
+        timeSlot: MedicationTimeSlot,
+        bundle: ScheduledBundle,
+        medication: ScheduledMedication,
+    ) {
+        if (!mutableUiState.value.canEditChecks) return
+        save(listOf(medication.checkKey(timeSlot, bundle.id)), checked = !medication.isChecked)
+    }
+
+    /** 02-03의 답, 바깥을 눌러 닫으면 [AsNeededAnswer.NOT_TAKEN]으로 받음 (2026-12-17 사용자 결정) */
+    fun answerConfirmation(answer: AsNeededAnswer) {
+        val confirmation = mutableUiState.value.currentConfirmation ?: return
+        mutableUiState.update { it.copy(pendingConfirmations = it.pendingConfirmations.drop(1)) }
+        save(confirmation.keysToCheck(answer), checked = true)
+    }
+
+    private fun runPlan(plan: CheckPlan) {
+        mutableUiState.update { it.copy(pendingConfirmations = plan.confirmations) }
+        if (plan.keys.isNotEmpty()) save(plan.keys, plan.checked)
+    }
+
+    // 저장한 뒤 고른 날짜의 체크와 그 주의 고리를 다시 조회, 고리는 서버가 계산
+    private fun save(
+        keys: List<MedicationCheckKey>,
+        checked: Boolean,
+    ) {
+        val date = mutableUiState.value.selectedDate
+        mutableUiState.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            val result = medicationCheckRepository.setChecked(date, keys, checked)
+            if (result !is ApiResult.Success) eventChannel.send(HomeEvent.SaveFailed)
+            fetchDailyChecks(date)
+            fetchWeek(mutableUiState.value.weekStart)
+            mutableUiState.update { it.copy(isSaving = false) }
+        }
+    }
+
+    private fun showWeek(weekStart: LocalDate) {
+        if (weekStart == mutableUiState.value.weekStart) return
+        mutableUiState.update { it.copy(weekStart = weekStart, visitDays = emptySet(), progress = emptyMap()) }
+        viewModelScope.launch {
+            if (!fetchWeek(weekStart)) mutableUiState.update { it.copy(medicationLoadState = LoadState.LoadFailed) }
+        }
+    }
+
+    // 건강 카드 바의 이름, 불러오지 못하면 이름 자리만 비우고 홈은 그대로 (2026-12-17 사용자 결정)
+    private suspend fun fetchUserName() {
+        val result = signupRepository.getBasicInfo()
+        if (result is ApiResult.Success) mutableUiState.update { it.copy(userName = result.data?.name) }
+    }
+
+    private suspend fun fetchAll(): Boolean {
+        val state = mutableUiState.value
+        val visits = viewModelScope.async { visitRepository.getUpcomingVisitCards() }
+        val week = viewModelScope.async { fetchWeek(state.weekStart) }
+        val daily = viewModelScope.async { fetchDailyChecks(state.selectedDate) }
+        val visitResult = visits.await()
+        if (visitResult is ApiResult.Success) mutableUiState.update { it.copy(visitCards = visitResult.data) }
+        return visitResult is ApiResult.Success && week.await() && daily.await()
+    }
+
+    private suspend fun fetchWeek(weekStart: LocalDate): Boolean {
+        val weekEnd = weekStart.plus(DAYS_IN_WEEK - 1, DateTimeUnit.DAY)
+        val visitDays = visitRepository.getVisitDays(weekStart, weekEnd)
+        val progress = medicationCheckRepository.getProgress(weekStart, weekEnd)
+        if (visitDays !is ApiResult.Success || progress !is ApiResult.Success) return false
+        // 응답이 오는 사이 다른 주로 밀었으면 버림
+        mutableUiState.update {
+            if (it.weekStart !=
+                weekStart
+            ) {
+                it
+            } else {
+                it.copy(visitDays = visitDays.data, progress = progress.data.associateBy { day -> day.date })
+            }
+        }
+        return true
+    }
+
+    private suspend fun fetchDailyChecks(date: LocalDate): Boolean {
+        val result = medicationCheckRepository.getDailyChecks(date)
+        if (result !is ApiResult.Success) return false
+        // 응답이 오는 사이 다른 날짜를 골랐으면 버림
+        mutableUiState.update {
+            if (it.selectedDate != date) it else it.copy(dailyChecks = result.data, medicationLoadState = LoadState.Loaded)
+        }
+        return true
+    }
+}
+
+/** [date]가 든 주의 일요일, 달력은 일요일부터 (2026-12-16 사용자 결정) */
+internal fun weekStartOf(date: LocalDate): LocalDate = date.minus(date.dayOfWeek.isoDayNumber % DAYS_IN_WEEK, DateTimeUnit.DAY)

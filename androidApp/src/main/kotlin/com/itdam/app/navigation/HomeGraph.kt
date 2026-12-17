@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.itdam.app.R
+import com.itdam.app.feature.home.HomeScreen
 
 /**
  * 02 홈 묶음의 화면 이동, 홈 아래에는 건강 카드 바와 [+]
@@ -46,34 +48,19 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
         // 시트 위 팝업을 연 버튼의 자리, 앱이 종료됐다 되살아나도 같은 팝업을 띄우도록 저장
         var popupActionIndex by rememberSaveable { mutableIntStateOf(NO_POPUP_ACTION) }
 
-        PlaceholderScreen(
-            info = ScreenInfo.HOME,
-            actions =
-                listOf(
-                    PlaceholderAction(MENU, ScreenInfo.MORE) { navController.navigateOrReturn(MoreRoute) },
-                    PlaceholderAction(BELL, ScreenInfo.NOTIFICATIONS) { navController.navigateOrReturn(NotificationsRoute) },
-                    PlaceholderAction(VIEW_ALL_SCHEDULES, ScreenInfo.VISIT_LIST) {
-                        navController.navigateOrReturn(VisitListRoute)
-                    },
-                    PlaceholderAction(WRITE_VISIT_MEMO, ScreenInfo.CHEAT_SHEET) {
-                        navController.navigateOrReturn(CheatSheetRoute)
-                    },
-                    PlaceholderAction(ADD_MEMO, ScreenInfo.CHEAT_SHEET) { navController.navigateOrReturn(CheatSheetRoute) },
-                    PlaceholderAction(START_VISIT, ScreenInfo.CHEAT_SHEET) {
-                        navController.navigateOrReturn(CheatSheetRoute)
-                    },
-                    PlaceholderAction(WRITE_VISIT_SUMMARY, ScreenInfo.VISIT_SUMMARY) {
-                        navController.navigateOrReturn(VisitSummaryRoute)
-                    },
-                    PlaceholderAction(ADD_VISIT_SCHEDULE, ScreenInfo.VISIT_SCHEDULE_INPUT, CASE_NO_UPCOMING_VISIT) {
-                        navController.navigateOrReturn(VisitScheduleInputRoute)
-                    },
-                    PlaceholderAction(VIEW_ALL_MEDICATIONS, ScreenInfo.MEDICATION_LIST) {
-                        navController.navigateOrReturn(MedicationListRoute)
-                    },
-                ) + medicationCheckActions(),
-            bottomBar = {
+        HomeScreen(
+            onOpenMore = { navController.navigateOrReturn(MoreRoute) },
+            onOpenNotifications = { navController.navigateOrReturn(NotificationsRoute) },
+            onOpenVisitList = { navController.navigateOrReturn(VisitListRoute) },
+            onOpenCheatSheet = { navController.navigateOrReturn(CheatSheetRoute) },
+            onOpenVisitSummary = { navController.navigateOrReturn(VisitSummaryRoute) },
+            onAddVisitSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute) },
+            onOpenMedicationList = { navController.navigateOrReturn(MedicationListRoute) },
+            // 화면정의서에 [약 등록]의 이동이 없어 다른 약 추가 버튼과 같은 04-04로 보냄 (2026-12-17 사용자 결정)
+            onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
+            bottomBar = { userName ->
                 HomeBottomBar(
+                    userName = userName,
                     isAddButtonVisible = overlay.isAddButtonVisible,
                     isAddMenuOpen = overlay.isAddMenuOpen,
                     onAddClick = { overlay = overlay.openAddMenu() },
@@ -82,18 +69,14 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
                     onOpenHealthCard = {
                         overlay = if (overlay.isAddMenuOpen) overlay.closeAddMenu() else overlay.expandHealthCard()
                     },
-                ) {
-                    addMenuActions(navController).forEach { action ->
-                        PlaceholderActionButton(
-                            action = action,
-                            onClick = {
+                    addMenuItems =
+                        addMenuItems(navController).map { item ->
+                            AddMenuItem(item.text, item.iconRes) {
                                 overlay = overlay.closeAddMenu()
-                                action.onClick()
-                            },
-                            modifier = Modifier.weight(MENU_BUTTON_WEIGHT),
-                        )
-                    }
-                }
+                                item.onClick()
+                            }
+                        },
+                )
             },
             contentOverlay = {
                 // 화면정의서 02-02: 메뉴가 열린 동안 뒤 화면을 어둡게 가리고, 바깥을 누르면 닫힘
@@ -149,12 +132,12 @@ internal fun medicationCheckActions(): List<PlaceholderAction> =
     )
 
 /** 02-02 추가 메뉴의 두 버튼, 홈의 건강 카드 바 위 [+]로 열림 */
-private fun addMenuActions(navController: NavController): List<PlaceholderAction> =
+private fun addMenuItems(navController: NavController): List<AddMenuItem> =
     listOf(
-        PlaceholderAction(REGISTER_SCHEDULE, ScreenInfo.VISIT_SCHEDULE_INPUT) {
+        AddMenuItem(REGISTER_SCHEDULE, R.drawable.ic_calendar_menu) {
             navController.navigateOrReturn(VisitScheduleInputRoute)
         },
-        PlaceholderAction(ADD_MEDICATION, ScreenInfo.MEDICATION_REGISTER) {
+        AddMenuItem(ADD_MEDICATION, R.drawable.ic_pill_menu) {
             navController.navigateOrReturn(MedicationRegisterRoute)
         },
     )
@@ -170,15 +153,6 @@ private val HomeOverlayStateSaver =
         },
     )
 
-private const val MENU = "≡"
-private const val BELL = "종"
-private const val VIEW_ALL_SCHEDULES = "전체 일정 보기"
-private const val WRITE_VISIT_MEMO = "진료 준비 메모 작성"
-private const val ADD_MEMO = "메모 추가"
-private const val START_VISIT = "진료 시작"
-private const val WRITE_VISIT_SUMMARY = "진료 요약 작성"
-private const val ADD_VISIT_SCHEDULE = "진료 일정 추가하기"
-private const val VIEW_ALL_MEDICATIONS = "먹는 약 전체 보기"
 private const val CHECK_BY_TIME = "시간대별 체크"
 private const val CHECK_BY_GROUP = "약 묶음 별 체크"
 
@@ -186,9 +160,7 @@ private const val CHECK_BY_GROUP = "약 묶음 별 체크"
 private const val NO_POPUP_ACTION = -1
 
 // 추가 메뉴의 두 버튼이 너비를 똑같이 나눠 가짐
-private const val MENU_BUTTON_WEIGHT = 1f
 private const val REGISTER_SCHEDULE = "일정 등록"
 private const val ADD_MEDICATION = "먹는 약 추가"
 
-private const val CASE_NO_UPCOMING_VISIT = "예정된 진료가 없을 때"
 private const val CASE_HAS_AS_NEEDED = "필요할 때 먹는 약이 들어 있을 때"
