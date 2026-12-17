@@ -1,5 +1,7 @@
 name-template: 'v$RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
+# 공유 로직 릴리스(shared-x.y.z)는 앱 버전 계산에서 제외
+tag-prefix: 'v'
 version-template: '$MAJOR.$MINOR.$PATCH'
 
 categories:
