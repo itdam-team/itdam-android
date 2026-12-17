@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -239,7 +240,7 @@ private fun BundleItem(
                 .then(container)
                 .padding(horizontal = spacing.lg, vertical = spacing.xs),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier =
                     Modifier
@@ -255,13 +256,16 @@ private fun BundleItem(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CheckCircle(checked = bundle.isChecked, size = BundleCircleSize)
-                Text(
-                    text = bundle.name,
-                    style = ItdamTheme.typography.medium16,
-                    color = colors.textPrimary,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                bundle.timings.forEach { timing -> SmallChip(text = timing.text(), isAsNeeded = false) }
+                // 이름과 용법 칩이 한 줄에 다 들어가지 않으면 칩을 이름 아래로 내림 (2026-12-17 사용자 결정)
+                FlowRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(text = bundle.name, style = ItdamTheme.typography.medium16, color = colors.textPrimary)
+                    bundle.timings.forEach { timing -> SmallChip(text = timing.text(), isAsNeeded = false) }
+                }
             }
             ExpandButton(isExpanded = isExpanded, onClick = { actions.onToggleExpanded(timeSlot, bundle) })
         }

@@ -7,6 +7,8 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
@@ -57,6 +59,11 @@ private val FigmaLineHeightStyle =
         trim = LineHeightStyle.Trim.None,
     )
 
+// 한글을 글자 단위가 아니라 띄어쓰기(어절) 단위로 줄바꿈, 안드로이드 13 미만은 지원하지 않아 글자 단위 그대로 (2026-12-17 사용자 결정)
+// 어절 단위 줄바꿈은 글자의 언어가 한국어일 때만 동작해 기기 언어와 상관없이 한국어로 지정
+private val KoreanPhraseLineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase)
+private val KoreanLocale = LocaleList("ko-KR")
+
 private fun pretendardStyle(
     weight: FontWeight,
     size: TextUnit,
@@ -67,6 +74,8 @@ private fun pretendardStyle(
         fontSize = size,
         lineHeight = LineHeight140Percent,
         lineHeightStyle = FigmaLineHeightStyle,
+        lineBreak = KoreanPhraseLineBreak,
+        localeList = KoreanLocale,
     )
 
 /** 디자인 시스템 글자 스타일, 피그마 이름(예: SemiBold/20)을 굵기와 크기로 이어 쓴 이름 */

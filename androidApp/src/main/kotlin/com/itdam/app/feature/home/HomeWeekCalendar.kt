@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,8 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +32,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -36,6 +40,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.theme.ItdamPalette
@@ -127,7 +132,7 @@ private fun DayCell(
             maxLines = 1,
         )
         Spacer(modifier = Modifier.height(ItdamTheme.spacing.sm))
-        DayRing(date = date, today = today, progress = progress)
+        DayRing(date = date, today = today, isSelected = isSelected, progress = progress)
         Spacer(modifier = Modifier.height(ItdamTheme.spacing.sm))
         if (hasVisit) VisitBand() else Spacer(modifier = Modifier.height(VisitBandHeight))
     }
@@ -135,13 +140,15 @@ private fun DayCell(
 
 /**
  * 날짜 숫자와 복용 진행도 고리, 04-01 High fi 고리 모양 (2026-12-16 사용자 결정)
- * 지난 날은 실선 고리, 오늘은 옅은 파랑 동그라미 위 파란 고리, 앞으로의 날짜는 점선 고리
- * 글자가 커지면 고리도 숫자를 감싸도록 커짐
+ * 지난 날은 실선 고리, 오늘은 파란 고리 · 숫자, 앞으로의 날짜는 점선 고리
+ * 고른 날짜는 옅은 파랑 동그라미를 뒤에 깖 (2026-12-17 사용자 결정)
+ * 글자가 커지면 고리도 칸 폭까지 커지고, 그래도 넘치면 숫자를 고리 안에 맞게 줄임 (2026-12-17 사용자 결정)
  */
 @Composable
 private fun DayRing(
     date: LocalDate,
     today: LocalDate,
+    isSelected: Boolean,
     progress: DailyMedicationProgress?,
 ) {
     val colors = ItdamTheme.colors
@@ -152,38 +159,44 @@ private fun DayRing(
     val fillColor = if (isToday) colors.bgBrand else ItdamPalette.primary400
     val dashedColor = colors.borderDefault
     val futureFill = colors.bgCanvas
+    val numberStyle = ItdamTheme.typography.medium16
+    val fontScale = LocalDensity.current.fontScale
 
-    Box(
-        modifier =
-            Modifier
-                .sizeIn(minWidth = TodayBackgroundSize, minHeight = TodayBackgroundSize)
-                .then(if (isToday) Modifier.background(colors.bgBrandSubtle, CircleShape) else Modifier),
-        contentAlignment = Alignment.Center,
-    ) {
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val ringSize = minOf(RingSize * fontScale, maxWidth)
+        val backgroundSize = minOf(maxOf(SelectedBackgroundSize, ringSize), maxWidth)
         Box(
             modifier =
                 Modifier
-                    .sizeIn(minWidth = RingSize, minHeight = RingSize)
-                    .drawBehind {
-                        if (isFuture) {
-                            drawCircle(futureFill)
-                            drawCircle(
-                                color = dashedColor,
-                                radius = size.minDimension / 2 - FutureRingWidth.toPx() / 2,
-                                style = Stroke(width = FutureRingWidth.toPx(), pathEffect = dashEffect()),
-                            )
-                        } else {
-                            drawProgressRing(trackColor = trackColor, fillColor = fillColor, fraction = fraction)
-                        }
-                    }.padding(RingWidth),
+                    .size(backgroundSize)
+                    .then(if (isSelected) Modifier.background(colors.bgBrandSubtle, CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = date.day.toString(),
-                style = ItdamTheme.typography.medium16,
-                color = if (isToday) colors.textBrand else colors.textPrimary,
-                maxLines = 1,
-            )
+            Box(
+                modifier =
+                    Modifier
+                        .size(ringSize)
+                        .drawBehind {
+                            if (isFuture) {
+                                drawCircle(futureFill)
+                                drawCircle(
+                                    color = dashedColor,
+                                    radius = size.minDimension / 2 - FutureRingWidth.toPx() / 2,
+                                    style = Stroke(width = FutureRingWidth.toPx(), pathEffect = dashEffect()),
+                                )
+                            } else {
+                                drawProgressRing(trackColor = trackColor, fillColor = fillColor, fraction = fraction)
+                            }
+                        }.padding(RingWidth),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(
+                    text = date.day.toString(),
+                    style = numberStyle.copy(color = if (isToday) colors.textBrand else colors.textPrimary),
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = MinNumberFontSize, maxFontSize = numberStyle.fontSize),
+                )
+            }
         }
     }
 }
@@ -284,8 +297,11 @@ private val RingSize = 32.dp
 private val RingWidth = 2.dp
 private val FutureRingWidth = 1.dp
 
-// 04-01의 오늘 동그라미 51.7은 홈 칸 폭 49보다 커서 칸 안에 들어가는 크기로 둠
-private val TodayBackgroundSize = 48.dp
+// 04-01의 고른 날 동그라미 51.7은 홈 칸 폭 49보다 커서 칸 안에 들어가는 크기로 둠
+private val SelectedBackgroundSize = 48.dp
+
+// 글자가 커져 고리에 안 들어갈 때 줄일 수 있는 가장 작은 숫자 크기, 디자인 시스템 가장 작은 글자 10
+private val MinNumberFontSize = 10.sp
 private const val TODAY_TRACK_ALPHA = 0.3f
 
 // High fi 지난 날 고리 바탕 #ECE7DD는 변수에 없어 가까운 gray200을 씀 (2026-12-17 사용자 결정)
