@@ -5,7 +5,8 @@
 ### 📱 프로젝트 소개
 
 **잇담**은 환자 본인이 복약·진료 기록을 남기고, 의료정보를 바탕으로 한 건강 카드를 관리하는 앱입니다. <br>
-화면은 Android 네이티브 Jetpack Compose로 만들고, 공유 로직만 Kotlin Multiplatform(KMP)으로 구성했습니다.
+화면은 Android 네이티브 Jetpack Compose로 만들고, 공유 로직만 Kotlin Multiplatform(KMP)으로 구성했습니다. <br>
+iOS 앱은 [itdam-ios](https://github.com/itdam-team/itdam-ios)에서 개발하며, 이 레포에서 배포한 공유 로직을 받아 씁니다.
 
 ---
 
@@ -14,8 +15,7 @@
 | 모듈 | 내용 |
 |------|------|
 | [`androidApp`](./androidApp) | Android 앱 - Jetpack Compose(Material3) 화면, Navigation Compose |
-| [`sharedLogic`](./sharedLogic) | KMP 공유 로직 - 네트워크, 오류 처리, 인증, 시간 등 (화면 코드 없음) |
-| [`iosApp`](./iosApp) | iOS 진입점(SwiftUI) - 현재는 공유 로직만 연결한 최소 화면 |
+| [`sharedLogic`](./sharedLogic) | KMP 공유 로직 - 네트워크, 오류 처리, 인증, 시간, 도메인 규칙 등 (화면 코드 없음), Android와 iOS가 함께 사용 |
 
 ---
 
@@ -44,7 +44,42 @@ release 서명은 루트 `keystore.properties`(커밋 제외, 형식은 `keystor
 - 공유 로직 테스트: `./gradlew :sharedLogic:testAndroidHostTest`
 - Android 단위 테스트: `./gradlew :androidApp:testDebugUnitTest`
 - iOS 컴파일 확인: `./gradlew :sharedLogic:compileKotlinIosSimulatorArm64`
-- iOS: Xcode에서 [`iosApp`](./iosApp)을 열어 실행
+- iOS용 XCFramework 빌드: `./gradlew :sharedLogic:assembleSharedLogicReleaseXCFramework`
+
+---
+
+### 🔄 공유 로직 작업 · 배포
+
+[`sharedLogic`](./sharedLogic)이 Android와 iOS 공유 로직의 원본입니다. iOS에서만 생긴 로직 문제도 이 레포에서 고칩니다.
+
+**작업 순서**
+
+1. 이슈를 만들어 `sharedLogic`을 수정하고 PR 생성
+2. PR에서 iOS 컴파일을 자동으로 확인 ([`shared-ios-check.yml`](./.github/workflows/shared-ios-check.yml))
+3. `develop`에 병합하면 새 버전을 자동으로 배포 ([`publish-shared.yml`](./.github/workflows/publish-shared.yml))
+4. [Releases](https://github.com/itdam-team/itdam-android/releases)의 `shared-x.y.z` 본문에 있는 버전과 체크섬으로 itdam-ios에서 버전 올리기
+
+테스트만 바뀐 PR은 배포하지 않습니다.
+
+**버전 기준**
+
+| 변경 | PR 라벨 | 예시 |
+|------|------|------|
+| 기능 추가, 내부 동작 수정 | - | `0.1.0` → `0.1.1` |
+| 공개 함수·모델의 이름, 인자, 반환값 변경이나 삭제 | `shared-breaking` | `0.1.0` → `0.2.0` |
+
+라벨은 병합하기 전에 붙여야 버전에 반영됩니다.
+
+**직접 배포할 때**
+
+`1.0.0`으로 올리거나 Kotlin · 라이브러리 버전만 바뀐 경우에는 `develop`의 커밋에 `shared-x.y.z` 태그를 올려 배포합니다. <br>
+앱 버전 태그(`vX.Y.Z`)와는 별개의 번호입니다.
+
+**iOS에서 로직이 먼저 필요할 때**
+
+1. 이 레포에 로직만 다루는 이슈를 만들어 수정하고 `develop`에 병합
+2. 배포된 버전을 itdam-ios에서 올린 뒤 iOS 화면 작업
+3. Android 화면은 이후 별도 이슈로 진행
 
 ---
 ## 📌 브랜치 전략
