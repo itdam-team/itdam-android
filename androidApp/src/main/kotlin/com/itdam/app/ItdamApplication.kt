@@ -3,7 +3,6 @@ package com.itdam.app
 import android.app.Application
 import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.di.initKoin
-import com.itdam.app.data.fake.fakeDataModule
 import com.itdam.app.di.appModule
 import org.koin.android.ext.koin.androidContext
 
@@ -20,8 +19,7 @@ internal class ItdamApplication : Application() {
                     // 네트워크 로그(URL·헤더만)는 debug 빌드 전용
                     enableNetworkLog = BuildConfig.DEBUG,
                 ),
-            // 임시 - API 명세 확정되면 fakeDataModule을 실제 저장소 모듈로 교체
-            extraModules = listOf(fakeDataModule, appModule),
+            extraModules = listOf(appModule),
         ) {
             androidContext(this@ItdamApplication)
         }

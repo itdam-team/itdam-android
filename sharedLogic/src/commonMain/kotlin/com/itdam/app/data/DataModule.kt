@@ -1,0 +1,45 @@
+package com.itdam.app.data
+
+import com.itdam.app.core.config.AppConfig
+import com.itdam.app.data.fake.FakeAccount
+import com.itdam.app.data.fake.FakeAuthRepository
+import com.itdam.app.data.fake.FakeMedicationBundleRepository
+import com.itdam.app.data.fake.FakeMedicationCheckRepository
+import com.itdam.app.data.fake.FakeQuestionnaireRepository
+import com.itdam.app.data.fake.FakeSignupRepository
+import com.itdam.app.data.fake.FakeVisitRepository
+import com.itdam.app.domain.repository.AuthRepository
+import com.itdam.app.domain.repository.MedicationBundleRepository
+import com.itdam.app.domain.repository.MedicationCheckRepository
+import com.itdam.app.domain.repository.QuestionnaireRepository
+import com.itdam.app.domain.repository.SignupRepository
+import com.itdam.app.domain.repository.VisitRepository
+import org.koin.core.module.Module
+import org.koin.core.scope.Scope
+import org.koin.dsl.module
+
+/**
+ * 저장소 등록 목록, 기능마다 [AppConfig.useMock]에 따라 mock 저장소와 서버 저장소 중 하나를 등록
+ * 서버 저장소가 아직 없는 기능은 설정과 상관없이 mock 저장소 사용
+ */
+public fun dataModule(config: AppConfig): Module =
+    module {
+        // mock 저장소들이 같은 가짜 계정을 보도록 하나만 생성
+        single { FakeAccount() }
+
+        repository<AuthRepository>(config, mock = { FakeAuthRepository(account = get()) })
+        repository<SignupRepository>(config, mock = { FakeSignupRepository(account = get()) })
+        repository<QuestionnaireRepository>(config, mock = { FakeQuestionnaireRepository() })
+        repository<MedicationBundleRepository>(config, mock = { FakeMedicationBundleRepository() })
+        repository<VisitRepository>(config, mock = { FakeVisitRepository(timeProvider = get()) })
+        repository<MedicationCheckRepository>(config, mock = { FakeMedicationCheckRepository(timeProvider = get()) })
+    }
+
+/** 저장소 하나 등록, [remote]가 없으면 설정과 상관없이 [mock] 사용 */
+private inline fun <reified T : Any> Module.repository(
+    config: AppConfig,
+    noinline mock: Scope.() -> T,
+    noinline remote: (Scope.() -> T)? = null,
+) {
+    single<T> { if (config.useMock || remote == null) mock() else remote() }
+}
