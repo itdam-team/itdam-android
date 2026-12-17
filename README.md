@@ -46,6 +46,18 @@ release 서명은 루트 `keystore.properties`(커밋 제외, 형식은 `keystor
 - iOS 컴파일 확인: `./gradlew :sharedLogic:compileKotlinIosSimulatorArm64`
 - iOS용 XCFramework 빌드: `./gradlew :sharedLogic:assembleSharedLogicReleaseXCFramework`
 
+**mock 저장소와 서버 저장소**
+
+앱은 [배포 서버](https://itdam-server.vercel.app/docs)에 요청을 보냅니다. 서버 API가 아직 없는 기능은 가상 데이터를 쓰는 mock 저장소를 씁니다. <br>
+debug 앱은 기본으로 모든 기능에 mock 저장소를 쓰고, release 앱은 서버 저장소가 있는 기능부터 서버를 씁니다. <br>
+debug 앱에서 서버 저장소를 쓰려면 루트 `local.properties`에 아래 한 줄을 적고 다시 빌드합니다.
+
+```properties
+itdam.useMock=false
+```
+
+debug 앱의 가입 단계 바꾸기 화면은 mock 저장소일 때만 나타납니다.
+
 ---
 
 ### 🔄 공유 로직 작업 · 배포
