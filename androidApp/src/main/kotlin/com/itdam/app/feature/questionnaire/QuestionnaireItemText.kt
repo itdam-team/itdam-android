@@ -4,7 +4,7 @@ import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.model.QuestionnaireItemStatus
 
-/** 01-04 체크리스트의 항목 이름, 01-13 [이어서 작성] 버튼에도 씀 (2026-12-14 사용자 결정), 지금 먹는 약은 High fi 이름 (2026-12-16 사용자 결정) */
+/** 01-04 체크리스트의 항목 이름, 01-13 [이어서 작성] 버튼에도 씀, 지금 먹는 약은 High fi 이름 */
 internal val QuestionnaireItem.checklistName: String
     get() =
         when (this) {
@@ -20,7 +20,7 @@ internal val QuestionnaireItem.numberedName: String
 
 /**
  * 문진 항목 화면 머리글의 제목, 예: "진단받은 병"
- * 순서 없이 고를 수 있어 진행도로 보이는 "1/4"는 빼고 High fi대로 이름만 씀 (2026-12-16 사용자 결정)
+ * 순서 없이 고를 수 있어 진행도로 보이는 "1/4"는 빼고 High fi대로 이름만 씀
  */
 internal val QuestionnaireItem.stepTitle: String
     get() = checklistName

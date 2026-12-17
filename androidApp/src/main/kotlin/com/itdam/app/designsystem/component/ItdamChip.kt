@@ -46,7 +46,7 @@ internal fun ItdamChip(
                 .then(clickModifier)
                 .clip(shape)
                 .background(if (selected) colors.bgBrand else colors.bgCanvas, shape)
-                // High fi 칩 높이 34 · 좌우 15를 디자인 시스템 간격 sm · lg로 맞춤 (2026-12-15 사용자 결정)
+                // High fi 칩 높이 34 · 좌우 15를 디자인 시스템 간격 sm · lg로 맞춤
                 .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.sm),
         contentAlignment = Alignment.Center,
     ) {

@@ -36,7 +36,7 @@ private val CalendarIconSize = 24.dp
  * 눌러서 날짜를 고르는 날짜 칸, 입력 칸과 같은 모양에 오른쪽 달력 아이콘 표시 (High fi 날짜 Input 기준)
  * 글자를 직접 받지 않고 [onClick]으로 고르는 창을 열며, 고르는 방법(달력 · 연도 목록)은 쓰는 화면이 정함
  * [value]가 없거나 빈 글자면 [placeholder]를 흐린 글자로 표시
- * TalkBack은 이름표와 칸을 한 번에 읽고 안내 글은 읽지 않음 (2026-12-16 사용자 결정), 이름표가 없는 빈 칸만 안내 글을 읽음
+ * TalkBack은 이름표와 칸을 한 번에 읽고 안내 글은 읽지 않음, 이름표가 없는 빈 칸만 안내 글을 읽음
  */
 @Composable
 internal fun ItdamDateField(

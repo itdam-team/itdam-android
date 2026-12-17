@@ -48,7 +48,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * 01-13 단계 완료, 문진 항목을 처음 마친 뒤 캐릭터 그림과 입력 완료 수, 다음 미응답 항목을 보여 줌
  * 아래 버튼은 위에 파란 [이어서 작성], 아래에 회색 [체크리스트로 돌아가기]를 꽉 찬 폭으로 쌓고, 미응답 항목이 없으면 [체크리스트로 돌아가기]만 보임
- * High fi는 두 버튼이 한 줄이지만 [이어서 작성] 글자가 길어 단어 중간에서 꺾여 위아래로 둠 (2026-12-16 사용자 결정)
+ * High fi는 두 버튼이 한 줄이지만 [이어서 작성] 글자가 길어 단어 중간에서 꺾여 위아래로 둠
  * 임시 - 화면정의서에 완료 화면 뒤로 규칙 나오면 교체, 시스템 뒤로 가기는 [체크리스트로 돌아가기]와 같은 곳으로 이동
  */
 @Composable
@@ -108,7 +108,7 @@ private fun QuestionnaireStepDoneScreen(
     }
 }
 
-// 그림과 제목을 버튼 위 공간의 세로 가운데에 두고, 글자가 커서 넘치면 스크롤 (2026-12-14 사용자 결정)
+// 그림과 제목을 버튼 위 공간의 세로 가운데에 두고, 글자가 커서 넘치면 스크롤
 @Composable
 private fun StepDoneContent(
     finishedItem: QuestionnaireItem,
@@ -196,7 +196,7 @@ private fun BackToChecklistButton(onClick: () -> Unit) {
 
 /**
  * 01-13 제목의 항목 이름
- * 임시 - 화면정의서 예시 문구, "과거력"을 체크리스트의 "진단받은 병"과 맞출지 확인 필요
+ * 임시 - 화면정의서 예시 문구, "과거력"을 체크리스트의 "진단받은 병"과 맞출지 정해지면 교체
  */
 private val QuestionnaireItem.doneTitle: String
     get() =

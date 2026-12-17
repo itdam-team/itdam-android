@@ -139,10 +139,10 @@ private fun DayCell(
 }
 
 /**
- * 날짜 숫자와 복용 진행도 고리, 04-01 High fi 고리 모양 (2026-12-16 사용자 결정)
+ * 날짜 숫자와 복용 진행도 고리, 04-01 High fi 고리 모양
  * 지난 날은 실선 고리, 오늘은 파란 고리 · 숫자, 앞으로의 날짜는 점선 고리
- * 고른 날짜는 옅은 파랑 동그라미를 뒤에 깖 (2026-12-17 사용자 결정)
- * 글자가 커지면 고리도 칸 폭까지 커지고, 그래도 넘치면 숫자를 고리 안에 맞게 줄임 (2026-12-17 사용자 결정)
+ * 고른 날짜는 옅은 파랑 동그라미를 뒤에 깖
+ * 글자가 커지면 고리도 칸 폭까지 커지고, 그래도 넘치면 숫자를 고리 안에 맞게 줄임
  */
 @Composable
 private fun DayRing(
@@ -201,7 +201,7 @@ private fun DayRing(
     }
 }
 
-/** 진료가 있는 날의 띠, High fi 병원 이름 자리에 「진료」 (2026-12-16 사용자 결정) */
+/** 진료가 있는 날의 띠, High fi 병원 이름 자리에 「진료」 */
 @Composable
 private fun VisitBand() {
     val borderColor = ItdamTheme.colors.borderBrand
@@ -292,7 +292,7 @@ private const val WEEKDAY_SUFFIX = "요일"
 // kotlinx-datetime DayOfWeek 순서(월 ~ 일)
 private val DAY_OF_WEEK_TEXTS = listOf("월", "화", "수", "목", "금", "토", "일")
 
-// High fi 04-01 고리 32.9 · 선 2.0 ~ 2.2를 토큰 근처 값으로 맞춤 (2026-12-16 사용자 결정)
+// High fi 04-01 고리 32.9 · 선 2.0 ~ 2.2를 토큰 근처 값으로 맞춤
 private val RingSize = 32.dp
 private val RingWidth = 2.dp
 private val FutureRingWidth = 1.dp
@@ -304,7 +304,7 @@ private val SelectedBackgroundSize = 48.dp
 private val MinNumberFontSize = 10.sp
 private const val TODAY_TRACK_ALPHA = 0.3f
 
-// High fi 지난 날 고리 바탕 #ECE7DD는 변수에 없어 가까운 gray200을 씀 (2026-12-17 사용자 결정)
+// High fi 지난 날 고리 바탕 #ECE7DD는 변수에 없어 가까운 gray200을 씀
 private val PastTrackColor = ItdamPalette.gray200
 private const val FULL_CIRCLE = 360f
 
@@ -315,7 +315,7 @@ private val DashLength = 2.dp
 private val VisitBandHeight = 16.dp
 private val VisitBandBorderWidth = 2.dp
 
-// High fi 다섯 장 가운데 네 장의 옅은 파랑 (2026-12-17 사용자 결정)
+// High fi 다섯 장 가운데 네 장의 옅은 파랑
 private const val VISIT_BAND_ALPHA = 0.1f
 
 private val PreviewToday = LocalDate(2026, 11, 18)

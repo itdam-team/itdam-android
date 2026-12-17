@@ -138,7 +138,7 @@ internal class HomeViewModel(
         save(listOf(medication.checkKey(timeSlot, bundle.id)), checked = !medication.isChecked)
     }
 
-    /** 02-03의 답, 바깥을 눌러 닫으면 [AsNeededAnswer.NOT_TAKEN]으로 받음 (2026-12-17 사용자 결정) */
+    /** 02-03의 답, 바깥을 눌러 닫으면 [AsNeededAnswer.NOT_TAKEN]으로 받음 */
     fun answerConfirmation(answer: AsNeededAnswer) {
         val confirmation = mutableUiState.value.currentConfirmation ?: return
         mutableUiState.update { it.copy(pendingConfirmations = it.pendingConfirmations.drop(1)) }
@@ -174,7 +174,7 @@ internal class HomeViewModel(
         }
     }
 
-    // 건강 카드 바의 이름, 불러오지 못하면 이름 자리만 비우고 홈은 그대로 (2026-12-17 사용자 결정)
+    // 건강 카드 바의 이름, 불러오지 못하면 이름 자리만 비우고 홈은 그대로
     private suspend fun fetchUserName() {
         val result = signupRepository.getBasicInfo()
         if (result is ApiResult.Success) mutableUiState.update { it.copy(userName = result.data?.name) }
@@ -219,5 +219,5 @@ internal class HomeViewModel(
     }
 }
 
-/** [date]가 든 주의 일요일, 달력은 일요일부터 (2026-12-16 사용자 결정) */
+/** [date]가 든 주의 일요일, 달력은 일요일부터 */
 internal fun weekStartOf(date: LocalDate): LocalDate = date.minus(date.dayOfWeek.isoDayNumber % DAYS_IN_WEEK, DateTimeUnit.DAY)

@@ -36,7 +36,7 @@ internal class DiseaseRecordViewModel(
 
     /**
      * 고른 병과 병별 기록, 연도 목록 조회, 불러오지 못하면 다시 시도 화면
-     * 처음에는 입력 완료가 아닌 첫 카드만 펼침 (2026-12-14 사용자 결정)
+     * 처음에는 입력 완료가 아닌 첫 카드만 펼침
      */
     fun load() {
         mutableUiState.update { it.copy(loadState = LoadState.Loading) }

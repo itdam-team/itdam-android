@@ -163,7 +163,7 @@ private fun FabButton(
 /**
  * 02-01 홈 아래에 고정된 건강 카드 바, 누르거나 위로 밀면 05-01 건강 카드 시트를 펼침
  * 02-02가 열린 동안 [isDimmed]로 어둡게 덮고, 누르면 메뉴만 닫힘
- * 왼쪽에 기본 정보의 이름, 이름을 불러오기 전이나 못 불러오면 이름 자리만 비움 (2026-12-17 사용자 결정)
+ * 왼쪽에 기본 정보의 이름, 이름을 불러오기 전이나 못 불러오면 이름 자리만 비움
  * 시스템 내비게이션 영역까지 바를 깔고 글은 그 위에 놓아 휴대폰의 제스처와 겹치지 않게 함
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -239,7 +239,7 @@ private const val PREVIEW_NAME = "홍길동"
 private val BarVisibleHeight = 73.dp
 private val BarHorizontalPadding = 28.dp
 
-// [+]의 크기 · 그라데이션 · 그림자는 디자인 시스템에 없는 High fi 값 그대로 (2026-12-17 사용자 결정)
+// [+]의 크기 · 그라데이션 · 그림자는 디자인 시스템에 없는 High fi 값 그대로
 private val AddButtonSize = 51.dp
 
 // 02-02 메뉴 버튼, High fi 값 (좌우 36은 간격 토큰 20 + 16, 위 32는 20 + 12, 아래 24는 20 + 4)

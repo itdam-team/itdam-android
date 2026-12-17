@@ -190,7 +190,7 @@ private fun HomeScreen(
                     LoadingOrError(loadState = uiState.loadState, onRetry = actions.onRetry)
                 }
             }
-            // 스크롤한 내용이 상태 표시줄 밑으로 비치지 않도록 그 자리에 흰 배경을 고정 (2026-12-17 사용자 결정)
+            // 스크롤한 내용이 상태 표시줄 밑으로 비치지 않도록 그 자리에 흰 배경을 고정
             Spacer(
                 modifier =
                     Modifier
@@ -252,7 +252,7 @@ private fun HeaderPanel(
     }
 }
 
-/** 머리글, 왼쪽에 오늘 날짜 하나 (2026-12-16 사용자 결정), 오른쪽에 종 → 06-04 알림 · ≡ → 06-01 더보기 */
+/** 머리글, 왼쪽에 오늘 날짜 하나, 오른쪽에 종 → 06-04 알림 · ≡ → 06-01 더보기 */
 @Composable
 private fun HomeHeader(
     today: LocalDate,
@@ -318,10 +318,10 @@ private const val MORE_DESCRIPTION = "더보기"
 private val HeaderHeight = 56.dp
 private val HeaderIconSize = 32.dp
 
-// High fi 달력 좌우 29 · 30을 토큰 조합 xl + sm으로 맞춤 (2026-12-17 사용자 결정)
+// High fi 달력 좌우 29 · 30을 토큰 조합 xl + sm으로 맞춤
 private val CalendarHorizontalPadding = 28.dp
 
-// High fi 33 · 24를 토큰 조합 xl + md · xl + xs로 맞춤 (2026-12-17 사용자 결정)
+// High fi 33 · 24를 토큰 조합 xl + md · xl + xs로 맞춤
 private val PanelToSectionSpacing = 32.dp
 private val SectionSpacing = 24.dp
 private val ShadowBlur = 4.dp

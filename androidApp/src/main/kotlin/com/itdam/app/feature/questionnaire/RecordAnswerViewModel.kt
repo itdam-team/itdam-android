@@ -48,7 +48,7 @@ internal abstract class RecordAnswerViewModel<T>(
     /** 연도 고르기 시트의 연도, 연도 칸이 없는 화면은 빈 목록 */
     protected open suspend fun loadYears(): ApiResult<List<Int>> = ApiResult.Success(emptyList())
 
-    /** 화면에 처음 들어올 때 한 번, 처음 작성이어도 앞서 저장한 답이 있으면 불러옴 (2026-12-15 사용자 결정) */
+    /** 화면에 처음 들어올 때 한 번, 처음 작성이어도 앞서 저장한 답이 있으면 불러옴 */
     fun start() {
         if (isStarted) return
         isStarted = true
@@ -80,7 +80,7 @@ internal abstract class RecordAnswerViewModel<T>(
         }
     }
 
-    /** [있어요] · [없어요], [없어요]면 기록을 숨기고 저장할 때 비움 (2026-12-14 사용자 결정) */
+    /** [있어요] · [없어요], [없어요]면 기록을 숨기고 저장할 때 비움 */
     fun selectPresence(presence: PresenceAnswer) {
         mutableUiState.update { it.copy(presence = presence) }
     }
@@ -173,7 +173,7 @@ internal abstract class RecordAnswerViewModel<T>(
 
     /**
      * [다음으로], 있나요 답과 카드의 기록 저장
-     * 추가하지 않은 입력과 펼친 카드에서 고친 값은 저장하지 않음 (2026-12-14 사용자 결정)
+     * 추가하지 않은 입력과 펼친 카드에서 고친 값은 저장하지 않음
      */
     fun goNext() {
         val state = mutableUiState.value

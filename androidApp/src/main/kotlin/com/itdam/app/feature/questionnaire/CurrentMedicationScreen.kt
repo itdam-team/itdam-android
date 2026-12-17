@@ -179,7 +179,7 @@ private fun CurrentMedicationContent(
     modifier: Modifier = Modifier,
 ) {
     val spacing = ItdamTheme.spacing
-    // 등록된 약 부분은 High fi 그림이 없어 01-07 ~ 01-10 기록 화면과 같은 틀로 놓음 (2026-12-16 사용자 결정)
+    // 등록된 약 부분은 High fi 그림이 없어 01-07 ~ 01-10 기록 화면과 같은 틀로 놓음
     Column(
         modifier =
             modifier
@@ -204,7 +204,7 @@ private fun CurrentMedicationContent(
                     actions = actions,
                 )
             }
-            // 다른 화면으로 넘어가는 유일한 할 일이라 기록 화면의 작은 [+ 추가하기] 대신 가로 꽉 찬 버튼 (2026-12-16 사용자 결정)
+            // 다른 화면으로 넘어가는 유일한 할 일이라 기록 화면의 작은 [+ 추가하기] 대신 가로 꽉 찬 버튼
             ItdamButton(
                 text = ADD_BUNDLE,
                 onClick = actions.onAdd,
@@ -217,7 +217,7 @@ private fun CurrentMedicationContent(
 
 /**
  * 약 묶음 카드, 이름 아래 약 개수 · 알림 여부를 회색 정보 태그로, 펼친 동안은 구분선 아래 약 목록과 [삭제하기] · [약 내용 수정] 표시
- * 테두리와 글자는 기록 카드와 같은 틀, 버튼은 화면정의서 그대로 (2026-12-16 사용자 결정)
+ * 테두리와 글자는 기록 카드와 같은 틀, 버튼은 화면정의서 그대로
  */
 @Composable
 private fun BundleCard(
@@ -276,7 +276,7 @@ private fun BundleCard(
 private val MedicationBundle.summary: String
     get() = "약 ${medications.size}개 · ${if (isNotificationEnabled) NOTIFICATION_ON else NOTIFICATION_OFF}"
 
-/** 펼친 묶음의 약 한 줄, 예: "· 가상약A정 · 1정씩 · 3회 · 7일분", 투약일수가 없으면 "계속 먹어요" (2026-12-14 사용자 결정) */
+/** 펼친 묶음의 약 한 줄, 예: "· 가상약A정 · 1정씩 · 3회 · 7일분", 투약일수가 없으면 "계속 먹어요" */
 private val Medication.line: String
     get() {
         val daysText = days?.let { "${it}일분" } ?: CONTINUOUS
@@ -294,7 +294,7 @@ private const val NOTIFICATION_ON = "알림 받음"
 private const val CONTINUOUS = "계속 먹어요"
 private const val CLEAR_BUNDLES_TITLE = "등록한 약을 지울까요?"
 
-// 임시 - 그림에 알림을 끈 묶음의 표기 없음, 문구 확정되면 교체 (2026-12-14 사용자 결정)
+// 임시 - 그림에 알림을 끈 묶음의 표기 없음, 문구 확정되면 교체
 private const val NOTIFICATION_OFF = "알림 안 받음"
 
 // 임시 - 화면정의서 "팝업 문구는 확인 필요", 문구 확정되면 교체

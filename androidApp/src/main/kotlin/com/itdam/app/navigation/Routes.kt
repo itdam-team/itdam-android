@@ -11,7 +11,7 @@ internal sealed interface ItdamRoute
 internal data object StartRoute : ItdamRoute
 
 // 01 가입 · 문진
-// 문진 항목 화면의 editing은 01-04에서 작성 완료 항목을 눌러 들어온 수정인지 여부 (2026-12-14 사용자 결정)
+// 문진 항목 화면의 editing은 01-04에서 작성 완료 항목을 눌러 들어온 수정인지 여부
 // 수정이면 저장 뒤 01-13 없이 01-04로 돌아가고, 항목 안의 다음 화면(01-06 · 01-09 · 01-10)에도 이어서 넘김
 
 /** 01-01 로그인 */

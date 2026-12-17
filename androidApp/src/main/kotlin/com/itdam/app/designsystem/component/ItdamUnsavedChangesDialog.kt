@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 
 private const val UNSAVED_CHANGES_TITLE = "저장하지 않고 나갈까요?"
 
-// 버튼 문구는 화면정의서에 없어 01-06 삭제 확인 팝업([취소] [삭제])과 같은 형식으로 둠 (2026-12-13 사용자 결정)
+// 버튼 문구는 화면정의서에 없어 01-06 삭제 확인 팝업([취소] [삭제])과 같은 형식으로 둠
 private const val CANCEL_TEXT = "취소"
 private const val LEAVE_TEXT = "나가기"
 

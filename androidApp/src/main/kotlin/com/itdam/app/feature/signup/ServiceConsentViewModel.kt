@@ -28,7 +28,7 @@ internal class ServiceConsentViewModel(
         mutableUiState.update { it.copy(isConsentSheetOpen = true) }
     }
 
-    /** × 닫기 · 바깥 · 뒤로 가기로 동의 시트를 닫음, 동의는 저장하지 않음, 저장 중에는 닫지 않음 (2026-12-16 사용자 결정) */
+    /** × 닫기 · 바깥 · 뒤로 가기로 동의 시트를 닫음, 동의는 저장하지 않음, 저장 중에는 닫지 않음 */
     fun closeConsentSheet() {
         if (mutableUiState.value.isSaving) return
         mutableUiState.update { it.copy(isConsentSheetOpen = false) }

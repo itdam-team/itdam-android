@@ -27,7 +27,7 @@ private fun TermsFullTextContent() {
     Text(text = FULL_TEXT_PLACEHOLDER, style = ItdamTheme.typography.regular16, color = ItdamTheme.colors.textPrimary)
 }
 
-// 임시 - 약관 전문 나오면 교체 (2026-12-14 사용자 결정)
+// 임시 - 약관 전문 나오면 교체
 private const val FULL_TEXT_PLACEHOLDER = "전문은 준비 중이에요"
 
 private const val LARGE_FONT_SCALE = 2f

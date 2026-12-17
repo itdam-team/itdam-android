@@ -64,7 +64,7 @@ internal data class ItdamColors(
     val textTertiary: Color,
 )
 
-// 디자인 시스템에 라이트 모드만 있어 다크 색은 두지 않음 (2026-12-13 사용자 결정)
+// 디자인 시스템에 라이트 모드만 있어 다크 색은 두지 않음
 internal val ItdamLightColors =
     ItdamColors(
         bgAccent = ItdamPalette.secondary500,
@@ -92,8 +92,8 @@ internal val ItdamLightColors =
         textTertiary = ItdamPalette.gray600,
     )
 
-// Material3 기본 부품이 쓰는 색 칸에 디자인 시스템 색을 연결 (2026-12-13 사용자 결정)
-// 피그마에 값 없음, 2026-12-13 사용자 결정: onSecondary · onSecondaryContainer, inversePrimary, tertiary 계열
+// Material3 기본 부품이 쓰는 색 칸에 디자인 시스템 색을 연결
+// 피그마에 값 없음: onSecondary · onSecondaryContainer, inversePrimary, tertiary 계열
 // errorContainer · onErrorContainer, scrim, surfaceTint는 Material 기본값 유지
 internal val ItdamLightColorScheme =
     lightColorScheme(

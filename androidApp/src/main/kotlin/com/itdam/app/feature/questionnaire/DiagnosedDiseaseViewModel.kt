@@ -27,7 +27,7 @@ internal class DiagnosedDiseaseViewModel(
 
     private var isStarted = false
 
-    /** 화면에 처음 들어올 때 한 번, 처음 작성이어도 앞서 저장한 답이 있으면 불러옴 (2026-12-15 사용자 결정) */
+    /** 화면에 처음 들어올 때 한 번, 처음 작성이어도 앞서 저장한 답이 있으면 불러옴 */
     fun start() {
         if (isStarted) return
         isStarted = true
@@ -57,7 +57,7 @@ internal class DiagnosedDiseaseViewModel(
         }
     }
 
-    /** [있어요] · [없어요], [없어요]면 병 목록을 숨기고 고른 병은 저장할 때 비움 (2026-12-14 사용자 결정) */
+    /** [있어요] · [없어요], [없어요]면 병 목록을 숨기고 고른 병은 저장할 때 비움 */
     fun selectPresence(presence: PresenceAnswer) {
         mutableUiState.update { it.copy(answer = it.answer.copy(presence = presence)) }
     }
@@ -88,7 +88,7 @@ internal class DiagnosedDiseaseViewModel(
 
     /**
      * [추가하기], 적은 병명을 칩으로 더해 고른 상태로 두고 시트를 닫음
-     * 이미 있는 이름이면 새 칩을 만들지 않고 그 칩을 고름 (2026-12-14 사용자 결정)
+     * 이미 있는 이름이면 새 칩을 만들지 않고 그 칩을 고름
      */
     fun addDisease() {
         mutableUiState.update { state ->

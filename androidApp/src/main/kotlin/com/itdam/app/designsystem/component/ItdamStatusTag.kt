@@ -11,7 +11,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 /**
  * 미응답 · 입력 완료 같은 작은 상태 표시 (High fi 체크리스트 기준)
  * [completed]가 참이면 옅은 브랜드 색 바탕, 아니면 옅은 회색 바탕
- * High fi 글자 · 모서리 10.7은 medium10 · md, 좌우 10.7은 md로 맞춤 (2026-12-15 사용자 결정)
+ * High fi 글자 · 모서리 10.7은 medium10 · md, 좌우 10.7은 md로 맞춤
  */
 @Composable
 internal fun ItdamStatusTag(

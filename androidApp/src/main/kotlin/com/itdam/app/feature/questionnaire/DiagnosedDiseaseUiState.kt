@@ -65,7 +65,7 @@ internal sealed interface DiagnosedDiseaseEvent {
 
 /**
  * 01-05 병명 칩 목록, 그림의 순서대로 둠
- * 임시 - 병명 목록 확정되면 교체 (2026-12-14 사용자 결정)
+ * 임시 - 병명 목록 확정되면 교체
  */
 internal val PresetDiseases: List<String> =
     listOf("고혈압", "당뇨병", "이상지질혈증", "심부전", "심근경색", "부정맥", "천식", "COPD", "폐렴", "신부전", "뇌졸중")

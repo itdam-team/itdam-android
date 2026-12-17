@@ -46,7 +46,7 @@ internal fun MedicalDeviceScreen(
 /**
  * 종류 칸과 종류 칩, 넣은 연도 칸, 비고 칸
  * 칩을 누르면 종류 칸에 그 이름이 들어가고 칸과 같은 칩은 골라진 모양, 없는 종류는 직접 적음
- * 펼친 카드에도 같은 칸을 둠 (2026-12-14 사용자 결정)
+ * 펼친 카드에도 같은 칸을 둠
  */
 @Composable
 private fun MedicalDeviceFields(
@@ -99,7 +99,7 @@ private val MedicalDeviceTexts =
         periodTitle = PERIOD_LABEL,
     )
 
-/** 카드 제목은 종류, 정보 태그는 연도와 비고 중 적은 것 (2026-12-14 사용자 결정) */
+/** 카드 제목은 종류, 정보 태그는 연도와 비고 중 적은 것 */
 private val MedicalDeviceCardText =
     RecordCardText(
         title = { it.primary },

@@ -26,7 +26,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 /**
  * 테두리가 있는 목록 한 줄, 왼쪽에 제목과 보조 글, 오른쪽 끝에 [trailing] 글자 표시
  * 줄끼리는 md 간격으로 띄워 쌓음
- * [showsArrow]가 참이면 맨 오른쪽에 › 화살표를 두어 누르면 다른 화면으로 간다는 것을 보임 (2026-12-14 사용자 결정)
+ * [showsArrow]가 참이면 맨 오른쪽에 › 화살표를 두어 누르면 다른 화면으로 간다는 것을 보임
  */
 @Composable
 internal fun ItdamListRow(

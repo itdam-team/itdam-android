@@ -17,7 +17,7 @@ internal data class CurrentMedicationUiState(
 ) {
     /**
      * 나갈 때 확인 팝업을 띄울지, 들어올 때의 답에서 바뀌었거나 [있어요]인데 등록한 약을 모두 지웠을 때
-     * 묶음 삭제는 바로 저장되지만 [있어요]만 남으면 답과 약이 맞지 않아 물음 (2026-12-16 사용자 결정)
+     * 묶음 삭제는 바로 저장되지만 [있어요]만 남으면 답과 약이 맞지 않아 물음
      */
     val hasChanges: Boolean
         get() = presence != savedPresence || (presence == PresenceAnswer.YES && bundles.isEmpty())
@@ -55,5 +55,5 @@ internal sealed interface CurrentMedicationEvent {
     data object SaveFailed : CurrentMedicationEvent
 }
 
-// 임시 - 화면정의서에 문구 없음, 문구 확정되면 교체 (2026-12-16 사용자 결정)
+// 임시 - 화면정의서에 문구 없음, 문구 확정되면 교체
 private const val MEDICATION_REQUIRED_REASON = "약을 하나 이상 추가하거나 [없어요]나 [잘 몰라요]를 골라 주세요"

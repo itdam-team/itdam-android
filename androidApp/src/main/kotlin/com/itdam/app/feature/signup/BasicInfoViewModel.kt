@@ -58,12 +58,12 @@ internal class BasicInfoViewModel(
         mutableUiState.update { it.copy(gender = gender) }
     }
 
-    /** ABO 칩, 고른 칩을 다시 누르면 풀림 (2026-12-14 사용자 결정) */
+    /** ABO 칩, 고른 칩을 다시 누르면 풀림 */
     fun toggleAboBloodType(type: AboBloodType) {
         mutableUiState.update { it.copy(aboBloodType = if (it.aboBloodType == type) null else type) }
     }
 
-    /** Rh 칩, 고른 칩을 다시 누르면 풀림 (ABO 칩과 같게, 2026-12-16 사용자 결정) */
+    /** Rh 칩, 고른 칩을 다시 누르면 풀림 (ABO 칩과 같게) */
     fun toggleRhType(type: RhType) {
         mutableUiState.update { it.copy(rhType = if (it.rhType == type) null else type) }
     }

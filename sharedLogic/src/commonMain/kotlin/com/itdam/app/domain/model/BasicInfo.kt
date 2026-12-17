@@ -4,7 +4,7 @@ import kotlinx.datetime.LocalDate
 
 /**
  * 01-03 기본 정보, 건강 카드와 진료 요약의 머리말에 쓰임
- * 혈액형은 임시로 선택 항목이라 비워 둘 수 있음 (2026-12-14 사용자 결정)
+ * 혈액형은 임시로 선택 항목이라 비워 둘 수 있음
  */
 public data class BasicInfo(
     public val name: String,

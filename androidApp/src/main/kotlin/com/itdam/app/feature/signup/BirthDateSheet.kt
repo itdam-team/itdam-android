@@ -26,7 +26,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * 01-03 생년월일 달력 시트, Material3 달력에 디자인 시스템 색을 입힘 (2026-12-14 사용자 결정)
+ * 01-03 생년월일 달력 시트, Material3 달력에 디자인 시스템 색을 입힘
  * 오늘 뒤 날짜는 고를 수 없고, [선택 완료]로 넣으며 [닫기]나 바깥을 누르면 칸은 그대로
  */
 @Composable

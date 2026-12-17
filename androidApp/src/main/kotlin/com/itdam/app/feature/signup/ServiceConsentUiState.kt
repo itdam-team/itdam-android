@@ -15,7 +15,7 @@ internal enum class ConsentTerm(
 
 /**
  * 01-02 서비스 이용 동의 화면 상태, 온보딩 위에 동의 시트가 열렸는지와 시트의 체크 표시
- * 시트를 닫아도 이 화면에 머무는 동안 체크는 그대로 둠 (2026-12-16 사용자 결정)
+ * 시트를 닫아도 이 화면에 머무는 동안 체크는 그대로 둠
  */
 internal data class ServiceConsentUiState(
     val isConsentSheetOpen: Boolean = false,

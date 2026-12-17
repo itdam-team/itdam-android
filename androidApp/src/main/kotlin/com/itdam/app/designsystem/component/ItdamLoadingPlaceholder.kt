@@ -12,7 +12,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
  * 불러오는 중에 내용 자리에 두는 회색 자리 표시, 크기는 [modifier]로 내용 자리에 맞춤
- * 움직임 없는 bg/surface-subtle 상자 (피그마에 값 없음, 2026-12-13 사용자 결정)
+ * 움직임 없는 bg/surface-subtle 상자 (피그마에 값 없음)
  */
 @Composable
 internal fun ItdamLoadingPlaceholder(modifier: Modifier = Modifier) {

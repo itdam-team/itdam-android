@@ -266,7 +266,7 @@ private fun RecordAnswerContent(
         Spacer(modifier = Modifier.height(if (texts.guide != null) spacing.xl + spacing.xs else spacing.xl))
         HorizontalDivider(thickness = BorderWidth, color = DividerColor)
         Spacer(modifier = Modifier.height(spacing.xl))
-        // High fi 묶음 이름의 ∨ 아이콘은 동작이 정해지지 않아 빼고 이름표만 둠 (2026-12-16 사용자 결정)
+        // High fi 묶음 이름의 ∨ 아이콘은 동작이 정해지지 않아 빼고 이름표만 둠
         Text(text = texts.sectionLabel, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
         Spacer(modifier = Modifier.height(spacing.xl))
         RecordSection(uiState = uiState, actions = actions, cardText = cardText, fields = fields)
@@ -294,7 +294,7 @@ private fun RecordSection(
                     )
                 }
             } else {
-                // 다른 카드를 고치는 동안은 연필을 숨김, 카드 부품에 꺼진 모양이 없어서임 (2026-12-16 사용자 결정)
+                // 다른 카드를 고치는 동안은 연필을 숨김, 카드 부품에 꺼진 모양이 없어서임
                 ItdamRecordCard(
                     title = cardText.title(record),
                     tags = cardText.tags(record),
@@ -316,7 +316,7 @@ private fun RecordSection(
 
 /**
  * 연필을 눌러 펼친 기록 카드, 기록 카드와 같은 테두리에 연필 자리는 [취소], 아래에 [editContent] 표시
- * High fi에 그림이 없어 사용자가 고른 배치 (2026-12-16 사용자 결정)
+ * High fi에 그림이 없어 정한 배치
  */
 @Composable
 private fun EditingRecordCard(

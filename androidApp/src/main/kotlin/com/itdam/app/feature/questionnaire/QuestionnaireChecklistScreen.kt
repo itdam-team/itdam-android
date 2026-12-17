@@ -50,7 +50,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * 01-04 문진 체크리스트, 문진 항목 4개의 상태를 보여 주고 누른 항목 화면으로 이동
- * 작성 완료 항목은 수정으로, 건너뜀 · 미응답 항목은 처음 작성으로 엶 (2026-12-14 사용자 결정)
+ * 작성 완료 항목은 수정으로, 건너뜀 · 미응답 항목은 처음 작성으로 엶
  * [isAfterSignup]이면 [뒤로]와 시스템 뒤로 가기도 [onFinish]와 같게 건강 카드가 펼쳐진 홈으로 돌아감
  */
 @Composable
@@ -97,7 +97,7 @@ private fun QuestionnaireChecklistScreen(
         containerColor = ItdamTheme.colors.bgSurface,
         topBar = { ItdamTopBar(title = TITLE, onBack = onBack) },
         bottomBar = {
-            // 미응답이 남아 있으면 항목 작성이 먼저라 흰 버튼, 모두 답하면 [홈으로]가 다음 할 일이라 파란 버튼 (2026-12-16 사용자 결정)
+            // 미응답이 남아 있으면 항목 작성이 먼저라 흰 버튼, 모두 답하면 [홈으로]가 다음 할 일이라 파란 버튼
             ItdamBottomButton(
                 text = if (hasUnanswered) FINISH_LATER else GO_HOME,
                 onClick = onFinish,

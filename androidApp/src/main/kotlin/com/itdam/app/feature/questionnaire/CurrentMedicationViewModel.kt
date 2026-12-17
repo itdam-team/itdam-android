@@ -42,7 +42,7 @@ internal class CurrentMedicationViewModel(
                 mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
                 return@launch
             }
-            // 약을 모두 지우고 나갔으면 저장된 답은 [있어요]로 남으므로, 약이 없으면 [있어요]를 풀어 보여 줌 (2026-12-16 사용자 결정)
+            // 약을 모두 지우고 나갔으면 저장된 답은 [있어요]로 남으므로, 약이 없으면 [있어요]를 풀어 보여 줌
             val presence =
                 answer.data
                     .takeIf { it in CurrentMedicationOptions }
@@ -63,7 +63,7 @@ internal class CurrentMedicationViewModel(
     }
 
     /**
-     * [있어요]는 고르기만 하고 화면을 옮기지 않음, 약은 [약 추가하기]로 등록 (2026-12-16 사용자 결정)
+     * [있어요]는 고르기만 하고 화면을 옮기지 않음, 약은 [약 추가하기]로 등록
      * [없어요] · [잘 몰라요]는 묶음이 있으면 등록한 약을 지울지 묻는 팝업을 띄움
      */
     fun selectPresence(presence: PresenceAnswer) {
@@ -96,7 +96,7 @@ internal class CurrentMedicationViewModel(
         mutableUiState.update { it.copy(clearingPresence = null) }
     }
 
-    /** 묶음 카드의 [수정하기] · [접기], 여러 묶음을 함께 펼칠 수 있음 (2026-12-14 사용자 결정) */
+    /** 묶음 카드의 [수정하기] · [접기], 여러 묶음을 함께 펼칠 수 있음 */
     fun toggleExpanded(bundleId: String) {
         mutableUiState.update { state ->
             val expanded = state.expandedBundleIds
@@ -198,7 +198,7 @@ internal class CurrentMedicationViewModel(
         }
     }
 
-    /** 삭제가 실패하면 서버의 묶음 목록으로 맞추고 저장 실패 토스트 (2026-12-14 사용자 결정) */
+    /** 삭제가 실패하면 서버의 묶음 목록으로 맞추고 저장 실패 토스트 */
     private suspend fun reloadBundlesAfterFailure() {
         val result = medicationBundleRepository.getBundles()
         if (result is ApiResult.Success) applyBundles(result.data)
