@@ -36,7 +36,7 @@ public fun dataModule(config: AppConfig): Module =
     }
 
 /** 저장소 하나 등록, [remote]가 없으면 설정과 상관없이 [mock] 사용 */
-private inline fun <reified T : Any> Module.repository(
+internal inline fun <reified T : Any> Module.repository(
     config: AppConfig,
     noinline mock: Scope.() -> T,
     noinline remote: (Scope.() -> T)? = null,
