@@ -1,0 +1,54 @@
+# 공유 로직 배포 - develop에 병합된 커밋에 shared-x.y.z 태그를 올리면 실행
+name: Publish SharedLogic
+
+on:
+  push:
+    tags:
+      - 'shared-[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+env:
+  XCFRAMEWORK_DIR: sharedLogic/build/XCFrameworks/release
+  XCFRAMEWORK_NAME: SharedLogic.xcframework
+  ZIP_NAME: SharedLogic.xcframework.zip
+
+jobs:
+  publish:
+    # XCFramework 링크에는 Xcode가 필요해 macOS에서 실행
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      # gradle/gradle-daemon-jvm.properties와 같은 JDK
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: '21'
+
+      - name: XCFramework 빌드
+        run: ./gradlew :sharedLogic:assembleSharedLogicReleaseXCFramework --console=plain
+
+      - name: 압축
+        run: ditto -c -k --sequesterRsrc --keepParent "$XCFRAMEWORK_DIR/$XCFRAMEWORK_NAME" "$ZIP_NAME"
+
+      # 릴리스 본문의 두 줄을 iOS 레포의 Package.swift에 그대로 사용
+      - name: 릴리스 생성
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          checksum=$(swift package compute-checksum "$ZIP_NAME")
+          {
+            echo '```swift'
+            echo "let version = \"${GITHUB_REF_NAME#shared-}\""
+            echo "let checksum = \"$checksum\""
+            echo '```'
+          } > release-notes.md
+          # 앱 릴리스가 Latest로 남도록 공유 로직 릴리스는 제외
+          gh release create "$GITHUB_REF_NAME" "$ZIP_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file release-notes.md \
+            --verify-tag \
+            --latest=false
