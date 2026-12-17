@@ -316,7 +316,7 @@ private fun RecordSection(
 
 /**
  * 연필을 눌러 펼친 기록 카드, 기록 카드와 같은 테두리에 연필 자리는 [취소], 아래에 [editContent] 표시
- * High fi에 그림이 없어 정한 배치
+ * High fi에 그림 없음
  */
 @Composable
 private fun EditingRecordCard(
