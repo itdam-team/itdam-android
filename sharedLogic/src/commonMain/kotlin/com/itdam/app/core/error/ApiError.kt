@@ -1,25 +1,27 @@
 package com.itdam.app.core.error
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
-/** 서버 공통 에러 형식 {code, message, details} */
+/**
+ * 서버 공통 에러 형식 {code, message, fields?, details?}
+ *
+ * @param fields 입력 칸별 실패 이유, 칸 이름 → 이유 (예: "provider_token" → "missing")
+ * @param details 코드별 추가 정보, 내용은 code마다 다르므로 그 API를 쓰는 쪽에서 해석
+ */
 @Serializable
 public data class ApiError(
     public val code: String,
     public val message: String,
-    public val details: List<FieldError> = emptyList(),
+    public val fields: Map<String, String> = emptyMap(),
+    public val details: JsonObject = EMPTY_DETAILS,
 ) {
     public companion object {
         /** 에러 응답 본문이 공통 형식이 아닐 때 쓰는 대체 코드의 접두사 (예: HTTP_502) */
         public const val FALLBACK_CODE_PREFIX: String = "HTTP_"
 
+        private val EMPTY_DETAILS: JsonObject = JsonObject(emptyMap())
+
         public fun fallback(httpStatus: Int): ApiError = ApiError(code = "$FALLBACK_CODE_PREFIX$httpStatus", message = "")
     }
 }
-
-/** 입력값 검증 실패 항목 */
-@Serializable
-public data class FieldError(
-    public val field: String,
-    public val reason: String,
-)
