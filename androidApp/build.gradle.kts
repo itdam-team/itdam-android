@@ -44,6 +44,19 @@ dependencies {
     testImplementation(libs.kotlin.testJunit)
 }
 
+// debug 앱의 저장소 선택, 루트 local.properties(커밋 제외)에 itdam.useMock=false를 적으면 서버 저장소 사용
+// 적지 않으면 mock 저장소, release는 항상 서버 저장소
+val useMockPropertyKey = "itdam.useMock"
+val debugUseMock: Boolean =
+    Properties()
+        .apply {
+            val localPropsFile = rootProject.file("local.properties")
+            if (localPropsFile.exists()) localPropsFile.inputStream().use { stream -> load(stream) }
+        }.getProperty(useMockPropertyKey)
+        ?.let { value ->
+            value.trim().toBooleanStrictOrNull() ?: error("$useMockPropertyKey 값은 true 또는 false만 가능: $value")
+        } ?: true
+
 android {
     namespace = "com.itdam.app"
     compileSdk =
@@ -90,7 +103,7 @@ android {
         debug {
             // debug 앱을 별도 앱(com.itdam.app.debug)으로 설치해 release 앱과 나란히 사용
             applicationIdSuffix = ".debug"
-            buildConfigField("boolean", "USE_MOCK", "true")
+            buildConfigField("boolean", "USE_MOCK", debugUseMock.toString())
         }
         release {
             signingConfig = signingConfigs.getByName("release")
