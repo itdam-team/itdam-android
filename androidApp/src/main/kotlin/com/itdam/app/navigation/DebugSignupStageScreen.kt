@@ -20,11 +20,11 @@ import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.SignupStage
 
-/** debug 빌드 전용 값, 임시 화면 맨 아래 debug 버튼이 가입 단계 화면을 열 때 사용 */
+/** debug 빌드이면서 mock 저장소일 때만 있는 값, 임시 화면 맨 아래 debug 버튼이 가입 단계 화면을 열 때 사용 */
 internal val LocalOpenDebugSignupStage = compositionLocalOf<(() -> Unit)?> { null }
 
 /**
- * debug 빌드 전용 가입 단계 바꾸기 화면
+ * debug 빌드이면서 mock 저장소일 때만 쓰는 가입 단계 바꾸기 화면
  * 단계를 고르면 시작 화면부터 다시 시작해 첫 화면 분기 확인, 화면정의서에 없어 번호 없음
  */
 @Composable
@@ -62,7 +62,7 @@ internal fun DebugSignupStageScreen(
     }
 }
 
-/** 임시 화면 맨 아래 debug 버튼, debug 빌드가 아니면 그리지 않음 */
+/** 임시 화면 맨 아래 debug 버튼, debug 빌드이면서 mock 저장소일 때만 표시 */
 @Composable
 internal fun DebugSignupStageButton(modifier: Modifier = Modifier) {
     val openDebugSignupStage = LocalOpenDebugSignupStage.current ?: return

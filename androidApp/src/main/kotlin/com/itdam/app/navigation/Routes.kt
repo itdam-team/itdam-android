@@ -156,7 +156,7 @@ internal data object NotificationSettingsRoute : ItdamRoute
 @Serializable
 internal data object NotificationsRoute : ItdamRoute
 
-/** debug 빌드 전용 가입 단계 바꾸기 화면, 시작 화면 분기 확인용으로 화면정의서에 없음 */
+/** debug 빌드이면서 mock 저장소일 때만 쓰는 가입 단계 바꾸기 화면, 시작 화면 분기 확인용으로 화면정의서에 없음 */
 @Serializable
 internal data object DebugSignupStageRoute : ItdamRoute
 
