@@ -2,7 +2,6 @@ package com.itdam.app.core.result
 
 import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.error.ApiError
-import com.itdam.app.core.error.FieldError
 import com.itdam.app.core.network.createHttpClient
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -64,7 +63,7 @@ class SafeApiCallTest {
             val client =
                 client {
                     respond(
-                        """{"code":"VALIDATION_FAILED","message":"확인 필요","details":[{"field":"name","reason":"필수"}]}""",
+                        """{"code":"VALIDATION_FAILED","message":"입력 형식 오류","fields":{"name":"missing"}}""",
                         HttpStatusCode.BadRequest,
                         jsonHeaders,
                     )
@@ -74,7 +73,7 @@ class SafeApiCallTest {
 
             assertEquals(
                 ApiResult.ServerError(
-                    error = ApiError("VALIDATION_FAILED", "확인 필요", listOf(FieldError("name", "필수"))),
+                    error = ApiError("VALIDATION_FAILED", "입력 형식 오류", fields = mapOf("name" to "missing")),
                     httpStatus = 400,
                 ),
                 result,
@@ -86,14 +85,14 @@ class SafeApiCallTest {
         runTest {
             val client =
                 client {
-                    respond("""{"code":"UNAUTHORIZED","message":"로그인이 필요해요"}""", HttpStatusCode.Unauthorized, jsonHeaders)
+                    respond("""{"code":"ACCESS_TOKEN_INVALID","message":"액세스 토큰 오류"}""", HttpStatusCode.Unauthorized, jsonHeaders)
                 }
 
             val result = safeApiCall<Sample> { client.get("sample") }
 
             val error = assertIs<ApiResult.ServerError>(result)
             assertEquals(401, error.httpStatus)
-            assertEquals("UNAUTHORIZED", error.error.code)
+            assertEquals("ACCESS_TOKEN_INVALID", error.error.code)
         }
 
     @Test
