@@ -2,42 +2,71 @@ package com.itdam.app.data
 
 import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.di.coreModule
-import com.itdam.app.data.fake.FakeAccount
+import com.itdam.app.core.result.ApiResult
 import com.itdam.app.data.fake.FakeAuthRepository
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationCheckRepository
 import com.itdam.app.data.fake.FakeQuestionnaireRepository
 import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
+import com.itdam.app.domain.model.LoginProvider
+import com.itdam.app.domain.model.ServiceConsent
+import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.SignupRepository
 import com.itdam.app.domain.repository.VisitRepository
+import kotlinx.coroutines.test.runTest
 import org.koin.core.Koin
+import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
+import org.koin.dsl.module
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertSame
 
 class DataModuleTest {
     @Test
     fun useMock_registersMockRepositories() {
-        withKoin(useMock = true) { koin -> assertAllMock(koin) }
+        withKoin(dataModule(config(useMock = true))) { koin -> assertAllMock(koin) }
     }
 
     @Test
     fun useServer_keepsMockForFeaturesWithoutServerRepository() {
-        withKoin(useMock = false) { koin -> assertAllMock(koin) }
+        withKoin(dataModule(config(useMock = false))) { koin -> assertAllMock(koin) }
     }
 
     @Test
-    fun mockRepositoriesShareOneFakeAccount() {
-        withKoin(useMock = true) { koin ->
-            assertSame(koin.get<FakeAccount>(), koin.get<FakeAccount>())
-        }
+    fun repository_useMock_registersMock() {
+        withKoin(sampleModule(useMock = true)) { koin -> assertIs<MockSample>(koin.get<Sample>()) }
     }
+
+    @Test
+    fun repository_useServer_registersRemote() {
+        withKoin(sampleModule(useMock = false)) { koin -> assertIs<RemoteSample>(koin.get<Sample>()) }
+    }
+
+    @Test
+    fun repository_useServerWithoutRemote_registersMock() {
+        val module = module { repository<Sample>(config(useMock = false), mock = { MockSample }) }
+        withKoin(module) { koin -> assertIs<MockSample>(koin.get<Sample>()) }
+    }
+
+    @Test
+    fun mockRepositoriesShareOneFakeAccount() =
+        runTest {
+            withKoin(dataModule(config(useMock = true))) { koin ->
+                val auth = koin.get<AuthRepository>()
+                val signup = koin.get<SignupRepository>()
+
+                auth.login(LoginProvider.KAKAO)
+                signup.saveConsent(allAgreed)
+
+                assertEquals(ApiResult.Success(SignupStage.BASIC_INFO_PENDING), auth.currentStage())
+            }
+        }
 
     private fun assertAllMock(koin: Koin) {
         assertIs<FakeAuthRepository>(koin.get<AuthRepository>())
@@ -48,12 +77,17 @@ class DataModuleTest {
         assertIs<FakeMedicationCheckRepository>(koin.get<MedicationCheckRepository>())
     }
 
-    private fun withKoin(
-        useMock: Boolean,
+    private fun sampleModule(useMock: Boolean): Module =
+        module { repository<Sample>(config(useMock), mock = { MockSample }, remote = { RemoteSample }) }
+
+    private fun config(useMock: Boolean): AppConfig = AppConfig(baseUrl = TEST_BASE_URL, useMock = useMock)
+
+    private inline fun withKoin(
+        module: Module,
         block: (Koin) -> Unit,
     ) {
-        val config = AppConfig(baseUrl = TEST_BASE_URL, useMock = useMock)
-        val koin = koinApplication { modules(coreModule(config), dataModule(config)) }.koin
+        // 가짜 저장소가 쓰는 TimeProvider는 공통 계층에서 받음
+        val koin = koinApplication { modules(coreModule(config(useMock = true)), module) }.koin
         try {
             block(koin)
         } finally {
@@ -61,7 +95,16 @@ class DataModuleTest {
         }
     }
 
+    private interface Sample
+
+    private object MockSample : Sample
+
+    private object RemoteSample : Sample
+
     private companion object {
         const val TEST_BASE_URL = "https://example.invalid/"
+
+        val allAgreed =
+            ServiceConsent(isFourteenOrOlder = true, termsOfService = true, privacyPolicy = true, healthInformation = true)
     }
 }
