@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -15,13 +16,17 @@ kotlin {
     // 공유 로직은 모든 선언에 접근 제어자 필수, 안 적으면 빌드 실패
     explicitApi()
 
+    // iOS 레포 배포용, 기기와 시뮬레이터 프레임워크를 하나로 묶은 XCFramework
+    val iosFrameworkName = "SharedLogic"
+    val xcframework = XCFramework(iosFrameworkName)
     listOf(
         iosArm64(),
         iosSimulatorArm64(),
     ).forEach { iosTarget ->
         iosTarget.binaries.framework {
-            baseName = "SharedLogic"
+            baseName = iosFrameworkName
             isStatic = true
+            xcframework.add(this)
         }
     }
     android {
