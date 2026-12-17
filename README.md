@@ -4,9 +4,9 @@
 
 ### 📱 프로젝트 소개
 
-**잇담**은 환자 본인이 복약·진료 기록을 남기고, 의료정보를 바탕으로 한 건강 카드를 관리하는 앱입니다. <br>
-화면은 Android 네이티브 Jetpack Compose로 만들고, 공유 로직만 Kotlin Multiplatform(KMP)으로 구성했습니다. <br>
-iOS 앱은 [itdam-ios](https://github.com/itdam-team/itdam-ios)에서 개발하며, 이 레포에서 배포한 공유 로직을 받아 씁니다.
+**잇담**은 환자 본인이 복약·진료 기록을 남기고, 의료정보를 바탕으로 한 건강 카드를 관리하는 앱 <br>
+화면은 Android 네이티브 Jetpack Compose, 공유 로직만 Kotlin Multiplatform(KMP)으로 구성 <br>
+iOS 앱은 [itdam-ios](https://github.com/itdam-team/itdam-ios)에서 개발하고, 이 레포에서 배포한 공유 로직을 받아 사용
 
 ---
 
@@ -37,8 +37,8 @@ iOS 앱은 [itdam-ios](https://github.com/itdam-team/itdam-ios)에서 개발하�
 
 ### 🔧 빌드 · 테스트
 
-Android 빌드에는 `androidApp/google-services.json`이 필요합니다(커밋 제외). 
-release 서명은 루트 `keystore.properties`(커밋 제외, 형식은 `keystore.properties.example`)를 읽습니다.
+Android 빌드에는 `androidApp/google-services.json` 필요(커밋 제외) <br>
+release 서명은 루트 `keystore.properties`(커밋 제외, 형식은 `keystore.properties.example`) 사용
 
 - Android debug 빌드: `./gradlew :androidApp:assembleDebug`
 - 공유 로직 테스트: `./gradlew :sharedLogic:testAndroidHostTest`
@@ -48,21 +48,21 @@ release 서명은 루트 `keystore.properties`(커밋 제외, 형식은 `keystor
 
 **mock 저장소와 서버 저장소**
 
-앱은 [배포 서버](https://itdam-server.vercel.app/docs)에 요청을 보냅니다. 서버 API가 아직 없는 기능은 가상 데이터를 쓰는 mock 저장소를 씁니다. <br>
-debug 앱은 기본으로 모든 기능에 mock 저장소를 쓰고, release 앱은 서버 저장소가 있는 기능부터 서버를 씁니다. <br>
-debug 앱에서 서버 저장소를 쓰려면 루트 `local.properties`에 아래 한 줄을 적고 다시 빌드합니다.
+앱의 요청 대상은 [배포 서버](https://itdam-server.vercel.app/docs), 서버 API가 아직 없는 기능은 가상 데이터를 쓰는 mock 저장소 사용 <br>
+debug 앱은 기본으로 모든 기능에 mock 저장소, release 앱은 서버 저장소가 있는 기능부터 서버 사용 <br>
+debug 앱에서 서버 저장소를 쓰려면 루트 `local.properties`에 아래 한 줄을 적고 다시 빌드
 
 ```properties
 itdam.useMock=false
 ```
 
-debug 앱의 가입 단계 바꾸기 화면은 mock 저장소일 때만 나타납니다.
+debug 앱의 가입 단계 바꾸기 화면은 mock 저장소일 때만 표시
 
 ---
 
 ### 🔄 공유 로직 작업 · 배포
 
-[`sharedLogic`](./sharedLogic)이 Android와 iOS 공유 로직의 원본입니다. iOS에서만 생긴 로직 문제도 이 레포에서 고칩니다.
+[`sharedLogic`](./sharedLogic)이 Android와 iOS 공유 로직의 원본, iOS에서만 생긴 로직 문제도 이 레포에서 수정
 
 **작업 순서**
 
@@ -71,7 +71,7 @@ debug 앱의 가입 단계 바꾸기 화면은 mock 저장소일 때만 나타�
 3. `develop`에 병합하면 새 버전을 자동으로 배포 ([`publish-shared.yml`](./.github/workflows/publish-shared.yml))
 4. [Releases](https://github.com/itdam-team/itdam-android/releases)의 `shared-x.y.z` 본문에 있는 버전과 체크섬으로 itdam-ios에서 버전 올리기
 
-테스트만 바뀐 PR은 배포하지 않습니다.
+테스트만 바뀐 PR은 배포 대상에서 제외
 
 **버전 기준**
 
@@ -80,12 +80,12 @@ debug 앱의 가입 단계 바꾸기 화면은 mock 저장소일 때만 나타�
 | 기능 추가, 내부 동작 수정 | - | `0.1.0` → `0.1.1` |
 | 공개 함수·모델의 이름, 인자, 반환값 변경이나 삭제 | `shared-breaking` | `0.1.0` → `0.2.0` |
 
-라벨은 병합하기 전에 붙여야 버전에 반영됩니다.
+라벨은 병합하기 전에 붙여야 버전에 반영
 
 **직접 배포할 때**
 
-`1.0.0`으로 올리거나 Kotlin · 라이브러리 버전만 바뀐 경우에는 `develop`의 커밋에 `shared-x.y.z` 태그를 올려 배포합니다. <br>
-앱 버전 태그(`vX.Y.Z`)와는 별개의 번호입니다.
+`1.0.0`으로 올리거나 Kotlin · 라이브러리 버전만 바뀐 경우에는 `develop`의 커밋에 `shared-x.y.z` 태그를 올려 배포 <br>
+앱 버전 태그(`vX.Y.Z`)와는 별개의 번호
 
 **iOS에서 로직이 먼저 필요할 때**
 
