@@ -1,7 +1,14 @@
-# 공유 로직 배포 - develop에 병합된 커밋에 shared-x.y.z 태그를 올리면 실행
+# 공유 로직 배포 - 공유 로직이 바뀐 PR이 develop에 병합되면 버전을 올려 실행
+# 1.0.0 전환처럼 버전을 직접 정할 때는 develop의 커밋에 shared-x.y.z 태그를 올려 실행
 name: Publish SharedLogic
 
 on:
+  pull_request:
+    types: [closed]
+    branches: [develop]
+    paths:
+      - 'sharedLogic/**'
+      - '!sharedLogic/src/*Test/**'
   push:
     tags:
       - 'shared-[0-9]+.[0-9]+.[0-9]+'
@@ -9,18 +16,50 @@ on:
 permissions:
   contents: write
 
+# 연달아 병합해도 버전이 겹치지 않도록 하나씩 순서대로 실행
+concurrency:
+  group: publish-shared
+  queue: max
+
 env:
+  # 공개 함수·모델의 모양이 바뀌어 iOS 코드도 고쳐야 하는 PR에 붙이는 라벨
+  BREAKING_LABEL: shared-breaking
   XCFRAMEWORK_DIR: sharedLogic/build/XCFrameworks/release
   XCFRAMEWORK_NAME: SharedLogic.xcframework
   ZIP_NAME: SharedLogic.xcframework.zip
 
 jobs:
   publish:
+    # 병합하지 않고 닫은 PR은 제외
+    if: github.event_name == 'push' || github.event.pull_request.merged == true
     # XCFramework 링크에는 Xcode가 필요해 macOS에서 실행
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
+      # 이전 버전 태그를 읽어야 해 전체 이력을 받음
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+          fetch-depth: 0
+
+      # 평소에는 끝자리, 큰 변경 라벨이 있으면 가운데 자리를 올림
+      - name: 버전 결정
+        id: version
+        env:
+          IS_BREAKING: ${{ contains(github.event.pull_request.labels.*.name, env.BREAKING_LABEL) }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            latest=$(git tag --list --sort=-version:refname | grep -m 1 -E '^shared-[0-9]+\.[0-9]+\.[0-9]+$')
+            IFS=. read -r major minor patch <<< "${latest#shared-}"
+            if [ "$IS_BREAKING" = "true" ]; then
+              tag="shared-$major.$((minor + 1)).0"
+            else
+              tag="shared-$major.$minor.$((patch + 1))"
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       # gradle/gradle-daemon-jvm.properties와 같은 JDK
       - uses: actions/setup-java@v6
@@ -38,17 +77,18 @@ jobs:
       - name: 릴리스 생성
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
           checksum=$(swift package compute-checksum "$ZIP_NAME")
           {
             echo '```swift'
-            echo "let version = \"${GITHUB_REF_NAME#shared-}\""
+            echo "let version = \"${TAG#shared-}\""
             echo "let checksum = \"$checksum\""
             echo '```'
           } > release-notes.md
-          # 앱 릴리스가 Latest로 남도록 공유 로직 릴리스는 제외
-          gh release create "$GITHUB_REF_NAME" "$ZIP_NAME" \
-            --title "$GITHUB_REF_NAME" \
+          # 태그가 없으면 빌드한 커밋에 새로 만듦, 앱 릴리스가 Latest로 남도록 공유 로직 릴리스는 제외
+          gh release create "$TAG" "$ZIP_NAME" \
+            --target "$(git rev-parse HEAD)" \
+            --title "$TAG" \
             --notes-file release-notes.md \
-            --verify-tag \
             --latest=false
