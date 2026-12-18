@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.itdam.app.feature.visit.VisitScheduleInputScreen
 
 /** 03 진료 묶음의 화면 이동 */
 internal fun NavGraphBuilder.visitGraph(navController: NavController) {
@@ -30,25 +31,9 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
         )
     }
     composable<VisitScheduleInputRoute> {
-        PlaceholderScreen(
-            info = ScreenInfo.VISIT_SCHEDULE_INPUT,
-            actions =
-                listOf(
-                    PlaceholderAction(SAVE_SCHEDULE, ScreenInfo.HOME, CASE_NEW_SCHEDULE) {
-                        navController.navigateToHome()
-                    },
-                    PlaceholderAction(SAVE_OR_DELETE_SCHEDULE, ScreenInfo.VISIT_LIST, CASE_EDIT_STATE) {
-                        navController.navigateOrReturn(VisitListRoute)
-                    },
-                    // 임시 - 화면정의서에 이 경로의 뒤로 규칙 나오면 교체
-                    // 저장을 마친 03-02로 돌아가지 않도록 바꿔 끼워 03-05에서 뒤로 가면 03-04 진료 선택
-                    PlaceholderAction(SAVE_SCHEDULE, ScreenInfo.CHEAT_SHEET, CASE_FROM_VISIT_SELECT_TODAY) {
-                        navController.replaceCurrent(CheatSheetRoute)
-                    },
-                    PlaceholderAction(SAVE_SCHEDULE, ScreenInfo.CHEAT_SHEET, CASE_FROM_VISIT_SELECT_NOT_TODAY) {
-                        navController.replaceCurrent(CheatSheetRoute)
-                    },
-                ),
+        VisitScheduleInputScreen(
+            onCreated = { navController.navigateToHome() },
+            onBack = { navController.popBackStack() },
         )
     }
     composable<VisitSelectRoute> {
@@ -134,8 +119,6 @@ private const val ADD_SCHEDULE = "일정 추가"
 private const val UPCOMING_VISIT_BUTTON = "다가오는 진료 카드 버튼"
 private const val EDIT = "수정"
 private const val VIEW_OR_WRITE_SUMMARY = "요약 보기 · 요약 작성"
-private const val SAVE_SCHEDULE = "일정 저장"
-private const val SAVE_OR_DELETE_SCHEDULE = "일정 저장 · 일정 삭제"
 private const val QR_SHORTCUT = "QR 바로가기"
 private const val VISIT_FINISHED = "진료 끝났어요 →"
 private const val SAVE_MEMO = "저장하기"
@@ -151,9 +134,6 @@ private const val ADD_IF_NOT_IN_LIST = "목록에 없다면 진료 일정을 추
 private const val ADD_SCHEDULE_WHEN_EMPTY = "진료 일정을 추가해보세요"
 
 private const val CASE_EDIT_STATE = "수정 상태"
-private const val CASE_NEW_SCHEDULE = "새 일정"
-private const val CASE_FROM_VISIT_SELECT_TODAY = "진료 선택에서 들어왔고 날짜가 오늘일 때 · 진료 중 상태로 열림"
-private const val CASE_FROM_VISIT_SELECT_NOT_TODAY = "진료 선택에서 들어왔고 날짜가 오늘이 아닐 때 · 미리 적는 상태로 열림"
 private const val CASE_FROM_PAST_VISIT = "진료 전체보기의 지난 진료에서 들어왔을 때"
 private const val CASE_WRITING_AHEAD = "미리 적을 때"
 private const val CASE_VISIT_TODAY = "오늘 진료 · 진료 중 상태로 열림"

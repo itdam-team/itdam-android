@@ -1,5 +1,6 @@
 package com.itdam.app.designsystem.component
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,6 +35,7 @@ private val CalendarIconSize = 24.dp
 
 /**
  * 눌러서 날짜를 고르는 날짜 칸, 입력 칸과 같은 모양에 오른쪽 달력 아이콘 표시 (High fi 날짜 Input 기준)
+ * 시각처럼 아래에 고르는 칩을 펼치는 칸은 [icon]을 아래 화살표로 바꿔 씀 (High fi 03-02 방문 시간)
  * 글자를 직접 받지 않고 [onClick]으로 고르는 창을 열며, 고르는 방법(달력 · 연도 목록)은 쓰는 화면이 정함
  * [value]가 없거나 빈 글자면 [placeholder]를 흐린 글자로 표시
  * TalkBack은 이름표와 칸을 한 번에 읽고 안내 글은 읽지 않음, 이름표가 없는 빈 칸만 안내 글을 읽음
@@ -46,6 +48,7 @@ internal fun ItdamDateField(
     modifier: Modifier = Modifier,
     label: String? = null,
     enabled: Boolean = true,
+    icon: ItdamPickerIcon = ItdamPickerIcon.Calendar,
 ) {
     val colors = ItdamTheme.colors
     val typography = ItdamTheme.typography
@@ -86,18 +89,32 @@ internal fun ItdamDateField(
                 modifier = Modifier.weight(FILL_REMAINING_WEIGHT).clearAndSetSemantics {},
             )
             Icon(
-                painter = painterResource(R.drawable.ic_calendar),
+                painter = painterResource(icon.drawableRes),
                 contentDescription = null,
-                tint = if (enabled) colors.iconSecondary else colors.textDisabled,
+                tint =
+                    when {
+                        !enabled -> colors.textDisabled
+                        icon == ItdamPickerIcon.Calendar -> colors.iconSecondary
+                        else -> colors.iconDefault
+                    },
                 modifier = Modifier.size(CalendarIconSize),
             )
         }
     }
 }
 
+/** 고르는 칸 오른쪽 아이콘, 달력(High fi 회색)과 아래 화살표(High fi 검정) */
+internal enum class ItdamPickerIcon(
+    @param:DrawableRes val drawableRes: Int,
+) {
+    Calendar(R.drawable.ic_calendar),
+    Dropdown(R.drawable.ic_expand),
+}
+
 private const val PREVIEW_LABEL = "진단 시기"
 private const val PREVIEW_PLACEHOLDER = "YY.MM.DD"
 private const val PREVIEW_VALUE = "24.01.01"
+private const val PREVIEW_TIME_PLACEHOLDER = "00:00"
 
 @ComponentPreviews
 @Composable
@@ -106,5 +123,6 @@ private fun ItdamDateFieldPreview() {
         ItdamDateField(value = null, placeholder = PREVIEW_PLACEHOLDER, onClick = {}, label = PREVIEW_LABEL)
         ItdamDateField(value = PREVIEW_VALUE, placeholder = PREVIEW_PLACEHOLDER, onClick = {})
         ItdamDateField(value = null, placeholder = PREVIEW_PLACEHOLDER, onClick = {}, enabled = false)
+        ItdamDateField(value = null, placeholder = PREVIEW_TIME_PLACEHOLDER, onClick = {}, icon = ItdamPickerIcon.Dropdown)
     }
 }
