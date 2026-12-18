@@ -54,7 +54,7 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             onOpenVisitList = { navController.navigateOrReturn(VisitListRoute) },
             onOpenCheatSheet = { navController.navigateOrReturn(CheatSheetRoute) },
             onOpenVisitSummary = { navController.navigateOrReturn(VisitSummaryRoute) },
-            onAddVisitSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute) },
+            onAddVisitSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute()) },
             onOpenMedicationList = { navController.navigateOrReturn(MedicationListRoute) },
             // 화면정의서에 [약 등록]의 이동이 없어 다른 약 추가 버튼과 같은 04-04로 보냄
             onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
@@ -135,7 +135,7 @@ internal fun medicationCheckActions(): List<PlaceholderAction> =
 private fun addMenuItems(navController: NavController): List<AddMenuItem> =
     listOf(
         AddMenuItem(REGISTER_SCHEDULE, R.drawable.ic_calendar_menu) {
-            navController.navigateOrReturn(VisitScheduleInputRoute)
+            navController.navigateOrReturn(VisitScheduleInputRoute())
         },
         AddMenuItem(ADD_MEDICATION, R.drawable.ic_pill_menu) {
             navController.navigateOrReturn(MedicationRegisterRoute)

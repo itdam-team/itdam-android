@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -42,8 +43,13 @@ import com.itdam.app.R
 import com.itdam.app.designsystem.component.BorderWidth
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamBottomButton
+import com.itdam.app.designsystem.component.ItdamButton
+import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamChip
 import com.itdam.app.designsystem.component.ItdamDateField
+import com.itdam.app.designsystem.component.ItdamDialog
+import com.itdam.app.designsystem.component.ItdamLoadError
+import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamPickerIcon
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamToastHost
@@ -58,17 +64,21 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.number
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * 03-02 진료 일정 입력, 병원 또는 진료과와 방문일을 채워야 [일정 저장]이 켜짐
- * [뒤로]와 시스템 뒤로 가기는 입력이 있으면 "저장하지 않고 나갈까요?" 팝업을 띄움
+ * [editingVisitId]가 있으면 저장된 값이 채워진 수정 상태로 열리고 [일정 삭제]를 보여 줌
+ * [뒤로]와 시스템 뒤로 가기는 저장하지 않은 입력이 있으면 "저장하지 않고 나갈까요?" 팝업을 띄움
  */
 @Composable
 internal fun VisitScheduleInputScreen(
     onCreated: (visitId: String) -> Unit,
+    onUpdatedOrDeleted: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: VisitScheduleInputViewModel = koinViewModel(),
+    editingVisitId: String? = null,
+    viewModel: VisitScheduleInputViewModel = koinViewModel { parametersOf(editingVisitId) },
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val toastHostState = remember { SnackbarHostState() }
@@ -78,6 +88,7 @@ internal fun VisitScheduleInputScreen(
         viewModel.events.collect { event ->
             when (event) {
                 is VisitScheduleInputEvent.Created -> onCreated(event.visitId)
+                VisitScheduleInputEvent.Updated, VisitScheduleInputEvent.Deleted -> onUpdatedOrDeleted()
                 VisitScheduleInputEvent.SaveFailed -> toastHostState.showSaveFailedToast()
             }
         }
@@ -96,6 +107,8 @@ internal fun VisitScheduleInputScreen(
                 onDiseaseToggle = viewModel::toggleDisease,
                 onCustomDiseaseNameChange = viewModel::changeCustomDiseaseName,
                 onOpenPrepNote = viewModel::openPrepNoteSheet,
+                onDelete = viewModel::requestDelete,
+                onRetryLoad = viewModel::load,
                 onSave = viewModel::save,
             ),
         toastHostState = toastHostState,
@@ -116,6 +129,18 @@ internal fun VisitScheduleInputScreen(
             onApply = viewModel::applyPrepNote,
             onDismiss = viewModel::closePrepNoteSheet,
         )
+    }
+    if (uiState.isDeleteDialogOpen) {
+        // 임시 - 문구 확정되면 교체, 화면정의서 03-02 3번의 문구
+        ItdamDialog(onDismiss = viewModel::dismissDeleteDialog, title = DELETE_DIALOG_TITLE) {
+            ItdamButton(
+                text = CANCEL,
+                onClick = viewModel::dismissDeleteDialog,
+                type = ItdamButtonType.Secondary,
+                modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
+            )
+            ItdamButton(text = DELETE, onClick = viewModel::delete, modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
+        }
     }
     if (uiState.isLeaveDialogOpen) {
         ItdamUnsavedChangesDialog(
@@ -138,6 +163,8 @@ private class VisitScheduleInputActions(
     val onDiseaseToggle: (VisitDisease) -> Unit,
     val onCustomDiseaseNameChange: (String) -> Unit,
     val onOpenPrepNote: () -> Unit,
+    val onDelete: () -> Unit,
+    val onRetryLoad: () -> Unit,
     val onSave: () -> Unit,
 )
 
@@ -155,55 +182,86 @@ private fun VisitScheduleInputScreen(
         bottomBar = { ItdamBottomButton(text = SAVE, onClick = actions.onSave, enabled = uiState.canSave) },
         snackbarHost = { ItdamToastHost(hostState = toastHostState) },
     ) { innerPadding ->
-        // High fi 칸 사이 14를 디자인 시스템 lg로 맞춤
-        Column(
-            modifier =
-                Modifier
-                    .padding(innerPadding)
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(all = ItdamTheme.spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
-        ) {
-            Text(
-                text = HEADER_TITLE,
-                style = ItdamTheme.typography.semiBold20,
-                color = ItdamTheme.colors.textPrimary,
-                modifier = Modifier.semantics { heading() },
-            )
-            ItdamTextField(
-                value = uiState.hospitalText,
-                onValueChange = actions.onHospitalTextChange,
-                label = HOSPITAL_LABEL,
-                placeholder = HOSPITAL_PLACEHOLDER,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            ItdamDateField(
-                value = uiState.date?.toDisplayText(),
-                placeholder = DATE_PLACEHOLDER,
-                onClick = actions.onOpenCalendar,
-                label = DATE_LABEL,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            ItdamDateField(
-                value = uiState.time?.toFieldText(),
-                placeholder = TIME_PLACEHOLDER,
-                onClick = actions.onToggleTimeChips,
-                label = TIME_LABEL,
-                icon = ItdamPickerIcon.Dropdown,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (uiState.isTimeChipsOpen) {
-                TimeChips(selectedTime = uiState.time, onSelect = actions.onTimeSelect)
+        when {
+            uiState.isLoading -> {
+                ItdamLoadingPlaceholder(modifier = Modifier.padding(innerPadding).fillMaxSize())
             }
-            DiseaseChoice(
-                selected = uiState.disease,
-                customDiseaseName = uiState.customDiseaseName,
-                showsCustomDiseaseName = uiState.showsCustomDiseaseName,
-                onToggle = actions.onDiseaseToggle,
-                onCustomDiseaseNameChange = actions.onCustomDiseaseNameChange,
+
+            uiState.isLoadFailed -> {
+                Box(modifier = Modifier.padding(innerPadding).fillMaxSize(), contentAlignment = Alignment.Center) {
+                    ItdamLoadError(onRetry = actions.onRetryLoad)
+                }
+            }
+
+            else -> {
+                VisitScheduleForm(uiState = uiState, actions = actions, modifier = Modifier.padding(innerPadding))
+            }
+        }
+    }
+}
+
+@Composable
+private fun VisitScheduleForm(
+    uiState: VisitScheduleInputUiState,
+    actions: VisitScheduleInputActions,
+    modifier: Modifier = Modifier,
+) {
+    // High fi 칸 사이 14를 디자인 시스템 lg로 맞춤
+    Column(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(all = ItdamTheme.spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
+    ) {
+        Text(
+            text = HEADER_TITLE,
+            style = ItdamTheme.typography.semiBold20,
+            color = ItdamTheme.colors.textPrimary,
+            modifier = Modifier.semantics { heading() },
+        )
+        ItdamTextField(
+            value = uiState.hospitalText,
+            onValueChange = actions.onHospitalTextChange,
+            label = HOSPITAL_LABEL,
+            placeholder = HOSPITAL_PLACEHOLDER,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        ItdamDateField(
+            value = uiState.date?.toDisplayText(),
+            placeholder = DATE_PLACEHOLDER,
+            onClick = actions.onOpenCalendar,
+            label = DATE_LABEL,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        ItdamDateField(
+            value = uiState.time?.toFieldText(),
+            placeholder = TIME_PLACEHOLDER,
+            onClick = actions.onToggleTimeChips,
+            label = TIME_LABEL,
+            icon = ItdamPickerIcon.Dropdown,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (uiState.isTimeChipsOpen) {
+            TimeChips(selectedTime = uiState.time, onSelect = actions.onTimeSelect)
+        }
+        DiseaseChoice(
+            selected = uiState.disease,
+            customDiseaseName = uiState.customDiseaseName,
+            showsCustomDiseaseName = uiState.showsCustomDiseaseName,
+            onToggle = actions.onDiseaseToggle,
+            onCustomDiseaseNameChange = actions.onCustomDiseaseNameChange,
+        )
+        PrepNoteField(prepNote = uiState.prepNote, onClick = actions.onOpenPrepNote)
+        if (uiState.isEditing) {
+            ItdamButton(
+                text = DELETE_SCHEDULE,
+                onClick = actions.onDelete,
+                type = ItdamButtonType.Text,
+                enabled = !uiState.isSaving,
+                modifier = Modifier.fillMaxWidth(),
             )
-            PrepNoteField(prepNote = uiState.prepNote, onClick = actions.onOpenPrepNote)
         }
     }
 }
@@ -362,6 +420,10 @@ private const val PREP_NOTE_LABEL = "준비할 것"
 private const val PREP_NOTE_EMPTY = "준비사항 미입력"
 private const val DESCRIPTION_SEPARATOR = ", "
 private const val SAVE = "일정 저장"
+private const val DELETE_SCHEDULE = "일정 삭제"
+private const val DELETE_DIALOG_TITLE = "이 진료 일정을 지울까요?"
+private const val CANCEL = "취소"
+private const val DELETE = "삭제"
 private const val AM_TEXT = "오전"
 private const val PM_TEXT = "오후"
 private const val NOON_HOUR = 12
@@ -379,7 +441,7 @@ private val EditIconSize = 18.dp
 
 private const val LARGE_FONT_SCALE = 2f
 private val previewToday = LocalDate(year = 2026, month = 11, day = 20)
-private val previewActions = VisitScheduleInputActions({}, {}, {}, {}, {}, {}, {}, {}, {})
+private val previewActions = VisitScheduleInputActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
 @Preview
 @Composable
@@ -401,6 +463,7 @@ private fun VisitScheduleInputScreenLargeFontPreview() {
             uiState =
                 VisitScheduleInputUiState(
                     today = previewToday,
+                    isEditing = true,
                     hospitalText = "예시내과",
                     date = LocalDate(year = 2026, month = 11, day = 22),
                     time = LocalTime(hour = 14, minute = 0),

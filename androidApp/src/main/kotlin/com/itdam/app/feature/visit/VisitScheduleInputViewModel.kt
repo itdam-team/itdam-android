@@ -21,16 +21,43 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
-/** 03-02 진료 일정 입력, 병원 또는 진료과 · 방문일 · 방문 시간 · 병 · 준비할 것 입력과 [일정 저장] 처리 */
+/**
+ * 03-02 진료 일정 입력, 병원 또는 진료과 · 방문일 · 방문 시간 · 병 · 준비할 것 입력과 [일정 저장] 처리
+ * [editingVisitId]가 있으면 수정 상태로 저장된 값을 채워 열고 [일정 삭제]도 처리
+ */
 internal class VisitScheduleInputViewModel(
+    private val editingVisitId: String?,
     private val visitRepository: VisitRepository,
     timeProvider: TimeProvider,
 ) : ViewModel() {
-    private val mutableUiState = MutableStateFlow(VisitScheduleInputUiState(today = timeProvider.today()))
+    private val mutableUiState =
+        MutableStateFlow(
+            VisitScheduleInputUiState(
+                today = timeProvider.today(),
+                isEditing = editingVisitId != null,
+                isLoading = editingVisitId != null,
+            ),
+        )
     val uiState: StateFlow<VisitScheduleInputUiState> = mutableUiState.asStateFlow()
 
     private val eventChannel = Channel<VisitScheduleInputEvent>(Channel.BUFFERED)
     val events: Flow<VisitScheduleInputEvent> = eventChannel.receiveAsFlow()
+
+    init {
+        load()
+    }
+
+    /** 수정 상태면 저장된 일정을 불러와 칸을 채움, 불러오기 실패 뒤 [다시 시도]도 이 함수 */
+    fun load() {
+        val visitId = editingVisitId ?: return
+        mutableUiState.update { it.copy(isLoading = true, isLoadFailed = false) }
+        viewModelScope.launch {
+            when (val result = visitRepository.getVisitSchedule(visitId)) {
+                is ApiResult.Success -> mutableUiState.update { it.filledWith(result.data) }
+                else -> mutableUiState.update { it.copy(isLoading = false, isLoadFailed = true) }
+            }
+        }
+    }
 
     /** 병원 또는 진료과 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeHospitalText(text: String) {
@@ -95,9 +122,9 @@ internal class VisitScheduleInputViewModel(
         }
     }
 
-    /** [뒤로], 입력이 있으면 나가기 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓 */
+    /** [뒤로], 저장하지 않은 입력이 있으면 나가기 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓 */
     fun requestLeave(): Boolean {
-        if (!mutableUiState.value.hasInput) return false
+        if (!mutableUiState.value.hasUnsavedChanges) return false
         mutableUiState.update { it.copy(isLeaveDialogOpen = true) }
         return true
     }
@@ -107,29 +134,65 @@ internal class VisitScheduleInputViewModel(
         mutableUiState.update { it.copy(isLeaveDialogOpen = false) }
     }
 
-    /** [일정 저장], 병원 또는 진료과와 방문일을 채웠을 때만 저장 */
-    fun save() {
-        val state = mutableUiState.value
-        if (!state.canSave) return
-        val date = state.date ?: return
-        mutableUiState.update { it.copy(isSaving = true) }
+    /** [일정 삭제], 삭제 확인 팝업을 띄움 */
+    fun requestDelete() {
+        mutableUiState.update { it.copy(isDeleteDialogOpen = true) }
+    }
+
+    /** 삭제 확인 팝업의 [취소]나 바깥, 팝업만 닫음 */
+    fun dismissDeleteDialog() {
+        mutableUiState.update { it.copy(isDeleteDialogOpen = false) }
+    }
+
+    /** 삭제 확인 팝업의 [삭제], 일정을 지움 */
+    fun delete() {
+        val visitId = editingVisitId ?: return
+        mutableUiState.update { it.copy(isDeleteDialogOpen = false, isSaving = true) }
         viewModelScope.launch {
-            val schedule =
-                VisitSchedule(
-                    hospitalText = state.hospitalText,
-                    date = date,
-                    time = state.time,
-                    disease = state.disease,
-                    customDiseaseName = state.customDiseaseName,
-                    prepNote = state.prepNote,
-                )
             val event =
-                when (val result = visitRepository.createVisitSchedule(schedule)) {
-                    is ApiResult.Success -> VisitScheduleInputEvent.Created(result.data)
+                when (visitRepository.deleteVisitSchedule(visitId)) {
+                    is ApiResult.Success -> VisitScheduleInputEvent.Deleted
                     else -> VisitScheduleInputEvent.SaveFailed
                 }
             mutableUiState.update { it.copy(isSaving = false) }
             eventChannel.send(event)
         }
     }
+
+    /** [일정 저장], 병원 또는 진료과와 방문일을 채웠을 때만 저장, 수정 상태면 고친 값으로 바꿈 */
+    fun save() {
+        val state = mutableUiState.value
+        if (!state.canSave) return
+        val schedule = state.toSchedule() ?: return
+        mutableUiState.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            val event =
+                if (editingVisitId == null) {
+                    when (val result = visitRepository.createVisitSchedule(schedule)) {
+                        is ApiResult.Success -> VisitScheduleInputEvent.Created(result.data)
+                        else -> VisitScheduleInputEvent.SaveFailed
+                    }
+                } else {
+                    when (visitRepository.updateVisitSchedule(editingVisitId, schedule)) {
+                        is ApiResult.Success -> VisitScheduleInputEvent.Updated
+                        else -> VisitScheduleInputEvent.SaveFailed
+                    }
+                }
+            mutableUiState.update { it.copy(isSaving = false) }
+            eventChannel.send(event)
+        }
+    }
 }
+
+private fun VisitScheduleInputUiState.filledWith(schedule: VisitSchedule): VisitScheduleInputUiState =
+    copy(
+        hospitalText = schedule.hospitalText,
+        date = schedule.date,
+        time = schedule.time,
+        disease = schedule.disease,
+        customDiseaseName = schedule.customDiseaseName.orEmpty(),
+        prepNote = schedule.prepNote.orEmpty(),
+        savedSchedule = schedule,
+        isLoading = false,
+        isLoadFailed = false,
+    )

@@ -90,9 +90,11 @@ internal data object HomeRoute : ItdamRoute
 @Serializable
 internal data object VisitListRoute : ItdamRoute
 
-/** 03-02 진료 일정 입력 */
+/** 03-02 진료 일정 입력, [editingVisitId]가 있으면 그 진료의 수정 상태 */
 @Serializable
-internal data object VisitScheduleInputRoute : ItdamRoute
+internal data class VisitScheduleInputRoute(
+    val editingVisitId: String? = null,
+) : ItdamRoute
 
 /** 03-04 진료 선택 */
 @Serializable
