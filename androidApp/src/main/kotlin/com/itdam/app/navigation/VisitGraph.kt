@@ -8,6 +8,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.domain.repository.VisitRepository
+import com.itdam.app.feature.visit.VisitScheduleDoneScreen
 import com.itdam.app.feature.visit.VisitScheduleInputScreen
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -50,10 +51,19 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
     composable<VisitScheduleInputRoute> { entry ->
         val route = entry.toRoute<VisitScheduleInputRoute>()
         VisitScheduleInputScreen(
-            onCreated = { navController.navigateToHome() },
+            // 완료 화면이 일정 입력을 바꿔 끼워, 뒤로 가면 일정 입력을 연 화면으로 이동
+            onCreated = { visitId -> navController.replaceCurrent(VisitScheduleDoneRoute(visitId)) },
             onUpdatedOrDeleted = { navController.navigateOrReturn(VisitListRoute) },
             onBack = { navController.popBackStack() },
             editingVisitId = route.editingVisitId,
+        )
+    }
+    composable<VisitScheduleDoneRoute> { entry ->
+        val route = entry.toRoute<VisitScheduleDoneRoute>()
+        VisitScheduleDoneScreen(
+            visitId = route.visitId,
+            onGoHome = { navController.navigateToHome() },
+            onBack = { navController.popBackStack() },
         )
     }
     composable<VisitSelectRoute> {

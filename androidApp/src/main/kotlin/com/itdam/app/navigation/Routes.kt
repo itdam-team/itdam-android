@@ -96,6 +96,12 @@ internal data class VisitScheduleInputRoute(
     val editingVisitId: String? = null,
 ) : ItdamRoute
 
+/** 03-02에서 새 일정을 저장한 뒤의 등록 완료 화면, 화면정의서에 번호 없음 (High fi 진료 추가 완료) */
+@Serializable
+internal data class VisitScheduleDoneRoute(
+    val visitId: String,
+) : ItdamRoute
+
 /** 03-04 진료 선택 */
 @Serializable
 internal data object VisitSelectRoute : ItdamRoute
