@@ -2,7 +2,6 @@ package com.itdam.app.feature.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,13 +13,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -31,9 +35,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -49,12 +51,13 @@ import com.itdam.app.domain.model.DailyMedicationProgress
 import com.itdam.app.domain.rule.filledFraction
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
-import kotlin.math.abs
 
 /**
  * 02-01 주간 달력, 일요일부터 7일과 날짜마다 복용 진행도 고리 · 진료 띠 표시
- * 날짜를 누르면 [onDateClick], 좌우로 밀면 [onMoveWeek]로 앞뒤 주 (왼쪽으로 밀면 다음 주)
+ * 날짜를 누르면 [onDateClick], 좌우로 밀면 손가락을 따라 앞뒤 주가 넘어오고 멈춘 주로 [onMoveWeek] (왼쪽으로 밀면 다음 주)
+ * 넘어오는 동안의 앞뒤 주는 진료 띠 · 진행도 없이 날짜만 그리고, 멈춘 뒤 불러온 값을 표시
  */
 @Composable
 internal fun HomeWeekCalendar(
@@ -67,36 +70,70 @@ internal fun HomeWeekCalendar(
     onMoveWeek: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val weekStart = weekDates.first()
+    // 처음 보인 주를 가운데 쪽으로 두고 쪽 번호와 주를 맞춤
+    val anchorWeekStart = remember { weekStart }
+    val pagerState = rememberPagerState(initialPage = CENTER_PAGE) { PAGE_COUNT }
+    val currentWeekStart by rememberUpdatedState(weekStart)
     val currentOnMoveWeek by rememberUpdatedState(onMoveWeek)
-    // 밀기 거리는 화면정의서에 없어 시스템의 드래그 시작 거리를 넘으면 한 주 옮김
-    val touchSlop = LocalViewConfiguration.current.touchSlop
 
-    Row(
-        modifier =
-            modifier.pointerInput(Unit) {
-                var dragged = 0f
-                detectHorizontalDragGestures(
-                    onDragStart = { dragged = 0f },
-                    onDragEnd = {
-                        if (abs(dragged) > touchSlop) currentOnMoveWeek(if (dragged < 0f) NEXT_WEEK else PREVIOUS_WEEK)
-                    },
-                ) { _, dragAmount -> dragged += dragAmount }
-            },
-    ) {
-        weekDates.forEachIndexed { index, date ->
+    // [오늘] 버튼처럼 밖에서 주가 바뀌면 그 주로 넘김
+    LaunchedEffect(weekStart) {
+        val target = pageOf(weekStart, anchorWeekStart)
+        if (pagerState.currentPage != target) pagerState.animateScrollToPage(target)
+    }
+    // 밀어서 멈춘 주가 지금 주와 다르면 그만큼 옮김
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { page ->
+            val weeks = page - pageOf(currentWeekStart, anchorWeekStart)
+            if (weeks != 0) currentOnMoveWeek(weeks)
+        }
+    }
+
+    HorizontalPager(state = pagerState, modifier = modifier, verticalAlignment = Alignment.Top) { page ->
+        val pageWeekStart = anchorWeekStart.plus((page - CENTER_PAGE) * DAYS_IN_WEEK, DateTimeUnit.DAY)
+        val isShownWeek = pageWeekStart == weekStart
+        WeekRow(
+            weekStart = pageWeekStart,
+            today = today,
+            selectedDate = selectedDate,
+            visitDays = if (isShownWeek) visitDays else emptySet(),
+            progress = if (isShownWeek) progress else emptyMap(),
+            onDateClick = onDateClick,
+        )
+    }
+}
+
+@Composable
+private fun WeekRow(
+    weekStart: LocalDate,
+    today: LocalDate,
+    selectedDate: LocalDate,
+    visitDays: Set<LocalDate>,
+    progress: Map<LocalDate, DailyMedicationProgress>,
+    onDateClick: (LocalDate) -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth()) {
+        repeat(DAYS_IN_WEEK) { index ->
+            val date = weekStart.plus(index, DateTimeUnit.DAY)
             DayCell(
                 date = date,
                 today = today,
                 isSelected = date == selectedDate,
                 hasVisit = date in visitDays,
                 progress = progress[date],
-                isLast = index == weekDates.lastIndex,
+                isLast = index == DAYS_IN_WEEK - 1,
                 onClick = { onDateClick(date) },
                 modifier = Modifier.weight(1f),
             )
         }
     }
 }
+
+private fun pageOf(
+    weekStart: LocalDate,
+    anchorWeekStart: LocalDate,
+): Int = CENTER_PAGE + anchorWeekStart.daysUntil(weekStart) / DAYS_IN_WEEK
 
 @Composable
 private fun DayCell(
@@ -281,8 +318,6 @@ internal fun LocalDate.fullDayText(): String = "${month.ordinal + 1}$MONTH_SUFFI
 /** 일 ~ 토 한 글자 */
 internal fun LocalDate.dayOfWeekText(): String = DAY_OF_WEEK_TEXTS[dayOfWeek.ordinal]
 
-private const val NEXT_WEEK = 1
-private const val PREVIOUS_WEEK = -1
 private const val VISIT_BAND_TEXT = "진료"
 private const val VISIT_DESCRIPTION_SUFFIX = ", 진료"
 private const val MONTH_SUFFIX = "월"
@@ -317,6 +352,10 @@ private val VisitBandBorderWidth = 2.dp
 
 // High fi 다섯 장 가운데 네 장의 옅은 파랑
 private const val VISIT_BAND_ALPHA = 0.1f
+
+// 주간 달력 쪽 수, 처음 주에서 앞뒤로 약 20년씩 넘길 수 있는 넉넉한 값
+private const val PAGE_COUNT = 2001
+private const val CENTER_PAGE = PAGE_COUNT / 2
 
 private val PreviewToday = LocalDate(2026, 11, 18)
 private const val PREVIEW_PLANNED = 4
