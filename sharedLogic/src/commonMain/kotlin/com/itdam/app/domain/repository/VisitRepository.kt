@@ -10,6 +10,9 @@ public interface VisitRepository {
     /** 다가오는 진료 카드 목록 조회, 가까운 진료부터 */
     public suspend fun getUpcomingVisitCards(): ApiResult<List<VisitCard>>
 
+    /** 다가오는 진료와 지난 진료 카드 모두 조회, 03-01 진료 전체보기에서 기간 · 탭으로 거름 */
+    public suspend fun getAllVisitCards(): ApiResult<List<VisitCard>>
+
     /** [from]부터 [to]까지(둘 다 포함) 가운데 진료가 있는 날짜 조회 */
     public suspend fun getVisitDays(
         from: LocalDate,
