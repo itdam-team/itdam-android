@@ -41,6 +41,9 @@ import com.itdam.app.domain.rule.VisitCardAction
 import com.itdam.app.domain.rule.VisitHeadline
 import com.itdam.app.domain.rule.actions
 import com.itdam.app.domain.rule.daysLeft
+import com.itdam.app.feature.visit.DaysLeftChip
+import com.itdam.app.feature.visit.VisitCardButtons
+import com.itdam.app.feature.visit.visitDateTimeText
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -127,53 +130,6 @@ private fun VisitCardItem(
         }
         Spacer(modifier = Modifier.height(spacing.xl))
         VisitCardButtons(actions = card.actions, onAction = onAction)
-    }
-}
-
-/** 『D-Day』 · 『D-n』 칩, 남은 날은 칩으로만 표시 */
-@Composable
-private fun DaysLeftChip(daysLeft: Int) {
-    Box(
-        modifier =
-            Modifier
-                .heightIn(min = ChipHeight)
-                .background(ItdamTheme.colors.bgBrandSubtle, CircleShape)
-                .padding(horizontal = ItdamTheme.spacing.sm),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = if (daysLeft == 0) D_DAY_TEXT else "$D_PREFIX$daysLeft",
-            style = ItdamTheme.typography.medium12,
-            color = ItdamTheme.colors.textBrand,
-        )
-    }
-}
-
-/** 버튼 하나는 검정 가득, 두 개는 왼쪽 검정 [메모 추가]와 오른쪽 파랑 */
-@Composable
-private fun VisitCardButtons(
-    actions: List<VisitCardAction>,
-    onAction: (VisitCardAction) -> Unit,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md)) {
-        actions.forEachIndexed { index, action ->
-            val isPrimary = actions.size > 1 && index == actions.lastIndex
-            HomeCardButton(
-                text = action.text(),
-                containerColor = if (isPrimary) ItdamTheme.colors.bgBrand else ItdamTheme.colors.bgInverse,
-                onClick = { onAction(action) },
-                modifier =
-                    Modifier.weight(
-                        if (actions.size == 1) {
-                            1f
-                        } else if (isPrimary) {
-                            PRIMARY_BUTTON_WEIGHT
-                        } else {
-                            SIDE_BUTTON_WEIGHT
-                        },
-                    ),
-            )
-        }
     }
 }
 
@@ -269,52 +225,16 @@ private fun VisitHeadline.text(): String =
         VisitHeadline.NoVisit -> NO_VISIT_TEXT
     }
 
-private fun VisitCardAction.text(): String =
-    when (this) {
-        VisitCardAction.WRITE_PREP_MEMO -> WRITE_PREP_MEMO_TEXT
-        VisitCardAction.ADD_MEMO -> ADD_MEMO_TEXT
-        VisitCardAction.START_VISIT -> START_VISIT_TEXT
-        VisitCardAction.WRITE_SUMMARY -> WRITE_SUMMARY_TEXT
-        VisitCardAction.VIEW_SUMMARY -> VIEW_SUMMARY_TEXT
-    }
-
-/** 「11월 22일 일요일 · 오후 2시」, 분이 있으면 「오후 2시 30분」, 시각이 없으면 「11월 22일 일요일」 */
-private fun VisitCard.visitDateTimeText(): String {
-    val time = time ?: return date.fullDayText()
-    val hour12 = (time.hour % HALF_DAY_HOURS).let { if (it == 0) HALF_DAY_HOURS else it }
-    val period = if (time.hour < HALF_DAY_HOURS) AM_TEXT else PM_TEXT
-    val minuteText = if (time.minute == 0) "" else " ${time.minute}$MINUTE_SUFFIX"
-    return "${date.fullDayText()}$DATE_TIME_SEPARATOR$period $hour12$HOUR_SUFFIX$minuteText"
-}
-
 private const val VIEW_ALL_VISITS_TEXT = "전체 일정 보기"
 private const val DAYS_LEFT_PREFIX = "다음 진료까지 "
 private const val DAYS_LEFT_SUFFIX = "일 남았어요"
 private const val TODAY_VISIT_TEXT = "오늘 진료가 있어요"
 private const val NO_VISIT_TEXT = "예정된 진료가 없어요"
 private const val ADD_VISIT_TEXT = "진료 일정 추가하기"
-private const val WRITE_PREP_MEMO_TEXT = "진료 준비 메모 작성"
-private const val ADD_MEMO_TEXT = "메모 추가"
-private const val START_VISIT_TEXT = "진료 시작"
-private const val WRITE_SUMMARY_TEXT = "진료 요약 작성"
-private const val VIEW_SUMMARY_TEXT = "진료 요약 보기"
-private const val D_DAY_TEXT = "D-Day"
-private const val D_PREFIX = "D-"
-private const val AM_TEXT = "오전"
-private const val PM_TEXT = "오후"
-private const val HOUR_SUFFIX = "시"
-private const val MINUTE_SUFFIX = "분"
-private const val DATE_TIME_SEPARATOR = " · "
-private const val HALF_DAY_HOURS = 12
-
-// High fi 두 버튼 폭 102 : 208
-private const val SIDE_BUTTON_WEIGHT = 102f
-private const val PRIMARY_BUTTON_WEIGHT = 208f
 
 // High fi 의사 그림 99.9 x 91.2
 private val DoctorWidth = 100.dp
 private val DoctorHeight = 91.dp
-private val ChipHeight = 17.dp
 private val AddVisitIconSize = 20.dp
 
 // High fi 지금 쪽 점 15.25 x 6을 반올림
