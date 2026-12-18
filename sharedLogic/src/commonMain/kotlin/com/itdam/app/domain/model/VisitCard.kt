@@ -1,11 +1,17 @@
 package com.itdam.app.domain.model
 
-import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
-/** 02-01 홈 캐러셀의 진료 카드 하나, 다가오는 진료의 날짜 · 시각 · 병원 · 상태 */
+/**
+ * 02-01 홈 캐러셀의 진료 카드 하나, 다가오는 진료의 날짜 · 시각 · 병원 · 상태
+ *
+ * @param time 방문 시간, 일정에 시각을 고르지 않았으면 null
+ */
 public data class VisitCard(
     public val id: String,
-    public val dateTime: LocalDateTime,
+    public val date: LocalDate,
+    public val time: LocalTime? = null,
     public val hospitalName: String,
     public val status: VisitCardStatus,
 )

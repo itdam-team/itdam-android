@@ -4,7 +4,6 @@ import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.model.VisitCardStatus
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.atTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -54,7 +53,8 @@ class VisitCardRulesTest {
         status: VisitCardStatus = VisitCardStatus.BEFORE_MEMO,
     ) = VisitCard(
         id = "visit-$date",
-        dateTime = date.atTime(LocalTime(hour = 14, minute = 0)),
+        date = date,
+        time = LocalTime(hour = 14, minute = 0),
         hospitalName = "예시내과",
         status = status,
     )

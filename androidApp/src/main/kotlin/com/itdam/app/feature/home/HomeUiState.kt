@@ -7,6 +7,7 @@ import com.itdam.app.domain.model.ScheduledBundle
 import com.itdam.app.domain.model.TimeSlotMedications
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.rule.AsNeededConfirmation
+import com.itdam.app.domain.rule.VisitCardOrder
 import com.itdam.app.domain.rule.VisitHeadline
 import com.itdam.app.domain.rule.daysLeft
 import com.itdam.app.domain.rule.isCheckEditable
@@ -42,7 +43,7 @@ internal data class HomeUiState(
 
     /** 캐러셀에 놓을 오늘과 앞으로의 진료, 가까운 진료부터 */
     val upcomingVisitCards: List<VisitCard>
-        get() = visitCards.filter { it.daysLeft(today) >= 0 }.sortedBy { it.dateTime }
+        get() = visitCards.filter { it.daysLeft(today) >= 0 }.sortedWith(VisitCardOrder)
 
     /** 약 구역이 오늘이 아닌 날짜를 보고 있는지, 그 날짜와 [오늘] 버튼을 띄움 */
     val isViewingOtherDate: Boolean

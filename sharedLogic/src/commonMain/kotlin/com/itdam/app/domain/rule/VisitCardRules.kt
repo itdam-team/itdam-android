@@ -3,10 +3,15 @@ package com.itdam.app.domain.rule
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.model.VisitCardStatus
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.daysUntil
 
 /** 진료 날짜까지 남은 날 수, 진료 당일은 0 */
-public fun VisitCard.daysLeft(today: LocalDate): Int = today.daysUntil(dateTime.date)
+public fun VisitCard.daysLeft(today: LocalDate): Int = today.daysUntil(date)
+
+/** 가까운 진료부터 놓는 순서, 같은 날은 시각 순이고 시각이 없는 진료는 그날 맨 뒤 */
+public val VisitCardOrder: Comparator<VisitCard> =
+    compareBy<VisitCard> { it.date }.thenBy(nullsLast<LocalTime>()) { it.time }
 
 /** 02-01 진료 캐러셀 위 제목, 가장 가까운 진료 기준 */
 public sealed interface VisitHeadline {

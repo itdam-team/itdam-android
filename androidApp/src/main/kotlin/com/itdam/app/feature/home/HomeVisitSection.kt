@@ -42,9 +42,7 @@ import com.itdam.app.domain.rule.VisitHeadline
 import com.itdam.app.domain.rule.actions
 import com.itdam.app.domain.rule.daysLeft
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.atTime
 
 /**
  * 02-01 진료 구역, 가장 가까운 진료 기준 제목 · [전체 일정 보기] · 진료마다 카드 한 장의 캐러셀
@@ -115,7 +113,7 @@ private fun VisitCardItem(
                 Text(text = card.hospitalName, style = ItdamTheme.typography.semiBold24, color = ItdamTheme.colors.textPrimary)
                 Spacer(modifier = Modifier.height(spacing.xs))
                 Text(
-                    text = card.dateTime.visitDateTimeText(),
+                    text = card.visitDateTimeText(),
                     style = ItdamTheme.typography.semiBold16,
                     color = ItdamTheme.colors.textTertiary,
                 )
@@ -279,11 +277,12 @@ private fun VisitCardAction.text(): String =
         VisitCardAction.WRITE_SUMMARY -> WRITE_SUMMARY_TEXT
     }
 
-/** 「11월 22일 일요일 · 오후 2시」, 분이 있으면 「오후 2시 30분」 */
-private fun LocalDateTime.visitDateTimeText(): String {
-    val hour12 = (hour % HALF_DAY_HOURS).let { if (it == 0) HALF_DAY_HOURS else it }
-    val period = if (hour < HALF_DAY_HOURS) AM_TEXT else PM_TEXT
-    val minuteText = if (minute == 0) "" else " $minute$MINUTE_SUFFIX"
+/** 「11월 22일 일요일 · 오후 2시」, 분이 있으면 「오후 2시 30분」, 시각이 없으면 「11월 22일 일요일」 */
+private fun VisitCard.visitDateTimeText(): String {
+    val time = time ?: return date.fullDayText()
+    val hour12 = (time.hour % HALF_DAY_HOURS).let { if (it == 0) HALF_DAY_HOURS else it }
+    val period = if (time.hour < HALF_DAY_HOURS) AM_TEXT else PM_TEXT
+    val minuteText = if (time.minute == 0) "" else " ${time.minute}$MINUTE_SUFFIX"
     return "${date.fullDayText()}$DATE_TIME_SEPARATOR$period $hour12$HOUR_SUFFIX$minuteText"
 }
 
@@ -326,7 +325,7 @@ private val PreviewTime = LocalTime(hour = 14, minute = 0)
 private fun previewCard(
     status: VisitCardStatus,
     date: LocalDate = PreviewToday,
-) = VisitCard(id = status.name, dateTime = date.atTime(PreviewTime), hospitalName = "예시내과", status = status)
+) = VisitCard(id = status.name, date = date, time = PreviewTime, hospitalName = "예시내과", status = status)
 
 @ComponentPreviews
 @Composable
