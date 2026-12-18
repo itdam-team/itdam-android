@@ -5,7 +5,7 @@ import com.itdam.app.domain.rule.canSaveVisitSchedule
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
-/** 03-02 진료 일정 입력 화면 상태, 달력 시트 · 시간 칩 · 나가기 확인 팝업도 이 화면의 상태로 둠 */
+/** 03-02 진료 일정 입력 화면 상태, 달력 시트 · 시간 칩 · 준비할 것 시트 · 나가기 확인 팝업도 이 화면의 상태로 둠 */
 internal data class VisitScheduleInputUiState(
     val today: LocalDate,
     val hospitalText: String = "",
@@ -13,14 +13,18 @@ internal data class VisitScheduleInputUiState(
     val time: LocalTime? = null,
     val disease: VisitDisease? = null,
     val customDiseaseName: String = "",
+    val prepNote: String = "",
     val isCalendarOpen: Boolean = false,
     val isTimeChipsOpen: Boolean = false,
+    val isPrepNoteSheetOpen: Boolean = false,
     val isLeaveDialogOpen: Boolean = false,
     val isSaving: Boolean = false,
 ) {
     /** 저장하지 않은 입력이 있는지, 하나라도 입력했으면 참 */
     val hasInput: Boolean
-        get() = hospitalText.isNotEmpty() || date != null || time != null || disease != null || customDiseaseName.isNotEmpty()
+        get() =
+            hospitalText.isNotEmpty() || date != null || time != null || disease != null ||
+                customDiseaseName.isNotEmpty() || prepNote.isNotEmpty()
 
     /** 병명 칸을 보일지, 그 밖의 진료를 골랐을 때만 */
     val showsCustomDiseaseName: Boolean

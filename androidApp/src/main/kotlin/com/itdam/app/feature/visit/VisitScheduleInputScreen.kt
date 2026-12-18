@@ -1,16 +1,24 @@
 package com.itdam.app.feature.visit
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -19,12 +27,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.itdam.app.R
+import com.itdam.app.designsystem.component.BorderWidth
+import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamBottomButton
 import com.itdam.app.designsystem.component.ItdamChip
 import com.itdam.app.designsystem.component.ItdamDateField
@@ -33,6 +49,7 @@ import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
+import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitDisease
@@ -78,6 +95,7 @@ internal fun VisitScheduleInputScreen(
                 onTimeSelect = viewModel::selectTime,
                 onDiseaseToggle = viewModel::toggleDisease,
                 onCustomDiseaseNameChange = viewModel::changeCustomDiseaseName,
+                onOpenPrepNote = viewModel::openPrepNoteSheet,
                 onSave = viewModel::save,
             ),
         toastHostState = toastHostState,
@@ -90,6 +108,13 @@ internal fun VisitScheduleInputScreen(
             today = uiState.today,
             onSelect = viewModel::selectDate,
             onDismiss = viewModel::closeCalendar,
+        )
+    }
+    if (uiState.isPrepNoteSheetOpen) {
+        PrepNoteSheet(
+            prepNote = uiState.prepNote,
+            onApply = viewModel::applyPrepNote,
+            onDismiss = viewModel::closePrepNoteSheet,
         )
     }
     if (uiState.isLeaveDialogOpen) {
@@ -112,6 +137,7 @@ private class VisitScheduleInputActions(
     val onTimeSelect: (LocalTime) -> Unit,
     val onDiseaseToggle: (VisitDisease) -> Unit,
     val onCustomDiseaseNameChange: (String) -> Unit,
+    val onOpenPrepNote: () -> Unit,
     val onSave: () -> Unit,
 )
 
@@ -176,6 +202,55 @@ private fun VisitScheduleInputScreen(
                 showsCustomDiseaseName = uiState.showsCustomDiseaseName,
                 onToggle = actions.onDiseaseToggle,
                 onCustomDiseaseNameChange = actions.onCustomDiseaseNameChange,
+            )
+            PrepNoteField(prepNote = uiState.prepNote, onClick = actions.onOpenPrepNote)
+        }
+    }
+}
+
+/** 준비할 것 칸, 누르면 시트에서 적고 칸에는 적은 글을 보여 줌 (High fi 03-02 채운 화면의 메모 칸) */
+@Composable
+private fun PrepNoteField(
+    prepNote: String,
+    onClick: () -> Unit,
+) {
+    val colors = ItdamTheme.colors
+    // High fi 모서리 15를 디자인 시스템 md로 맞춤
+    val shape = RoundedCornerShape(ItdamTheme.radius.md)
+    val written = prepNote.isNotEmpty()
+    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
+        Text(
+            text = PREP_NOTE_LABEL,
+            style = ItdamTheme.typography.medium14,
+            color = colors.textSecondary,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MinTouchSize)
+                    .clip(shape)
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .semantics { contentDescription = PREP_NOTE_LABEL + DESCRIPTION_SEPARATOR + prepNote.ifEmpty { PREP_NOTE_EMPTY } }
+                    .background(colors.bgSurface, shape)
+                    .border(BorderWidth, colors.borderDefault, shape)
+                    // High fi 안쪽 여백 15를 디자인 시스템 lg로 맞춤
+                    .padding(all = ItdamTheme.spacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
+        ) {
+            Text(
+                text = prepNote.ifEmpty { PREP_NOTE_EMPTY },
+                style = ItdamTheme.typography.medium16,
+                color = if (written) colors.textPrimary else colors.textDisabled,
+                modifier = Modifier.weight(FILL_REMAINING_WEIGHT).clearAndSetSemantics {},
+            )
+            Icon(
+                painter = painterResource(R.drawable.ic_edit),
+                contentDescription = null,
+                tint = colors.borderDefault,
+                modifier = Modifier.size(EditIconSize),
             )
         }
     }
@@ -283,6 +358,9 @@ private const val TIME_LABEL = "방문 시간"
 private const val TIME_PLACEHOLDER = "00:00"
 private const val DISEASE_LABEL = "어떤 병으로 가나요?"
 private const val CUSTOM_DISEASE_PLACEHOLDER = "어떤 진료인지 적어 주세요"
+private const val PREP_NOTE_LABEL = "준비할 것"
+private const val PREP_NOTE_EMPTY = "준비사항 미입력"
+private const val DESCRIPTION_SEPARATOR = ", "
 private const val SAVE = "일정 저장"
 private const val AM_TEXT = "오전"
 private const val PM_TEXT = "오후"
@@ -296,9 +374,12 @@ private const val ZERO_PAD = '0'
 /** 시간 칩 최소 폭, High fi 66, 글자가 커지면 넓어짐 */
 private val TimeChipMinWidth = 66.dp
 
+/** 준비할 것 칸의 연필 아이콘 크기, High fi 18 */
+private val EditIconSize = 18.dp
+
 private const val LARGE_FONT_SCALE = 2f
 private val previewToday = LocalDate(year = 2026, month = 11, day = 20)
-private val previewActions = VisitScheduleInputActions({}, {}, {}, {}, {}, {}, {}, {})
+private val previewActions = VisitScheduleInputActions({}, {}, {}, {}, {}, {}, {}, {}, {})
 
 @Preview
 @Composable
@@ -325,6 +406,7 @@ private fun VisitScheduleInputScreenLargeFontPreview() {
                     time = LocalTime(hour = 14, minute = 0),
                     disease = VisitDisease.OTHER,
                     customDiseaseName = "위염",
+                    prepNote = "혈압 수첩 챙기기",
                     isTimeChipsOpen = true,
                 ),
             actions = previewActions,

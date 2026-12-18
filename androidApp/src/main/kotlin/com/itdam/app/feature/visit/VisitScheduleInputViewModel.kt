@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
-/** 03-02 진료 일정 입력, 병원 또는 진료과 · 방문일 · 방문 시간 · 병 입력과 [일정 저장] 처리 */
+/** 03-02 진료 일정 입력, 병원 또는 진료과 · 방문일 · 방문 시간 · 병 · 준비할 것 입력과 [일정 저장] 처리 */
 internal class VisitScheduleInputViewModel(
     private val visitRepository: VisitRepository,
     timeProvider: TimeProvider,
@@ -78,6 +78,23 @@ internal class VisitScheduleInputViewModel(
         }
     }
 
+    /** 준비할 것 칸을 눌러 시트를 엶 */
+    fun openPrepNoteSheet() {
+        mutableUiState.update { it.copy(isPrepNoteSheetOpen = true) }
+    }
+
+    /** [닫기]나 바깥을 눌러 시트를 닫음, 준비할 것은 그대로 */
+    fun closePrepNoteSheet() {
+        mutableUiState.update { it.copy(isPrepNoteSheetOpen = false) }
+    }
+
+    /** 시트의 [추가하기], 적은 글을 준비할 것 칸에 넣고 시트를 닫음, 최대 글자 수를 넘는 글자는 받지 않음 */
+    fun applyPrepNote(note: String) {
+        mutableUiState.update {
+            it.copy(prepNote = note.take(VisitScheduleLimits.PREP_NOTE_MAX_LENGTH), isPrepNoteSheetOpen = false)
+        }
+    }
+
     /** [뒤로], 입력이 있으면 나가기 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓 */
     fun requestLeave(): Boolean {
         if (!mutableUiState.value.hasInput) return false
@@ -104,6 +121,7 @@ internal class VisitScheduleInputViewModel(
                     time = state.time,
                     disease = state.disease,
                     customDiseaseName = state.customDiseaseName,
+                    prepNote = state.prepNote,
                 )
             val event =
                 when (val result = visitRepository.createVisitSchedule(schedule)) {
