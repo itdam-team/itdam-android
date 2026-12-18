@@ -90,10 +90,14 @@ internal data object HomeRoute : ItdamRoute
 @Serializable
 internal data object VisitListRoute : ItdamRoute
 
-/** 03-02 진료 일정 입력, [editingVisitId]가 있으면 그 진료의 수정 상태 */
+/**
+ * 03-02 진료 일정 입력, [editingVisitId]가 있으면 그 진료의 수정 상태
+ * [fromVisitSelect]면 03-04 진료 선택에서 들어와 저장 뒤 그 진료의 03-05 커닝페이퍼를 엶
+ */
 @Serializable
 internal data class VisitScheduleInputRoute(
     val editingVisitId: String? = null,
+    val fromVisitSelect: Boolean = false,
 ) : ItdamRoute
 
 /** 03-02에서 새 일정을 저장한 뒤의 등록 완료 화면, 화면정의서에 번호 없음 (High fi 진료 추가 완료) */

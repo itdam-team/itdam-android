@@ -51,8 +51,16 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
     composable<VisitScheduleInputRoute> { entry ->
         val route = entry.toRoute<VisitScheduleInputRoute>()
         VisitScheduleInputScreen(
-            // 완료 화면이 일정 입력을 바꿔 끼워, 뒤로 가면 일정 입력을 연 화면으로 이동
-            onCreated = { visitId -> navController.replaceCurrent(VisitScheduleDoneRoute(visitId)) },
+            onCreated = { visitId ->
+                if (route.fromVisitSelect) {
+                    // 임시 - 화면정의서에 이 경로의 뒤로 규칙 나오면 교체
+                    // 저장을 마친 03-02로 돌아가지 않도록 바꿔 끼워 03-05에서 뒤로 가면 03-04 진료 선택
+                    navController.replaceCurrent(CheatSheetRoute)
+                } else {
+                    // 완료 화면이 일정 입력을 바꿔 끼워, 뒤로 가면 일정 입력을 연 화면으로 이동
+                    navController.replaceCurrent(VisitScheduleDoneRoute(visitId))
+                }
+            },
             onUpdatedOrDeleted = { navController.navigateOrReturn(VisitListRoute) },
             onBack = { navController.popBackStack() },
             editingVisitId = route.editingVisitId,
@@ -78,10 +86,10 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
                         navController.navigateOrReturn(CheatSheetRoute)
                     },
                     PlaceholderAction(ADD_IF_NOT_IN_LIST, ScreenInfo.VISIT_SCHEDULE_INPUT) {
-                        navController.navigateOrReturn(VisitScheduleInputRoute())
+                        navController.navigateOrReturn(VisitScheduleInputRoute(fromVisitSelect = true))
                     },
                     PlaceholderAction(ADD_SCHEDULE_WHEN_EMPTY, ScreenInfo.VISIT_SCHEDULE_INPUT, CASE_NO_UPCOMING_VISIT) {
-                        navController.navigateOrReturn(VisitScheduleInputRoute())
+                        navController.navigateOrReturn(VisitScheduleInputRoute(fromVisitSelect = true))
                     },
                 ),
         )
