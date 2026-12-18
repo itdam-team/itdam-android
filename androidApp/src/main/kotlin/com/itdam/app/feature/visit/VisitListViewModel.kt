@@ -6,6 +6,8 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
 import com.itdam.app.domain.repository.VisitRepository
+import com.itdam.app.domain.rule.VisitListTab
+import com.itdam.app.domain.rule.VisitPeriod
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,5 +33,25 @@ internal class VisitListViewModel(
                 else -> mutableUiState.update { it.copy(isLoading = false, isLoadFailed = !hasCards) }
             }
         }
+    }
+
+    /** 기간 칩을 눌러 기간 선택 시트를 엶 */
+    fun openPeriodSheet() {
+        mutableUiState.update { it.copy(isPeriodSheetOpen = true) }
+    }
+
+    /** [닫기]나 바깥을 눌러 시트를 닫음, 기간은 그대로 */
+    fun closePeriodSheet() {
+        mutableUiState.update { it.copy(isPeriodSheetOpen = false) }
+    }
+
+    /** 시트에서 기간을 누르면 바로 목록에 적용하고 시트를 닫음 */
+    fun selectPeriod(period: VisitPeriod) {
+        mutableUiState.update { it.copy(period = period, isPeriodSheetOpen = false) }
+    }
+
+    /** 탭 칩, [전체] [예약] [지난 진료] 가운데 하나 */
+    fun selectTab(tab: VisitListTab) {
+        mutableUiState.update { it.copy(tab = tab) }
     }
 }

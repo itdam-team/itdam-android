@@ -1,10 +1,13 @@
 package com.itdam.app.feature.visit
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -30,11 +34,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.R
+import com.itdam.app.designsystem.component.BorderWidth
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamFabButton
 import com.itdam.app.designsystem.component.ItdamLoadError
@@ -45,6 +55,7 @@ import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.model.VisitCardStatus
 import com.itdam.app.domain.rule.VisitCardAction
 import com.itdam.app.domain.rule.VisitListTab
+import com.itdam.app.domain.rule.VisitPeriod
 import com.itdam.app.domain.rule.actions
 import com.itdam.app.domain.rule.daysLeft
 import com.itdam.app.domain.rule.isPast
@@ -81,9 +92,15 @@ internal fun VisitListScreen(
                 onEditSchedule = onEditSchedule,
                 onVisitAction = onVisitAction,
                 onRetry = viewModel::load,
+                onOpenPeriodSheet = viewModel::openPeriodSheet,
+                onTabSelect = viewModel::selectTab,
             ),
         modifier = modifier,
     )
+
+    if (uiState.isPeriodSheetOpen) {
+        VisitPeriodSheet(selected = uiState.period, onSelect = viewModel::selectPeriod, onDismiss = viewModel::closePeriodSheet)
+    }
 }
 
 /** 03-01 화면에서 사용자가 누르는 일 묶음 */
@@ -93,6 +110,8 @@ private class VisitListActions(
     val onEditSchedule: (String) -> Unit,
     val onVisitAction: (VisitCard, VisitCardAction) -> Unit,
     val onRetry: () -> Unit,
+    val onOpenPeriodSheet: () -> Unit,
+    val onTabSelect: (VisitListTab) -> Unit,
 )
 
 @Composable
@@ -134,7 +153,8 @@ private fun VisitCardList(
     actions: VisitListActions,
     modifier: Modifier = Modifier,
 ) {
-    val cards = uiState.result.cards
+    val result = uiState.result
+    val cards = result.cards
     val spacing = ItdamTheme.spacing
     LazyColumn(
         modifier = modifier,
@@ -142,6 +162,16 @@ private fun VisitCardList(
         contentPadding = PaddingValues(start = spacing.xl, top = spacing.xl, end = spacing.xl, bottom = spacing.xl + AddButtonSize),
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
+        item {
+            FilterChips(
+                period = uiState.period,
+                tab = uiState.tab,
+                upcomingCount = result.upcomingCount,
+                pastCount = result.pastCount,
+                onOpenPeriodSheet = actions.onOpenPeriodSheet,
+                onTabSelect = actions.onTabSelect,
+            )
+        }
         if (cards.isEmpty()) {
             item { EmptyText(tab = uiState.tab) }
         }
@@ -155,6 +185,92 @@ private fun VisitCardList(
         }
     }
 }
+
+/** 목록 위 칩 줄, 기간 칩과 [전체] [예약 n] [지난 진료 n] 탭 칩 (High fi 03-01) */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FilterChips(
+    period: VisitPeriod,
+    tab: VisitListTab,
+    upcomingCount: Int,
+    pastCount: Int,
+    onOpenPeriodSheet: () -> Unit,
+    onTabSelect: (VisitListTab) -> Unit,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
+    ) {
+        FilterChip(selected = false, role = Role.Button, onClick = onOpenPeriodSheet) {
+            Text(text = period.chipLabel, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
+            Icon(
+                painter = painterResource(R.drawable.ic_expand),
+                contentDescription = null,
+                tint = ItdamTheme.colors.iconSecondary,
+                modifier = Modifier.size(ExpandIconSize),
+            )
+        }
+        VisitListTab.entries.forEach { chipTab ->
+            val selected = chipTab == tab
+            FilterChip(selected = selected, role = Role.RadioButton, onClick = { onTabSelect(chipTab) }) {
+                Text(
+                    text = chipTab.label(upcomingCount = upcomingCount, pastCount = pastCount),
+                    style = ItdamTheme.typography.medium14,
+                    color = if (selected) ItdamTheme.colors.textOnColor else ItdamTheme.colors.textSecondary,
+                )
+            }
+        }
+    }
+}
+
+/** 목록 위 칩 하나, 고른 칩은 파랑 바탕 · 안 고른 칩은 회색 바탕에 테두리 (High fi 03-01 칩 줄) */
+@Composable
+private fun FilterChip(
+    selected: Boolean,
+    role: Role,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val colors = ItdamTheme.colors
+    val shape = RoundedCornerShape(ItdamTheme.radius.full)
+    Row(
+        modifier =
+            Modifier
+                .minimumInteractiveComponentSize()
+                .clip(shape)
+                .selectable(selected = selected, role = role, onClick = onClick)
+                .background(if (selected) colors.bgBrand else colors.bgCanvas, shape)
+                .then(if (selected) Modifier else Modifier.border(BorderWidth, colors.borderDefault, shape))
+                // High fi 위아래 7 · 좌우 15를 디자인 시스템 sm · lg로 맞춤
+                .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
+    ) {
+        content()
+    }
+}
+
+/** 탭 칩 글자, 예약 · 지난 진료는 고른 기간 안의 건수를 붙임 */
+private fun VisitListTab.label(
+    upcomingCount: Int,
+    pastCount: Int,
+): AnnotatedString =
+    when (this) {
+        VisitListTab.ALL -> AnnotatedString(ALL_TAB_TEXT)
+        VisitListTab.UPCOMING -> countLabel(UPCOMING_TAB_TEXT, upcomingCount)
+        VisitListTab.PAST -> countLabel(PAST_TAB_TEXT, pastCount)
+    }
+
+// High fi 칩 글자는 Medium, 건수만 SemiBold
+private fun countLabel(
+    text: String,
+    count: Int,
+): AnnotatedString =
+    buildAnnotatedString {
+        append(text)
+        append(" ")
+        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(count.toString()) }
+    }
 
 /**
  * 빈 목록 문구, [전체] · [예약]은 "예정된 진료가 없어요", [지난 진료]는 "아직 진료 기록이 없어요"
@@ -246,11 +362,17 @@ private fun EditScheduleButton(onClick: () -> Unit) {
 }
 
 private const val TITLE = "진료 일정"
+private const val ALL_TAB_TEXT = "전체"
+private const val UPCOMING_TAB_TEXT = "예약"
+private const val PAST_TAB_TEXT = "지난 진료"
 private const val ADD_SCHEDULE_DESCRIPTION = "일정 추가"
 private const val EDIT_SCHEDULE_TEXT = "일정 변경"
 private const val COMPLETED_TEXT = "진료 완료"
 private const val NO_UPCOMING_VISIT_TEXT = "예정된 진료가 없어요"
 private const val NO_PAST_VISIT_TEXT = "아직 진료 기록이 없어요"
+
+/** 기간 칩의 ∨ 아이콘 크기, High fi 14 */
+private val ExpandIconSize = 14.dp
 
 /** [+] 크기, 03-01 High fi 64 (홈은 51) */
 private val AddButtonSize = 64.dp
@@ -269,7 +391,7 @@ private val previewCards =
         VisitCard("2", LocalDate(2026, 10, 25), LocalTime(14, 0), "예시내과", VisitCardStatus.COMPLETED, hasSummary = true),
         VisitCard("3", LocalDate(2026, 9, 27), LocalTime(10, 0), "예시정형외과", VisitCardStatus.COMPLETED),
     )
-private val previewActions = VisitListActions({}, {}, {}, { _, _ -> }, {})
+private val previewActions = VisitListActions({}, {}, {}, { _, _ -> }, {}, {}, {})
 
 @Preview
 @Composable
