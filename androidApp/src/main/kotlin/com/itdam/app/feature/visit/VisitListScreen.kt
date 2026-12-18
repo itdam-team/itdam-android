@@ -339,10 +339,10 @@ private fun CompletedTag() {
 private fun EditScheduleButton(onClick: () -> Unit) {
     // High fi 모서리 5.36을 디자인 시스템 xs로 맞춤
     val shape = RoundedCornerShape(ItdamTheme.radius.xs)
+    // 보이는 크기는 High fi대로 두고 누르는 영역은 Compose가 최소 크기까지 넓혀 받음 (ComponentDefaults와 같은 방식)
     Row(
         modifier =
             Modifier
-                .minimumInteractiveComponentSize()
                 .clip(shape)
                 .background(ItdamTheme.colors.bgCanvas, shape)
                 .clickable(role = Role.Button, onClick = onClick)
