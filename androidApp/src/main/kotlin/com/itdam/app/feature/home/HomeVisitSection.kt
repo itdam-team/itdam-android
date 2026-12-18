@@ -275,6 +275,7 @@ private fun VisitCardAction.text(): String =
         VisitCardAction.ADD_MEMO -> ADD_MEMO_TEXT
         VisitCardAction.START_VISIT -> START_VISIT_TEXT
         VisitCardAction.WRITE_SUMMARY -> WRITE_SUMMARY_TEXT
+        VisitCardAction.VIEW_SUMMARY -> VIEW_SUMMARY_TEXT
     }
 
 /** 「11월 22일 일요일 · 오후 2시」, 분이 있으면 「오후 2시 30분」, 시각이 없으면 「11월 22일 일요일」 */
@@ -296,6 +297,7 @@ private const val WRITE_PREP_MEMO_TEXT = "진료 준비 메모 작성"
 private const val ADD_MEMO_TEXT = "메모 추가"
 private const val START_VISIT_TEXT = "진료 시작"
 private const val WRITE_SUMMARY_TEXT = "진료 요약 작성"
+private const val VIEW_SUMMARY_TEXT = "진료 요약 보기"
 private const val D_DAY_TEXT = "D-Day"
 private const val D_PREFIX = "D-"
 private const val AM_TEXT = "오전"
@@ -331,7 +333,8 @@ private fun previewCard(
 @Composable
 private fun HomeVisitSectionPreview() {
     ComponentPreviewSurface {
-        VisitCardStatus.entries.forEach { status ->
+        // 홈에는 지난 진료가 오지 않아 진료 완료 상태는 그리지 않음
+        VisitCardStatus.entries.filterNot { it == VisitCardStatus.COMPLETED }.forEach { status ->
             VisitCardItem(card = previewCard(status), today = PreviewToday, onAction = {})
         }
         HomeVisitSection(

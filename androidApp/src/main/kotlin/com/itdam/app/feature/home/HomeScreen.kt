@@ -105,7 +105,10 @@ internal fun HomeScreen(
                 onViewAllVisits = onOpenVisitList,
                 // 화면정의서 02-01: 메모 작성 · 메모 추가 · 진료 시작은 03-05 커닝페이퍼, 진료 요약 작성은 03-09
                 onVisitAction = { action ->
-                    if (action == VisitCardAction.WRITE_SUMMARY) onOpenVisitSummary() else onOpenCheatSheet()
+                    when (action) {
+                        VisitCardAction.WRITE_SUMMARY, VisitCardAction.VIEW_SUMMARY -> onOpenVisitSummary()
+                        else -> onOpenCheatSheet()
+                    }
                 },
                 onAddVisit = onAddVisitSchedule,
                 medication =

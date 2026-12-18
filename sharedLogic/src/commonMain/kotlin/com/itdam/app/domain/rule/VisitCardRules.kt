@@ -53,14 +53,32 @@ public enum class VisitCardAction {
 
     /** [진료 요약 작성] */
     WRITE_SUMMARY,
+
+    /** [진료 요약 보기], 요약을 저장한 지난 진료 */
+    VIEW_SUMMARY,
 }
 
-/** 진료 카드 상태에 따라 놓을 버튼, 왼쪽부터 순서대로 */
+/** 진료 카드 상태에 따라 놓을 버튼, 왼쪽부터 순서대로, 지난 진료는 요약 저장 여부에 따라 하나 */
 public val VisitCard.actions: List<VisitCardAction>
     get() =
         when (status) {
-            VisitCardStatus.BEFORE_MEMO -> listOf(VisitCardAction.WRITE_PREP_MEMO)
-            VisitCardStatus.AFTER_MEMO -> listOf(VisitCardAction.ADD_MEMO)
-            VisitCardStatus.VISIT_DAY -> listOf(VisitCardAction.ADD_MEMO, VisitCardAction.START_VISIT)
-            VisitCardStatus.VISIT_STARTED -> listOf(VisitCardAction.ADD_MEMO, VisitCardAction.WRITE_SUMMARY)
+            VisitCardStatus.BEFORE_MEMO -> {
+                listOf(VisitCardAction.WRITE_PREP_MEMO)
+            }
+
+            VisitCardStatus.AFTER_MEMO -> {
+                listOf(VisitCardAction.ADD_MEMO)
+            }
+
+            VisitCardStatus.VISIT_DAY -> {
+                listOf(VisitCardAction.ADD_MEMO, VisitCardAction.START_VISIT)
+            }
+
+            VisitCardStatus.VISIT_STARTED -> {
+                listOf(VisitCardAction.ADD_MEMO, VisitCardAction.WRITE_SUMMARY)
+            }
+
+            VisitCardStatus.COMPLETED -> {
+                listOf(if (hasSummary) VisitCardAction.VIEW_SUMMARY else VisitCardAction.WRITE_SUMMARY)
+            }
         }
