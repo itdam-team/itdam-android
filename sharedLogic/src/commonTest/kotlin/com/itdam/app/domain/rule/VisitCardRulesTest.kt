@@ -48,6 +48,16 @@ class VisitCardRulesTest {
         )
     }
 
+    @Test
+    fun actions_completedVisitHasOneSummaryButton() {
+        val past = LocalDate(2026, 11, 19)
+        assertEquals(listOf(VisitCardAction.WRITE_SUMMARY), card(past, VisitCardStatus.COMPLETED).actions)
+        assertEquals(
+            listOf(VisitCardAction.VIEW_SUMMARY),
+            card(past, VisitCardStatus.COMPLETED).copy(hasSummary = true).actions,
+        )
+    }
+
     private fun card(
         date: LocalDate,
         status: VisitCardStatus = VisitCardStatus.BEFORE_MEMO,
