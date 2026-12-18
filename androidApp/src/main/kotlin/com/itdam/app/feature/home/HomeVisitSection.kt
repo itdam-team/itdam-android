@@ -83,7 +83,7 @@ internal fun HomeVisitSection(
         ) { page ->
             VisitCardItem(card = cards[page], today = today, onAction = onCardAction)
         }
-        // 카드가 한 장이면 넘길 쪽이 없어 점을 숨김 (2026-12-17 사용자 결정)
+        // 카드가 한 장이면 넘길 쪽이 없어 점을 숨김
         if (cards.size > 1) {
             Spacer(modifier = Modifier.height(spacing.lg))
             PageDots(count = cards.size, current = pagerState.currentPage, modifier = Modifier.align(Alignment.CenterHorizontally))
@@ -132,7 +132,7 @@ private fun VisitCardItem(
     }
 }
 
-/** 『D-Day』 · 『D-n』 칩, 남은 날은 칩으로만 표시 (2026-12-16 사용자 결정) */
+/** 『D-Day』 · 『D-n』 칩, 남은 날은 칩으로만 표시 */
 @Composable
 private fun DaysLeftChip(daysLeft: Int) {
     Box(

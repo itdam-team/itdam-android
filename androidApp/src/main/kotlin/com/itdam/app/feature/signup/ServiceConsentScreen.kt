@@ -170,7 +170,7 @@ private data class UsageSummaryLine(
     val iconBackground: Color,
 )
 
-// 임시 - 문구 확정되면 교체, 화면정의서 01-02의 예시 문구 (문구 확인 필요)
+// 임시 - 문구 확정되면 교체, 화면정의서 01-02의 예시 문구
 private val usageSummaryLines: List<UsageSummaryLine> =
     listOf(
         UsageSummaryLine("모으는 것", "문진 내용, 먹는 약, 진료 메모", ItdamPalette.primary50),
@@ -198,7 +198,7 @@ private fun UsageSummaryRow(line: UsageSummaryLine) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
     ) {
-        // 임시 - 아이콘 나오면 교체, High fi의 아이콘 자리가 비어 있어 바탕색 칸만 둠 (2026-12-16 사용자 결정)
+        // 임시 - 아이콘 나오면 교체, High fi의 아이콘 자리가 비어 있어 바탕색 칸만 둠
         Box(
             modifier =
                 Modifier

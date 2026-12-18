@@ -36,10 +36,10 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
  * 이름표가 위에 붙은 입력 상자 (High fi Text Input 기준)
- * 옅은 회색 바탕에 테두리를 두고, 쓰는 중에는 테두리를 border/brand로 바꿈 (피그마에 값 없음, 2026-12-13 사용자 결정)
+ * 옅은 회색 바탕에 테두리를 두고, 쓰는 중에는 테두리를 border/brand로 바꿈 (피그마에 값 없음)
  * 값이 있으면 오른쪽에 지우기 × 버튼을 표시하고, 누르면 값을 비움
  * [trailing]은 지우기 버튼 뒤, 상자 오른쪽 끝에 붙는 글자나 아이콘
- * [enabled]가 거짓이면 회색 바탕 · 흐린 글자로 바꾸고 입력을 막음 (피그마에 값 없음, 2026-12-14 사용자 결정)
+ * [enabled]가 거짓이면 회색 바탕 · 흐린 글자로 바꾸고 입력을 막음 (피그마에 값 없음)
  */
 @Composable
 internal fun ItdamTextField(
@@ -82,7 +82,7 @@ internal fun ItdamTextField(
                             // High fi 바탕 #F4F5F8은 화면 바탕과 같은 gray100이라 bg/canvas를 씀
                             .background(if (enabled) colors.bgCanvas else colors.bgSurfaceSubtle, shape)
                             .border(BorderWidth, borderColor(enabled = enabled, isFocused = isFocused), shape)
-                            // High fi 위아래 12 · 좌우 15를 md · lg로 맞춤 (2026-12-15 사용자 결정)
+                            // High fi 위아래 12 · 좌우 15를 md · lg로 맞춤
                             .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.md),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
@@ -111,7 +111,7 @@ internal fun ItdamTextField(
 @Composable
 private fun ClearButton(onClick: () -> Unit) {
     // 보이는 칸은 아이콘 크기로 두어 입력 칸 높이를 High fi 48에 맞추고,
-    // 누르는 영역은 Compose가 터치를 최소 48dp까지 넓혀 받는 동작에 맡김 (2026-12-16 사용자 결정)
+    // 누르는 영역은 Compose가 터치를 최소 48dp까지 넓혀 받는 동작에 맡김
     Box(
         modifier =
             Modifier
@@ -134,19 +134,19 @@ private fun ClearButton(onClick: () -> Unit) {
     }
 }
 
-/** 지우기 버튼을 TalkBack이 읽는 이름 (2026-12-15 사용자 결정) */
+/** 지우기 버튼을 TalkBack이 읽는 이름 */
 private const val CLEAR_DESCRIPTION = "지우기"
 
 /** 지우기 버튼의 보이는 칸, 아이콘 기본 크기 */
 private val ClearTouchBoxSize = 24.dp
 
-/** 지우기 원 크기, High fi 15를 16으로 맞춤 (2026-12-15 사용자 결정) */
+/** 지우기 원 크기, High fi 15를 16으로 맞춤 */
 private val ClearCircleSize = 16.dp
 
 /** 원 안 × 아이콘 크기, Material close 아이콘의 × 획이 High fi처럼 6쯤 되는 크기 */
 private val ClearGlyphSize = 10.dp
 
-// High fi #DBDBDB · #585858에 가장 가까운 원색, 맞는 색 역할이 없어 원색을 씀 (2026-12-15 사용자 결정)
+// High fi #DBDBDB · #585858에 가장 가까운 원색, 맞는 색 역할이 없어 원색을 씀
 private val ClearCircleColor = ItdamPalette.gray300
 private val ClearGlyphColor = ItdamPalette.gray700
 

@@ -23,7 +23,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
  * 홈 구역 제목 줄, 왼쪽 제목(뒤에 [titleTrailing])과 오른쪽 『전체 ~ 보기 ›』 이동 글자
- * 한 줄에 다 들어가지 않으면 이동 글자만 아랫줄 오른쪽으로 내림 (2026-12-17 사용자 결정)
+ * 한 줄에 다 들어가지 않으면 이동 글자만 아랫줄 오른쪽으로 내림
  * 제목과 이동 글자 사이는 [오늘] 버튼과 같은 간격 sm
  */
 @Composable

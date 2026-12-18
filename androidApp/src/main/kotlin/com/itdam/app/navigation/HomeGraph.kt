@@ -29,7 +29,7 @@ import com.itdam.app.feature.home.HomeScreen
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun NavGraphBuilder.homeGraph(navController: NavController) {
     composable<HomeRoute> { entry ->
-        // 시스템이 앱을 종료했다가 되살릴 때도 펼친 시트를 그대로 둠 (2026-12-12 사용자 결정)
+        // 시스템이 앱을 종료했다가 되살릴 때도 펼친 시트를 그대로 둠
         var overlay by rememberSaveable(stateSaver = HomeOverlayStateSaver) { mutableStateOf(HomeOverlayState()) }
         val arrival by entry.savedStateHandle.getStateFlow<Boolean?>(HOME_ARRIVAL_KEY, null).collectAsState()
         // 홈을 떠날 때 시트를 숨겨 두므로 첫 화면은 언제나 접힌 시트, 여기서 펼칠지 정함
@@ -56,7 +56,7 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             onOpenVisitSummary = { navController.navigateOrReturn(VisitSummaryRoute) },
             onAddVisitSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute) },
             onOpenMedicationList = { navController.navigateOrReturn(MedicationListRoute) },
-            // 화면정의서에 [약 등록]의 이동이 없어 다른 약 추가 버튼과 같은 04-04로 보냄 (2026-12-17 사용자 결정)
+            // 화면정의서에 [약 등록]의 이동이 없어 다른 약 추가 버튼과 같은 04-04로 보냄
             onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
             bottomBar = { userName ->
                 HomeBottomBar(

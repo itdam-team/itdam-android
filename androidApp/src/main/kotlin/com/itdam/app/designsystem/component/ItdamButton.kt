@@ -32,7 +32,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 /** 디자인 시스템 버튼 종류, 피그마 디자인 시스템 프레임의 Primary · Secondary · Text */
 internal enum class ItdamButtonType { Primary, Secondary, Text }
 
-/** 디자인 시스템 버튼 크기, 피그마 Component의 lg · sm (카드 안의 작은 버튼은 sm, 2026-12-14 사용자 결정) */
+/** 디자인 시스템 버튼 크기, 피그마 Component의 lg · sm (카드 안의 작은 버튼은 sm) */
 internal enum class ItdamButtonSize { Large, Small }
 
 /** 디자인 시스템 Secondary 버튼의 테두리 굵기 */
@@ -47,7 +47,7 @@ private val PrimaryDisabledContainer = ItdamPalette.primary100
 /**
  * 디자인 시스템 버튼, [type]별 기본 · 눌림 · 비활성 모양 표시
  * Secondary · Text의 눌림 모양은 디자인 시스템 색으로 그리고 물결 효과를 쓰지 않음
- * Primary는 피그마의 눌림 색이 기본과 같아 물결 효과로 눌림 표시 (2026-12-14 사용자 결정)
+ * Primary는 피그마의 눌림 색이 기본과 같아 물결 효과로 눌림 표시
  * [size]가 Small이면 보이는 크기만 작아지고 누르는 영역은 48dp 유지
  */
 @Composable
@@ -109,7 +109,7 @@ private data class ButtonColors(
 )
 
 // 피그마 디자인 시스템 프레임의 버튼 9개(종류 3 × 상태 3) 색을 그대로 옮김
-// Primary의 꺼진 바탕만 High fi 화면을 따라 옅은 브랜드 색 (2026-12-15 사용자 결정)
+// Primary의 꺼진 바탕만 High fi 화면을 따라 옅은 브랜드 색
 private fun buttonColors(
     type: ItdamButtonType,
     enabled: Boolean,

@@ -18,8 +18,8 @@ import com.itdam.app.domain.rule.AsNeededConfirmation
 
 /**
  * 02-03 필요할 때 먹는 약 확인 팝업, 묶음 이름과 그 묶음의 필요할 때 먹는 약 · 한 번에 먹는 양 표시
- * 바깥을 누르거나 뒤로 가기를 하면 [안 먹었어요]와 같이 매일 먹는 약만 체크 (2026-12-17 사용자 결정)
- * 임시 - 02-03 High fi 나오면 모양 교체, 지금은 공용 팝업 틀 (2026-12-17 사용자 결정)
+ * 바깥을 누르거나 뒤로 가기를 하면 [안 먹었어요]와 같이 매일 먹는 약만 체크
+ * 임시 - 02-03 High fi 나오면 모양 교체, 지금은 공용 팝업 틀
  */
 @Composable
 internal fun AsNeededConfirmDialog(

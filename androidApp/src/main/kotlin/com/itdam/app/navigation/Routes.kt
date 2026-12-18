@@ -11,7 +11,7 @@ internal sealed interface ItdamRoute
 internal data object StartRoute : ItdamRoute
 
 // 01 가입 · 문진
-// 문진 항목 화면의 editing은 01-04에서 작성 완료 항목을 눌러 들어온 수정인지 여부 (2026-12-14 사용자 결정)
+// 문진 항목 화면의 editing은 01-04에서 작성 완료 항목을 눌러 들어온 수정인지 여부
 // 수정이면 저장 뒤 01-13 없이 01-04로 돌아가고, 항목 안의 다음 화면(01-06 · 01-09 · 01-10)에도 이어서 넘김
 
 /** 01-01 로그인 */
@@ -156,7 +156,7 @@ internal data object NotificationSettingsRoute : ItdamRoute
 @Serializable
 internal data object NotificationsRoute : ItdamRoute
 
-/** debug 빌드 전용 가입 단계 바꾸기 화면, 시작 화면 분기 확인용으로 화면정의서에 없음 */
+/** debug 빌드이면서 mock 저장소일 때만 쓰는 가입 단계 바꾸기 화면, 시작 화면 분기 확인용으로 화면정의서에 없음 */
 @Serializable
 internal data object DebugSignupStageRoute : ItdamRoute
 

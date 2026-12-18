@@ -255,7 +255,7 @@ private fun loginBackgroundBrush(
         end = Offset(width * GRADIENT_END_X, height * GRADIENT_END_Y),
     )
 
-// 로그인 화면에만 쓰는 High fi 색, 디자인 시스템 팔레트에 없어 그대로 씀 (2026-12-16 사용자 결정)
+// 로그인 화면에만 쓰는 High fi 색, 디자인 시스템 팔레트에 없어 그대로 씀
 private val LoginGradientStartColor = Color(0xFF006AFF)
 private val LoginGradientEndColor = Color(0xFF49B9FF)
 
@@ -282,7 +282,7 @@ private const val PRIVACY_POLICY_LINK = "개인정보 처리방침"
 private const val LINK_SEPARATOR = "·"
 private const val LOGIN_FAILED_TOAST = "로그인하지 못했어요. 다시 시도해 주세요"
 
-// 임시 - 문구 확정되면 교체, 화면정의서 01-01의 예시 문구 (문구 확인 필요)
+// 임시 - 문구 확정되면 교체, 화면정의서 01-01의 예시 문구
 private const val NO_CONNECTION_TOAST = "인터넷 연결을 확인해 주세요"
 
 private const val LARGE_FONT_SCALE = 2f

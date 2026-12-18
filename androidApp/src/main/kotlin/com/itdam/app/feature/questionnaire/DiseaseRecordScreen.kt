@@ -340,7 +340,7 @@ private const val STATUS_COMPLETE = "입력 완료"
 private const val STATUS_WRITING = "작성 중"
 private const val SUMMARY_SEPARATOR = " / "
 
-// 임시 - 요약 태그의 [병원 이름을 몰라요] 표기 확정되면 교체 (2026-12-14 사용자 결정)
+// 임시 - 요약 태그의 [병원 이름을 몰라요] 표기 확정되면 교체
 private const val HOSPITAL_UNKNOWN_SUMMARY = "병원 모름"
 
 /** ∨ 아이콘 크기, High fi 24 */

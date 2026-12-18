@@ -192,7 +192,7 @@ private fun DiseaseChips(
     onAdd: () -> Unit,
 ) {
     val spacing = ItdamTheme.spacing
-    // High fi 묶음 이름의 ∨ 아이콘은 동작이 정해지지 않아 빼고 이름표만 둠 (2026-12-16 사용자 결정)
+    // High fi 묶음 이름의 ∨ 아이콘은 동작이 정해지지 않아 빼고 이름표만 둠
     Column {
         Text(text = DISEASE_LABEL, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
         Spacer(modifier = Modifier.height(spacing.md))

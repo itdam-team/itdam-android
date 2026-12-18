@@ -62,7 +62,7 @@ internal data class RecordAnswerUiState(
     val blockedReason: String?
         get() = if (presence == PresenceAnswer.YES && records.isEmpty()) RECORD_REQUIRED_REASON else null
 
-    /** 펼친 카드가 없을 때만 다른 카드의 [수정하기]를 켬 (2026-12-14 사용자 결정) */
+    /** 펼친 카드가 없을 때만 다른 카드의 [수정하기]를 켬 */
     val canStartEdit: Boolean
         get() = editingIndex == null
 
@@ -89,5 +89,5 @@ internal sealed interface RecordAnswerEvent {
     data object SaveFailed : RecordAnswerEvent
 }
 
-// 임시 - 화면정의서에 문구 없음, 문구 확정되면 교체 (2026-12-14 사용자 결정)
+// 임시 - 화면정의서에 문구 없음, 문구 확정되면 교체
 private const val RECORD_REQUIRED_REASON = "기록을 하나 이상 추가하거나 [없어요]를 골라 주세요"

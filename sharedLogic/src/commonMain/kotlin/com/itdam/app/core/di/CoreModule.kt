@@ -7,6 +7,7 @@ import com.itdam.app.core.network.createHttpClient
 import com.itdam.app.core.network.createPlatformHttpEngine
 import com.itdam.app.core.time.SystemTimeProvider
 import com.itdam.app.core.time.TimeProvider
+import com.itdam.app.data.dataModule
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.serialization.json.Json
@@ -38,7 +39,10 @@ public fun coreModule(config: AppConfig): Module =
         }
     }
 
-/** 플랫폼 앱 시작 시 한 번 호출, Android는 [appDeclaration]에서 androidContext 등을 추가 */
+/**
+ * 플랫폼 앱 시작 시 한 번 호출, 공통 계층과 저장소([dataModule])를 함께 등록
+ * Android는 [appDeclaration]에서 androidContext 등을 추가
+ */
 public fun initKoin(
     config: AppConfig,
     extraModules: List<Module> = emptyList(),
@@ -46,5 +50,5 @@ public fun initKoin(
 ): KoinApplication =
     startKoin {
         appDeclaration()
-        modules(listOf(coreModule(config)) + extraModules)
+        modules(listOf(coreModule(config), dataModule(config)) + extraModules)
     }

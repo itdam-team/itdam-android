@@ -226,7 +226,7 @@ private val RhType.label: String
             RhType.NEGATIVE -> "RH-"
         }
 
-/** ABO 칩 순서, High fi대로 O형을 AB형 앞에 둠 (2026-12-16 사용자 결정) */
+/** ABO 칩 순서, High fi대로 O형을 AB형 앞에 둠 */
 private val aboChipOrder = listOf(AboBloodType.A, AboBloodType.B, AboBloodType.O, AboBloodType.AB)
 
 private val AboBloodType.label: String
@@ -238,7 +238,7 @@ private val AboBloodType.label: String
             AboBloodType.AB -> "AB형"
         }
 
-// High fi 채운 화면의 "2000.00.00" 형식, 월 · 일은 두 자리로 채움 (2026-12-16 사용자 결정)
+// High fi 채운 화면의 "2000.00.00" 형식, 월 · 일은 두 자리로 채움
 private fun LocalDate.toDisplayText(): String = "$year$DATE_SEPARATOR${month.number.toTwoDigits()}$DATE_SEPARATOR${day.toTwoDigits()}"
 
 private fun Int.toTwoDigits(): String = toString().padStart(TWO_DIGITS, ZERO_PAD)

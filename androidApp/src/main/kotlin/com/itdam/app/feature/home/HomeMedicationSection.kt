@@ -121,7 +121,7 @@ internal fun HomeMedicationSection(
     }
 }
 
-/** 등록한 약이 없을 때, 예정된 진료 없음 카드와 같은 틀 (2026-12-17 사용자 결정) */
+/** 등록한 약이 없을 때, 예정된 진료 없음 카드와 같은 틀 */
 @Composable
 private fun NoMedication(onRegister: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -171,7 +171,7 @@ private fun TimeSlotGroup(
                 color = ItdamTheme.colors.textPrimary,
                 modifier = Modifier.weight(1f),
             )
-            // 『다 먹었어요』와 동그라미를 함께 누름, 화면정의서의 [전체선택] 자리 (2026-12-16 사용자 결정)
+            // 『다 먹었어요』와 동그라미를 함께 누름, 화면정의서의 [전체선택] 자리
             Row(
                 modifier =
                     Modifier
@@ -256,7 +256,7 @@ private fun BundleItem(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CheckCircle(checked = bundle.isChecked, size = BundleCircleSize)
-                // 이름과 용법 칩이 한 줄에 다 들어가지 않으면 칩을 이름 아래로 내림 (2026-12-17 사용자 결정)
+                // 이름과 용법 칩이 한 줄에 다 들어가지 않으면 칩을 이름 아래로 내림
                 FlowRow(
                     modifier = Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(spacing.md),
@@ -283,7 +283,7 @@ private fun BundleItem(
     }
 }
 
-/** 펼친 묶음의 약 한 줄, 이름과 한 번에 먹는 양 (2026-12-16 사용자 결정) */
+/** 펼친 묶음의 약 한 줄, 이름과 한 번에 먹는 양 */
 @Composable
 private fun MedicationRow(
     medication: ScheduledMedication,
@@ -310,7 +310,7 @@ private fun MedicationRow(
     }
 }
 
-/** 『전체보기 ∨』 · 『접기 ∧』 (2026-12-16 사용자 결정) */
+/** 『전체보기 ∨』 · 『접기 ∧』 */
 @Composable
 private fun ExpandButton(
     isExpanded: Boolean,
@@ -433,10 +433,10 @@ private const val COLLAPSE_TEXT = "접기"
 private const val AS_NEEDED_CHIP_TEXT = "필요할 때만"
 private const val HALF_TURN = 180f
 
-// 시간대 사이는 High fi에 값이 없어 홈 구역 사이와 같은 24 (2026-12-17 사용자 결정)
+// 시간대 사이는 High fi에 값이 없어 홈 구역 사이와 같은 24
 private val TimeSlotSpacing = 24.dp
 
-// High fi 23.6 · 19.31 · 17.16을 가까운 값으로 맞춤 (2026-12-17 사용자 결정)
+// High fi 23.6 · 19.31 · 17.16을 가까운 값으로 맞춤
 private val BundleCircleSize = 24.dp
 private val MedicationCircleSize = 20.dp
 private val ChipHeight = 17.dp

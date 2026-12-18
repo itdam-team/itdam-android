@@ -59,7 +59,7 @@ private val FigmaLineHeightStyle =
         trim = LineHeightStyle.Trim.None,
     )
 
-// 한글을 글자 단위가 아니라 띄어쓰기(어절) 단위로 줄바꿈, 안드로이드 13 미만은 지원하지 않아 글자 단위 그대로 (2026-12-17 사용자 결정)
+// 한글을 글자 단위가 아니라 띄어쓰기(어절) 단위로 줄바꿈, 안드로이드 13 미만은 지원하지 않아 글자 단위 그대로
 // 어절 단위 줄바꿈은 글자의 언어가 한국어일 때만 동작해 기기 언어와 상관없이 한국어로 지정
 private val KoreanPhraseLineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase)
 private val KoreanLocale = LocaleList("ko-KR")
@@ -99,8 +99,8 @@ internal data class ItdamTypography(
 
 internal val ItdamTextStyles = ItdamTypography()
 
-// Material3 기본 부품이 쓰는 글자 칸에 디자인 시스템 글자 스타일을 연결 (2026-12-13 사용자 결정)
-// 피그마에 값 없음, 2026-12-13 사용자 결정: display · headline 칸은 가장 큰 SemiBold/24를 씀
+// Material3 기본 부품이 쓰는 글자 칸에 디자인 시스템 글자 스타일을 연결
+// 피그마에 값 없음: display · headline 칸은 가장 큰 SemiBold/24를 씀
 internal val ItdamMaterialTypography =
     Typography(
         displayLarge = ItdamTextStyles.semiBold24,

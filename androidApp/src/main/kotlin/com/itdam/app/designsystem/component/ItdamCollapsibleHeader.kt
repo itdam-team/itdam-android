@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.itdam.app.R
 import com.itdam.app.designsystem.theme.ItdamTheme
 
-// TalkBack이 머리글을 누르면 일어날 일로 읽는 이름 (2026-12-15 사용자 결정)
+// TalkBack이 머리글을 누르면 일어날 일로 읽는 이름
 private const val EXPAND_LABEL = "펼치기"
 private const val COLLAPSE_LABEL = "접기"
 
@@ -36,7 +36,7 @@ private const val COLLAPSED_ROTATION = 0f
 
 /**
  * 이름과 ∨ 아이콘을 둔 머리글, 누르면 아래 [content]를 접고 펼침 (High fi 섹션 머리글 기준)
- * 접혀 있으면 ∨, 펼쳐져 있으면 ∧ 표시 (2026-12-15 사용자 결정)
+ * 접혀 있으면 ∨, 펼쳐져 있으면 ∧ 표시
  */
 @Composable
 internal fun ItdamCollapsibleHeader(

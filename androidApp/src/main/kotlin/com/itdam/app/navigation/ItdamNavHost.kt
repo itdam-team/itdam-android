@@ -10,12 +10,15 @@ import com.itdam.app.BuildConfig
 import com.itdam.app.data.fake.FakeAccount
 import org.koin.compose.koinInject
 
+/** debug 가입 단계 화면은 mock 저장소의 가짜 계정을 바꾸므로 debug 빌드이면서 mock 저장소일 때만 사용 */
+private val showsDebugSignupStage: Boolean = BuildConfig.DEBUG && BuildConfig.USE_MOCK
+
 /** 앱 전체의 화면 이동, 시작 화면에서 가입 단계를 확인해 첫 화면으로 이동 */
 @Composable
 internal fun ItdamNavHost(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     val openDebugSignupStage: (() -> Unit)? =
-        if (BuildConfig.DEBUG) {
+        if (showsDebugSignupStage) {
             { navController.navigateOrReturn(DebugSignupStageRoute) }
         } else {
             null
@@ -33,8 +36,7 @@ internal fun ItdamNavHost(modifier: Modifier = Modifier) {
             healthCardGraph(navController)
             settingsGraph(navController)
 
-            // 임시 - 가짜 저장소를 실제 저장소로 바꿀 때 가짜 계정을 쓰는 이 debug 화면도 함께 교체
-            if (BuildConfig.DEBUG) {
+            if (showsDebugSignupStage) {
                 composable<DebugSignupStageRoute> {
                     val fakeAccount: FakeAccount = koinInject()
                     DebugSignupStageScreen(

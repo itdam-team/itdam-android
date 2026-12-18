@@ -66,7 +66,7 @@ public class FakeQuestionnaireRepository : QuestionnaireRepository {
                 emptyList()
             }
         diagnosedDiseases = RecordAnswer(presence, records)
-        // [있어요]는 01-06 병별 기록까지 저장해야 작성 완료 (2026-12-15 사용자 결정)
+        // [있어요]는 01-06 병별 기록까지 저장해야 작성 완료
         if (presence != PresenceAnswer.YES) {
             statuses[QuestionnaireItem.DIAGNOSED_DISEASE] = QuestionnaireItemStatus.COMPLETED
         }

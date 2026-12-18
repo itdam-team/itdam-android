@@ -23,7 +23,7 @@ internal data class DiseaseRecordUiState(
 }
 
 /**
- * 진단 시기 · 병원 · 치료 여부를 모두 채웠는지, 카드의 "입력 완료" · "작성 중"을 가름 (2026-12-14 사용자 결정)
+ * 진단 시기 · 병원 · 치료 여부를 모두 채웠는지, 카드의 "입력 완료" · "작성 중"을 가름
  * [병원을 몰라요] 체크, 시기 모름, 잘 모르겠어요도 채운 것으로 봄
  */
 internal val DiseaseRecord.isComplete: Boolean

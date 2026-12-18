@@ -48,7 +48,7 @@ internal fun ItdamAddButton(
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .padding(horizontal = ItdamTheme.spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
-        // High fi 아이콘과 글자 사이 6을 sm으로 맞춤 (2026-12-15 사용자 결정)
+        // High fi 아이콘과 글자 사이 6을 sm으로 맞춤
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
     ) {
         Icon(

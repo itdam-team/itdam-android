@@ -15,7 +15,7 @@ private const val RETRY_TEXT = "다시 시도"
 
 /**
  * 불러오기 실패 표시, 화면정의서 공통 규칙의 문구와 [다시 시도] 버튼을 가운데에 표시
- * 문구는 text/secondary, 버튼은 Secondary (피그마에 값 없음, 2026-12-13 사용자 결정)
+ * 문구는 text/secondary, 버튼은 Secondary (피그마에 값 없음)
  */
 @Composable
 internal fun ItdamLoadError(
