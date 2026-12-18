@@ -30,6 +30,17 @@ class FakeVisitRepositoryTest {
         }
 
     @Test
+    fun allVisitCards_includePastVisitsAsCompleted() =
+        runTest {
+            val cards = repository.getAllVisitCards().getOrNull().orEmpty()
+
+            val past = cards.filter { it.status == VisitCardStatus.COMPLETED }
+            assertEquals(listOf(LocalDate(2026, 9, 27), LocalDate(2026, 10, 25)), past.map { it.date })
+            assertEquals(listOf(false, true), past.map { it.hasSummary })
+            assertEquals(4, cards.size)
+        }
+
+    @Test
     fun create_addsCardInDateOrder() =
         runTest {
             val id = repository.createVisitSchedule(VisitSchedule(hospitalText = "예시정형외과", date = today)).getOrNull()
