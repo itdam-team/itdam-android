@@ -13,6 +13,7 @@ import com.itdam.app.feature.questionnaire.SurgeryViewModel
 import com.itdam.app.feature.signup.BasicInfoViewModel
 import com.itdam.app.feature.signup.LoginViewModel
 import com.itdam.app.feature.signup.ServiceConsentViewModel
+import com.itdam.app.feature.visit.VisitListViewModel
 import com.itdam.app.feature.visit.VisitScheduleDoneViewModel
 import com.itdam.app.feature.visit.VisitScheduleInputViewModel
 import org.koin.core.module.Module
@@ -36,6 +37,7 @@ internal val appModule: Module =
         viewModelOf(::MedicalDeviceViewModel)
         viewModelOf(::CurrentMedicationViewModel)
         viewModelOf(::HomeViewModel)
+        viewModelOf(::VisitListViewModel)
         viewModel { params -> VisitScheduleDoneViewModel(visitId = params.get(), visitRepository = get()) }
         viewModel { params ->
             VisitScheduleInputViewModel(editingVisitId = params.getOrNull(), visitRepository = get(), timeProvider = get())

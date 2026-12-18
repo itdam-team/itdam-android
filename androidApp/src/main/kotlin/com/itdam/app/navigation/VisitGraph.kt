@@ -1,51 +1,31 @@
 package com.itdam.app.navigation
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import com.itdam.app.core.result.getOrNull
-import com.itdam.app.domain.repository.VisitRepository
+import com.itdam.app.domain.rule.VisitCardAction
+import com.itdam.app.feature.visit.VisitListScreen
 import com.itdam.app.feature.visit.VisitScheduleDoneScreen
 import com.itdam.app.feature.visit.VisitScheduleInputScreen
-import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 
 /** 03 진료 묶음의 화면 이동 */
 internal fun NavGraphBuilder.visitGraph(navController: NavController) {
     composable<VisitListRoute> {
-        val visitRepository: VisitRepository = koinInject()
-        val scope = rememberCoroutineScope()
         // 화면정의서 03-01: [뒤로]는 홈
         BackHandler { navController.navigateToHome() }
-        PlaceholderScreen(
-            info = ScreenInfo.VISIT_LIST,
-            actions =
-                listOf(
-                    PlaceholderAction(ADD_SCHEDULE, ScreenInfo.VISIT_SCHEDULE_INPUT) {
-                        navController.navigateOrReturn(VisitScheduleInputRoute())
-                    },
-                    PlaceholderAction(UPCOMING_VISIT_BUTTON, ScreenInfo.CHEAT_SHEET) {
-                        navController.navigateOrReturn(CheatSheetRoute)
-                    },
-                    // 임시 - 03-01 화면 구현되면 교체, 다가오는 진료 가운데 첫 일정의 수정 상태를 엶
-                    PlaceholderAction(EDIT, ScreenInfo.VISIT_SCHEDULE_INPUT, CASE_EDIT_STATE) {
-                        scope.launch {
-                            val firstVisitId =
-                                visitRepository
-                                    .getUpcomingVisitCards()
-                                    .getOrNull()
-                                    ?.firstOrNull()
-                                    ?.id
-                            navController.navigateOrReturn(VisitScheduleInputRoute(editingVisitId = firstVisitId))
-                        }
-                    },
-                    PlaceholderAction(VIEW_OR_WRITE_SUMMARY, ScreenInfo.VISIT_SUMMARY) {
-                        navController.navigateOrReturn(VisitSummaryRoute)
-                    },
-                ),
+        VisitListScreen(
+            onAddSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute()) },
+            onEditSchedule = { visitId -> navController.navigateOrReturn(VisitScheduleInputRoute(editingVisitId = visitId)) },
+            // 화면정의서 03-01: 다가오는 진료 버튼은 02-01 홈과 같고, 지난 진료의 요약 버튼은 03-09
+            onVisitAction = { _, action ->
+                when (action) {
+                    VisitCardAction.WRITE_SUMMARY, VisitCardAction.VIEW_SUMMARY -> navController.navigateOrReturn(VisitSummaryRoute)
+                    else -> navController.navigateOrReturn(CheatSheetRoute)
+                }
+            },
+            onBack = { navController.navigateToHome() },
         )
     }
     composable<VisitScheduleInputRoute> { entry ->
@@ -153,10 +133,6 @@ internal fun visitConfirmDialog(navController: NavController): PlaceholderSheet 
         isDialog = true,
     )
 
-private const val ADD_SCHEDULE = "일정 추가"
-private const val UPCOMING_VISIT_BUTTON = "다가오는 진료 카드 버튼"
-private const val EDIT = "수정"
-private const val VIEW_OR_WRITE_SUMMARY = "요약 보기 · 요약 작성"
 private const val QR_SHORTCUT = "QR 바로가기"
 private const val VISIT_FINISHED = "진료 끝났어요 →"
 private const val SAVE_MEMO = "저장하기"
@@ -171,7 +147,6 @@ private const val VISIT_CARD = "진료 카드"
 private const val ADD_IF_NOT_IN_LIST = "목록에 없다면 진료 일정을 추가해보세요"
 private const val ADD_SCHEDULE_WHEN_EMPTY = "진료 일정을 추가해보세요"
 
-private const val CASE_EDIT_STATE = "수정 상태"
 private const val CASE_FROM_PAST_VISIT = "진료 전체보기의 지난 진료에서 들어왔을 때"
 private const val CASE_WRITING_AHEAD = "미리 적을 때"
 private const val CASE_VISIT_TODAY = "오늘 진료 · 진료 중 상태로 열림"
