@@ -35,6 +35,9 @@ dependencies {
     // 화면에서 koinViewModel()로 ViewModel을 받는 연결
     implementation(libs.koin.androidxCompose)
 
+    // 03-06 QR 시트에서 열람 링크를 QR 그림으로 바꿈
+    implementation(libs.zxing.core)
+
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
 
