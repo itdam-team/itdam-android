@@ -1,5 +1,6 @@
 package com.itdam.app.feature.visit
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -23,10 +24,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,8 +50,13 @@ import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamBottomButton
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
+import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
+import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
+import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.model.BloodSugarTiming
+import com.itdam.app.domain.model.VisitDisease
 import com.itdam.app.domain.model.VisitMemo
 import com.itdam.app.domain.model.VisitMemoNote
 import com.itdam.app.feature.home.dayOfWeekText
@@ -58,24 +67,74 @@ import org.koin.core.parameter.parametersOf
 
 /**
  * 03-05 커닝페이퍼, 진료 중 상태는 적어 둔 질문 · 메모를 보기만 하고 [진료 끝났어요]로 03-09에 감
- * [×]는 진료 흐름을 닫고 홈, [뒤로]는 들어온 화면
+ * 미리 적는 상태는 질문 · 메모 · 수치를 칸마다 적고 [저장하기]로 저장한 뒤 홈
+ * [×]는 진료 흐름을 닫고 홈, [뒤로]는 들어온 화면, 미리 적는 상태에서 저장하지 않은 입력이 있으면 "저장하지 않고 나갈까요?"
  */
 @Composable
 internal fun CheatSheetScreen(
     visitId: String,
     isWritingAhead: Boolean,
     onVisitFinished: () -> Unit,
+    onSaved: () -> Unit,
     onClose: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CheatSheetViewModel = koinViewModel { parametersOf(visitId, isWritingAhead) },
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val toastHostState = remember { SnackbarHostState() }
+    val leave: (CheatSheetLeaveTarget) -> Unit = { target ->
+        when (target) {
+            CheatSheetLeaveTarget.BACK -> onBack()
+            CheatSheetLeaveTarget.CLOSE -> onClose()
+        }
+    }
+    val requestLeave: (CheatSheetLeaveTarget) -> Unit = { target -> if (!viewModel.requestLeave(target)) leave(target) }
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                CheatSheetEvent.Saved -> onSaved()
+                CheatSheetEvent.SaveFailed -> toastHostState.showSaveFailedToast()
+            }
+        }
+    }
+    BackHandler { requestLeave(CheatSheetLeaveTarget.BACK) }
+
     CheatSheetScreen(
         uiState = uiState,
-        actions = CheatSheetActions(onVisitFinished = onVisitFinished, onClose = onClose, onBack = onBack, onRetry = viewModel::load),
+        actions =
+            CheatSheetActions(
+                onVisitFinished = onVisitFinished,
+                onClose = { requestLeave(CheatSheetLeaveTarget.CLOSE) },
+                onBack = { requestLeave(CheatSheetLeaveTarget.BACK) },
+                onRetry = viewModel::load,
+            ),
+        writingActions =
+            CheatSheetWritingActions(
+                onChangeItem = viewModel::changeItem,
+                onAddItem = viewModel::addItem,
+                onClearItem = viewModel::clearItem,
+                onFocused = viewModel::consumeFocusTarget,
+                onChangeSystolic = viewModel::changeSystolic,
+                onChangeDiastolic = viewModel::changeDiastolic,
+                onChangeBloodSugar = viewModel::changeBloodSugar,
+                onToggleBloodSugarTiming = viewModel::toggleBloodSugarTiming,
+                onSave = viewModel::save,
+            ),
+        toastHostState = toastHostState,
         modifier = modifier,
     )
+
+    uiState.leaveTarget?.let { target ->
+        ItdamUnsavedChangesDialog(
+            onDismiss = viewModel::dismissLeaveDialog,
+            onLeave = {
+                viewModel.dismissLeaveDialog()
+                leave(target)
+            },
+        )
+    }
 }
 
 /** 03-05 커닝페이퍼에서 사용자가 누르는 일 묶음 */
@@ -90,24 +149,31 @@ private class CheatSheetActions(
 private fun CheatSheetScreen(
     uiState: CheatSheetUiState,
     actions: CheatSheetActions,
+    writingActions: CheatSheetWritingActions,
+    toastHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
+    val isLoaded = !uiState.isLoading && !uiState.isLoadFailed
     Scaffold(
         modifier = modifier,
-        containerColor = ItdamTheme.colors.bgCanvas,
+        // High fi 진료 중 화면은 회색 바탕, 진료 메모 작성은 흰 바탕에 회색 칸
+        containerColor = if (uiState.isWritingAhead) ItdamTheme.colors.bgSurface else ItdamTheme.colors.bgCanvas,
         topBar = {
             ItdamTopBar(
-                title = VISITING_TITLE,
+                title = if (uiState.isWritingAhead) WRITING_TITLE else VISITING_TITLE,
                 onBack = actions.onBack,
                 onClose = actions.onClose,
                 modifier = Modifier.background(ItdamTheme.colors.bgSurface),
             )
         },
         bottomBar = {
-            if (!uiState.isLoading && !uiState.isLoadFailed) {
-                ItdamBottomButton(text = VISIT_FINISHED, onClick = actions.onVisitFinished)
+            when {
+                !isLoaded -> Unit
+                uiState.isWritingAhead -> CheatSheetSaveBar(uiState = uiState, onSave = writingActions.onSave)
+                else -> ItdamBottomButton(text = VISIT_FINISHED, onClick = actions.onVisitFinished)
             }
         },
+        snackbarHost = { ItdamToastHost(hostState = toastHostState) },
     ) { innerPadding ->
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
         when {
@@ -119,6 +185,10 @@ private fun CheatSheetScreen(
                 Box(modifier = contentModifier, contentAlignment = Alignment.Center) {
                     ItdamLoadError(onRetry = actions.onRetry)
                 }
+            }
+
+            uiState.isWritingAhead -> {
+                CheatSheetWritingContent(uiState = uiState, actions = writingActions, modifier = contentModifier)
             }
 
             else -> {
@@ -349,6 +419,7 @@ private fun LocalDateTime.memoTimeText(): String =
 private fun Int.twoDigits(): String = toString().padStart(TWO_DIGITS, ZERO)
 
 private const val VISITING_TITLE = "진료 메모"
+private const val WRITING_TITLE = "진료 메모 작성"
 private const val VISITING_HEADLINE = "까먹지 말고 질문하세요"
 private const val VISITING_GUIDE_SUFFIX = " 진료 전 작성된 메모에요."
 private const val QUESTION_TITLE = "질문"
@@ -394,22 +465,78 @@ private val previewUiState =
             ),
         isLoading = false,
     )
+private val previewWritingUiState =
+    previewUiState.copy(
+        isWritingAhead = true,
+        disease = VisitDisease.HYPERTENSION,
+        questions = previewUiState.memo.questions,
+        notes = previewUiState.memo.notes,
+        systolicText = "128",
+    )
 private val previewActions = CheatSheetActions(onVisitFinished = {}, onClose = {}, onBack = {}, onRetry = {})
+private val previewWritingActions =
+    CheatSheetWritingActions(
+        onChangeItem = { _, _ -> },
+        onAddItem = {},
+        onClearItem = {},
+        onFocused = {},
+        onChangeSystolic = {},
+        onChangeDiastolic = {},
+        onChangeBloodSugar = {},
+        onToggleBloodSugarTiming = {},
+        onSave = {},
+    )
+
+@Composable
+private fun CheatSheetPreview(uiState: CheatSheetUiState) {
+    ItdamTheme {
+        CheatSheetScreen(
+            uiState = uiState,
+            actions = previewActions,
+            writingActions = previewWritingActions,
+            toastHostState = remember { SnackbarHostState() },
+        )
+    }
+}
 
 @Preview
 @Composable
 private fun CheatSheetVisitingPreview() {
-    ItdamTheme { CheatSheetScreen(uiState = previewUiState, actions = previewActions) }
+    CheatSheetPreview(previewUiState)
 }
 
 @Preview
 @Composable
 private fun CheatSheetVisitingEmptyPreview() {
-    ItdamTheme { CheatSheetScreen(uiState = previewUiState.copy(memo = VisitMemo()), actions = previewActions) }
+    CheatSheetPreview(previewUiState.copy(memo = VisitMemo()))
 }
 
 @Preview(fontScale = LARGE_FONT_SCALE)
 @Composable
 private fun CheatSheetVisitingLargeFontPreview() {
-    ItdamTheme { CheatSheetScreen(uiState = previewUiState, actions = previewActions) }
+    CheatSheetPreview(previewUiState)
+}
+
+@Preview
+@Composable
+private fun CheatSheetWritingPreview() {
+    CheatSheetPreview(previewWritingUiState)
+}
+
+@Preview
+@Composable
+private fun CheatSheetWritingBloodSugarPreview() {
+    CheatSheetPreview(
+        previewWritingUiState.copy(
+            disease = VisitDisease.DIABETES,
+            bloodSugarText = "1200",
+            bloodSugarTiming = BloodSugarTiming.FASTING,
+        ),
+    )
+}
+
+@Preview(fontScale = LARGE_FONT_SCALE)
+@Composable
+private fun CheatSheetWritingLargeFontPreview() {
+    CheatSheetPreview(previewWritingUiState)
 }

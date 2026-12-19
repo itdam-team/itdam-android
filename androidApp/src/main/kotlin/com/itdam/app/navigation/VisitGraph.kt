@@ -88,6 +88,8 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
             visitId = route.visitId,
             isWritingAhead = route.isWritingAhead,
             onVisitFinished = { navController.navigateOrReturn(VisitSummaryRoute) },
+            // 화면정의서 03-05: 미리 적는 상태의 [저장하기]는 홈
+            onSaved = { navController.navigateToHome() },
             // 화면정의서 03-05: [×]는 진료 흐름을 닫고 홈, [뒤로]는 들어온 화면
             onClose = { navController.navigateToHome() },
             onBack = { navController.popBackStack() },

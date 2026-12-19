@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -23,9 +24,18 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 /** + 아이콘 크기, High fi 20 */
 private val AddIconSize = 20.dp
 
+/** 추가 버튼 바탕색 종류 */
+internal enum class ItdamAddButtonColor {
+    /** bg/brand 파랑, 01 문진 기록 답 */
+    Brand,
+
+    /** bg/inverse 검정, 03-05 커닝페이퍼 */
+    Inverse,
+}
+
 /**
  * + 아이콘과 글자를 둔 작은 추가 버튼 (예: + 추가하기), 입력 칸 오른쪽 아래에 둠 (High fi 기준)
- * 입력을 다 채워 [enabled]가 참이면 bg/brand, 아니면 옅은 회색 바탕에 회색 글자로 표시하고 누를 수 없음
+ * [enabled]가 참이면 [color] 바탕, 아니면 옅은 회색 바탕에 회색 글자로 표시하고 누를 수 없음
  * 높이는 High fi 44 대신 누르는 부품 최소 높이 [MinTouchSize]
  */
 @Composable
@@ -34,6 +44,7 @@ internal fun ItdamAddButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    color: ItdamAddButtonColor = ItdamAddButtonColor.Brand,
 ) {
     val colors = ItdamTheme.colors
     val shape = RoundedCornerShape(ItdamTheme.radius.md)
@@ -44,7 +55,7 @@ internal fun ItdamAddButton(
             modifier
                 .heightIn(min = MinTouchSize)
                 .clip(shape)
-                .background(if (enabled) colors.bgBrand else colors.bgCanvas, shape)
+                .background(if (enabled) color.background() else colors.bgCanvas, shape)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .padding(horizontal = ItdamTheme.spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
@@ -61,6 +72,13 @@ internal fun ItdamAddButton(
     }
 }
 
+@Composable
+private fun ItdamAddButtonColor.background(): Color =
+    when (this) {
+        ItdamAddButtonColor.Brand -> ItdamTheme.colors.bgBrand
+        ItdamAddButtonColor.Inverse -> ItdamTheme.colors.bgInverse
+    }
+
 private const val PREVIEW_TEXT = "추가하기"
 
 @ComponentPreviews
@@ -68,6 +86,7 @@ private const val PREVIEW_TEXT = "추가하기"
 private fun ItdamAddButtonPreview() {
     ComponentPreviewSurface {
         ItdamAddButton(text = PREVIEW_TEXT, onClick = {})
+        ItdamAddButton(text = PREVIEW_TEXT, onClick = {}, color = ItdamAddButtonColor.Inverse)
         ItdamAddButton(text = PREVIEW_TEXT, onClick = {}, enabled = false)
     }
 }

@@ -24,6 +24,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -38,7 +40,9 @@ import com.itdam.app.designsystem.theme.ItdamTheme
  * 이름표가 위에 붙은 입력 상자 (High fi Text Input 기준)
  * 옅은 회색 바탕에 테두리를 두고, 쓰는 중에는 테두리를 border/brand로 바꿈 (피그마에 값 없음)
  * 값이 있으면 오른쪽에 지우기 × 버튼을 표시하고, 누르면 값을 비움
+ * [clearVisible] · [onClear]로 지우기 버튼을 보일 때와 누를 때의 동작을 바꿀 수 있음 (예: 03-05 칸 지우기)
  * [trailing]은 지우기 버튼 뒤, 상자 오른쪽 끝에 붙는 글자나 아이콘
+ * [focusRequester]를 주면 밖에서 이 칸에 입력 커서를 둘 수 있음
  * [enabled]가 거짓이면 회색 바탕 · 흐린 글자로 바꾸고 입력을 막음 (피그마에 값 없음)
  */
 @Composable
@@ -52,6 +56,9 @@ internal fun ItdamTextField(
     enabled: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     trailing: (@Composable () -> Unit)? = null,
+    clearVisible: Boolean = value.isNotEmpty(),
+    onClear: () -> Unit = { onValueChange("") },
+    focusRequester: FocusRequester? = null,
 ) {
     val colors = ItdamTheme.colors
     val typography = ItdamTheme.typography
@@ -73,7 +80,7 @@ internal fun ItdamTextField(
             textStyle = typography.medium16.copy(color = if (enabled) colors.textPrimary else colors.textDisabled),
             cursorBrush = SolidColor(colors.borderBrand),
             interactionSource = interactionSource,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier),
             decorationBox = { innerTextField ->
                 Row(
                     modifier =
@@ -97,8 +104,8 @@ internal fun ItdamTextField(
                         }
                         innerTextField()
                     }
-                    if (enabled && value.isNotEmpty()) {
-                        ClearButton(onClick = { onValueChange("") })
+                    if (enabled && clearVisible) {
+                        ClearButton(onClick = onClear)
                     }
                     trailing?.invoke()
                 }
