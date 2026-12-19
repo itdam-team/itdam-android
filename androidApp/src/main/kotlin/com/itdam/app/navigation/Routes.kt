@@ -110,9 +110,15 @@ internal data class VisitScheduleDoneRoute(
 @Serializable
 internal data object VisitSelectRoute : ItdamRoute
 
-/** 03-05 커닝페이퍼 */
+/**
+ * 03-05 커닝페이퍼, [visitId] 진료의 질문 · 메모를 엶
+ * [isWritingAhead]면 미리 적는 상태, 아니면 진료 중 상태로 열고 진료 시작을 기록
+ */
 @Serializable
-internal data object CheatSheetRoute : ItdamRoute
+internal data class CheatSheetRoute(
+    val visitId: String,
+    val isWritingAhead: Boolean,
+) : ItdamRoute
 
 /** 03-09 진료 요약 */
 @Serializable

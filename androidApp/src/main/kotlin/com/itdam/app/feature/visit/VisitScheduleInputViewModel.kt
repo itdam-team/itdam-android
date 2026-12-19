@@ -169,7 +169,7 @@ internal class VisitScheduleInputViewModel(
             val event =
                 if (editingVisitId == null) {
                     when (val result = visitRepository.createVisitSchedule(schedule)) {
-                        is ApiResult.Success -> VisitScheduleInputEvent.Created(result.data)
+                        is ApiResult.Success -> VisitScheduleInputEvent.Created(result.data, isToday = schedule.date == state.today)
                         else -> VisitScheduleInputEvent.SaveFailed
                     }
                 } else {

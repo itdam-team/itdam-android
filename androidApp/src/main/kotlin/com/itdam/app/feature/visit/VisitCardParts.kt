@@ -66,6 +66,13 @@ internal fun VisitCardButtons(
     }
 }
 
+/**
+ * 이 버튼으로 03-05 커닝페이퍼를 열 때 미리 적는 상태인지
+ * 화면정의서 02-01 · 03-05: [진료 준비 메모 작성] · [메모 추가]는 언제나 미리 적는 상태, [진료 시작]은 진료 중 상태
+ */
+internal val VisitCardAction.opensCheatSheetWritingAhead: Boolean
+    get() = this != VisitCardAction.START_VISIT
+
 /** 「11월 22일 일요일 · 오후 2시」, 분이 있으면 「오후 2시 30분」, 시각이 없으면 「11월 22일 일요일」 */
 internal fun VisitCard.visitDateTimeText(): String {
     val time = time ?: return date.fullDayText()

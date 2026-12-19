@@ -1,0 +1,415 @@
+package com.itdam.app.feature.visit
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.itdam.app.R
+import com.itdam.app.designsystem.component.BorderWidth
+import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
+import com.itdam.app.designsystem.component.ItdamBottomButton
+import com.itdam.app.designsystem.component.ItdamLoadError
+import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
+import com.itdam.app.designsystem.component.ItdamTopBar
+import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.model.VisitMemo
+import com.itdam.app.domain.model.VisitMemoNote
+import com.itdam.app.feature.home.dayOfWeekText
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.number
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+/**
+ * 03-05 커닝페이퍼, 진료 중 상태는 적어 둔 질문 · 메모를 보기만 하고 [진료 끝났어요]로 03-09에 감
+ * [×]는 진료 흐름을 닫고 홈, [뒤로]는 들어온 화면
+ */
+@Composable
+internal fun CheatSheetScreen(
+    visitId: String,
+    isWritingAhead: Boolean,
+    onVisitFinished: () -> Unit,
+    onClose: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: CheatSheetViewModel = koinViewModel { parametersOf(visitId, isWritingAhead) },
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    CheatSheetScreen(
+        uiState = uiState,
+        actions = CheatSheetActions(onVisitFinished = onVisitFinished, onClose = onClose, onBack = onBack, onRetry = viewModel::load),
+        modifier = modifier,
+    )
+}
+
+/** 03-05 커닝페이퍼에서 사용자가 누르는 일 묶음 */
+private class CheatSheetActions(
+    val onVisitFinished: () -> Unit,
+    val onClose: () -> Unit,
+    val onBack: () -> Unit,
+    val onRetry: () -> Unit,
+)
+
+@Composable
+private fun CheatSheetScreen(
+    uiState: CheatSheetUiState,
+    actions: CheatSheetActions,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier = modifier,
+        containerColor = ItdamTheme.colors.bgCanvas,
+        topBar = {
+            ItdamTopBar(
+                title = VISITING_TITLE,
+                onBack = actions.onBack,
+                onClose = actions.onClose,
+                modifier = Modifier.background(ItdamTheme.colors.bgSurface),
+            )
+        },
+        bottomBar = {
+            if (!uiState.isLoading && !uiState.isLoadFailed) {
+                ItdamBottomButton(text = VISIT_FINISHED, onClick = actions.onVisitFinished)
+            }
+        },
+    ) { innerPadding ->
+        val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
+        when {
+            uiState.isLoading -> {
+                ItdamLoadingPlaceholder(modifier = contentModifier)
+            }
+
+            uiState.isLoadFailed -> {
+                Box(modifier = contentModifier, contentAlignment = Alignment.Center) {
+                    ItdamLoadError(onRetry = actions.onRetry)
+                }
+            }
+
+            else -> {
+                VisitingContent(hospitalText = uiState.hospitalText, memo = uiState.memo, modifier = contentModifier)
+            }
+        }
+    }
+}
+
+/** 진료 중 상태, 제목 · 질문 상자 · 메모 상자 · QR 줄 · 잇담 코치 (High fi 커닝페이퍼) */
+@Composable
+private fun VisitingContent(
+    hospitalText: String,
+    memo: VisitMemo,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = ItdamTheme.spacing
+    // 항목이 적으면 잇담 코치를 화면 아래에 두고, 항목이 많거나 글자가 커져 넘치면 스크롤
+    BoxWithConstraints(modifier = modifier) {
+        Column(
+            modifier =
+                Modifier
+                    .heightIn(min = maxHeight)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.xl),
+        ) {
+            // High fi 머리글과 제목 사이 24
+            Spacer(modifier = Modifier.height(spacing.xl + spacing.xs))
+            Text(
+                text = VISITING_HEADLINE,
+                style = ItdamTheme.typography.semiBold20,
+                color = ItdamTheme.colors.textPrimary,
+                modifier = Modifier.semantics { heading() },
+            )
+            Spacer(modifier = Modifier.height(spacing.sm))
+            Text(
+                text = "$hospitalText$VISITING_GUIDE_SUFFIX",
+                style = ItdamTheme.typography.medium14,
+                color = ItdamTheme.colors.textTertiary,
+            )
+            // High fi 안내와 상자 사이 24
+            Spacer(modifier = Modifier.height(spacing.xl + spacing.xs))
+            MemoBox(title = QUESTION_TITLE, emptyText = EMPTY_QUESTIONS, items = memo.questions.map { MemoBoxItem(it) })
+            Spacer(modifier = Modifier.height(spacing.lg))
+            MemoBox(title = NOTE_TITLE, emptyText = EMPTY_NOTES, items = memo.notes.map { it.toBoxItem() })
+            Spacer(modifier = Modifier.height(spacing.lg))
+            Spacer(modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
+            Row(verticalAlignment = Alignment.Bottom) {
+                QrShortcutRow(modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
+                CoachHint()
+            }
+            Spacer(modifier = Modifier.height(spacing.lg))
+        }
+    }
+}
+
+/** 상자 안 항목 한 줄, 메모는 처음 저장한 시각을 오른쪽에 둠 */
+private data class MemoBoxItem(
+    val text: String,
+    val writtenAtText: String? = null,
+)
+
+private fun VisitMemoNote.toBoxItem(): MemoBoxItem = MemoBoxItem(text = text, writtenAtText = writtenAt?.memoTimeText())
+
+/** 질문 · 메모 상자, 제목 옆 항목 수와 항목마다 한 줄, 보기만 함 */
+@Composable
+private fun MemoBox(
+    title: String,
+    emptyText: String,
+    items: List<MemoBoxItem>,
+) {
+    val colors = ItdamTheme.colors
+    val spacing = ItdamTheme.spacing
+    // High fi 모서리 16을 디자인 시스템 md로, 안쪽 여백 15를 lg로, 줄 사이 10을 md로 맞춤
+    val shape = RoundedCornerShape(ItdamTheme.radius.md)
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(colors.bgSurface, shape)
+                .border(BorderWidth, colors.borderDefault, shape)
+                .padding(spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = title,
+                style = ItdamTheme.typography.medium16,
+                color = colors.textPrimary,
+                modifier = Modifier.semantics { heading() },
+            )
+            // High fi 제목과 건수 사이 6을 디자인 시스템 sm으로 맞춤
+            Spacer(modifier = Modifier.size(spacing.sm))
+            Text(text = "${items.size}$COUNT_SUFFIX", style = ItdamTheme.typography.medium12, color = colors.textTertiary)
+        }
+        if (items.isEmpty()) {
+            Text(text = emptyText, style = ItdamTheme.typography.medium14, color = colors.textTertiary)
+        }
+        items.forEach { item -> MemoItemRow(item) }
+    }
+}
+
+@Composable
+private fun MemoItemRow(item: MemoBoxItem) {
+    val colors = ItdamTheme.colors
+    val spacing = ItdamTheme.spacing
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // High fi 글자 gray800을 가장 가까운 textPrimary로, 칩 여백 4 · 5를 xs로 맞춤
+        Text(
+            text = item.text,
+            style = ItdamTheme.typography.medium14,
+            color = colors.textPrimary,
+            modifier =
+                Modifier
+                    .weight(FILL_REMAINING_WEIGHT, fill = false)
+                    .background(colors.bgCanvas, RoundedCornerShape(ItdamTheme.radius.xs))
+                    .padding(spacing.xs),
+        )
+        item.writtenAtText?.let { time ->
+            // High fi 칩과 시각 사이 10을 디자인 시스템 md로 맞춤
+            Spacer(modifier = Modifier.size(spacing.md))
+            Text(text = time, style = ItdamTheme.typography.medium12, color = colors.textDisabled)
+        }
+    }
+}
+
+/** 『상세 레포트 QR ›』와 안내 문장 (High fi 커닝페이퍼) */
+@Composable
+private fun QrShortcutRow(modifier: Modifier = Modifier) {
+    val colors = ItdamTheme.colors
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text = QR_SHORTCUT_TEXT, style = ItdamTheme.typography.semiBold14, color = colors.textPrimary)
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = colors.iconDefault,
+                modifier = Modifier.size(QrChevronSize),
+            )
+        }
+        Text(text = QR_SHORTCUT_GUIDE, style = ItdamTheme.typography.medium12, color = colors.textTertiary)
+    }
+}
+
+/** 잇담 코치 캐릭터와 말풍선 『모르겠을 땐 QR을 보여주세요』, 이름표는 그림 아래쪽에 겹침 */
+@Composable
+private fun CoachHint() {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        GradientSpeechBubble(text = COACH_BUBBLE_TEXT)
+        Box {
+            // 꾸미는 그림이라 화면 읽기에서 건너뜀
+            Image(painter = painterResource(R.drawable.img_doctor_qr), contentDescription = null)
+            CoachNameTag(modifier = Modifier.offset(x = NameTagOffsetX, y = NameTagOffsetY))
+        }
+        // 이름표가 그림 아래로 나온 만큼 자리를 둠
+        Spacer(modifier = Modifier.height(NameTagOverhang))
+    }
+}
+
+@Composable
+private fun CoachNameTag(modifier: Modifier = Modifier) {
+    val colors = ItdamTheme.colors
+    val shape = RoundedCornerShape(ItdamTheme.radius.full)
+    Row(
+        modifier =
+            modifier
+                .background(colors.bgSurface, shape)
+                .border(BorderWidth, colors.borderDefault, shape)
+                // High fi 여백 왼쪽 6 · 오른쪽 11 · 위아래 5를 디자인 시스템 sm · md · xs로 맞춤
+                .padding(
+                    start = ItdamTheme.spacing.sm,
+                    end = ItdamTheme.spacing.md,
+                    top = ItdamTheme.spacing.xs,
+                    bottom = ItdamTheme.spacing.xs,
+                ),
+        verticalAlignment = Alignment.CenterVertically,
+        // High fi 얼굴과 이름 사이 6을 디자인 시스템 sm으로 맞춤
+        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.img_doctor_face),
+            contentDescription = null,
+            modifier = Modifier.size(NameTagFaceSize).clip(CircleShape),
+        )
+        Text(text = COACH_NAME, style = ItdamTheme.typography.medium12, color = colors.textSecondary)
+    }
+}
+
+/** 파랑 그라데이션 말풍선, 아래 가운데 꼬리 (High fi 커닝페이퍼) */
+@Composable
+private fun GradientSpeechBubble(text: String) {
+    // High fi 233.2° 그라데이션을 오른쪽 위 → 왼쪽 아래 방향으로 맞춤
+    val brush =
+        Brush.linearGradient(
+            colors = listOf(BubbleGradientStartColor, BubbleGradientEndColor),
+            start = Offset(Float.POSITIVE_INFINITY, 0f),
+            end = Offset(0f, Float.POSITIVE_INFINITY),
+        )
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = text,
+            style = ItdamTheme.typography.semiBold16,
+            color = ItdamTheme.colors.textOnColor,
+            textAlign = TextAlign.Center,
+            modifier =
+                Modifier
+                    .background(brush, RoundedCornerShape(ItdamTheme.radius.xl))
+                    .padding(horizontal = ItdamTheme.spacing.xl, vertical = ItdamTheme.spacing.sm),
+        )
+        Canvas(modifier = Modifier.size(width = BubbleTailWidth, height = BubbleTailHeight)) {
+            val tail =
+                Path().apply {
+                    moveTo(0f, 0f)
+                    lineTo(size.width / 2, size.height)
+                    lineTo(size.width, 0f)
+                    close()
+                }
+            drawPath(tail, color = BubbleGradientEndColor)
+        }
+    }
+}
+
+/** 메모 작성 시각 「12.08 (화) 16:32」, 화면정의서 03-05 형식 */
+private fun LocalDateTime.memoTimeText(): String =
+    "${month.number.twoDigits()}.${day.twoDigits()} (${date.dayOfWeekText()}) ${hour.twoDigits()}:${minute.twoDigits()}"
+
+private fun Int.twoDigits(): String = toString().padStart(TWO_DIGITS, ZERO)
+
+private const val VISITING_TITLE = "진료 메모"
+private const val VISITING_HEADLINE = "까먹지 말고 질문하세요"
+private const val VISITING_GUIDE_SUFFIX = " 진료 전 작성된 메모에요."
+private const val QUESTION_TITLE = "질문"
+private const val NOTE_TITLE = "메모"
+private const val COUNT_SUFFIX = "개"
+
+// 임시 - 빈 상자 문구 정해지면 교체
+private const val EMPTY_QUESTIONS = "적어 둔 질문이 없어요"
+private const val EMPTY_NOTES = "적어 둔 메모가 없어요"
+private const val QR_SHORTCUT_TEXT = "상세 레포트 QR"
+private const val QR_SHORTCUT_GUIDE = "의료진에게 건강정보를 전송할 수 있어요."
+private const val COACH_BUBBLE_TEXT = "모르겠을 땐 QR을 보여주세요"
+private const val COACH_NAME = "잇담 코치"
+private const val VISIT_FINISHED = "진료 끝났어요"
+private const val TWO_DIGITS = 2
+private const val ZERO = '0'
+
+private val QrChevronSize = 14.dp
+private val NameTagFaceSize = 16.dp
+
+// High fi 이름표 자리, 캐릭터 그림 왼쪽 위 기준 (91, 167)이고 높이 27이라 그림(183) 아래로 11 나옴
+private val NameTagOffsetX = 91.dp
+private val NameTagOffsetY = 167.dp
+private val NameTagOverhang = 11.dp
+
+/** 말풍선 꼬리 크기, High fi 13.39 × 12.38 */
+private val BubbleTailWidth = 13.dp
+private val BubbleTailHeight = 12.dp
+
+// High fi 말풍선 그라데이션, 01-01 로그인 화면과 같은 두 색
+private val BubbleGradientStartColor = Color(0xFF006AFF)
+private val BubbleGradientEndColor = Color(0xFF49B9FF)
+
+private const val LARGE_FONT_SCALE = 2f
+private val previewUiState =
+    CheatSheetUiState(
+        isWritingAhead = false,
+        hospitalText = "예시내과",
+        memo =
+            VisitMemo(
+                questions = listOf("여기 아픈데 괜찮은 건가요?", "혈압약은 계속 먹나요?"),
+                notes = listOf(VisitMemoNote("약 먹고 머리 아팠음", LocalDateTime(2026, 12, 8, 16, 32))),
+            ),
+        isLoading = false,
+    )
+private val previewActions = CheatSheetActions(onVisitFinished = {}, onClose = {}, onBack = {}, onRetry = {})
+
+@Preview
+@Composable
+private fun CheatSheetVisitingPreview() {
+    ItdamTheme { CheatSheetScreen(uiState = previewUiState, actions = previewActions) }
+}
+
+@Preview
+@Composable
+private fun CheatSheetVisitingEmptyPreview() {
+    ItdamTheme { CheatSheetScreen(uiState = previewUiState.copy(memo = VisitMemo()), actions = previewActions) }
+}
+
+@Preview(fontScale = LARGE_FONT_SCALE)
+@Composable
+private fun CheatSheetVisitingLargeFontPreview() {
+    ItdamTheme { CheatSheetScreen(uiState = previewUiState, actions = previewActions) }
+}

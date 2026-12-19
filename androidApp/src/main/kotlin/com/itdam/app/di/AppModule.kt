@@ -13,6 +13,7 @@ import com.itdam.app.feature.questionnaire.SurgeryViewModel
 import com.itdam.app.feature.signup.BasicInfoViewModel
 import com.itdam.app.feature.signup.LoginViewModel
 import com.itdam.app.feature.signup.ServiceConsentViewModel
+import com.itdam.app.feature.visit.CheatSheetViewModel
 import com.itdam.app.feature.visit.VisitListViewModel
 import com.itdam.app.feature.visit.VisitScheduleDoneViewModel
 import com.itdam.app.feature.visit.VisitScheduleInputViewModel
@@ -39,6 +40,9 @@ internal val appModule: Module =
         viewModelOf(::HomeViewModel)
         viewModelOf(::VisitListViewModel)
         viewModel { params -> VisitScheduleDoneViewModel(visitId = params.get(), visitRepository = get()) }
+        viewModel { params ->
+            CheatSheetViewModel(visitId = params[0], isWritingAhead = params[1], visitRepository = get())
+        }
         viewModel { params ->
             VisitScheduleInputViewModel(editingVisitId = params.getOrNull(), visitRepository = get(), timeProvider = get())
         }

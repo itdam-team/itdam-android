@@ -67,9 +67,10 @@ internal data class VisitScheduleInputUiState(
 
 /** 03-02 진료 일정 입력 화면에 한 번만 전하는 일 */
 internal sealed interface VisitScheduleInputEvent {
-    /** 새 일정을 저장함 */
+    /** 새 일정을 저장함, [isToday]는 저장한 방문일이 오늘인지 */
     data class Created(
         val visitId: String,
+        val isToday: Boolean,
     ) : VisitScheduleInputEvent
 
     /** 수정 상태에서 고친 값을 저장함 */

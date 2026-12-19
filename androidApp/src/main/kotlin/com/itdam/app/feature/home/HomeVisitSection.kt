@@ -57,7 +57,7 @@ internal fun HomeVisitSection(
     cards: List<VisitCard>,
     today: LocalDate,
     onViewAll: () -> Unit,
-    onCardAction: (VisitCardAction) -> Unit,
+    onCardAction: (VisitCard, VisitCardAction) -> Unit,
     onAddVisit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -82,7 +82,7 @@ internal fun HomeVisitSection(
             pageSpacing = spacing.md,
             verticalAlignment = Alignment.Top,
         ) { page ->
-            VisitCardItem(card = cards[page], today = today, onAction = onCardAction)
+            VisitCardItem(card = cards[page], today = today, onAction = { action -> onCardAction(cards[page], action) })
         }
         // 카드가 한 장이면 넘길 쪽이 없어 점을 숨김
         if (cards.size > 1) {
@@ -262,7 +262,7 @@ private fun HomeVisitSectionPreview() {
             cards = emptyList(),
             today = PreviewToday,
             onViewAll = {},
-            onCardAction = {},
+            onCardAction = { _, _ -> },
             onAddVisit = {},
         )
     }

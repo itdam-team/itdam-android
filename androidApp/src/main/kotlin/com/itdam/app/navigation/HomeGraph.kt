@@ -52,7 +52,7 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             onOpenMore = { navController.navigateOrReturn(MoreRoute) },
             onOpenNotifications = { navController.navigateOrReturn(NotificationsRoute) },
             onOpenVisitList = { navController.navigateOrReturn(VisitListRoute) },
-            onOpenCheatSheet = { navController.navigateOrReturn(CheatSheetRoute) },
+            onOpenCheatSheet = { visitId, isWritingAhead -> navController.navigateOrReturn(CheatSheetRoute(visitId, isWritingAhead)) },
             onOpenVisitSummary = { navController.navigateOrReturn(VisitSummaryRoute) },
             onAddVisitSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute()) },
             onOpenMedicationList = { navController.navigateOrReturn(MedicationListRoute) },

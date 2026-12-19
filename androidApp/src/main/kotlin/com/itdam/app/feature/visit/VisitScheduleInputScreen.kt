@@ -73,7 +73,7 @@ import org.koin.core.parameter.parametersOf
  */
 @Composable
 internal fun VisitScheduleInputScreen(
-    onCreated: (visitId: String) -> Unit,
+    onCreated: (visitId: String, isToday: Boolean) -> Unit,
     onUpdatedOrDeleted: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -87,7 +87,7 @@ internal fun VisitScheduleInputScreen(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is VisitScheduleInputEvent.Created -> onCreated(event.visitId)
+                is VisitScheduleInputEvent.Created -> onCreated(event.visitId, event.isToday)
                 VisitScheduleInputEvent.Updated, VisitScheduleInputEvent.Deleted -> onUpdatedOrDeleted()
                 VisitScheduleInputEvent.SaveFailed -> toastHostState.showSaveFailedToast()
             }
