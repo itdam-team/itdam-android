@@ -3,11 +3,16 @@ package com.itdam.app.data.fake
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
+import com.itdam.app.domain.model.BloodPressure
+import com.itdam.app.domain.model.BloodSugar
 import com.itdam.app.domain.model.VisitCardStatus
 import com.itdam.app.domain.model.VisitDisease
+import com.itdam.app.domain.model.VisitMemo
+import com.itdam.app.domain.model.VisitMemoNote
 import com.itdam.app.domain.model.VisitSchedule
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -126,6 +131,68 @@ class FakeVisitRepositoryTest {
 
             assertEquals(setOf(today), repository.getVisitDays(from = today, to = today).getOrNull())
         }
+
+    @Test
+    fun sampleVisit_startsWithExampleMemo() =
+        runTest {
+            val memo = repository.getVisitMemo("sample-visit-1").getOrNull()!!
+
+            assertEquals(listOf("여기 아픈데 괜찮은 건가요?", "혈압약은 계속 먹나요?"), memo.questions)
+            assertEquals(listOf(VisitMemoNote("약 먹고 머리 아팠음", LocalDateTime(2026, 11, 19, 16, 32))), memo.notes)
+        }
+
+    @Test
+    fun saveMemo_stampsOnlyNewNotesAndKeepsMatchingVitals() =
+        runTest {
+            val id =
+                repository
+                    .createVisitSchedule(VisitSchedule(hospitalText = "예시내과", date = LATER_DATE, disease = VisitDisease.HYPERTENSION))
+                    .getOrNull()!!
+            val earlier = LocalDateTime(2026, 11, 18, 9, 0)
+            val memo =
+                VisitMemo(
+                    questions = listOf(" 질문 ", ""),
+                    notes = listOf(VisitMemoNote("앞서 적은 메모", earlier), VisitMemoNote("새 메모")),
+                    bloodPressure = BloodPressure(systolic = 128, diastolic = 78),
+                    bloodSugar = BloodSugar(value = 110),
+                )
+
+            assertEquals(ApiResult.Success(Unit), repository.saveVisitMemo(id, memo))
+
+            val saved = repository.getVisitMemo(id).getOrNull()!!
+            assertEquals(listOf("질문"), saved.questions)
+            assertEquals(listOf(earlier, LocalDateTime(2026, 11, 20, 10, 0)), saved.notes.map { it.writtenAt })
+            assertEquals(BloodPressure(systolic = 128, diastolic = 78), saved.bloodPressure)
+            assertNull(saved.bloodSugar)
+            assertEquals(VisitCardStatus.AFTER_MEMO, cardOf(id).status)
+        }
+
+    @Test
+    fun saveEmptyMemo_returnsCardToBeforeMemo() =
+        runTest {
+            assertEquals(ApiResult.Success(Unit), repository.saveVisitMemo("sample-visit-1", VisitMemo()))
+
+            assertEquals(VisitCardStatus.BEFORE_MEMO, cardOf("sample-visit-1").status)
+        }
+
+    @Test
+    fun startVisit_onlyForTodayVisit() =
+        runTest {
+            val todayId = repository.createVisitSchedule(VisitSchedule(hospitalText = "예시내과", date = today)).getOrNull()!!
+
+            assertEquals(ApiResult.Success(Unit), repository.startVisit(todayId))
+
+            assertEquals(VisitCardStatus.VISIT_STARTED, cardOf(todayId).status)
+            assertIs<ApiResult.UnknownError>(repository.startVisit("sample-visit-1"))
+            assertEquals(VisitCardStatus.AFTER_MEMO, cardOf("sample-visit-1").status)
+        }
+
+    private suspend fun cardOf(id: String) =
+        repository
+            .getUpcomingVisitCards()
+            .getOrNull()
+            .orEmpty()
+            .single { it.id == id }
 
     private companion object {
         val LATER_DATE = LocalDate(year = 2026, month = 12, day = 1)
