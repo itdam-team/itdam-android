@@ -7,6 +7,7 @@ import com.itdam.app.data.fake.FakeAuthRepository
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationCheckRepository
 import com.itdam.app.data.fake.FakeQuestionnaireRepository
+import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.model.LoginProvider
@@ -16,6 +17,7 @@ import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
+import com.itdam.app.domain.repository.ShareLinkRepository
 import com.itdam.app.domain.repository.SignupRepository
 import com.itdam.app.domain.repository.VisitRepository
 import kotlinx.coroutines.test.runTest
@@ -75,6 +77,7 @@ class DataModuleTest {
         assertIs<FakeMedicationBundleRepository>(koin.get<MedicationBundleRepository>())
         assertIs<FakeVisitRepository>(koin.get<VisitRepository>())
         assertIs<FakeMedicationCheckRepository>(koin.get<MedicationCheckRepository>())
+        assertIs<FakeShareLinkRepository>(koin.get<ShareLinkRepository>())
     }
 
     private fun sampleModule(useMock: Boolean): Module =
