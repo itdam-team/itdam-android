@@ -74,6 +74,7 @@ internal fun VisitListScreen(
     onEditSchedule: (visitId: String) -> Unit,
     onVisitAction: (VisitCard, VisitCardAction) -> Unit,
     onBack: () -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: VisitListViewModel = koinViewModel(),
 ) {
@@ -88,6 +89,7 @@ internal fun VisitListScreen(
         actions =
             VisitListActions(
                 onBack = onBack,
+                onClose = onClose,
                 onAddSchedule = onAddSchedule,
                 onEditSchedule = onEditSchedule,
                 onVisitAction = onVisitAction,
@@ -106,6 +108,7 @@ internal fun VisitListScreen(
 /** 03-01 화면에서 사용자가 누르는 일 묶음 */
 private class VisitListActions(
     val onBack: () -> Unit,
+    val onClose: () -> Unit,
     val onAddSchedule: () -> Unit,
     val onEditSchedule: (String) -> Unit,
     val onVisitAction: (VisitCard, VisitCardAction) -> Unit,
@@ -123,7 +126,7 @@ private fun VisitListScreen(
     Scaffold(
         modifier = modifier,
         containerColor = ItdamTheme.colors.bgCanvas,
-        topBar = { ItdamTopBar(title = TITLE, onBack = actions.onBack) },
+        topBar = { ItdamTopBar(title = TITLE, onBack = actions.onBack, onClose = actions.onClose) },
         floatingActionButton = {
             ItdamFabButton(description = ADD_SCHEDULE_DESCRIPTION, onClick = actions.onAddSchedule, size = AddButtonSize)
         },
@@ -391,7 +394,7 @@ private val previewCards =
         VisitCard("2", LocalDate(2026, 10, 25), LocalTime(14, 0), "예시내과", VisitCardStatus.COMPLETED, hasSummary = true),
         VisitCard("3", LocalDate(2026, 9, 27), LocalTime(10, 0), "예시정형외과", VisitCardStatus.COMPLETED),
     )
-private val previewActions = VisitListActions({}, {}, {}, { _, _ -> }, {}, {}, {})
+private val previewActions = VisitListActions({}, {}, {}, {}, { _, _ -> }, {}, {}, {})
 
 @Preview
 @Composable

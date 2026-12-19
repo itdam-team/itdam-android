@@ -33,6 +33,8 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
                 }
             },
             onBack = { navController.navigateToHome() },
+            // High fi 03-01 머리글 오른쪽 ×, 진료 흐름을 닫고 홈
+            onClose = { navController.navigateToHome() },
         )
     }
     composable<VisitScheduleInputRoute> { entry ->
