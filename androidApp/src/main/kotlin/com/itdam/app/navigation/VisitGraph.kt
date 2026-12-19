@@ -93,6 +93,8 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
             // 화면정의서 03-05: [×]는 진료 흐름을 닫고 홈, [뒤로]는 들어온 화면
             onClose = { navController.navigateToHome() },
             onBack = { navController.popBackStack() },
+            // 화면정의서 03-06: 열람 동의 전 [공개 설정]은 05-03
+            onOpenSharingSettings = { navController.navigateOrReturn(HealthCardSharingRoute) },
         )
     }
     composable<VisitSummaryRoute> {

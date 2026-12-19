@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -78,10 +80,13 @@ internal fun CheatSheetScreen(
     onSaved: () -> Unit,
     onClose: () -> Unit,
     onBack: () -> Unit,
+    onOpenSharingSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CheatSheetViewModel = koinViewModel { parametersOf(visitId, isWritingAhead) },
+    qrViewModel: QrShortcutViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val qrUiState by qrViewModel.uiState.collectAsState()
     val toastHostState = remember { SnackbarHostState() }
     val leave: (CheatSheetLeaveTarget) -> Unit = { target ->
         when (target) {
@@ -109,6 +114,7 @@ internal fun CheatSheetScreen(
                 onClose = { requestLeave(CheatSheetLeaveTarget.CLOSE) },
                 onBack = { requestLeave(CheatSheetLeaveTarget.BACK) },
                 onRetry = viewModel::load,
+                onOpenQr = qrViewModel::open,
             ),
         writingActions =
             CheatSheetWritingActions(
@@ -125,6 +131,19 @@ internal fun CheatSheetScreen(
         toastHostState = toastHostState,
         modifier = modifier,
     )
+
+    // 화면정의서 03-06: 시트는 라우트가 아니라 커닝페이퍼 위에 겹치는 상태
+    if (qrUiState.isOpen) {
+        QrShortcutSheet(
+            uiState = qrUiState,
+            onDismiss = qrViewModel::close,
+            onRetry = qrViewModel::retry,
+            onOpenSharingSettings = {
+                qrViewModel.close()
+                onOpenSharingSettings()
+            },
+        )
+    }
 
     uiState.leaveTarget?.let { target ->
         ItdamUnsavedChangesDialog(
@@ -143,6 +162,7 @@ private class CheatSheetActions(
     val onClose: () -> Unit,
     val onBack: () -> Unit,
     val onRetry: () -> Unit,
+    val onOpenQr: () -> Unit,
 )
 
 @Composable
@@ -192,7 +212,12 @@ private fun CheatSheetScreen(
             }
 
             else -> {
-                VisitingContent(hospitalText = uiState.hospitalText, memo = uiState.memo, modifier = contentModifier)
+                VisitingContent(
+                    hospitalText = uiState.hospitalText,
+                    memo = uiState.memo,
+                    onOpenQr = actions.onOpenQr,
+                    modifier = contentModifier,
+                )
             }
         }
     }
@@ -203,6 +228,7 @@ private fun CheatSheetScreen(
 private fun VisitingContent(
     hospitalText: String,
     memo: VisitMemo,
+    onOpenQr: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = ItdamTheme.spacing
@@ -238,7 +264,7 @@ private fun VisitingContent(
             Spacer(modifier = Modifier.height(spacing.lg))
             Spacer(modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
             Row(verticalAlignment = Alignment.Bottom) {
-                QrShortcutRow(modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
+                QrShortcutRow(onClick = onOpenQr, modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
                 CoachHint()
             }
             Spacer(modifier = Modifier.height(spacing.lg))
@@ -316,11 +342,20 @@ private fun MemoItemRow(item: MemoBoxItem) {
     }
 }
 
-/** 『상세 레포트 QR ›』와 안내 문장 (High fi 커닝페이퍼) */
+/** 『상세 레포트 QR ›』와 안내 문장 (High fi 커닝페이퍼), 누르면 03-06 QR 바로가기 시트 */
 @Composable
-private fun QrShortcutRow(modifier: Modifier = Modifier) {
+private fun QrShortcutRow(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = ItdamTheme.colors
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs)) {
+    Column(
+        modifier =
+            modifier
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = ItdamTheme.spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(text = QR_SHORTCUT_TEXT, style = ItdamTheme.typography.semiBold14, color = colors.textPrimary)
             Icon(
@@ -473,7 +508,7 @@ private val previewWritingUiState =
         notes = previewUiState.memo.notes,
         systolicText = "128",
     )
-private val previewActions = CheatSheetActions(onVisitFinished = {}, onClose = {}, onBack = {}, onRetry = {})
+private val previewActions = CheatSheetActions(onVisitFinished = {}, onClose = {}, onBack = {}, onRetry = {}, onOpenQr = {})
 private val previewWritingActions =
     CheatSheetWritingActions(
         onChangeItem = { _, _ -> },
