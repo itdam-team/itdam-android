@@ -2,22 +2,29 @@ package com.itdam.app.data.fake
 
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.TimeProvider
+import com.itdam.app.core.time.nowLocal
 import com.itdam.app.core.time.today
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.model.VisitCardStatus
+import com.itdam.app.domain.model.VisitDisease
+import com.itdam.app.domain.model.VisitMemo
+import com.itdam.app.domain.model.VisitMemoNote
 import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitCardOrder
+import com.itdam.app.domain.rule.hasWrittenItems
 import com.itdam.app.domain.rule.normalized
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.atTime
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
 /**
  * 가짜 진료 저장소, 오늘 기준 다가오는 진료 두 개와 지난 진료 두 개로 시작하고 저장 · 수정 · 삭제를 메모리에 반영
- * 병원 이름과 남은 날 · 시각은 화면정의서 02-01 · 03-01 그림의 예시 값
+ * 병원 이름과 남은 날 · 시각은 화면정의서 02-01 · 03-01 그림, 첫 진료의 질문 · 메모는 03-05 그림의 예시 값
  * 임시 - 진료 API 명세 확정되면 실제 저장소로 교체
  */
 public class FakeVisitRepository(
@@ -71,13 +78,50 @@ public class FakeVisitRepository(
         if (!visits.removeAll { it.id == visitId }) return notFound()
         return ApiResult.Success(Unit)
     }
+
+    override suspend fun getVisitMemo(visitId: String): ApiResult<VisitMemo> {
+        val visit = visits.find { it.id == visitId } ?: return notFound()
+        return ApiResult.Success(visit.memo)
+    }
+
+    override suspend fun saveVisitMemo(
+        visitId: String,
+        memo: VisitMemo,
+    ): ApiResult<Unit> {
+        val index = visits.indexOfFirst { it.id == visitId }
+        if (index < 0) return notFound()
+        val visit = visits[index]
+        val savedAt = timeProvider.nowLocal()
+        val normalized = memo.normalized()
+        // 서버처럼 처음 저장하는 메모 항목에만 저장 시각을 붙이고, 고른 병에 맞지 않는 수치 칸은 버림
+        val saved =
+            normalized.copy(
+                notes = normalized.notes.map { it.copy(writtenAt = it.writtenAt ?: savedAt) },
+                bloodPressure = normalized.bloodPressure.takeIf { visit.schedule.disease == VisitDisease.HYPERTENSION },
+                bloodSugar = normalized.bloodSugar.takeIf { visit.schedule.disease == VisitDisease.DIABETES },
+            )
+        visits[index] = visit.copy(memo = saved)
+        return ApiResult.Success(Unit)
+    }
+
+    override suspend fun startVisit(visitId: String): ApiResult<Unit> {
+        val index = visits.indexOfFirst { it.id == visitId }
+        if (index < 0) return notFound()
+        val visit = visits[index]
+        // API 명세 v0.3.1: 오늘 진료가 아니면 진료 시작을 기록하지 않음 (NOT_TODAY_APPOINTMENT)
+        if (visit.schedule.date != timeProvider.today()) {
+            return ApiResult.UnknownError(IllegalStateException(NOT_TODAY_MESSAGE))
+        }
+        visits[index] = visit.copy(isStarted = true)
+        return ApiResult.Success(Unit)
+    }
 }
 
 /** 가짜 서버가 들고 있는 진료 하나, 날짜 · 메모를 적었는지 · 진료를 시작했는지로 카드 상태를 정함 */
 private data class FakeVisit(
     val id: String,
     val schedule: VisitSchedule,
-    val hasMemo: Boolean = false,
+    val memo: VisitMemo = VisitMemo(),
     val isStarted: Boolean = false,
     val hasSummary: Boolean = false,
 )
@@ -94,7 +138,7 @@ private fun FakeVisit.toCard(today: LocalDate): VisitCard =
                 schedule.date < today -> VisitCardStatus.COMPLETED
                 schedule.date == today && isStarted -> VisitCardStatus.VISIT_STARTED
                 schedule.date == today -> VisitCardStatus.VISIT_DAY
-                hasMemo -> VisitCardStatus.AFTER_MEMO
+                memo.hasWrittenItems -> VisitCardStatus.AFTER_MEMO
                 else -> VisitCardStatus.BEFORE_MEMO
             },
     )
@@ -110,7 +154,9 @@ private fun sampleVisits(today: LocalDate): List<FakeVisit> =
                     hospitalText = "예시내과",
                     date = today.plus(FIRST_VISIT_DAYS_LATER, DateTimeUnit.DAY),
                     time = FirstVisitTime,
+                    disease = VisitDisease.HYPERTENSION,
                 ),
+            memo = sampleMemo(today),
         ),
         FakeVisit(
             id = "sample-visit-2",
@@ -142,6 +188,15 @@ private fun sampleVisits(today: LocalDate): List<FakeVisit> =
         ),
     )
 
+private fun sampleMemo(today: LocalDate): VisitMemo =
+    VisitMemo(
+        questions = listOf("여기 아픈데 괜찮은 건가요?", "혈압약은 계속 먹나요?"),
+        notes = listOf(VisitMemoNote(text = "약 먹고 머리 아팠음", writtenAt = sampleNoteWrittenAt(today))),
+    )
+
+private fun sampleNoteWrittenAt(today: LocalDate): LocalDateTime =
+    today.minus(SAMPLE_NOTE_DAYS_AGO, DateTimeUnit.DAY).atTime(SampleNoteTime)
+
 private const val FIRST_VISIT_DAYS_LATER = 2
 private const val SECOND_VISIT_DAYS_LATER = 16
 
@@ -153,3 +208,8 @@ private val SecondVisitTime = LocalTime(hour = 10, minute = 0)
 private const val FIRST_CREATED_ID = 1
 private const val CREATED_ID_PREFIX = "visit-"
 private const val NOT_FOUND_MESSAGE = "진료 일정 없음"
+private const val NOT_TODAY_MESSAGE = "오늘 진료가 아님"
+
+// 화면정의서 03-05 그림의 메모 작성 시각 16:32
+private const val SAMPLE_NOTE_DAYS_AGO = 1
+private val SampleNoteTime = LocalTime(hour = 16, minute = 32)

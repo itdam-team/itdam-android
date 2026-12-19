@@ -26,7 +26,7 @@ class FakeVisitRepositoryTest {
             val cards = repository.getUpcomingVisitCards().getOrNull().orEmpty()
 
             assertEquals(listOf("예시내과", "예시안과"), cards.map { it.hospitalName })
-            assertEquals(listOf(VisitCardStatus.BEFORE_MEMO, VisitCardStatus.BEFORE_MEMO), cards.map { it.status })
+            assertEquals(listOf(VisitCardStatus.AFTER_MEMO, VisitCardStatus.BEFORE_MEMO), cards.map { it.status })
         }
 
     @Test
