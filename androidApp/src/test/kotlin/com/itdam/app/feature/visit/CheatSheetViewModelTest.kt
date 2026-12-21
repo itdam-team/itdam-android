@@ -227,6 +227,16 @@ class CheatSheetViewModelTest {
             assertFalse(viewModel(visitId = id).requestLeave(CheatSheetLeaveTarget.BACK))
         }
 
+    @Test
+    fun hiddenVitalsAfterChangingDisease_areNotUnsavedChanges() =
+        runTest {
+            val id = createVisit(disease = VisitDisease.HYPERTENSION)
+            repository.saveVisitMemo(id, VisitMemo(bloodPressure = BloodPressure(systolic = 128, diastolic = 78)))
+            repository.updateVisitSchedule(id, VisitSchedule(hospitalText = "예시내과", date = later, disease = VisitDisease.OTHER))
+
+            assertFalse(viewModel(visitId = id).uiState.value.hasUnsavedChanges)
+        }
+
     private companion object {
         const val SAMPLE_VISIT_ID = "sample-visit-1"
     }
