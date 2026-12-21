@@ -78,6 +78,6 @@ public fun VisitMemo.normalized(): VisitMemo =
         notes = notes.map { it.copy(text = it.text.trim()) }.filter { it.text.isNotEmpty() },
     )
 
-/** 질문이나 메모를 하나라도 적었는지, 진료 카드가 메모 뒤 상태로 바뀌는 기준 */
+/** 질문 · 메모 · 수치를 하나라도 적었는지, 진료 카드가 메모 뒤 상태로 바뀌는 기준 (화면정의서 03-05 저장하기) */
 public val VisitMemo.hasWrittenItems: Boolean
-    get() = questions.isNotEmpty() || notes.isNotEmpty()
+    get() = questions.isNotEmpty() || notes.isNotEmpty() || bloodPressure != null || bloodSugar != null

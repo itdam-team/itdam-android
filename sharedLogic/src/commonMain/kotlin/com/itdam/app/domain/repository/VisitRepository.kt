@@ -40,7 +40,7 @@ public interface VisitRepository {
 
     /**
      * 질문 · 메모 · 수치를 한 번에 저장, 보낸 목록에 없는 항목은 지움
-     * 처음 저장하는 메모 항목에는 저장 시각을 붙이고, 질문이나 메모가 있으면 진료 카드가 메모 뒤 상태가 됨
+     * 처음 저장하는 메모 항목에는 저장 시각을 붙이고, 질문 · 메모 · 수치 가운데 하나라도 있으면 진료 카드가 메모 뒤 상태가 됨
      */
     public suspend fun saveVisitMemo(
         visitId: String,
