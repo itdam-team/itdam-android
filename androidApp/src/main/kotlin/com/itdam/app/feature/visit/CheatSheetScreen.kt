@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +40,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -269,10 +271,7 @@ private fun VisitingContent(
             MemoBox(title = NOTE_TITLE, emptyText = EMPTY_NOTES, items = memo.notes.map { it.toBoxItem() })
             Spacer(modifier = Modifier.height(spacing.lg))
             Spacer(modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
-            Row(verticalAlignment = Alignment.Bottom) {
-                QrShortcutRow(onClick = onOpenQr, modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
-                CoachHint()
-            }
+            QrShortcutWithCoach(onOpenQr = onOpenQr)
             Spacer(modifier = Modifier.height(spacing.lg))
         }
     }
@@ -324,11 +323,16 @@ private fun MemoBox(
     }
 }
 
+/** 항목 한 줄, 글과 작성 시각이 한 줄에 다 들어가지 않으면 시각을 글 아래로 내림 */
 @Composable
 private fun MemoItemRow(item: MemoBoxItem) {
     val colors = ItdamTheme.colors
     val spacing = ItdamTheme.spacing
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(
+        // High fi 칩과 시각 사이 10을 디자인 시스템 md로 맞춤
+        horizontalArrangement = Arrangement.spacedBy(spacing.md),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
         // High fi 글자 gray800을 가장 가까운 textPrimary로, 칩 여백 4 · 5를 xs로 맞춤
         Text(
             text = item.text,
@@ -336,14 +340,44 @@ private fun MemoItemRow(item: MemoBoxItem) {
             color = colors.textPrimary,
             modifier =
                 Modifier
-                    .weight(FILL_REMAINING_WEIGHT, fill = false)
                     .background(colors.bgCanvas, RoundedCornerShape(ItdamTheme.radius.xs))
                     .padding(spacing.xs),
         )
         item.writtenAtText?.let { time ->
-            // High fi 칩과 시각 사이 10을 디자인 시스템 md로 맞춤
-            Spacer(modifier = Modifier.size(spacing.md))
-            Text(text = time, style = ItdamTheme.typography.medium12, color = colors.textDisabled)
+            Text(
+                text = time,
+                style = ItdamTheme.typography.medium12,
+                color = colors.textDisabled,
+                modifier = Modifier.align(Alignment.CenterVertically),
+            )
+        }
+    }
+}
+
+/**
+ * QR 줄과 잇담 코치를 High fi처럼 좌우로 놓음
+ * 글자가 커져 『상세 레포트 QR』이 코치 옆에 한 줄로 들어가지 않으면 QR 줄을 위, 코치를 그 아래 오른쪽에 놓음
+ */
+@Composable
+private fun QrShortcutWithCoach(onOpenQr: () -> Unit) {
+    val stackedGap = ItdamTheme.spacing.lg
+    Layout(
+        content = {
+            QrShortcutRow(onClick = onOpenQr)
+            CoachHint()
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { (qrMeasurable, coachMeasurable), constraints ->
+        val width = constraints.maxWidth
+        val coach = coachMeasurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val besideWidth = width - coach.width
+        val isBeside = qrMeasurable.minIntrinsicWidth(constraints.maxHeight) <= besideWidth
+        val qrWidth = if (isBeside) besideWidth else width
+        val qr = qrMeasurable.measure(constraints.copy(minWidth = qrWidth, maxWidth = qrWidth, minHeight = 0))
+        val height = if (isBeside) maxOf(qr.height, coach.height) else qr.height + stackedGap.roundToPx() + coach.height
+        layout(width, height) {
+            qr.placeRelative(x = 0, y = if (isBeside) height - qr.height else 0)
+            coach.placeRelative(x = width - coach.width, y = height - coach.height)
         }
     }
 }
@@ -363,7 +397,8 @@ private fun QrShortcutRow(
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text = QR_SHORTCUT_TEXT, style = ItdamTheme.typography.semiBold14, color = colors.textPrimary)
+            // 한 줄로 두어 [QrShortcutWithCoach]가 이 글자의 폭으로 놓는 방식을 정함
+            Text(text = QR_SHORTCUT_TEXT, style = ItdamTheme.typography.semiBold14, color = colors.textPrimary, softWrap = false)
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),
                 contentDescription = null,
