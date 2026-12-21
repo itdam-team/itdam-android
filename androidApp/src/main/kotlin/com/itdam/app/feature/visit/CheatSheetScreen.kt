@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -183,7 +184,8 @@ private fun CheatSheetScreen(
 ) {
     val isLoaded = !uiState.isLoading && !uiState.isLoadFailed
     Scaffold(
-        modifier = modifier,
+        // 키보드가 떠도 머리글과 아래 버튼이 보이도록 키보드 위 자리만 씀
+        modifier = modifier.imePadding(),
         // High fi 진료 중 화면은 회색 바탕, 진료 메모 작성은 흰 바탕에 회색 칸
         containerColor = if (uiState.isWritingAhead) ItdamTheme.colors.bgSurface else ItdamTheme.colors.bgCanvas,
         topBar = {
