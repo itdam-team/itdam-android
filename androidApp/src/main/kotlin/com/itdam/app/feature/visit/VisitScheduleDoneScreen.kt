@@ -118,7 +118,7 @@ private fun ScheduleCard(schedule: VisitSchedule) {
             color = colors.textSecondary,
             modifier =
                 Modifier
-                    .background(colors.bgSurfaceSubtle, RoundedCornerShape(ItdamTheme.radius.full))
+                    .background(colors.bgSurface, RoundedCornerShape(ItdamTheme.radius.full))
                     .padding(horizontal = spacing.sm, vertical = spacing.xxs),
         )
         CardRow(label = HOSPITAL_LABEL, value = schedule.hospitalText)

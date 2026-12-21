@@ -204,7 +204,7 @@ private fun FilterChips(
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
     ) {
-        FilterChip(selected = false, role = Role.Button, onClick = onOpenPeriodSheet) {
+        FilterChip(selected = false, role = Role.Button, onClick = onOpenPeriodSheet, hasBorder = true) {
             Text(text = period.chipLabel, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
             Icon(
                 painter = painterResource(R.drawable.ic_expand),
@@ -226,12 +226,13 @@ private fun FilterChips(
     }
 }
 
-/** 목록 위 칩 하나, 고른 칩은 파랑 바탕 · 안 고른 칩은 회색 바탕에 테두리 (High fi 03-01 칩 줄) */
+/** 목록 위 칩 하나, 고른 칩은 파랑 바탕 · 안 고른 칩은 흰 바탕이고 [hasBorder]면 테두리도 둠 (High fi 03-01 칩 줄) */
 @Composable
 private fun FilterChip(
     selected: Boolean,
     role: Role,
     onClick: () -> Unit,
+    hasBorder: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colors = ItdamTheme.colors
@@ -242,8 +243,8 @@ private fun FilterChip(
                 .minimumInteractiveComponentSize()
                 .clip(shape)
                 .selectable(selected = selected, role = role, onClick = onClick)
-                .background(if (selected) colors.bgBrand else colors.bgCanvas, shape)
-                .then(if (selected) Modifier else Modifier.border(BorderWidth, colors.borderDefault, shape))
+                .background(if (selected) colors.bgBrand else colors.bgSurface, shape)
+                .then(if (hasBorder) Modifier.border(BorderWidth, colors.borderDefault, shape) else Modifier)
                 // High fi 위아래 7 · 좌우 15를 디자인 시스템 sm · lg로 맞춤
                 .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -314,9 +315,9 @@ private fun VisitListCard(
             // 지난 진료의 날짜 · 병원은 고치지 않아 [일정 변경]은 다가오는 진료에만
             if (!card.isPast) EditScheduleButton(onClick = onEdit)
         }
-        Text(text = card.hospitalName, style = ItdamTheme.typography.semiBold20, color = ItdamTheme.colors.textPrimary)
+        Text(text = card.hospitalName, style = ItdamTheme.typography.semiBold24, color = ItdamTheme.colors.textPrimary)
         Spacer(modifier = Modifier.height(spacing.xs))
-        Text(text = card.visitDateTimeText(), style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textTertiary)
+        Text(text = card.visitDateTimeText(), style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textTertiary)
         Spacer(modifier = Modifier.height(spacing.lg))
         VisitCardButtons(actions = card.actions, onAction = onAction)
     }
@@ -340,8 +341,7 @@ private fun CompletedTag() {
 /** 다가오는 진료 카드 오른쪽 위 [일정 변경], 달력 아이콘과 회색 바탕 */
 @Composable
 private fun EditScheduleButton(onClick: () -> Unit) {
-    // High fi 모서리 5.36을 디자인 시스템 xs로 맞춤
-    val shape = RoundedCornerShape(ItdamTheme.radius.xs)
+    val shape = RoundedCornerShape(ItdamTheme.radius.sm)
     // 보이는 크기는 High fi대로 두고 누르는 영역은 Compose가 최소 크기까지 넓혀 받음 (ComponentDefaults와 같은 방식)
     Row(
         modifier =
@@ -360,7 +360,7 @@ private fun EditScheduleButton(onClick: () -> Unit) {
             tint = ItdamTheme.colors.iconSecondary,
             modifier = Modifier.size(EditIconSize),
         )
-        Text(text = EDIT_SCHEDULE_TEXT, style = ItdamTheme.typography.medium12, color = ItdamTheme.colors.textSecondary)
+        Text(text = EDIT_SCHEDULE_TEXT, style = ItdamTheme.typography.semiBold12, color = ItdamTheme.colors.textTertiary)
     }
 }
 

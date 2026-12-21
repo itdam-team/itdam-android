@@ -278,8 +278,8 @@ private fun PrepNoteField(
     onClick: () -> Unit,
 ) {
     val colors = ItdamTheme.colors
-    // High fi 모서리 15를 디자인 시스템 md로 맞춤
-    val shape = RoundedCornerShape(ItdamTheme.radius.md)
+    // 바탕 · 모서리 · 안쪽 여백은 High fi처럼 위의 입력 칸과 같게 둠
+    val shape = RoundedCornerShape(ItdamTheme.radius.sm)
     val written = prepNote.isNotEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
         Text(
@@ -296,10 +296,9 @@ private fun PrepNoteField(
                     .clip(shape)
                     .clickable(role = Role.Button, onClick = onClick)
                     .semantics { contentDescription = PREP_NOTE_LABEL + DESCRIPTION_SEPARATOR + prepNote.ifEmpty { PREP_NOTE_EMPTY } }
-                    .background(colors.bgSurface, shape)
+                    .background(colors.bgCanvas, shape)
                     .border(BorderWidth, colors.borderDefault, shape)
-                    // High fi 안쪽 여백 15를 디자인 시스템 lg로 맞춤
-                    .padding(all = ItdamTheme.spacing.lg),
+                    .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         ) {

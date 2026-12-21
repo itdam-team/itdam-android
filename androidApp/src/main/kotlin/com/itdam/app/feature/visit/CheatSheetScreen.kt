@@ -188,14 +188,12 @@ private fun CheatSheetScreen(
     Scaffold(
         // 키보드가 떠도 머리글과 아래 버튼이 보이도록 키보드 위 자리만 씀
         modifier = modifier.imePadding(),
-        // High fi 진료 중 화면은 회색 바탕, 진료 메모 작성은 흰 바탕에 회색 칸
-        containerColor = if (uiState.isWritingAhead) ItdamTheme.colors.bgSurface else ItdamTheme.colors.bgCanvas,
+        containerColor = ItdamTheme.colors.bgSurface,
         topBar = {
             ItdamTopBar(
                 title = if (uiState.isWritingAhead) WRITING_TITLE else VISITING_TITLE,
                 onBack = actions.onBack,
                 onClose = actions.onClose,
-                modifier = Modifier.background(ItdamTheme.colors.bgSurface),
             )
         },
         bottomBar = {
