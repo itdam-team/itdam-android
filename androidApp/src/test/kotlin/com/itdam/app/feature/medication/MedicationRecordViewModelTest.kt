@@ -1,0 +1,231 @@
+package com.itdam.app.feature.medication
+
+import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.time.FixedTimeProvider
+import com.itdam.app.data.fake.FakeMedicationCheckRepository
+import com.itdam.app.data.fake.FakeVisitRepository
+import com.itdam.app.domain.model.DailyMedicationChecks
+import com.itdam.app.domain.model.MedicationTimeSlot
+import com.itdam.app.domain.model.TimeSlotMedications
+import com.itdam.app.domain.repository.MedicationCheckRepository
+import com.itdam.app.domain.rule.AsNeededAnswer
+import com.itdam.app.domain.rule.isChecked
+import com.itdam.app.feature.questionnaire.LoadState
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MedicationRecordViewModelTest {
+    // 앱 기준 시간대로 2026-12-21 월요일 10:00
+    private val timeProvider = FixedTimeProvider(Instant.parse("2026-12-21T01:00:00Z"))
+    private val today = LocalDate(2026, 12, 21)
+    private val checkRepository = FakeMedicationCheckRepository(timeProvider)
+    private val visitRepository = FakeVisitRepository(timeProvider)
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun viewModel(repository: MedicationCheckRepository = checkRepository) =
+        MedicationRecordViewModel(
+            medicationCheckRepository = repository,
+            visitRepository = visitRepository,
+            timeProvider = timeProvider,
+        )
+
+    private val MedicationRecordViewModel.state: MedicationRecordUiState
+        get() = uiState.value
+
+    // 가상 데이터의 아침, 감기약(약 둘)과 필요할 때 먹는 약이 든 고혈압약
+    private val MedicationRecordViewModel.morning: TimeSlotMedications
+        get() = state.timeSlotSections.first { it.timeSlot == MedicationTimeSlot.MORNING }
+
+    @Test
+    fun open_showsTodayInWeekStrip() {
+        val state = viewModel().state
+
+        assertEquals(LoadState.Loaded, state.loadState)
+        assertEquals(today, state.selectedDate)
+        assertNull(state.expandedMonth)
+        assertEquals(LocalDate(2026, 12, 20), state.weekDates.first())
+        assertEquals(state.weekDates.toSet(), state.progress.keys)
+        assertEquals(setOf(LocalDate(2026, 12, 23)), state.visitDays)
+    }
+
+    @Test
+    fun expandCalendar_loadsWholeMonthWithNeighborDates() {
+        val viewModel = viewModel()
+
+        viewModel.toggleCalendar()
+
+        val state = viewModel.state
+        assertEquals(YearMonth(2026, 12), state.expandedMonth)
+        assertTrue(LocalDate(2026, 11, 29) in state.progress)
+        assertTrue(LocalDate(2027, 1, 2) in state.progress)
+        assertEquals(today, state.selectedDate)
+    }
+
+    @Test
+    fun moveMonth_keepsSelectedDateAndChecks() {
+        val viewModel = viewModel()
+        viewModel.toggleCalendar()
+        val checks = viewModel.state.dailyChecks
+
+        viewModel.moveMonth(1)
+
+        val state = viewModel.state
+        assertEquals(YearMonth(2027, 1), state.expandedMonth)
+        assertEquals(today, state.selectedDate)
+        assertEquals(checks, state.dailyChecks)
+        assertTrue(LocalDate(2027, 1, 6) in state.visitDays)
+    }
+
+    @Test
+    fun selectNeighborMonthDate_movesMonthAndKeepsCalendarOpen() {
+        val viewModel = viewModel()
+        viewModel.toggleCalendar()
+
+        viewModel.selectDate(LocalDate(2026, 11, 30))
+
+        val state = viewModel.state
+        assertEquals(LocalDate(2026, 11, 30), state.selectedDate)
+        assertEquals(YearMonth(2026, 11), state.expandedMonth)
+        assertEquals(LocalDate(2026, 11, 30), state.dailyChecks?.date)
+    }
+
+    @Test
+    fun collapseCalendar_showsWeekOfSelectedDate() {
+        val viewModel = viewModel()
+        viewModel.toggleCalendar()
+        viewModel.selectDate(LocalDate(2026, 12, 9))
+
+        viewModel.toggleCalendar()
+
+        val state = viewModel.state
+        assertNull(state.expandedMonth)
+        assertEquals(LocalDate(2026, 12, 6), state.weekStart)
+        assertEquals(LocalDate(2026, 12, 9), state.selectedDate)
+    }
+
+    @Test
+    fun goToToday_returnsFromOtherMonth() {
+        val viewModel = viewModel()
+        viewModel.toggleCalendar()
+        viewModel.moveMonth(-1)
+        viewModel.selectDate(LocalDate(2026, 11, 10))
+
+        viewModel.goToToday()
+
+        val state = viewModel.state
+        assertFalse(state.isViewingOtherDate)
+        assertEquals(YearMonth(2026, 12), state.expandedMonth)
+        assertEquals(today, state.dailyChecks?.date)
+    }
+
+    @Test
+    fun checkBundle_updatesChecksAndRing() {
+        val viewModel = viewModel()
+        val checkedBefore = assertNotNull(viewModel.state.progress[today]).checkedCount
+
+        viewModel.onBundleTap(MedicationTimeSlot.MORNING, viewModel.morning.bundles.first())
+
+        assertTrue(
+            viewModel.morning.bundles
+                .first()
+                .isChecked,
+        )
+        assertEquals(checkedBefore + 2, viewModel.state.progress[today]?.checkedCount)
+        assertFalse(viewModel.state.isSaving)
+    }
+
+    @Test
+    fun checkTimeSlot_asksAsNeededMedicationThenSavesAnswer() {
+        val viewModel = viewModel()
+
+        viewModel.onTimeSlotTap(viewModel.morning)
+        assertNotNull(viewModel.state.currentConfirmation)
+        viewModel.answerConfirmation(AsNeededAnswer.NOT_TAKEN)
+
+        assertNull(viewModel.state.currentConfirmation)
+        assertTrue(viewModel.morning.isChecked)
+        val asNeeded =
+            viewModel.morning.bundles
+                .flatMap { it.medications }
+                .single { it.isAsNeeded }
+        assertFalse(asNeeded.isChecked)
+    }
+
+    @Test
+    fun futureDate_isReadOnly() {
+        val viewModel = viewModel()
+        viewModel.selectDate(LocalDate(2026, 12, 22))
+
+        viewModel.onBundleTap(MedicationTimeSlot.MORNING, viewModel.morning.bundles.first())
+
+        assertFalse(viewModel.state.canEditChecks)
+        assertFalse(
+            viewModel.morning.bundles
+                .first()
+                .isChecked,
+        )
+    }
+
+    @Test
+    fun lateResponseOfPreviousDate_isIgnored() {
+        val lateDate = LocalDate(2026, 12, 18)
+        val laterDate = LocalDate(2026, 12, 19)
+        val gate = CompletableDeferred<Unit>()
+        val slowRepository =
+            object : MedicationCheckRepository by checkRepository {
+                override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> {
+                    if (date == lateDate) gate.await()
+                    return checkRepository.getDailyChecks(date)
+                }
+            }
+        val viewModel = viewModel(slowRepository)
+
+        viewModel.selectDate(lateDate)
+        viewModel.selectDate(laterDate)
+        gate.complete(Unit)
+
+        assertEquals(laterDate, viewModel.state.dailyChecks?.date)
+    }
+
+    @Test
+    fun loadFailure_canRetry() {
+        var isFailing = true
+        val flakyRepository =
+            object : MedicationCheckRepository by checkRepository {
+                override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> =
+                    if (isFailing) ApiResult.NetworkError(IllegalStateException()) else checkRepository.getDailyChecks(date)
+            }
+        val viewModel = viewModel(flakyRepository)
+        assertEquals(LoadState.LoadFailed, viewModel.state.loadState)
+
+        isFailing = false
+        viewModel.load()
+
+        assertEquals(LoadState.Loaded, viewModel.state.loadState)
+    }
+}
