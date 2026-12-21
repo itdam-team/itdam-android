@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -72,8 +72,9 @@ internal fun HomeWeekCalendar(
 ) {
     val weekStart = weekDates.first()
     // 처음 보인 주를 가운데 쪽으로 두고 쪽 번호와 주를 맞춤
+    // 쪽 번호만 저장 · 복원되면 기준 주와 어긋나 저절로 넘어가므로, 둘 다 저장하지 않고 [weekDates]를 기준으로 새로 맞춤
     val anchorWeekStart = remember { weekStart }
-    val pagerState = rememberPagerState(initialPage = CENTER_PAGE) { PAGE_COUNT }
+    val pagerState = remember { PagerState(currentPage = CENTER_PAGE) { PAGE_COUNT } }
     val currentWeekStart by rememberUpdatedState(weekStart)
     val currentOnMoveWeek by rememberUpdatedState(onMoveWeek)
 
