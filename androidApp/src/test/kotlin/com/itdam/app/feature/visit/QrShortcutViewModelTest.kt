@@ -3,6 +3,7 @@ package com.itdam.app.feature.visit
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeShareLinkRepository
+import com.itdam.app.domain.model.ShareLink
 import com.itdam.app.domain.model.ShareLinkIssue
 import com.itdam.app.domain.repository.ShareLinkRepository
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -72,6 +74,53 @@ class QrShortcutViewModelTest {
         }
 
     @Test
+    fun fastPhoneClock_reissuesOnlyAfterValidTime() =
+        runTest(dispatcher) {
+            // 휴대폰 시계가 한 시간 빨라 받은 링크의 만료 시각이 이미 지난 것으로 보이는 경우
+            repository.change = { it.copy(expiresAt = timeProvider.now() - 50.minutes) }
+            viewModel.open()
+
+            advanceTimeBy(LINK_TTL - 1.seconds)
+            assertEquals(1, repository.issueCount)
+
+            advanceTimeBy(2.seconds)
+            assertEquals(2, repository.issueCount)
+            viewModel.close()
+        }
+
+    @Test
+    fun zeroValidTime_reissuesAtMostOncePerMinute() =
+        runTest(dispatcher) {
+            repository.change = { it.copy(validFor = Duration.ZERO) }
+            viewModel.open()
+
+            advanceTimeBy(59.seconds)
+            assertEquals(1, repository.issueCount)
+
+            advanceTimeBy(2.seconds)
+            assertEquals(2, repository.issueCount)
+            viewModel.close()
+        }
+
+    @Test
+    fun reissueIfExpired_reissuesOnlyWhenValidTimePassedWhileAway() =
+        runTest(dispatcher) {
+            viewModel.open()
+            val first = issuedUrl()
+
+            timeProvider.instant += LINK_TTL - 1.seconds
+            viewModel.reissueIfExpired()
+            assertEquals(first, issuedUrl())
+
+            // 절전으로 기다리던 시간은 흐르지 않고 휴대폰 시각만 지난 경우
+            timeProvider.instant += 1.seconds
+            viewModel.reissueIfExpired()
+            assertNotEquals(first, issuedUrl())
+            assertEquals(2, repository.issueCount)
+            viewModel.close()
+        }
+
+    @Test
     fun close_stopsReissuing() =
         runTest(dispatcher) {
             viewModel.open()
@@ -110,17 +159,20 @@ class QrShortcutViewModelTest {
             viewModel.close()
         }
 
-    /** 발급 횟수를 세고 실패를 흉내 내는 저장소 */
+    /** 발급 횟수를 세고, 실패나 [change]로 바꾼 링크를 돌려주는 저장소 */
     private class CountingShareLinkRepository(
         private val delegate: ShareLinkRepository,
     ) : ShareLinkRepository {
         var issueCount = 0
         var fails = false
+        var change: (ShareLink) -> ShareLink = { it }
 
         override suspend fun issueShareLink(): ApiResult<ShareLinkIssue> {
             if (fails) return ApiResult.NetworkError(IllegalStateException("연결 실패"))
             issueCount++
-            return delegate.issueShareLink()
+            val result = delegate.issueShareLink()
+            val issued = (result as? ApiResult.Success)?.data as? ShareLinkIssue.Issued ?: return result
+            return ApiResult.Success(ShareLinkIssue.Issued(change(issued.link)))
         }
     }
 

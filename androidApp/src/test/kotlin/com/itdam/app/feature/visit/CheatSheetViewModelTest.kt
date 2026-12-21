@@ -4,8 +4,10 @@ import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.model.BloodPressure
+import com.itdam.app.domain.model.BloodSugarTiming
 import com.itdam.app.domain.model.VisitCardStatus
 import com.itdam.app.domain.model.VisitDisease
+import com.itdam.app.domain.model.VisitMemo
 import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.rule.VisitMemoLimits
 import com.itdam.app.domain.rule.VitalsInputProblem
@@ -190,6 +192,39 @@ class CheatSheetViewModelTest {
             assertEquals(CheatSheetLeaveTarget.CLOSE, viewModel.uiState.value.leaveTarget)
             viewModel.dismissLeaveDialog()
             assertNull(viewModel.uiState.value.leaveTarget)
+        }
+
+    @Test
+    fun requestLeave_asksWhenOnlyOneBloodPressureValueIsWritten() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.changeDiastolic("78")
+            assertTrue(viewModel.requestLeave(CheatSheetLeaveTarget.BACK))
+
+            viewModel.changeDiastolic("")
+            assertFalse(viewModel.requestLeave(CheatSheetLeaveTarget.BACK))
+        }
+
+    @Test
+    fun requestLeave_asksWhenOnlyBloodSugarTimingIsChosen() =
+        runTest {
+            val viewModel = viewModel(visitId = createVisit(disease = VisitDisease.DIABETES))
+
+            viewModel.toggleBloodSugarTiming(BloodSugarTiming.FASTING)
+            assertTrue(viewModel.requestLeave(CheatSheetLeaveTarget.BACK))
+
+            viewModel.toggleBloodSugarTiming(BloodSugarTiming.FASTING)
+            assertFalse(viewModel.requestLeave(CheatSheetLeaveTarget.BACK))
+        }
+
+    @Test
+    fun requestLeave_doesNotAskForSavedVitals() =
+        runTest {
+            val id = createVisit(disease = VisitDisease.HYPERTENSION)
+            repository.saveVisitMemo(id, VisitMemo(bloodPressure = BloodPressure(systolic = 128, diastolic = 78)))
+
+            assertFalse(viewModel(visitId = id).requestLeave(CheatSheetLeaveTarget.BACK))
         }
 
     private companion object {

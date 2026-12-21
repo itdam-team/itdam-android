@@ -168,6 +168,20 @@ class FakeVisitRepositoryTest {
         }
 
     @Test
+    fun saveOnlyVitals_movesCardToAfterMemo() =
+        runTest {
+            val id =
+                repository
+                    .createVisitSchedule(VisitSchedule(hospitalText = "예시내과", date = LATER_DATE, disease = VisitDisease.HYPERTENSION))
+                    .getOrNull()!!
+            assertEquals(VisitCardStatus.BEFORE_MEMO, cardOf(id).status)
+
+            repository.saveVisitMemo(id, VisitMemo(bloodPressure = BloodPressure(systolic = 128, diastolic = 78)))
+
+            assertEquals(VisitCardStatus.AFTER_MEMO, cardOf(id).status)
+        }
+
+    @Test
     fun saveEmptyMemo_returnsCardToBeforeMemo() =
         runTest {
             assertEquals(ApiResult.Success(Unit), repository.saveVisitMemo("sample-visit-1", VisitMemo()))

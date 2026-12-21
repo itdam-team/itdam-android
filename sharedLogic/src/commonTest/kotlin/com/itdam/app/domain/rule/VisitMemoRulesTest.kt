@@ -1,5 +1,7 @@
 package com.itdam.app.domain.rule
 
+import com.itdam.app.domain.model.BloodPressure
+import com.itdam.app.domain.model.BloodSugar
 import com.itdam.app.domain.model.VisitMemo
 import com.itdam.app.domain.model.VisitMemoNote
 import kotlinx.datetime.LocalDateTime
@@ -52,6 +54,13 @@ class VisitMemoRulesTest {
         assertNull(bloodSugarProblem(VisitMemoLimits.BLOOD_SUGAR_MIN))
         assertNull(bloodSugarProblem(VisitMemoLimits.BLOOD_SUGAR_MAX))
         assertEquals(VitalsInputProblem.BLOOD_SUGAR_OUT_OF_RANGE, bloodSugarProblem(VisitMemoLimits.BLOOD_SUGAR_MAX + 1))
+    }
+
+    @Test
+    fun hasWrittenItems_countsVitalsWithoutQuestionsOrNotes() {
+        assertTrue(VisitMemo(bloodPressure = BloodPressure(systolic = 128, diastolic = 78)).hasWrittenItems)
+        assertTrue(VisitMemo(bloodSugar = BloodSugar(value = 110)).hasWrittenItems)
+        assertFalse(VisitMemo().hasWrittenItems)
     }
 
     @Test

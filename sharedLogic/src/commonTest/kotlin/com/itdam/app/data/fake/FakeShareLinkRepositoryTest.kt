@@ -10,6 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class FakeShareLinkRepositoryTest {
@@ -24,6 +25,7 @@ class FakeShareLinkRepositoryTest {
             assertTrue(link.url.startsWith("https://itdam.example/r/"))
             assertEquals(TOKEN_LENGTH, link.url.removePrefix("https://itdam.example/r/").length)
             assertEquals(Instant.parse("2026-11-20T01:10:00Z"), link.expiresAt)
+            assertEquals(10.minutes, link.validFor)
         }
 
     @Test
