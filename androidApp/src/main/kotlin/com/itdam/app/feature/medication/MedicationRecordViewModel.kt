@@ -1,0 +1,222 @@
+package com.itdam.app.feature.medication
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.time.TimeProvider
+import com.itdam.app.core.time.today
+import com.itdam.app.domain.model.MedicationCheckKey
+import com.itdam.app.domain.model.MedicationTimeSlot
+import com.itdam.app.domain.model.ScheduledBundle
+import com.itdam.app.domain.model.ScheduledMedication
+import com.itdam.app.domain.model.TimeSlotMedications
+import com.itdam.app.domain.repository.MedicationCheckRepository
+import com.itdam.app.domain.repository.VisitRepository
+import com.itdam.app.domain.rule.AsNeededAnswer
+import com.itdam.app.domain.rule.CheckPlan
+import com.itdam.app.domain.rule.DAYS_IN_WEEK
+import com.itdam.app.domain.rule.checkKey
+import com.itdam.app.domain.rule.monthToExpand
+import com.itdam.app.domain.rule.planBundleTap
+import com.itdam.app.domain.rule.planTimeSlotTap
+import com.itdam.app.domain.rule.weekStartOf
+import com.itdam.app.domain.rule.weekToCollapse
+import com.itdam.app.feature.questionnaire.LoadState
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+import kotlinx.datetime.yearMonth
+
+/** 04-01 복약 기록, 주 · 달 넘기기와 달력 펼치기, 고른 날짜의 복약 체크 조회와 저장, 02-03 팝업 차례 관리 */
+internal class MedicationRecordViewModel(
+    private val medicationCheckRepository: MedicationCheckRepository,
+    private val visitRepository: VisitRepository,
+    timeProvider: TimeProvider,
+) : ViewModel() {
+    private val mutableUiState =
+        MutableStateFlow(
+            timeProvider.today().let { today ->
+                MedicationRecordUiState(today = today, weekStart = weekStartOf(today), selectedDate = today)
+            },
+        )
+    val uiState: StateFlow<MedicationRecordUiState> = mutableUiState.asStateFlow()
+
+    private val eventChannel = Channel<MedicationRecordEvent>(Channel.BUFFERED)
+    val events: Flow<MedicationRecordEvent> = eventChannel.receiveAsFlow()
+
+    init {
+        load()
+    }
+
+    /** 보이는 기간의 진행도 · 진료 있는 날과 고른 날짜의 체크 조회, 하나라도 실패하면 다시 시도 화면 */
+    fun load() {
+        mutableUiState.update { it.copy(loadState = LoadState.Loading) }
+        viewModelScope.launch {
+            if (!fetchAll()) mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
+        }
+    }
+
+    /** 다른 화면에서 돌아올 때 불러오는 표시 없이 다시 조회, 실패하면 마지막으로 불러온 내용 유지 */
+    fun refresh() {
+        if (mutableUiState.value.loadState != LoadState.Loaded) return
+        viewModelScope.launch { fetchAll() }
+    }
+
+    /** 날짜를 누르면 그날 기록으로 바뀜, 펼친 달력에서 흐린 앞뒤 달 날짜를 누르면 달도 넘김 */
+    fun selectDate(date: LocalDate) {
+        val state = mutableUiState.value
+        if (state.expandedMonth != null) showDates { it.copy(expandedMonth = date.yearMonth) }
+        if (date == state.selectedDate) return
+        mutableUiState.update {
+            it.copy(selectedDate = date, dailyChecks = null, expandedBundleKeys = emptySet(), loadState = LoadState.Loading)
+        }
+        viewModelScope.launch {
+            if (!fetchDailyChecks(date)) failIfViewing(date)
+        }
+    }
+
+    /** [오늘], 오늘이 든 주나 달로 돌아가 오늘 기록을 보임 */
+    fun goToToday() {
+        val today = mutableUiState.value.today
+        showDates { it.copy(weekStart = weekStartOf(today)) }
+        selectDate(today)
+    }
+
+    /** 주간 띠를 좌우로 밀어 앞뒤 주로 옮김, [weeks]가 음수면 앞 주 */
+    fun moveWeek(weeks: Int) {
+        showDates { it.copy(weekStart = it.weekStart.plus(weeks * DAYS_IN_WEEK, DateTimeUnit.DAY)) }
+    }
+
+    /** 펼친 달력의 ‹ ›, 고른 날짜와 아래 기록은 그대로 두고 달만 넘김, [months]가 음수면 앞 달 */
+    fun moveMonth(months: Int) {
+        showDates { it.copy(expandedMonth = it.expandedMonth?.plus(months, DateTimeUnit.MONTH)) }
+    }
+
+    /** 『달력 열기』 · 『달력 접기』 */
+    fun toggleCalendar() {
+        showDates { state ->
+            val month = state.expandedMonth
+            if (month == null) {
+                state.copy(expandedMonth = monthToExpand(state.weekStart, state.selectedDate))
+            } else {
+                state.copy(expandedMonth = null, weekStart = weekToCollapse(month, state.selectedDate))
+            }
+        }
+    }
+
+    /** [전체보기] · [접기] */
+    fun toggleExpanded(
+        timeSlot: MedicationTimeSlot,
+        bundle: ScheduledBundle,
+    ) {
+        val key = expandedKey(timeSlot, bundle)
+        mutableUiState.update {
+            it.copy(expandedBundleKeys = if (key in it.expandedBundleKeys) it.expandedBundleKeys - key else it.expandedBundleKeys + key)
+        }
+    }
+
+    /** 시간대의 『다 먹었어요』 동그라미 */
+    fun onTimeSlotTap(slot: TimeSlotMedications) {
+        if (mutableUiState.value.canEditChecks) runPlan(planTimeSlotTap(slot))
+    }
+
+    /** 묶음 동그라미 */
+    fun onBundleTap(
+        timeSlot: MedicationTimeSlot,
+        bundle: ScheduledBundle,
+    ) {
+        if (mutableUiState.value.canEditChecks) runPlan(planBundleTap(timeSlot, bundle))
+    }
+
+    /** 펼친 목록의 약마다 체크 상자, 팝업 없이 그 약만 바꿈 */
+    fun onMedicationTap(
+        timeSlot: MedicationTimeSlot,
+        bundle: ScheduledBundle,
+        medication: ScheduledMedication,
+    ) {
+        if (!mutableUiState.value.canEditChecks) return
+        save(listOf(medication.checkKey(timeSlot, bundle.id)), checked = !medication.isChecked)
+    }
+
+    /** 02-03의 답, 바깥을 눌러 닫으면 [AsNeededAnswer.NOT_TAKEN]으로 받음 */
+    fun answerConfirmation(answer: AsNeededAnswer) {
+        val confirmation = mutableUiState.value.currentConfirmation ?: return
+        mutableUiState.update { it.copy(pendingConfirmations = it.pendingConfirmations.drop(1)) }
+        save(confirmation.keysToCheck(answer), checked = true)
+    }
+
+    private fun runPlan(plan: CheckPlan) {
+        mutableUiState.update { it.copy(pendingConfirmations = plan.confirmations) }
+        if (plan.keys.isNotEmpty()) save(plan.keys, plan.checked)
+    }
+
+    // 저장한 뒤 고른 날짜의 체크와 달력의 고리를 다시 조회, 고리는 서버가 계산
+    private fun save(
+        keys: List<MedicationCheckKey>,
+        checked: Boolean,
+    ) {
+        val date = mutableUiState.value.selectedDate
+        mutableUiState.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            val result = medicationCheckRepository.setChecked(date, keys, checked)
+            if (result !is ApiResult.Success) eventChannel.send(MedicationRecordEvent.SaveFailed)
+            fetchDailyChecks(date)
+            fetchVisibleDates()
+            mutableUiState.update { it.copy(isSaving = false) }
+        }
+    }
+
+    // 달력에 보이는 기간이 바뀌면 그 기간의 고리와 진료 있는 날을 조회
+    private fun showDates(change: (MedicationRecordUiState) -> MedicationRecordUiState) {
+        val before = mutableUiState.value.visibleDates
+        mutableUiState.update(change)
+        if (mutableUiState.value.visibleDates == before) return
+        viewModelScope.launch {
+            if (!fetchVisibleDates()) mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
+        }
+    }
+
+    private fun failIfViewing(date: LocalDate) {
+        mutableUiState.update { if (it.selectedDate == date) it.copy(loadState = LoadState.LoadFailed) else it }
+    }
+
+    private suspend fun fetchAll(): Boolean {
+        val dates = viewModelScope.async { fetchVisibleDates() }
+        val daily = viewModelScope.async { fetchDailyChecks(mutableUiState.value.selectedDate) }
+        return dates.await() && daily.await()
+    }
+
+    // 받은 기간만 새 값으로 바꾸므로 응답이 오는 사이 주나 달을 넘겨도 다른 날짜의 고리는 그대로
+    private suspend fun fetchVisibleDates(): Boolean {
+        val range = mutableUiState.value.visibleDates
+        val visitDays = visitRepository.getVisitDays(range.start, range.endInclusive)
+        val progress = medicationCheckRepository.getProgress(range.start, range.endInclusive)
+        if (visitDays !is ApiResult.Success || progress !is ApiResult.Success) return false
+        mutableUiState.update { state ->
+            state.copy(
+                visitDays = state.visitDays.filterNot { it in range }.toSet() + visitDays.data,
+                progress = state.progress + progress.data.associateBy { it.date },
+            )
+        }
+        return true
+    }
+
+    private suspend fun fetchDailyChecks(date: LocalDate): Boolean {
+        val result = medicationCheckRepository.getDailyChecks(date)
+        if (result !is ApiResult.Success) return false
+        // 응답이 오는 사이 다른 날짜를 골랐으면 버림
+        mutableUiState.update {
+            if (it.selectedDate != date) it else it.copy(dailyChecks = result.data, loadState = LoadState.Loaded)
+        }
+        return true
+    }
+}
