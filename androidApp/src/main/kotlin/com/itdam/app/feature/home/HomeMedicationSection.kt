@@ -23,13 +23,13 @@ import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.MedicationTimeSlot
+import com.itdam.app.domain.rule.weekStartOf
 import com.itdam.app.feature.medication.MedicationCheckActions
 import com.itdam.app.feature.medication.MedicationCheckList
 import com.itdam.app.feature.medication.PreviewDailyChecks
 import com.itdam.app.feature.medication.PreviewMedicationCheckActions
 import com.itdam.app.feature.medication.PreviewMedicationDate
 import com.itdam.app.feature.medication.expandedKey
-import com.itdam.app.feature.medication.weekStartOf
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.datetime.LocalDate
 

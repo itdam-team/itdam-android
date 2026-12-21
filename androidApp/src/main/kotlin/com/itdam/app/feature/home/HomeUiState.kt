@@ -11,11 +11,9 @@ import com.itdam.app.domain.rule.VisitHeadline
 import com.itdam.app.domain.rule.daysLeft
 import com.itdam.app.domain.rule.isCheckEditable
 import com.itdam.app.domain.rule.visitHeadline
-import com.itdam.app.feature.medication.DAYS_IN_WEEK
+import com.itdam.app.domain.rule.weekDatesOf
 import com.itdam.app.feature.questionnaire.LoadState
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.plus
 
 /** 02-01 홈 화면 상태, 주간 달력 · 진료 카드 · 고른 날짜의 약 구역 · 건강 카드 바의 이름 */
 internal data class HomeUiState(
@@ -35,7 +33,7 @@ internal data class HomeUiState(
 ) {
     /** 보이는 주의 일요일부터 토요일까지 */
     val weekDates: List<LocalDate>
-        get() = (0 until DAYS_IN_WEEK).map { weekStart.plus(it, DateTimeUnit.DAY) }
+        get() = weekDatesOf(weekStart)
 
     /** 진료 캐러셀 위 제목 */
     val headline: VisitHeadline

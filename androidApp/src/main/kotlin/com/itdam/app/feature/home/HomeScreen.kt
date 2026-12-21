@@ -54,11 +54,11 @@ import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.rule.VisitCardAction
+import com.itdam.app.domain.rule.weekStartOf
 import com.itdam.app.feature.medication.AsNeededConfirmDialog
 import com.itdam.app.feature.medication.MedicationCheckActions
 import com.itdam.app.feature.medication.MedicationWeekCalendar
 import com.itdam.app.feature.medication.PreviewMedicationCheckActions
-import com.itdam.app.feature.medication.weekStartOf
 import com.itdam.app.feature.questionnaire.LoadState
 import com.itdam.app.feature.visit.opensCheatSheetWritingAhead
 import kotlinx.datetime.LocalDate

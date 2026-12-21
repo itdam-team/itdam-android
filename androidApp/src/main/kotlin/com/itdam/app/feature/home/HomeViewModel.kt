@@ -15,12 +15,12 @@ import com.itdam.app.domain.repository.SignupRepository
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.AsNeededAnswer
 import com.itdam.app.domain.rule.CheckPlan
+import com.itdam.app.domain.rule.DAYS_IN_WEEK
 import com.itdam.app.domain.rule.checkKey
 import com.itdam.app.domain.rule.planBundleTap
 import com.itdam.app.domain.rule.planTimeSlotTap
-import com.itdam.app.feature.medication.DAYS_IN_WEEK
+import com.itdam.app.domain.rule.weekStartOf
 import com.itdam.app.feature.medication.expandedKey
-import com.itdam.app.feature.medication.weekStartOf
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel

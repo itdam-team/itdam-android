@@ -47,14 +47,15 @@ import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.DailyMedicationProgress
+import com.itdam.app.domain.rule.DAYS_IN_WEEK
 import com.itdam.app.domain.rule.filledFraction
+import com.itdam.app.domain.rule.weekDatesOf
+import com.itdam.app.domain.rule.weekStartOf
 import com.itdam.app.feature.home.dayOfWeekText
 import com.itdam.app.feature.home.fullDayText
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
-import kotlinx.datetime.isoDayNumber
-import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
 /**
@@ -313,10 +314,6 @@ private fun DrawScope.drawDashedVerticalLine(
 
 private fun DrawScope.dashEffect(): PathEffect = PathEffect.dashPathEffect(floatArrayOf(DashLength.toPx(), DashLength.toPx()))
 
-/** [date]가 든 주의 일요일, 달력은 일요일부터 */
-internal fun weekStartOf(date: LocalDate): LocalDate = date.minus(date.dayOfWeek.isoDayNumber % DAYS_IN_WEEK, DateTimeUnit.DAY)
-
-internal const val DAYS_IN_WEEK = 7
 private const val VISIT_BAND_TEXT = "진료"
 private const val VISIT_DESCRIPTION_SUFFIX = ", 진료"
 
@@ -358,7 +355,7 @@ private const val PREVIEW_VISIT_DAYS_LATER = 2
 @Composable
 private fun MedicationWeekCalendarPreview() {
     val weekStart = weekStartOf(PreviewToday)
-    val dates = (0 until DAYS_IN_WEEK).map { weekStart.plus(it, DateTimeUnit.DAY) }
+    val dates = weekDatesOf(weekStart)
     ComponentPreviewSurface {
         MedicationWeekCalendar(
             weekDates = dates,
