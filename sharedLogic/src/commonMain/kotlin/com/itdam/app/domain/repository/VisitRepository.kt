@@ -51,7 +51,10 @@ public interface VisitRepository {
     /** 오늘 진료의 진료 시작 기록, 진료 카드가 진료 시작함 상태가 됨 */
     public suspend fun startVisit(visitId: String): ApiResult<Unit>
 
-    /** 진료 하나의 수치와 요약 조회, 요약을 저장하기 전이면 03-05에서 적은 수치만 채워 돌려줌 */
+    /**
+     * 진료 하나의 수치와 요약 조회, 요약을 저장하기 전이면 03-05에서 적은 수치만 채워 돌려줌
+     * 요약으로 만든 다음 진료를 지웠으면 다음 예약의 답 · 날짜 · 시각 · 준비사항을 비워, 다시 저장해도 지운 진료가 생기지 않음
+     */
     public suspend fun getVisitSummary(visitId: String): ApiResult<VisitSummary>
 
     /**

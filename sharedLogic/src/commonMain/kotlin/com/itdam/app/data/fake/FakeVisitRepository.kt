@@ -167,13 +167,29 @@ public class FakeVisitRepository(
         return linked.id
     }
 
-    /** 저장한 요약에 지금 수치를 채운 값, 만든 다음 진료가 남아 있으면 일정 화면에서 고친 지금 값으로 바꿔 채움 */
+    /**
+     * 저장한 요약에 지금 수치를 채운 값
+     * 만든 다음 진료가 남아 있으면 일정 화면에서 고친 지금 값으로 바꿔 채우고, 지웠으면 다음 예약을 비움
+     */
     private fun summaryOf(visit: FakeVisit): VisitSummary {
         val summary =
             (visit.summary ?: VisitSummary()).copy(bloodPressure = visit.memo.bloodPressure, bloodSugar = visit.memo.bloodSugar)
+        if (summary.nextVisit != NextVisitAnswer.SCHEDULED) return summary
         val linked = visits.find { it.id == visit.nextVisitId }?.schedule
-        if (summary.nextVisit != NextVisitAnswer.SCHEDULED || linked == null) return summary
-        return summary.copy(nextVisitDate = linked.date, nextVisitTime = linked.time, nextVisitPrepNote = linked.prepNote)
+        return when {
+            linked != null -> {
+                summary.copy(nextVisitDate = linked.date, nextVisitTime = linked.time, nextVisitPrepNote = linked.prepNote)
+            }
+
+            // 날짜가 있으면 진료를 만들었던 것이라, 남아 있지 않으면 사용자가 지운 것
+            summary.nextVisitDate != null -> {
+                summary.copy(nextVisit = null, nextVisitDate = null, nextVisitTime = null, nextVisitPrepNote = null)
+            }
+
+            else -> {
+                summary
+            }
+        }
     }
 }
 
