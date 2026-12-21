@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,6 +67,7 @@ import com.itdam.app.domain.model.VisitDisease
 import com.itdam.app.domain.model.VisitMemo
 import com.itdam.app.domain.model.VisitMemoNote
 import com.itdam.app.feature.home.dayOfWeekText
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.number
 import org.koin.compose.viewmodel.koinViewModel
@@ -92,6 +94,7 @@ internal fun CheatSheetScreen(
     val uiState by viewModel.uiState.collectAsState()
     val qrUiState by qrViewModel.uiState.collectAsState()
     val toastHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val leave: (CheatSheetLeaveTarget) -> Unit = { target ->
         when (target) {
             CheatSheetLeaveTarget.BACK -> onBack()
@@ -104,7 +107,9 @@ internal fun CheatSheetScreen(
         viewModel.events.collect { event ->
             when (event) {
                 CheatSheetEvent.Saved -> onSaved()
-                CheatSheetEvent.SaveFailed -> toastHostState.showSaveFailedToast()
+
+                // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
+                CheatSheetEvent.SaveFailed -> scope.launch { toastHostState.showSaveFailedToast() }
             }
         }
     }
