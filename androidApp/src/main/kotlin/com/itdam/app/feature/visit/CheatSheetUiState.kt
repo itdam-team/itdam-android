@@ -58,12 +58,15 @@ internal data class CheatSheetUiState(
     val hasUnsavedChanges: Boolean
         get() =
             isWritingAhead && !isLoading && !isLoadFailed &&
-                (editedMemo.normalized() != memo.normalized() || hasVitalsInputChanges)
+                (editedMemo.normalized().withoutVitals() != memo.normalized().withoutVitals() || hasVitalsInputChanges)
 
     /** 수치 칸을 불러온 값과 다르게 고쳤는지, 혈압을 하나만 적은 때처럼 [editedMemo]에 들어가지 않는 입력도 찾도록 칸의 글자로 견줌 */
     private val hasVitalsInputChanges: Boolean
         get() = vitals != vitalsInputOf(memo.bloodPressure, memo.bloodSugar)
 }
+
+// 병을 바꿔 칸이 숨은 수치는 고친 것으로 보지 않도록 질문 · 메모만 견줌
+private fun VisitMemo.withoutVitals(): VisitMemo = copy(bloodPressure = null, bloodSugar = null)
 
 /** 질문 · 메모 구역 */
 internal enum class MemoSection { QUESTION, NOTE }
