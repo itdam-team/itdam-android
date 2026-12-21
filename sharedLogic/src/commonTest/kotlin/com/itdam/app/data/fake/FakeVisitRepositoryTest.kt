@@ -5,24 +5,30 @@ import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.domain.model.BloodPressure
 import com.itdam.app.domain.model.BloodSugar
+import com.itdam.app.domain.model.MedicationChange
+import com.itdam.app.domain.model.NextVisitAnswer
 import com.itdam.app.domain.model.VisitCardStatus
 import com.itdam.app.domain.model.VisitDisease
 import com.itdam.app.domain.model.VisitMemo
 import com.itdam.app.domain.model.VisitMemoNote
 import com.itdam.app.domain.model.VisitSchedule
+import com.itdam.app.domain.model.VisitSummary
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class FakeVisitRepositoryTest {
     // 앱 기준 시간대로 2026-11-20 10:00
-    private val repository = FakeVisitRepository(FixedTimeProvider(Instant.parse("2026-11-20T01:00:00Z")))
+    private val timeProvider = FixedTimeProvider(Instant.parse("2026-11-20T01:00:00Z"))
+    private val repository = FakeVisitRepository(timeProvider)
     private val today = LocalDate(year = 2026, month = 11, day = 20)
 
     @Test
@@ -200,6 +206,144 @@ class FakeVisitRepositoryTest {
             assertIs<ApiResult.UnknownError>(repository.startVisit("sample-visit-1"))
             assertEquals(VisitCardStatus.AFTER_MEMO, cardOf("sample-visit-1").status)
         }
+
+    @Test
+    fun saveSummary_movesTodayVisitToPastAndSharesVitalsWithMemo() =
+        runTest {
+            val id = createTodayVisit()
+            repository.saveVisitMemo(id, VisitMemo(bloodPressure = BloodPressure(systolic = 128, diastolic = 78)))
+
+            // 요약을 저장하기 전에는 커닝페이퍼에서 적은 수치만 채워짐
+            assertEquals(
+                VisitSummary(bloodPressure = BloodPressure(systolic = 128, diastolic = 78)),
+                repository.getVisitSummary(id).getOrNull(),
+            )
+
+            val summary =
+                VisitSummary(
+                    bloodPressure = BloodPressure(systolic = 130, diastolic = 80),
+                    bloodSugar = BloodSugar(value = 110),
+                    heardExplanation = " 용량 그대로 ",
+                    medicationChange = MedicationChange.SAME,
+                    nextVisit = NextVisitAnswer.NONE,
+                )
+            assertEquals(ApiResult.Success(Unit), repository.saveVisitSummary(id, summary))
+
+            assertFalse(upcomingCards().any { it.id == id })
+            val card = allCards().single { it.id == id }
+            assertEquals(VisitCardStatus.COMPLETED, card.status)
+            assertTrue(card.hasSummary)
+            val saved = repository.getVisitSummary(id).getOrNull()!!
+            assertEquals("용량 그대로", saved.heardExplanation)
+            assertEquals(LocalDateTime(2026, 11, 20, 10, 0), saved.savedAt)
+            assertNull(saved.bloodSugar)
+            assertEquals(BloodPressure(systolic = 130, diastolic = 80), repository.getVisitMemo(id).getOrNull()!!.bloodPressure)
+            assertEquals(4 + 1, allCards().size)
+        }
+
+    @Test
+    fun saveSummary_createsNextVisitOnceAndUpdatesItWhenSavedAgain() =
+        runTest {
+            val id = createTodayVisit()
+            val summary = VisitSummary(nextVisit = NextVisitAnswer.SCHEDULED, nextVisitDate = LATER_DATE, nextVisitPrepNote = "공복으로 오기")
+
+            repository.saveVisitSummary(id, summary)
+
+            val next = upcomingCards().single { it.date == LATER_DATE }
+            val nextSchedule = repository.getVisitSchedule(next.id).getOrNull()!!
+            assertEquals("예시내과", nextSchedule.hospitalText)
+            assertEquals(VisitDisease.HYPERTENSION, nextSchedule.disease)
+            assertEquals("공복으로 오기", nextSchedule.prepNote)
+
+            val count = allCards().size
+            val movedDate = LocalDate(year = 2026, month = 12, day = 8)
+            repository.saveVisitSummary(id, summary.copy(nextVisitDate = movedDate))
+
+            assertEquals(count, allCards().size)
+            assertEquals(movedDate, repository.getVisitSchedule(next.id).getOrNull()!!.date)
+
+            // [없어요]로 바꿔 저장해도 만든 일정은 남음
+            repository.saveVisitSummary(id, VisitSummary(nextVisit = NextVisitAnswer.NONE))
+            assertEquals(count, allCards().size)
+        }
+
+    @Test
+    fun summary_followsNextVisitEditedOnScheduleScreen() =
+        runTest {
+            val id = createTodayVisit()
+            val summary = VisitSummary(nextVisit = NextVisitAnswer.SCHEDULED, nextVisitDate = LATER_DATE)
+            repository.saveVisitSummary(id, summary)
+            val nextId = upcomingCards().single { it.date == LATER_DATE }.id
+            val edited =
+                VisitSchedule(
+                    hospitalText = "예시내과",
+                    date = LocalDate(year = 2026, month = 12, day = 8),
+                    time = LocalTime(hour = 9, minute = 30),
+                    prepNote = "혈압 수첩",
+                )
+            repository.updateVisitSchedule(nextId, edited)
+
+            val shown = repository.getVisitSummary(id).getOrNull()!!
+            assertEquals(edited.date, shown.nextVisitDate)
+            assertEquals(edited.time, shown.nextVisitTime)
+            assertEquals("혈압 수첩", shown.nextVisitPrepNote)
+
+            // 만든 일정을 지우면 요약에 저장한 날짜로 돌아가고, 다시 저장하면 새로 만듦
+            repository.deleteVisitSchedule(nextId)
+            assertEquals(LATER_DATE, repository.getVisitSummary(id).getOrNull()!!.nextVisitDate)
+            repository.saveVisitSummary(id, summary)
+            assertTrue(upcomingCards().any { it.date == LATER_DATE && it.id != nextId })
+        }
+
+    @Test
+    fun saveSummary_rejectsFutureVisitAndNewPastNextDate() =
+        runTest {
+            assertIs<ApiResult.UnknownError>(repository.saveVisitSummary("sample-visit-1", VisitSummary()))
+
+            val id = createTodayVisit()
+            val yesterday = LocalDate(year = 2026, month = 11, day = 19)
+            val past = VisitSummary(nextVisit = NextVisitAnswer.SCHEDULED, nextVisitDate = yesterday)
+            assertIs<ApiResult.UnknownError>(repository.saveVisitSummary(id, past))
+            assertEquals(VisitCardStatus.VISIT_DAY, cardOf(id).status)
+        }
+
+    @Test
+    fun saveSummaryAgain_acceptsUnchangedNextDateThatHasPassed() =
+        runTest {
+            val id = createTodayVisit()
+            val summary = VisitSummary(nextVisit = NextVisitAnswer.SCHEDULED, nextVisitDate = LATER_DATE)
+            repository.saveVisitSummary(id, summary)
+            val count = allCards().size
+
+            // 다음 예약 날짜가 지난 2026-12-10
+            timeProvider.instant = Instant.parse("2026-12-10T01:00:00Z")
+            val result = repository.saveVisitSummary(id, summary.copy(heardExplanation = "용량 그대로"))
+
+            assertEquals(ApiResult.Success(Unit), result)
+            assertEquals("용량 그대로", repository.getVisitSummary(id).getOrNull()!!.heardExplanation)
+            assertEquals(count, allCards().size)
+        }
+
+    @Test
+    fun deleteVisit_removesSummaryButKeepsNextVisit() =
+        runTest {
+            val id = createTodayVisit()
+            repository.saveVisitSummary(id, VisitSummary(nextVisit = NextVisitAnswer.SCHEDULED, nextVisitDate = LATER_DATE))
+
+            repository.deleteVisitSchedule(id)
+
+            assertIs<ApiResult.UnknownError>(repository.getVisitSummary(id))
+            assertTrue(upcomingCards().any { it.date == LATER_DATE })
+        }
+
+    private suspend fun createTodayVisit(): String =
+        repository
+            .createVisitSchedule(VisitSchedule(hospitalText = "예시내과", date = today, disease = VisitDisease.HYPERTENSION))
+            .getOrNull()!!
+
+    private suspend fun upcomingCards() = repository.getUpcomingVisitCards().getOrNull().orEmpty()
+
+    private suspend fun allCards() = repository.getAllVisitCards().getOrNull().orEmpty()
 
     private suspend fun cardOf(id: String) =
         repository
