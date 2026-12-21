@@ -164,6 +164,36 @@ class VisitSummaryViewModelTest {
         }
 
     @Test
+    fun nextVisit_isLockedOnceItsDateComes() =
+        runTest {
+            val writing = viewModel(UNSUMMARIZED_VISIT_ID)
+            writing.toggleNextVisit(NextVisitAnswer.SCHEDULED)
+            // 아직 저장하지 않은 날짜는 오늘을 골라도 고칠 수 있음
+            writing.selectNextVisitDate(today)
+            assertTrue(writing.uiState.value.canEditNextVisit)
+            writing.selectNextVisitDate(nextDate)
+            writing.selectNextVisitTime(LocalTime(hour = 10, minute = 30))
+            writing.requestSave()
+            assertTrue(viewModel(UNSUMMARIZED_VISIT_ID).uiState.value.canEditNextVisit)
+
+            // 다음 예약 당일인 2027-02-22와 그 뒤 2027-03-01
+            listOf("2027-02-22T01:00:00Z", "2027-03-01T01:00:00Z").forEach { now ->
+                timeProvider.instant = Instant.parse(now)
+                val reopened = viewModel(UNSUMMARIZED_VISIT_ID)
+                assertFalse(reopened.uiState.value.canEditNextVisit)
+
+                // 다른 칸은 그대로 고쳐 저장되고 다음 예약은 바뀌지 않음
+                reopened.changeHeardExplanation(now)
+                reopened.requestSave()
+                assertEquals(VisitSummaryEvent.Saved, reopened.events.first())
+                val saved = repository.getVisitSummary(UNSUMMARIZED_VISIT_ID).getOrNull()!!
+                assertEquals(now, saved.heardExplanation)
+                assertEquals(nextDate, saved.nextVisitDate)
+                assertEquals(LocalTime(hour = 10, minute = 30), saved.nextVisitTime)
+            }
+        }
+
+    @Test
     fun bloodPressure_needsBothValuesBeforeSaving() =
         runTest {
             val viewModel = viewModel(createTodayVisit())

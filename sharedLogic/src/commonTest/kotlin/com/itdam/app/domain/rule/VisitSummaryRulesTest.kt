@@ -35,6 +35,15 @@ class VisitSummaryRulesTest {
     }
 
     @Test
+    fun nextVisit_editableOnlyWhenSavedDateIsAfterToday() {
+        val tomorrow = LocalDate(year = 2026, month = 11, day = 23)
+        assertTrue(isNextVisitEditable(savedNextVisitDate = null, today = today))
+        assertTrue(isNextVisitEditable(savedNextVisitDate = tomorrow, today = today))
+        assertFalse(isNextVisitEditable(savedNextVisitDate = today, today = today))
+        assertFalse(isNextVisitEditable(savedNextVisitDate = yesterday, today = today))
+    }
+
+    @Test
     fun nextVisitFields_shownOnlyWhenScheduled() {
         assertTrue(NextVisitAnswer.SCHEDULED.showsNextVisitFields)
         assertFalse(NextVisitAnswer.NONE.showsNextVisitFields)
