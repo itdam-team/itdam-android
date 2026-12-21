@@ -25,8 +25,12 @@ internal fun NavGraphBuilder.healthCardGraph(navController: NavController) {
 /**
  * 05-01 건강 카드 시트의 버튼, 이 시트에서 간 화면에서 [뒤로]로 돌아오면 시트가 펼쳐진 홈
  * 12/12에 시트의 설정 · 알림 버튼이 없어짐
+ * [onAskInVisit]은 시트에 머문 채 03-03 진료 확인 팝업을 여는 버튼이라 갈 화면을 적지 않음
  */
-internal fun healthCardActions(navController: NavController): List<PlaceholderAction> =
+internal fun healthCardActions(
+    navController: NavController,
+    onAskInVisit: () -> Unit,
+): List<PlaceholderAction> =
     listOf(
         PlaceholderAction(EDIT, ScreenInfo.QUESTIONNAIRE_CHECKLIST) {
             navController.navigateToQuestionnaireChecklist()
@@ -34,14 +38,7 @@ internal fun healthCardActions(navController: NavController): List<PlaceholderAc
         PlaceholderAction(SHARING_SETTINGS, ScreenInfo.HEALTH_CARD_SHARING) {
             navController.navigateOrReturn(HealthCardSharingRoute)
         },
-        PlaceholderAction(
-            ASK_IN_VISIT,
-            case = CASE_HAS_VISIT_TODAY,
-            sheet = visitConfirmDialog(navController),
-        ),
-        PlaceholderAction(ASK_IN_VISIT, ScreenInfo.VISIT_SELECT, CASE_NO_VISIT_TODAY) {
-            navController.navigateOrReturn(VisitSelectRoute)
-        },
+        PlaceholderAction(ASK_IN_VISIT, onClick = onAskInVisit),
         PlaceholderAction(COMPLETE_CARD, ScreenInfo.DIAGNOSED_DISEASE, CASE_FIRST_DIAGNOSED_DISEASE) {
             navController.navigateOrReturn(DiagnosedDiseaseRoute())
         },
@@ -62,8 +59,6 @@ private const val ASK_IN_VISIT = "현재 진료중이신가요?"
 private const val COMPLETE_CARD = "건강 카드를 완성해 주세요"
 private const val AGREE_AND_CONTINUE = "동의하고 계속"
 
-private const val CASE_HAS_VISIT_TODAY = "오늘 진료가 있을 때"
-private const val CASE_NO_VISIT_TODAY = "오늘 진료가 없을 때"
 private const val CASE_FIRST_DIAGNOSED_DISEASE = "첫 미응답 항목이 진단받은 병일 때"
 private const val CASE_FIRST_DRUG_REACTION = "첫 미응답 항목이 약 반응일 때"
 private const val CASE_FIRST_SURGERY_HOSPITALIZATION = "첫 미응답 항목이 수술·입원 경험일 때"

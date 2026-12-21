@@ -119,31 +119,10 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
     }
 }
 
-/** 03-03 진료 확인 팝업, 오늘 진료가 있을 때 05-01 건강 카드의 "현재 진료중이신가요?"로 열림 */
-internal fun visitConfirmDialog(navController: NavController): PlaceholderSheet =
-    PlaceholderSheet(
-        info = ScreenInfo.VISIT_CONFIRM_DIALOG,
-        actions =
-            listOf(
-                PlaceholderAction(NOT_THIS_VISIT, ScreenInfo.VISIT_SELECT) {
-                    navController.navigateOrReturn(VisitSelectRoute)
-                },
-                PlaceholderAction(CORRECT, ScreenInfo.CHEAT_SHEET) {
-                    navController.navigateOrReturn(CheatSheetRoute(PLACEHOLDER_VISIT_ID, isWritingAhead = false))
-                },
-            ),
-        isDialog = true,
-    )
-
 private const val REGISTER_RECEIVED_MEDICATION = "받은 약봉투 등록하기"
 private const val SAVE = "저장"
 private const val DELETE_VISIT_RECORD = "이 진료 기록 삭제"
 private const val GO_HOME = "홈으로"
 private const val CLOSE_VISIT_FLOW = "×"
-private const val NOT_THIS_VISIT = "이 진료가 아니에요"
-private const val CORRECT = "맞아요"
 
 private const val CASE_FROM_PAST_VISIT = "진료 전체보기의 지난 진료에서 들어왔을 때"
-
-// 임시 - 03-03 진료 확인 팝업 만들면 교체, 진료를 고를 수 없어 mock 첫 예시 진료로 엶
-private const val PLACEHOLDER_VISIT_ID = "sample-visit-1"

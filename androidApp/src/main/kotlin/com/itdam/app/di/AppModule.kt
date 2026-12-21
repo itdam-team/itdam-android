@@ -15,6 +15,7 @@ import com.itdam.app.feature.signup.LoginViewModel
 import com.itdam.app.feature.signup.ServiceConsentViewModel
 import com.itdam.app.feature.visit.CheatSheetViewModel
 import com.itdam.app.feature.visit.QrShortcutViewModel
+import com.itdam.app.feature.visit.VisitConfirmViewModel
 import com.itdam.app.feature.visit.VisitListViewModel
 import com.itdam.app.feature.visit.VisitScheduleDoneViewModel
 import com.itdam.app.feature.visit.VisitScheduleInputViewModel
@@ -42,6 +43,7 @@ internal val appModule: Module =
         viewModelOf(::HomeViewModel)
         viewModelOf(::VisitListViewModel)
         viewModelOf(::VisitSelectViewModel)
+        viewModelOf(::VisitConfirmViewModel)
         viewModelOf(::QrShortcutViewModel)
         viewModel { params -> VisitScheduleDoneViewModel(visitId = params.get(), visitRepository = get()) }
         viewModel { params ->
