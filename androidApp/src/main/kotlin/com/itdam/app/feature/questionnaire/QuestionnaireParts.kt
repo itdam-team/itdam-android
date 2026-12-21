@@ -3,7 +3,6 @@ package com.itdam.app.feature.questionnaire
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -14,12 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamBottomButtonRow
-import com.itdam.app.designsystem.component.ItdamButton
-import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamChoiceGroup
 import com.itdam.app.designsystem.component.ItdamDialog
+import com.itdam.app.designsystem.component.ItdamDialogButtons
 import com.itdam.app.designsystem.component.PreviewWindowInsets
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.PresenceAnswer
@@ -109,17 +106,11 @@ internal fun DeleteConfirmDialog(
 
 /** 삭제 확인 팝업의 [취소] · [삭제], 팝업 Preview에서도 씀 */
 @Composable
-internal fun RowScope.DeleteConfirmButtons(
+internal fun DeleteConfirmButtons(
     onCancel: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    ItdamButton(
-        text = CANCEL,
-        onClick = onCancel,
-        type = ItdamButtonType.Secondary,
-        modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
-    )
-    ItdamButton(text = DELETE, onClick = onDelete, modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
+    ItdamDialogButtons(dismissText = CANCEL, onDismiss = onCancel, confirmText = DELETE, onConfirm = onDelete)
 }
 
 /** 01-05 · 01-07 ~ 01-10의 선택 버튼 두 개 */

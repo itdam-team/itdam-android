@@ -50,6 +50,7 @@ import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamChip
 import com.itdam.app.designsystem.component.ItdamDateField
 import com.itdam.app.designsystem.component.ItdamDialog
+import com.itdam.app.designsystem.component.ItdamDialogButtons
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamPickerIcon
@@ -140,13 +141,12 @@ internal fun VisitScheduleInputScreen(
     if (uiState.isDeleteDialogOpen) {
         // 임시 - 문구 확정되면 교체, 화면정의서 03-02 3번의 문구
         ItdamDialog(onDismiss = viewModel::dismissDeleteDialog, title = DELETE_DIALOG_TITLE) {
-            ItdamButton(
-                text = CANCEL,
-                onClick = viewModel::dismissDeleteDialog,
-                type = ItdamButtonType.Secondary,
-                modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
+            ItdamDialogButtons(
+                dismissText = CANCEL,
+                onDismiss = viewModel::dismissDeleteDialog,
+                confirmText = DELETE,
+                onConfirm = viewModel::delete,
             )
-            ItdamButton(text = DELETE, onClick = viewModel::delete, modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
         }
     }
     if (uiState.isLeaveDialogOpen) {

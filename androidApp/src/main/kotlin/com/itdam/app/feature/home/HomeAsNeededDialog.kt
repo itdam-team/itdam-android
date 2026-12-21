@@ -1,14 +1,10 @@
 package com.itdam.app.feature.home
 
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
-import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
-import com.itdam.app.designsystem.component.ItdamButton
-import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamDialog
+import com.itdam.app.designsystem.component.ItdamDialogButtons
 import com.itdam.app.designsystem.component.ItdamDialogContent
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.MedicationTiming
@@ -36,17 +32,12 @@ internal fun AsNeededConfirmDialog(
 }
 
 @Composable
-private fun RowScope.AnswerButtons(onAnswer: (AsNeededAnswer) -> Unit) {
-    ItdamButton(
-        text = NOT_TAKEN_TEXT,
-        onClick = { onAnswer(AsNeededAnswer.NOT_TAKEN) },
-        type = ItdamButtonType.Secondary,
-        modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
-    )
-    ItdamButton(
-        text = TAKEN_TEXT,
-        onClick = { onAnswer(AsNeededAnswer.TAKEN) },
-        modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
+private fun AnswerButtons(onAnswer: (AsNeededAnswer) -> Unit) {
+    ItdamDialogButtons(
+        dismissText = NOT_TAKEN_TEXT,
+        onDismiss = { onAnswer(AsNeededAnswer.NOT_TAKEN) },
+        confirmText = TAKEN_TEXT,
+        onConfirm = { onAnswer(AsNeededAnswer.TAKEN) },
     )
 }
 
