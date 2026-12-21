@@ -1,8 +1,7 @@
-package com.itdam.app.feature.home
+package com.itdam.app.feature.medication
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -49,18 +48,22 @@ import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.DailyMedicationProgress
 import com.itdam.app.domain.rule.filledFraction
+import com.itdam.app.feature.home.dayOfWeekText
+import com.itdam.app.feature.home.fullDayText
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
 /**
- * 02-01 주간 달력, 일요일부터 7일과 날짜마다 복용 진행도 고리 · 진료 띠 표시
+ * 02-01 홈 · 04-01 복약 기록의 주간 달력, 일요일부터 7일과 날짜마다 복용 진행도 고리 · 진료 띠 표시
  * 날짜를 누르면 [onDateClick], 좌우로 밀면 손가락을 따라 앞뒤 주가 넘어오고 멈춘 주로 [onMoveWeek] (왼쪽으로 밀면 다음 주)
  * 넘어오는 동안의 앞뒤 주는 진료 띠 · 진행도 없이 날짜만 그리고, 멈춘 뒤 불러온 값을 표시
  */
 @Composable
-internal fun HomeWeekCalendar(
+internal fun MedicationWeekCalendar(
     weekDates: List<LocalDate>,
     today: LocalDate,
     selectedDate: LocalDate,
@@ -310,23 +313,12 @@ private fun DrawScope.drawDashedVerticalLine(
 
 private fun DrawScope.dashEffect(): PathEffect = PathEffect.dashPathEffect(floatArrayOf(DashLength.toPx(), DashLength.toPx()))
 
-/** 『11월 9일 (화)』처럼 머리글에 쓰는 날짜 */
-internal fun LocalDate.headerText(): String = "${month.ordinal + 1}$MONTH_SUFFIX ${day}$DAY_SUFFIX (${dayOfWeekText()})"
+/** [date]가 든 주의 일요일, 달력은 일요일부터 */
+internal fun weekStartOf(date: LocalDate): LocalDate = date.minus(date.dayOfWeek.isoDayNumber % DAYS_IN_WEEK, DateTimeUnit.DAY)
 
-/** 「11월 18일 수요일」처럼 다른 날짜를 볼 때 쓰는 날짜 */
-internal fun LocalDate.fullDayText(): String = "${month.ordinal + 1}$MONTH_SUFFIX ${day}$DAY_SUFFIX ${dayOfWeekText()}$WEEKDAY_SUFFIX"
-
-/** 일 ~ 토 한 글자 */
-internal fun LocalDate.dayOfWeekText(): String = DAY_OF_WEEK_TEXTS[dayOfWeek.ordinal]
-
+internal const val DAYS_IN_WEEK = 7
 private const val VISIT_BAND_TEXT = "진료"
 private const val VISIT_DESCRIPTION_SUFFIX = ", 진료"
-private const val MONTH_SUFFIX = "월"
-private const val DAY_SUFFIX = "일"
-private const val WEEKDAY_SUFFIX = "요일"
-
-// kotlinx-datetime DayOfWeek 순서(월 ~ 일)
-private val DAY_OF_WEEK_TEXTS = listOf("월", "화", "수", "목", "금", "토", "일")
 
 // High fi 04-01 고리 32.9 · 선 2.0 ~ 2.2를 토큰 근처 값으로 맞춤
 private val RingSize = 32.dp
@@ -364,11 +356,11 @@ private const val PREVIEW_VISIT_DAYS_LATER = 2
 
 @ComponentPreviews
 @Composable
-private fun HomeWeekCalendarPreview() {
+private fun MedicationWeekCalendarPreview() {
     val weekStart = weekStartOf(PreviewToday)
     val dates = (0 until DAYS_IN_WEEK).map { weekStart.plus(it, DateTimeUnit.DAY) }
     ComponentPreviewSurface {
-        HomeWeekCalendar(
+        MedicationWeekCalendar(
             weekDates = dates,
             today = PreviewToday,
             selectedDate = PreviewToday,

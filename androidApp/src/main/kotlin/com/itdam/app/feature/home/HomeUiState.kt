@@ -3,7 +3,6 @@ package com.itdam.app.feature.home
 import com.itdam.app.domain.model.DailyMedicationChecks
 import com.itdam.app.domain.model.DailyMedicationProgress
 import com.itdam.app.domain.model.MedicationTimeSlot
-import com.itdam.app.domain.model.ScheduledBundle
 import com.itdam.app.domain.model.TimeSlotMedications
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.rule.AsNeededConfirmation
@@ -12,6 +11,7 @@ import com.itdam.app.domain.rule.VisitHeadline
 import com.itdam.app.domain.rule.daysLeft
 import com.itdam.app.domain.rule.isCheckEditable
 import com.itdam.app.domain.rule.visitHeadline
+import com.itdam.app.feature.medication.DAYS_IN_WEEK
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -70,17 +70,8 @@ internal data class HomeUiState(
         get() = pendingConfirmations.firstOrNull()
 }
 
-/** 펼친 묶음을 가리키는 값, 같은 묶음이 여러 시간대에 있어 시간대와 함께 씀 */
-internal fun expandedKey(
-    timeSlot: MedicationTimeSlot,
-    bundle: ScheduledBundle,
-): String = "${timeSlot.name}$EXPANDED_KEY_SEPARATOR${bundle.id}"
-
 /** 홈에서 화면 밖으로 알리는 일 */
 internal sealed interface HomeEvent {
     /** 체크를 저장하지 못함, 「저장하지 못했어요」 토스트 */
     data object SaveFailed : HomeEvent
 }
-
-internal const val DAYS_IN_WEEK = 7
-private const val EXPANDED_KEY_SEPARATOR = "/"

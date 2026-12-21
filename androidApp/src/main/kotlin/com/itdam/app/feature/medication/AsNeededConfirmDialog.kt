@@ -1,4 +1,4 @@
-package com.itdam.app.feature.home
+package com.itdam.app.feature.medication
 
 import androidx.compose.runtime.Composable
 import com.itdam.app.designsystem.component.ComponentPreviewSurface

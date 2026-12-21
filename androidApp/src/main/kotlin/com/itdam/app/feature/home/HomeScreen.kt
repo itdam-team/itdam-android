@@ -2,7 +2,6 @@ package com.itdam.app.feature.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -55,6 +54,11 @@ import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.rule.VisitCardAction
+import com.itdam.app.feature.medication.AsNeededConfirmDialog
+import com.itdam.app.feature.medication.MedicationCheckActions
+import com.itdam.app.feature.medication.MedicationWeekCalendar
+import com.itdam.app.feature.medication.PreviewMedicationCheckActions
+import com.itdam.app.feature.medication.weekStartOf
 import com.itdam.app.feature.questionnaire.LoadState
 import com.itdam.app.feature.visit.opensCheatSheetWritingAhead
 import kotlinx.datetime.LocalDate
@@ -119,10 +123,13 @@ internal fun HomeScreen(
                         onToday = viewModel::goToToday,
                         onRetry = viewModel::retryMedication,
                         onRegister = onRegisterMedication,
-                        onTimeSlotTap = viewModel::onTimeSlotTap,
-                        onBundleTap = viewModel::onBundleTap,
-                        onToggleExpanded = viewModel::toggleExpanded,
-                        onMedicationTap = viewModel::onMedicationTap,
+                        checks =
+                            MedicationCheckActions(
+                                onTimeSlotTap = viewModel::onTimeSlotTap,
+                                onBundleTap = viewModel::onBundleTap,
+                                onToggleExpanded = viewModel::toggleExpanded,
+                                onMedicationTap = viewModel::onMedicationTap,
+                            ),
                     ),
             ),
         toastHostState = toastHostState,
@@ -241,7 +248,7 @@ private fun HeaderPanel(
                 .padding(bottom = ItdamTheme.spacing.xl),
     ) {
         HomeHeader(today = uiState.today, onOpenNotifications = actions.onOpenNotifications, onOpenMore = actions.onOpenMore)
-        HomeWeekCalendar(
+        MedicationWeekCalendar(
             weekDates = uiState.weekDates,
             today = uiState.today,
             selectedDate = uiState.selectedDate,
@@ -362,10 +369,7 @@ private val PreviewActions =
                 onToday = {},
                 onRetry = {},
                 onRegister = {},
-                onTimeSlotTap = {},
-                onBundleTap = { _, _ -> },
-                onToggleExpanded = { _, _ -> },
-                onMedicationTap = { _, _, _ -> },
+                checks = PreviewMedicationCheckActions,
             ),
     )
 

@@ -18,6 +18,9 @@ import com.itdam.app.domain.rule.CheckPlan
 import com.itdam.app.domain.rule.checkKey
 import com.itdam.app.domain.rule.planBundleTap
 import com.itdam.app.domain.rule.planTimeSlotTap
+import com.itdam.app.feature.medication.DAYS_IN_WEEK
+import com.itdam.app.feature.medication.expandedKey
+import com.itdam.app.feature.medication.weekStartOf
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -30,8 +33,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.isoDayNumber
-import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
 /** 02-01 홈, 진료 카드 · 주간 달력 · 고른 날짜의 복약 체크 조회와 체크 저장, 02-03 팝업 차례 관리 */
@@ -218,6 +219,3 @@ internal class HomeViewModel(
         return true
     }
 }
-
-/** [date]가 든 주의 일요일, 달력은 일요일부터 */
-internal fun weekStartOf(date: LocalDate): LocalDate = date.minus(date.dayOfWeek.isoDayNumber % DAYS_IN_WEEK, DateTimeUnit.DAY)
