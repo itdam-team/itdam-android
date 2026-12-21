@@ -26,7 +26,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * 03-02 방문일 달력 시트, 01-03 생년월일 달력과 같은 모양
+ * 03-02 방문일 · 03-09 다음 예약 날짜 달력 시트, 01-03 생년월일 달력과 같은 모양
  * 오늘보다 과거 날짜는 고를 수 없고, [선택 완료]로 넣으며 [닫기]나 바깥을 누르면 칸은 그대로
  */
 @Composable
@@ -35,8 +35,9 @@ internal fun VisitDateSheet(
     today: LocalDate,
     onSelect: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
+    title: String = VISIT_DATE_TITLE,
 ) {
-    ItdamBottomSheet(onDismiss = onDismiss, title = TITLE) {
+    ItdamBottomSheet(onDismiss = onDismiss, title = title) {
         VisitDateContent(selectedDate = selectedDate, today = today, onSelect = onSelect)
     }
 }
@@ -102,7 +103,7 @@ private fun LocalDate.toUtcMillis(): Long = atStartOfDayIn(TimeZone.UTC).toEpoch
 
 private fun Long.toUtcDate(): LocalDate = Instant.fromEpochMilliseconds(this).toLocalDateTime(TimeZone.UTC).date
 
-private const val TITLE = "방문일"
+private const val VISIT_DATE_TITLE = "방문일"
 private const val SELECT_DONE = "선택 완료"
 
 private const val LARGE_FONT_SCALE = 2f

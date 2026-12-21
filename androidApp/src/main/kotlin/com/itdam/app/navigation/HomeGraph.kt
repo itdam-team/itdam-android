@@ -50,7 +50,7 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             onOpenNotifications = { navController.navigateOrReturn(NotificationsRoute) },
             onOpenVisitList = { navController.navigateOrReturn(VisitListRoute) },
             onOpenCheatSheet = { visitId, isWritingAhead -> navController.navigateOrReturn(CheatSheetRoute(visitId, isWritingAhead)) },
-            onOpenVisitSummary = { navController.navigateOrReturn(VisitSummaryRoute) },
+            onOpenVisitSummary = { visitId -> navController.navigateOrReturn(VisitSummaryRoute(visitId)) },
             onAddVisitSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute()) },
             onOpenMedicationList = { navController.navigateOrReturn(MedicationListRoute) },
             // 화면정의서에 [약 등록]의 이동이 없어 다른 약 추가 버튼과 같은 04-04로 보냄

@@ -70,7 +70,7 @@ internal fun HomeScreen(
     onOpenNotifications: () -> Unit,
     onOpenVisitList: () -> Unit,
     onOpenCheatSheet: (visitId: String, isWritingAhead: Boolean) -> Unit,
-    onOpenVisitSummary: () -> Unit,
+    onOpenVisitSummary: (String) -> Unit,
     onAddVisitSchedule: () -> Unit,
     onOpenMedicationList: () -> Unit,
     onRegisterMedication: () -> Unit,
@@ -108,7 +108,7 @@ internal fun HomeScreen(
                 // 화면정의서 02-01: 메모 작성 · 메모 추가 · 진료 시작은 03-05 커닝페이퍼, 진료 요약 작성은 03-09
                 onVisitAction = { card, action ->
                     when (action) {
-                        VisitCardAction.WRITE_SUMMARY, VisitCardAction.VIEW_SUMMARY -> onOpenVisitSummary()
+                        VisitCardAction.WRITE_SUMMARY, VisitCardAction.VIEW_SUMMARY -> onOpenVisitSummary(card.id)
                         else -> onOpenCheatSheet(card.id, action.opensCheatSheetWritingAhead)
                     }
                 },

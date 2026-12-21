@@ -20,6 +20,7 @@ import com.itdam.app.feature.visit.VisitListViewModel
 import com.itdam.app.feature.visit.VisitScheduleDoneViewModel
 import com.itdam.app.feature.visit.VisitScheduleInputViewModel
 import com.itdam.app.feature.visit.VisitSelectViewModel
+import com.itdam.app.feature.visit.VisitSummaryViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -49,6 +50,7 @@ internal val appModule: Module =
         viewModel { params ->
             CheatSheetViewModel(visitId = params[0], isWritingAhead = params[1], visitRepository = get())
         }
+        viewModel { params -> VisitSummaryViewModel(visitId = params.get(), visitRepository = get(), timeProvider = get()) }
         viewModel { params ->
             VisitScheduleInputViewModel(editingVisitId = params.getOrNull(), visitRepository = get(), timeProvider = get())
         }

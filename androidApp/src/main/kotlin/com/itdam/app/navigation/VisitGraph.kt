@@ -6,11 +6,13 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.itdam.app.domain.rule.VisitCardAction
+import com.itdam.app.domain.rule.isPast
 import com.itdam.app.feature.visit.CheatSheetScreen
 import com.itdam.app.feature.visit.VisitListScreen
 import com.itdam.app.feature.visit.VisitScheduleDoneScreen
 import com.itdam.app.feature.visit.VisitScheduleInputScreen
 import com.itdam.app.feature.visit.VisitSelectScreen
+import com.itdam.app.feature.visit.VisitSummaryScreen
 import com.itdam.app.feature.visit.opensCheatSheetWritingAhead
 
 /** 03 진료 묶음의 화면 이동 */
@@ -25,7 +27,7 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
             onVisitAction = { card, action ->
                 when (action) {
                     VisitCardAction.WRITE_SUMMARY, VisitCardAction.VIEW_SUMMARY -> {
-                        navController.navigateOrReturn(VisitSummaryRoute)
+                        navController.navigateOrReturn(VisitSummaryRoute(card.id, fromPastVisit = card.isPast))
                     }
 
                     else -> {
@@ -80,7 +82,7 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
         CheatSheetScreen(
             visitId = route.visitId,
             isWritingAhead = route.isWritingAhead,
-            onVisitFinished = { navController.navigateOrReturn(VisitSummaryRoute) },
+            onVisitFinished = { navController.navigateOrReturn(VisitSummaryRoute(route.visitId)) },
             // 화면정의서 03-05: 미리 적는 상태의 [저장하기]는 홈
             onSaved = { navController.navigateToHome() },
             // 화면정의서 03-05: [×]는 진료 흐름을 닫고 홈, [뒤로]는 들어온 화면
@@ -90,20 +92,17 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
             onOpenSharingSettings = { navController.navigateOrReturn(HealthCardSharingRoute) },
         )
     }
-    composable<VisitSummaryRoute> {
-        PlaceholderScreen(
-            info = ScreenInfo.VISIT_SUMMARY,
-            actions =
-                listOf(
-                    PlaceholderAction(REGISTER_RECEIVED_MEDICATION, ScreenInfo.MEDICATION_REGISTER) {
-                        navController.navigateOrReturn(MedicationRegisterRoute)
-                    },
-                    PlaceholderAction(SAVE, ScreenInfo.VISIT_DONE) { navController.navigateOrReturn(VisitDoneRoute) },
-                    PlaceholderAction(DELETE_VISIT_RECORD, ScreenInfo.VISIT_LIST, CASE_FROM_PAST_VISIT) {
-                        navController.navigateOrReturn(VisitListRoute)
-                    },
-                    PlaceholderAction(CLOSE_VISIT_FLOW, ScreenInfo.HOME) { navController.navigateToHome() },
-                ),
+    composable<VisitSummaryRoute> { entry ->
+        val route = entry.toRoute<VisitSummaryRoute>()
+        VisitSummaryScreen(
+            visitId = route.visitId,
+            showsDelete = route.fromPastVisit,
+            onSaved = { navController.navigateOrReturn(VisitDoneRoute) },
+            onDeleted = { navController.navigateOrReturn(VisitListRoute) },
+            onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
+            // 화면정의서 03-09: [×]는 진료 흐름을 닫고 홈, [뒤로]는 들어온 화면
+            onClose = { navController.navigateToHome() },
+            onBack = { navController.popBackStack() },
         )
     }
     composable<VisitDoneRoute> {
@@ -119,10 +118,4 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
     }
 }
 
-private const val REGISTER_RECEIVED_MEDICATION = "받은 약봉투 등록하기"
-private const val SAVE = "저장"
-private const val DELETE_VISIT_RECORD = "이 진료 기록 삭제"
 private const val GO_HOME = "홈으로"
-private const val CLOSE_VISIT_FLOW = "×"
-
-private const val CASE_FROM_PAST_VISIT = "진료 전체보기의 지난 진료에서 들어왔을 때"

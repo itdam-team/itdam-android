@@ -120,9 +120,15 @@ internal data class CheatSheetRoute(
     val isWritingAhead: Boolean,
 ) : ItdamRoute
 
-/** 03-09 진료 요약 */
+/**
+ * 03-09 진료 요약, [visitId] 진료의 수치와 요약을 엶
+ * [fromPastVisit]이면 03-01의 지난 진료 카드로 들어와 [이 진료 기록 삭제]를 보여 줌
+ */
 @Serializable
-internal data object VisitSummaryRoute : ItdamRoute
+internal data class VisitSummaryRoute(
+    val visitId: String,
+    val fromPastVisit: Boolean = false,
+) : ItdamRoute
 
 /** 03-10 완료 */
 @Serializable

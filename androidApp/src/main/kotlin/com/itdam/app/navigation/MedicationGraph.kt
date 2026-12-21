@@ -90,7 +90,8 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
                         navController.navigateOrReturn(MedicationListRoute)
                     },
                     PlaceholderAction(GO_HOME, ScreenInfo.VISIT_SUMMARY, CASE_FROM_VISIT_SUMMARY) {
-                        navController.navigateOrReturn(VisitSummaryRoute)
+                        // 적던 진료 요약이 남아 있는 화면으로 돌아감
+                        if (!navController.popBackStack<VisitSummaryRoute>(inclusive = false)) navController.navigateToHome()
                     },
                 ),
         )

@@ -38,6 +38,7 @@ private val CalendarIconSize = 24.dp
  * 시각처럼 아래에 고르는 칩을 펼치는 칸은 [icon]을 아래 화살표로 바꿔 씀 (High fi 03-02 방문 시간)
  * 글자를 직접 받지 않고 [onClick]으로 고르는 창을 열며, 고르는 방법(달력 · 연도 목록)은 쓰는 화면이 정함
  * [value]가 없거나 빈 글자면 [placeholder]를 흐린 글자로 표시
+ * [spokenLabel]은 이름표를 그리지 않는 칸에서 TalkBack만 읽는 이름
  * TalkBack은 이름표와 칸을 한 번에 읽고 안내 글은 읽지 않음, 이름표가 없는 빈 칸만 안내 글을 읽음
  */
 @Composable
@@ -49,12 +50,13 @@ internal fun ItdamDateField(
     label: String? = null,
     enabled: Boolean = true,
     icon: ItdamPickerIcon = ItdamPickerIcon.Calendar,
+    spokenLabel: String? = label,
 ) {
     val colors = ItdamTheme.colors
     val typography = ItdamTheme.typography
     val shape = RoundedCornerShape(ItdamTheme.radius.sm)
     val chosen = value?.takeIf { it.isNotEmpty() }
-    val description = listOfNotNull(label, chosen).joinToString(DESCRIPTION_SEPARATOR).ifEmpty { placeholder }
+    val description = listOfNotNull(spokenLabel, chosen).joinToString(DESCRIPTION_SEPARATOR).ifEmpty { placeholder }
 
     Column(
         modifier = modifier,

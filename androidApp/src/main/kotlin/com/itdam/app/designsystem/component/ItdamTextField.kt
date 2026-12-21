@@ -43,6 +43,8 @@ import com.itdam.app.designsystem.theme.ItdamTheme
  * [clearVisible] · [onClear]로 지우기 버튼을 보일 때와 누를 때의 동작을 바꿀 수 있음 (예: 03-05 칸 지우기)
  * [trailing]은 지우기 버튼 뒤, 상자 오른쪽 끝에 붙는 글자나 아이콘
  * [focusRequester]를 주면 밖에서 이 칸에 입력 커서를 둘 수 있음
+ * [minLines]는 여러 줄을 적는 칸의 처음 줄 수, 더 적으면 늘어남
+ * [spokenLabel]은 이름표를 그리지 않는 칸의 이름, TalkBack이 칸의 글 앞에 읽음
  * [enabled]가 거짓이면 회색 바탕 · 흐린 글자로 바꾸고 입력을 막음 (피그마에 값 없음)
  */
 @Composable
@@ -53,12 +55,14 @@ internal fun ItdamTextField(
     label: String? = null,
     placeholder: String? = null,
     singleLine: Boolean = true,
+    minLines: Int = 1,
     enabled: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     trailing: (@Composable () -> Unit)? = null,
     clearVisible: Boolean = value.isNotEmpty(),
     onClear: () -> Unit = { onValueChange("") },
     focusRequester: FocusRequester? = null,
+    spokenLabel: String? = null,
 ) {
     val colors = ItdamTheme.colors
     val typography = ItdamTheme.typography
@@ -75,12 +79,22 @@ internal fun ItdamTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = singleLine,
+            minLines = minLines,
             enabled = enabled,
             keyboardOptions = keyboardOptions,
             textStyle = typography.medium16.copy(color = if (enabled) colors.textPrimary else colors.textDisabled),
             cursorBrush = SolidColor(colors.borderBrand),
             interactionSource = interactionSource,
-            modifier = Modifier.fillMaxWidth().then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
+                    .then(
+                        spokenLabel?.let { label ->
+                            val written = value.ifEmpty { placeholder.orEmpty() }
+                            Modifier.semantics { contentDescription = "$label$SPOKEN_LABEL_SEPARATOR$written" }
+                        } ?: Modifier,
+                    ),
             decorationBox = { innerTextField ->
                 Row(
                     modifier =
@@ -140,6 +154,9 @@ private fun ClearButton(onClick: () -> Unit) {
         }
     }
 }
+
+/** TalkBack이 칸 이름과 적은 글 사이에서 잠깐 쉬도록 넣는 구분 */
+private const val SPOKEN_LABEL_SEPARATOR = ", "
 
 /** 지우기 버튼을 TalkBack이 읽는 이름 */
 private const val CLEAR_DESCRIPTION = "지우기"
