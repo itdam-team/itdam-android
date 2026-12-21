@@ -19,6 +19,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 /**
  * 둥근 칩, [onClick]이 있으면 눌러서 고르는 칩이고 없으면 표시만 하는 칩 (High fi 칩 md 기준)
  * 고르지 않은 칩은 옅은 회색 바탕, 고른 칩은 bg/brand 바탕에 흰 글자로 채우고 테두리는 두지 않음
+ * [enabled]가 거짓이면 흐린 글자로 바꾸고 고른 칩은 회색 바탕, 입력 칸의 비활성 색과 같음 (High fi에 값 없음)
  * [role]은 여러 개를 고르는 칩이면 Checkbox, 하나만 고르는 묶음이면 RadioButton
  */
 @Composable
@@ -27,6 +28,7 @@ internal fun ItdamChip(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     role: Role = Role.Checkbox,
+    enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = ItdamTheme.colors
@@ -38,14 +40,21 @@ internal fun ItdamChip(
             // 칩은 작게 보이되 누르는 영역은 최소 크기를 지킴
             Modifier
                 .minimumInteractiveComponentSize()
-                .selectable(selected = selected, role = role, onClick = onClick)
+                .selectable(selected = selected, enabled = enabled, role = role, onClick = onClick)
         }
     Box(
         modifier =
             modifier
                 .then(clickModifier)
                 .clip(shape)
-                .background(if (selected) colors.bgBrand else colors.bgCanvas, shape)
+                .background(
+                    when {
+                        !selected -> colors.bgCanvas
+                        enabled -> colors.bgBrand
+                        else -> colors.bgSurfaceSubtle
+                    },
+                    shape,
+                )
                 // High fi 칩 높이 34 · 좌우 15를 디자인 시스템 간격 sm · lg로 맞춤
                 .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.sm),
         contentAlignment = Alignment.Center,
@@ -53,7 +62,12 @@ internal fun ItdamChip(
         Text(
             text = text,
             style = ItdamTheme.typography.medium14,
-            color = if (selected) colors.textOnColor else colors.textSecondary,
+            color =
+                when {
+                    !enabled -> colors.textDisabled
+                    selected -> colors.textOnColor
+                    else -> colors.textSecondary
+                },
         )
     }
 }
@@ -69,6 +83,11 @@ private fun ItdamChipPreview() {
         Row(horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
             previewChips.forEach { chip ->
                 ItdamChip(text = chip, selected = chip == PREVIEW_SELECTED_CHIP, onClick = {})
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
+            previewChips.forEach { chip ->
+                ItdamChip(text = chip, selected = chip == PREVIEW_SELECTED_CHIP, enabled = false, onClick = {})
             }
         }
         ItdamChip(text = PREVIEW_LABEL_CHIP)
