@@ -13,9 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
-import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamBottomButton
 import com.itdam.app.designsystem.component.ItdamChip
 import com.itdam.app.designsystem.component.ItdamTextField
@@ -24,7 +24,7 @@ import com.itdam.app.domain.model.BloodSugarTiming
 import com.itdam.app.domain.rule.VisitMemoLimits
 import com.itdam.app.domain.rule.VitalsInputProblem
 
-/** 혈압 칸, 수축기 · 이완기를 한 줄에 (03-05 미리 적는 상태와 03-09 진료 요약 공통) */
+/** 혈압 칸, 수축기 · 이완기를 한 줄에 두고 글자가 커지면 위아래로 (03-05 미리 적는 상태와 03-09 진료 요약 공통) */
 @Composable
 internal fun BloodPressureFields(
     vitals: VitalsInput,
@@ -35,22 +35,29 @@ internal fun BloodPressureFields(
     Column(modifier = modifier) {
         VitalsLabel(text = BLOOD_PRESSURE_LABEL)
         Spacer(modifier = Modifier.height(spacing.md))
-        Row(horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
-            VitalsField(
-                value = vitals.systolicText,
-                onValueChange = { text -> onChange { it.withSystolic(text) } },
-                placeholder = SYSTOLIC_PLACEHOLDER,
-                unit = BLOOD_PRESSURE_UNIT,
-                modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
-            )
-            VitalsField(
-                value = vitals.diastolicText,
-                onValueChange = { text -> onChange { it.withDiastolic(text) } },
-                placeholder = DIASTOLIC_PLACEHOLDER,
-                unit = BLOOD_PRESSURE_UNIT,
-                modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
-            )
-        }
+        PairedFields(
+            // 가장 긴 값인 세 자리 숫자와 단위가 함께 들어가야 함
+            widestTexts = listOf("${VisitMemoLimits.SYSTOLIC_MAX}$BLOOD_PRESSURE_UNIT"),
+            extraWidth = spacing.lg * 2 + spacing.sm * 2 + ClearButtonWidth,
+            first = { fieldModifier ->
+                VitalsField(
+                    value = vitals.systolicText,
+                    onValueChange = { text -> onChange { it.withSystolic(text) } },
+                    placeholder = SYSTOLIC_PLACEHOLDER,
+                    unit = BLOOD_PRESSURE_UNIT,
+                    modifier = fieldModifier,
+                )
+            },
+            second = { fieldModifier ->
+                VitalsField(
+                    value = vitals.diastolicText,
+                    onValueChange = { text -> onChange { it.withDiastolic(text) } },
+                    placeholder = DIASTOLIC_PLACEHOLDER,
+                    unit = BLOOD_PRESSURE_UNIT,
+                    modifier = fieldModifier,
+                )
+            },
+        )
     }
 }
 
@@ -127,6 +134,8 @@ internal fun VitalsSaveBar(
                 modifier =
                     Modifier
                         .fillMaxWidth()
+                        // 스크롤되는 내용의 글자와 붙어 보이지 않도록 위를 띄움
+                        .padding(top = ItdamTheme.spacing.sm)
                         .padding(horizontal = ItdamTheme.spacing.xl),
             )
         }
@@ -175,6 +184,9 @@ private const val BLOOD_SUGAR_RANGE_PREFIX = "혈당은 "
 private const val RANGE_DASH = "~"
 private const val RANGE_JOIN = ", "
 private const val RANGE_SUFFIX = " 사이로 적어 주세요"
+
+/** 값이 있을 때 보이는 지우기 버튼의 폭, 공용 입력 칸의 지우기 칸과 같음 */
+private val ClearButtonWidth = 24.dp
 
 @ComponentPreviews
 @Composable
