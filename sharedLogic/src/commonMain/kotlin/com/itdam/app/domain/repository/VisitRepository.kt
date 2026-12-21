@@ -4,11 +4,12 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.model.VisitMemo
 import com.itdam.app.domain.model.VisitSchedule
+import com.itdam.app.domain.model.VisitSummary
 import kotlinx.datetime.LocalDate
 
-/** 진료 일정 조회 · 저장 · 수정 · 삭제와 03-05 커닝페이퍼의 진료 메모 · 진료 시작 기록 */
+/** 진료 일정 조회 · 저장 · 수정 · 삭제와 03-05 커닝페이퍼의 진료 메모 · 진료 시작 기록, 03-09 진료 요약 */
 public interface VisitRepository {
-    /** 다가오는 진료 카드 목록 조회, 가까운 진료부터 */
+    /** 다가오는 진료 카드 목록 조회, 가까운 진료부터, 요약까지 저장한 오늘 진료는 지난 진료라 제외 */
     public suspend fun getUpcomingVisitCards(): ApiResult<List<VisitCard>>
 
     /** 다가오는 진료와 지난 진료 카드 모두 조회, 03-01 진료 전체보기에서 기간 · 탭으로 거름 */
@@ -32,7 +33,7 @@ public interface VisitRepository {
         schedule: VisitSchedule,
     ): ApiResult<Unit>
 
-    /** 진료 일정 삭제, 그 진료에 적어 둔 질문 · 메모 · 수치도 함께 지움 */
+    /** 진료 일정 삭제, 그 진료에 적어 둔 질문 · 메모 · 수치 · 요약도 함께 지우고 요약으로 만든 다음 진료 일정은 남김 */
     public suspend fun deleteVisitSchedule(visitId: String): ApiResult<Unit>
 
     /** 진료 하나의 질문 · 메모 · 수치 조회 */
@@ -49,4 +50,16 @@ public interface VisitRepository {
 
     /** 오늘 진료의 진료 시작 기록, 진료 카드가 진료 시작함 상태가 됨 */
     public suspend fun startVisit(visitId: String): ApiResult<Unit>
+
+    /** 진료 하나의 수치와 요약 조회, 요약을 저장하기 전이면 03-05에서 적은 수치만 채워 돌려줌 */
+    public suspend fun getVisitSummary(visitId: String): ApiResult<VisitSummary>
+
+    /**
+     * 요약과 수치를 저장, 그 진료는 지난 진료가 됨
+     * 다음 예약 날짜가 있으면 다음 진료 일정도 만들고, 다시 저장하면 앞서 만든 일정을 고침
+     */
+    public suspend fun saveVisitSummary(
+        visitId: String,
+        summary: VisitSummary,
+    ): ApiResult<Unit>
 }
