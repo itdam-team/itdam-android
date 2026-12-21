@@ -5,6 +5,7 @@ import com.itdam.app.domain.model.NextVisitAnswer
 import com.itdam.app.domain.model.VisitDisease
 import com.itdam.app.domain.model.VisitSummary
 import com.itdam.app.domain.rule.VitalsInputProblem
+import com.itdam.app.domain.rule.isNextVisitEditable
 import com.itdam.app.domain.rule.normalized
 import com.itdam.app.domain.rule.showsNextVisitFields
 import kotlinx.datetime.LocalDate
@@ -43,6 +44,9 @@ internal data class VisitSummaryUiState(
     val showsBloodSugar: Boolean get() = disease == VisitDisease.DIABETES
     val showsMedicationRegister: Boolean get() = medicationChange == MedicationChange.CHANGED
     val showsNextVisitFields: Boolean get() = nextVisit.showsNextVisitFields
+
+    /** 다음 예약의 칩과 칸을 고칠 수 있는지, 저장된 다음 예약이 오늘이거나 지났으면 보기만 함 */
+    val canEditNextVisit: Boolean get() = isNextVisitEditable(savedNextVisitDate = saved.nextVisitDate, today = today)
 
     /** 수치 칸 때문에 [저장하기]를 누를 수 없는 이유, 버튼 위에 한 줄로 표시 */
     val vitalsProblem: VitalsInputProblem? get() = vitals.problem(disease)

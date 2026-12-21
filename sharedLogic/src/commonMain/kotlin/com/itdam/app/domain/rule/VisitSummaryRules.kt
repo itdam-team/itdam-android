@@ -32,6 +32,15 @@ public val NextVisitAnswer?.showsNextVisitFields: Boolean
     get() = this == NextVisitAnswer.SCHEDULED
 
 /**
+ * 저장한 요약의 다음 예약을 요약에서 고칠 수 있는지, 저장된 날짜가 [today]보다 뒤이거나 없을 때만
+ * 오늘이거나 지난 다음 진료는 이미 시작했거나 끝났을 수 있어, 고친 값이 버려지거나 지난 기록의 날짜가 바뀌는 것을 막음
+ */
+public fun isNextVisitEditable(
+    savedNextVisitDate: LocalDate?,
+    today: LocalDate,
+): Boolean = savedNextVisitDate == null || savedNextVisitDate > today
+
+/**
  * 저장할 값으로 정리, 앞뒤 공백을 지우고 빈 글자는 null로 바꿈
  * 다음 예약의 날짜 · 시각 · 검사 · 준비사항은 [있어요]를 골랐을 때만 남김
  */

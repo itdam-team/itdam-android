@@ -285,8 +285,12 @@ private fun VisitSummaryForm(
                 selected = uiState.nextVisit,
                 onSelect = actions.onToggleNextVisit,
                 label = { it.label },
+                enabled = uiState.canEditNextVisit,
             )
             if (uiState.showsNextVisitFields) NextVisitFields(uiState = uiState, actions = actions)
+            if (!uiState.canEditNextVisit) {
+                Text(text = NEXT_VISIT_LOCKED_TEXT, style = ItdamTheme.typography.medium12, color = ItdamTheme.colors.textTertiary)
+            }
         }
         if (showsDelete) {
             ItdamButton(
@@ -362,6 +366,7 @@ private fun NextVisitFields(
         value = uiState.nextVisitPrepNote,
         onValueChange = actions.onChangePrepNote,
         placeholder = PREP_NOTE_PLACEHOLDER,
+        enabled = uiState.canEditNextVisit,
         singleLine = false,
         // High fi에 이름표가 없어 화면 읽기에서만 칸 이름을 알려 줌
         spokenLabel = PREP_NOTE_LABEL,
@@ -384,6 +389,7 @@ private fun NextVisitDateTimeFields(
                 placeholder = VISIT_DATE_PLACEHOLDER,
                 onClick = actions.onOpenCalendar,
                 spokenLabel = NEXT_VISIT_DATE_LABEL,
+                enabled = uiState.canEditNextVisit,
                 modifier = fieldModifier,
             )
         },
@@ -393,6 +399,7 @@ private fun NextVisitDateTimeFields(
                 placeholder = VISIT_TIME_PLACEHOLDER,
                 onClick = actions.onToggleTimeChips,
                 spokenLabel = NEXT_VISIT_TIME_LABEL,
+                enabled = uiState.canEditNextVisit,
                 icon = ItdamPickerIcon.Dropdown,
                 modifier = fieldModifier,
             )
@@ -427,6 +434,9 @@ private const val NEXT_VISIT_DATE_LABEL = "다음 예약 날짜"
 private const val NEXT_VISIT_TIME_LABEL = "다음 예약 시각"
 private const val PREP_NOTE_LABEL = "검사 · 준비사항"
 private const val PREP_NOTE_PLACEHOLDER = "다음 진료 전 준비할 일이 있다면 적어주세요."
+
+// 임시 - 문구 확정되면 교체
+private const val NEXT_VISIT_LOCKED_TEXT = "이미 오늘이거나 지난 예약이라 여기서 고칠 수 없어요"
 private const val END_DIALOG_TITLE = "진료를 종료하시겠어요?"
 private const val END_DIALOG_MESSAGE = "지금까지 입력한 내용이 저장됩니다"
 private const val END_DIALOG_NO = "아니요"
@@ -450,6 +460,7 @@ private val WidestDate = LocalDate(year = 2026, month = 10, day = 20)
 private val WidestTime = LocalTime(hour = 10, minute = 0)
 
 private const val LARGE_FONT_SCALE = 2f
+private val PreviewNextVisitDate = LocalDate(year = 2027, month = 2, day = 22)
 private val previewUiState =
     VisitSummaryUiState(today = LocalDate(year = 2026, month = 11, day = 22), disease = VisitDisease.HYPERTENSION, isLoading = false)
 private val previewFilledUiState =
@@ -459,10 +470,11 @@ private val previewFilledUiState =
         heardExplanation = "약은 용량 그대로, 3개월 뒤 피검사",
         medicationChange = MedicationChange.CHANGED,
         nextVisit = NextVisitAnswer.SCHEDULED,
-        nextVisitDate = LocalDate(year = 2027, month = 2, day = 22),
+        nextVisitDate = PreviewNextVisitDate,
         nextVisitTime = LocalTime(hour = 10, minute = 30),
         nextVisitPrepNote = "공복으로 오기",
     )
+private val previewLockedUiState = previewFilledUiState.copy(today = PreviewNextVisitDate, saved = previewFilledUiState.editedSummary)
 
 @Composable
 private fun VisitSummaryPreview(
@@ -489,6 +501,12 @@ private fun VisitSummaryScreenPreview() {
 @Composable
 private fun VisitSummaryScreenFilledPreview() {
     VisitSummaryPreview(previewFilledUiState, showsDelete = true)
+}
+
+@Preview(heightDp = 1100)
+@Composable
+private fun VisitSummaryScreenNextVisitLockedPreview() {
+    VisitSummaryPreview(previewLockedUiState, showsDelete = true)
 }
 
 @Preview(fontScale = LARGE_FONT_SCALE, heightDp = 2000)
