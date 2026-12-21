@@ -287,12 +287,39 @@ class FakeVisitRepositoryTest {
             assertEquals(edited.date, shown.nextVisitDate)
             assertEquals(edited.time, shown.nextVisitTime)
             assertEquals("혈압 수첩", shown.nextVisitPrepNote)
+        }
 
-            // 만든 일정을 지우면 요약에 저장한 날짜로 돌아가고, 다시 저장하면 새로 만듦
-            repository.deleteVisitSchedule(nextId)
-            assertEquals(LATER_DATE, repository.getVisitSummary(id).getOrNull()!!.nextVisitDate)
+    @Test
+    fun saveSummaryAgain_doesNotRestoreDeletedNextVisit() =
+        runTest {
+            val id = createTodayVisit()
+            val summary =
+                VisitSummary(
+                    heardExplanation = "용량 그대로",
+                    nextVisit = NextVisitAnswer.SCHEDULED,
+                    nextVisitDate = LATER_DATE,
+                    nextVisitTime = LocalTime(hour = 9, minute = 30),
+                    nextVisitPrepNote = "공복으로 오기",
+                )
             repository.saveVisitSummary(id, summary)
-            assertTrue(upcomingCards().any { it.date == LATER_DATE && it.id != nextId })
+            repository.deleteVisitSchedule(upcomingCards().single { it.date == LATER_DATE }.id)
+
+            // 지운 다음 예약만 비고 나머지 칸은 남음
+            val reopened = repository.getVisitSummary(id).getOrNull()!!
+            assertNull(reopened.nextVisit)
+            assertNull(reopened.nextVisitDate)
+            assertNull(reopened.nextVisitTime)
+            assertNull(reopened.nextVisitPrepNote)
+            assertEquals("용량 그대로", reopened.heardExplanation)
+
+            repository.saveVisitSummary(id, reopened.copy(heardExplanation = "석 달 뒤 피검사"))
+            assertFalse(upcomingCards().any { it.date == LATER_DATE })
+
+            // 다음 예약을 다시 고르면 지운 날짜와 같아도 새로 하나만 만듦
+            val chosenAgain = reopened.copy(nextVisit = NextVisitAnswer.SCHEDULED, nextVisitDate = LATER_DATE)
+            repository.saveVisitSummary(id, chosenAgain)
+            repository.saveVisitSummary(id, chosenAgain)
+            assertEquals(1, upcomingCards().count { it.date == LATER_DATE })
         }
 
     @Test
