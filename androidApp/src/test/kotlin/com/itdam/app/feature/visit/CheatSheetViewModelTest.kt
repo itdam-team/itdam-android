@@ -141,12 +141,12 @@ class CheatSheetViewModelTest {
         runTest {
             val viewModel = viewModel(visitId = createVisit(disease = VisitDisease.HYPERTENSION))
 
-            viewModel.changeSystolic("128mm")
-            assertEquals("128", viewModel.uiState.value.systolicText)
+            viewModel.changeVitals { it.withSystolic("128mm") }
+            assertEquals("128", viewModel.uiState.value.vitals.systolicText)
             assertEquals(VitalsInputProblem.BLOOD_PRESSURE_INCOMPLETE, viewModel.uiState.value.vitalsProblem)
             assertFalse(viewModel.uiState.value.canSave)
 
-            viewModel.changeDiastolic("78")
+            viewModel.changeVitals { it.withDiastolic("78") }
             assertNull(viewModel.uiState.value.vitalsProblem)
             assertTrue(viewModel.uiState.value.canSave)
         }
@@ -157,8 +157,8 @@ class CheatSheetViewModelTest {
             val id = createVisit(disease = VisitDisease.HYPERTENSION)
             val viewModel = viewModel(visitId = id)
             viewModel.changeItem(MemoItemTarget(MemoSection.QUESTION, 0), "질문")
-            viewModel.changeSystolic("128")
-            viewModel.changeDiastolic("78")
+            viewModel.changeVitals { it.withSystolic("128") }
+            viewModel.changeVitals { it.withDiastolic("78") }
 
             viewModel.save()
 
@@ -199,10 +199,10 @@ class CheatSheetViewModelTest {
         runTest {
             val viewModel = viewModel()
 
-            viewModel.changeDiastolic("78")
+            viewModel.changeVitals { it.withDiastolic("78") }
             assertTrue(viewModel.requestLeave(CheatSheetLeaveTarget.BACK))
 
-            viewModel.changeDiastolic("")
+            viewModel.changeVitals { it.withDiastolic("") }
             assertFalse(viewModel.requestLeave(CheatSheetLeaveTarget.BACK))
         }
 
@@ -211,10 +211,10 @@ class CheatSheetViewModelTest {
         runTest {
             val viewModel = viewModel(visitId = createVisit(disease = VisitDisease.DIABETES))
 
-            viewModel.toggleBloodSugarTiming(BloodSugarTiming.FASTING)
+            viewModel.changeVitals { it.withToggledTiming(BloodSugarTiming.FASTING) }
             assertTrue(viewModel.requestLeave(CheatSheetLeaveTarget.BACK))
 
-            viewModel.toggleBloodSugarTiming(BloodSugarTiming.FASTING)
+            viewModel.changeVitals { it.withToggledTiming(BloodSugarTiming.FASTING) }
             assertFalse(viewModel.requestLeave(CheatSheetLeaveTarget.BACK))
         }
 

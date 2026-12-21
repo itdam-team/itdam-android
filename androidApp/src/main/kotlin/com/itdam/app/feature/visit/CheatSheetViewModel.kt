@@ -3,7 +3,6 @@ package com.itdam.app.feature.visit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
-import com.itdam.app.domain.model.BloodSugarTiming
 import com.itdam.app.domain.model.VisitMemo
 import com.itdam.app.domain.model.VisitMemoNote
 import com.itdam.app.domain.repository.VisitRepository
@@ -126,21 +125,9 @@ internal class CheatSheetViewModel(
         }
     }
 
-    fun changeSystolic(text: String) {
-        mutableUiState.update { it.copy(systolicText = text.digitsUpTo(VisitMemoLimits.SYSTOLIC_MAX)) }
-    }
-
-    fun changeDiastolic(text: String) {
-        mutableUiState.update { it.copy(diastolicText = text.digitsUpTo(VisitMemoLimits.DIASTOLIC_MAX)) }
-    }
-
-    fun changeBloodSugar(text: String) {
-        mutableUiState.update { it.copy(bloodSugarText = text.digitsUpTo(VisitMemoLimits.BLOOD_SUGAR_MAX)) }
-    }
-
-    /** 공복 / 식후 칩, 고른 칩을 다시 누르면 해제 */
-    fun toggleBloodSugarTiming(timing: BloodSugarTiming) {
-        mutableUiState.update { it.copy(bloodSugarTiming = if (it.bloodSugarTiming == timing) null else timing) }
+    /** 혈압 · 혈당 칸을 고침 */
+    fun changeVitals(change: (VitalsInput) -> VitalsInput) {
+        mutableUiState.update { it.copy(vitals = change(it.vitals)) }
     }
 
     /** [뒤로] · [×], 저장하지 않은 입력이 있으면 팝업을 띄우고 참을 돌려줌 */
@@ -177,10 +164,7 @@ private fun CheatSheetUiState.filledWith(memo: VisitMemo): CheatSheetUiState =
         memo = memo,
         questions = memo.questions.ifEmpty { listOf("") },
         notes = memo.notes.ifEmpty { listOf(VisitMemoNote("")) },
-        systolicText = memo.systolicText,
-        diastolicText = memo.diastolicText,
-        bloodSugarText = memo.bloodSugarText,
-        bloodSugarTiming = memo.bloodSugar?.timing,
+        vitals = vitalsInputOf(memo.bloodPressure, memo.bloodSugar),
     )
 
 private fun <T> List<T>.replaced(
@@ -189,6 +173,3 @@ private fun <T> List<T>.replaced(
 ): List<T> = mapIndexed { i, item -> if (i == index) transform(item) else item }
 
 private const val LINE_BREAK = '\n'
-
-/** 숫자만 남기고 [max]의 자릿수까지만 받음 */
-private fun String.digitsUpTo(max: Int): String = filter { it.isDigit() }.take(max.toString().length)

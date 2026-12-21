@@ -131,10 +131,7 @@ internal fun CheatSheetScreen(
                 onAddItem = viewModel::addItem,
                 onClearItem = viewModel::clearItem,
                 onFocused = viewModel::consumeFocusTarget,
-                onChangeSystolic = viewModel::changeSystolic,
-                onChangeDiastolic = viewModel::changeDiastolic,
-                onChangeBloodSugar = viewModel::changeBloodSugar,
-                onToggleBloodSugarTiming = viewModel::toggleBloodSugarTiming,
+                onChangeVitals = viewModel::changeVitals,
                 onSave = viewModel::save,
             ),
         toastHostState = toastHostState,
@@ -203,9 +200,15 @@ private fun CheatSheetScreen(
         },
         bottomBar = {
             when {
-                !isLoaded -> Unit
-                uiState.isWritingAhead -> CheatSheetSaveBar(uiState = uiState, onSave = writingActions.onSave)
-                else -> ItdamBottomButton(text = VISIT_FINISHED, onClick = actions.onVisitFinished)
+                !isLoaded -> {}
+
+                uiState.isWritingAhead -> {
+                    VitalsSaveBar(problem = uiState.vitalsProblem, enabled = uiState.canSave, onSave = writingActions.onSave)
+                }
+
+                else -> {
+                    ItdamBottomButton(text = VISIT_FINISHED, onClick = actions.onVisitFinished)
+                }
             }
         },
         snackbarHost = { ItdamToastHost(hostState = toastHostState) },
@@ -554,7 +557,7 @@ private val previewWritingUiState =
         disease = VisitDisease.HYPERTENSION,
         questions = previewUiState.memo.questions,
         notes = previewUiState.memo.notes,
-        systolicText = "128",
+        vitals = VitalsInput(systolicText = "128"),
     )
 private val previewActions = CheatSheetActions(onVisitFinished = {}, onClose = {}, onBack = {}, onRetry = {}, onOpenQr = {})
 private val previewWritingActions =
@@ -563,10 +566,7 @@ private val previewWritingActions =
         onAddItem = {},
         onClearItem = {},
         onFocused = {},
-        onChangeSystolic = {},
-        onChangeDiastolic = {},
-        onChangeBloodSugar = {},
-        onToggleBloodSugarTiming = {},
+        onChangeVitals = {},
         onSave = {},
     )
 
@@ -612,8 +612,7 @@ private fun CheatSheetWritingBloodSugarPreview() {
     CheatSheetPreview(
         previewWritingUiState.copy(
             disease = VisitDisease.DIABETES,
-            bloodSugarText = "1200",
-            bloodSugarTiming = BloodSugarTiming.FASTING,
+            vitals = VitalsInput(bloodSugarText = "1200", bloodSugarTiming = BloodSugarTiming.FASTING),
         ),
     )
 }
