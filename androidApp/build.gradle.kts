@@ -35,6 +35,9 @@ dependencies {
     // 화면에서 koinViewModel()로 ViewModel을 받는 연결
     implementation(libs.koin.androidxCompose)
 
+    // 03-06 QR 시트에서 열람 링크를 QR 그림으로 바꿈
+    implementation(libs.zxing.core)
+
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
 
@@ -42,6 +45,8 @@ dependencies {
     debugImplementation(libs.androidx.compose.uiTooling)
 
     testImplementation(libs.kotlin.testJunit)
+    // ViewModel 테스트에서 viewModelScope의 Main 디스패처를 테스트용으로 바꿈
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 // debug 앱의 저장소 선택, 루트 local.properties(커밋 제외)에 itdam.useMock=false를 적으면 서버 저장소 사용

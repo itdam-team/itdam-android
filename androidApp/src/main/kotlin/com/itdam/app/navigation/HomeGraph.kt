@@ -10,7 +10,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -21,6 +20,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.itdam.app.R
 import com.itdam.app.feature.home.HomeScreen
+import com.itdam.app.feature.visit.VisitConfirmDialog
 
 /**
  * 02 홈 묶음의 화면 이동, 홈 아래에는 건강 카드 바와 [+]
@@ -44,17 +44,14 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             entry.savedStateHandle[HOME_ARRIVAL_KEY] = null
         }
         BackHandler(enabled = overlay.handlesBack) { overlay = overlay.back() }
-        val sheetActions = healthCardActions(navController)
-        // 시트 위 팝업을 연 버튼의 자리, 앱이 종료됐다 되살아나도 같은 팝업을 띄우도록 저장
-        var popupActionIndex by rememberSaveable { mutableIntStateOf(NO_POPUP_ACTION) }
 
         HomeScreen(
             onOpenMore = { navController.navigateOrReturn(MoreRoute) },
             onOpenNotifications = { navController.navigateOrReturn(NotificationsRoute) },
             onOpenVisitList = { navController.navigateOrReturn(VisitListRoute) },
-            onOpenCheatSheet = { navController.navigateOrReturn(CheatSheetRoute) },
-            onOpenVisitSummary = { navController.navigateOrReturn(VisitSummaryRoute) },
-            onAddVisitSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute) },
+            onOpenCheatSheet = { visitId, isWritingAhead -> navController.navigateOrReturn(CheatSheetRoute(visitId, isWritingAhead)) },
+            onOpenVisitSummary = { visitId -> navController.navigateOrReturn(VisitSummaryRoute(visitId)) },
+            onAddVisitSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute()) },
             onOpenMedicationList = { navController.navigateOrReturn(MedicationListRoute) },
             // 화면정의서에 [약 등록]의 이동이 없어 다른 약 추가 버튼과 같은 04-04로 보냄
             onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
@@ -96,27 +93,24 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             HealthCardSheet(onCollapsed = { overlay = overlay.collapseHealthCard() }) {
                 PlaceholderBody(
                     info = ScreenInfo.HEALTH_CARD,
-                    actions = sheetActions,
+                    actions = healthCardActions(navController, onAskInVisit = { overlay = overlay.openPopupOnSheet() }),
                     onAction = { action ->
-                        if (action.sheet == null) {
-                            overlay = overlay.leaveFromHealthCard()
-                            action.onClick()
-                        } else {
-                            popupActionIndex = sheetActions.indexOf(action)
-                            overlay = overlay.openPopupOnSheet()
-                        }
+                        if (action.target != null) overlay = overlay.leaveFromHealthCard()
+                        action.onClick()
                     },
                 )
             }
         }
-        // 화면정의서 05-01: 시트 위에 겹쳐 뜨는 팝업은 누른 버튼에 달린 것 (03-03 진료 확인 팝업, QR 크게 보기)
-        val popupOnSheet = sheetActions.getOrNull(popupActionIndex)?.sheet
-        if (overlay.isPopupOnSheetOpen && popupOnSheet != null) {
-            PlaceholderSheetHost(
-                sheet = popupOnSheet,
-                onAction = { action ->
+        // 화면정의서 05-01: 03-03 진료 확인 팝업은 시트 위에 겹쳐 뜨고, 물어볼 오늘 진료가 없으면 띄우지 않고 03-04
+        if (overlay.isPopupOnSheetOpen) {
+            VisitConfirmDialog(
+                onConfirm = { visitId ->
                     overlay = overlay.leaveFromHealthCard()
-                    action.onClick()
+                    navController.navigateOrReturn(CheatSheetRoute(visitId, isWritingAhead = false))
+                },
+                onSelectOther = {
+                    overlay = overlay.leaveFromHealthCard()
+                    navController.navigateOrReturn(VisitSelectRoute)
                 },
                 onDismiss = { overlay = overlay.closePopupOnSheet() },
             )
@@ -135,7 +129,7 @@ internal fun medicationCheckActions(): List<PlaceholderAction> =
 private fun addMenuItems(navController: NavController): List<AddMenuItem> =
     listOf(
         AddMenuItem(REGISTER_SCHEDULE, R.drawable.ic_calendar_menu) {
-            navController.navigateOrReturn(VisitScheduleInputRoute)
+            navController.navigateOrReturn(VisitScheduleInputRoute())
         },
         AddMenuItem(ADD_MEDICATION, R.drawable.ic_pill_menu) {
             navController.navigateOrReturn(MedicationRegisterRoute)
@@ -155,9 +149,6 @@ private val HomeOverlayStateSaver =
 
 private const val CHECK_BY_TIME = "시간대별 체크"
 private const val CHECK_BY_GROUP = "약 묶음 별 체크"
-
-// 시트 위 팝업을 연 버튼이 없음
-private const val NO_POPUP_ACTION = -1
 
 // 추가 메뉴의 두 버튼이 너비를 똑같이 나눠 가짐
 private const val REGISTER_SCHEDULE = "일정 등록"

@@ -50,6 +50,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.itdam.app.R
+import com.itdam.app.designsystem.component.ItdamFabButton
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 
@@ -96,8 +97,18 @@ internal fun HomeBottomBar(
                 modifier = Modifier.padding(top = AddButtonSize / 2),
             )
             when {
-                isAddMenuOpen -> FabButton(description = CLOSE_DESCRIPTION, iconRotation = CLOSE_ICON_ROTATION, onClick = onCloseAddMenu)
-                isAddButtonVisible -> FabButton(description = ADD_DESCRIPTION, iconRotation = 0f, onClick = onAddClick)
+                isAddMenuOpen -> {
+                    ItdamFabButton(
+                        description = CLOSE_DESCRIPTION,
+                        onClick = onCloseAddMenu,
+                        size = AddButtonSize,
+                        iconRotation = CLOSE_ICON_ROTATION,
+                    )
+                }
+
+                isAddButtonVisible -> {
+                    ItdamFabButton(description = ADD_DESCRIPTION, onClick = onAddClick, size = AddButtonSize)
+                }
             }
         }
     }
@@ -129,33 +140,6 @@ private fun AddMenuButton(
             style = ItdamTheme.typography.medium14,
             color = ItdamTheme.colors.textBrand,
             textAlign = TextAlign.Center,
-        )
-    }
-}
-
-/** 파랑 그라데이션 동그라미 버튼, [+]는 02-02 추가 메뉴를 열고 더하기를 45도 돌린 [×]는 닫음 */
-@Composable
-private fun FabButton(
-    description: String,
-    iconRotation: Float,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier =
-            Modifier
-                .size(AddButtonSize)
-                .dropShadow(
-                    CircleShape,
-                    Shadow(radius = AddButtonShadowBlur, color = AddButtonShadowColor, offset = DpOffset(x = 0.dp, y = AddButtonShadowY)),
-                ).background(AddButtonGradient, CircleShape)
-                .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_fab_add),
-            contentDescription = description,
-            tint = ItdamTheme.colors.iconOnColor,
-            modifier = Modifier.size(AddIconSize).rotate(iconRotation),
         )
     }
 }
@@ -239,7 +223,7 @@ private const val PREVIEW_NAME = "홍길동"
 private val BarVisibleHeight = 73.dp
 private val BarHorizontalPadding = 28.dp
 
-// [+]의 크기 · 그라데이션 · 그림자는 디자인 시스템에 없는 High fi 값 그대로
+// [+]의 크기, 홈 High fi 값
 private val AddButtonSize = 51.dp
 
 // 02-02 메뉴 버튼, High fi 값 (좌우 36은 간격 토큰 20 + 16, 위 32는 20 + 12, 아래 24는 20 + 4)
@@ -247,26 +231,6 @@ private val MenuRowHorizontalPadding = 36.dp
 private val MenuButtonTopPadding = 32.dp
 private val MenuButtonBottomPadding = 24.dp
 private val MenuIconBoxSize = 28.dp
-private val AddIconSize = 32.dp
-private val AddButtonGradientColors = listOf(Color(0xFF006AFF), Color(0xFF009DFF))
-
-// 위에서 아래로 내려가며 왼쪽으로 조금 기욺, 시작 · 끝의 가로 위치는 버튼 폭에 대한 비율
-private const val GRADIENT_START_X = 0.5784f
-private const val GRADIENT_END_X = 0.4216f
-private val AddButtonGradient =
-    object : ShaderBrush() {
-        override fun createShader(size: Size): Shader =
-            LinearGradientShader(
-                from = Offset(size.width * GRADIENT_START_X, 0f),
-                to = Offset(size.width * GRADIENT_END_X, size.height),
-                colors = AddButtonGradientColors,
-            )
-    }
-private val AddButtonShadowColor = Color(0xFF6043FF).copy(alpha = ADD_SHADOW_ALPHA)
-private val AddButtonShadowBlur = 13.dp
-private val AddButtonShadowY = 5.dp
-
-private const val ADD_SHADOW_ALPHA = 0.22f
 private const val LARGE_FONT_SCALE = 2f
 
 @Preview

@@ -6,12 +6,14 @@ import com.itdam.app.data.fake.FakeAuthRepository
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationCheckRepository
 import com.itdam.app.data.fake.FakeQuestionnaireRepository
+import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
+import com.itdam.app.domain.repository.ShareLinkRepository
 import com.itdam.app.domain.repository.SignupRepository
 import com.itdam.app.domain.repository.VisitRepository
 import org.koin.core.module.Module
@@ -33,6 +35,7 @@ public fun dataModule(config: AppConfig): Module =
         repository<MedicationBundleRepository>(config, mock = { FakeMedicationBundleRepository() })
         repository<VisitRepository>(config, mock = { FakeVisitRepository(timeProvider = get()) })
         repository<MedicationCheckRepository>(config, mock = { FakeMedicationCheckRepository(timeProvider = get()) })
+        repository<ShareLinkRepository>(config, mock = { FakeShareLinkRepository(timeProvider = get()) })
     }
 
 /** 저장소 하나 등록, [remote]가 없으면 설정과 상관없이 [mock] 사용 */

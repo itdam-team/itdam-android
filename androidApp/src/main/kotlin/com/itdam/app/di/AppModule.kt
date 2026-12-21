@@ -13,7 +13,16 @@ import com.itdam.app.feature.questionnaire.SurgeryViewModel
 import com.itdam.app.feature.signup.BasicInfoViewModel
 import com.itdam.app.feature.signup.LoginViewModel
 import com.itdam.app.feature.signup.ServiceConsentViewModel
+import com.itdam.app.feature.visit.CheatSheetViewModel
+import com.itdam.app.feature.visit.QrShortcutViewModel
+import com.itdam.app.feature.visit.VisitConfirmViewModel
+import com.itdam.app.feature.visit.VisitListViewModel
+import com.itdam.app.feature.visit.VisitScheduleDoneViewModel
+import com.itdam.app.feature.visit.VisitScheduleInputViewModel
+import com.itdam.app.feature.visit.VisitSelectViewModel
+import com.itdam.app.feature.visit.VisitSummaryViewModel
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
@@ -33,4 +42,16 @@ internal val appModule: Module =
         viewModelOf(::MedicalDeviceViewModel)
         viewModelOf(::CurrentMedicationViewModel)
         viewModelOf(::HomeViewModel)
+        viewModelOf(::VisitListViewModel)
+        viewModelOf(::VisitSelectViewModel)
+        viewModelOf(::VisitConfirmViewModel)
+        viewModelOf(::QrShortcutViewModel)
+        viewModel { params -> VisitScheduleDoneViewModel(visitId = params.get(), visitRepository = get()) }
+        viewModel { params ->
+            CheatSheetViewModel(visitId = params[0], isWritingAhead = params[1], visitRepository = get())
+        }
+        viewModel { params -> VisitSummaryViewModel(visitId = params.get(), visitRepository = get(), timeProvider = get()) }
+        viewModel { params ->
+            VisitScheduleInputViewModel(editingVisitId = params.getOrNull(), visitRepository = get(), timeProvider = get())
+        }
     }

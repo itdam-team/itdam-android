@@ -1,0 +1,200 @@
+package com.itdam.app.feature.visit
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.time.TimeProvider
+import com.itdam.app.core.time.today
+import com.itdam.app.domain.model.MedicationChange
+import com.itdam.app.domain.model.NextVisitAnswer
+import com.itdam.app.domain.model.VisitSchedule
+import com.itdam.app.domain.model.VisitSummary
+import com.itdam.app.domain.repository.VisitRepository
+import com.itdam.app.domain.rule.VisitSummaryLimits
+import com.itdam.app.domain.rule.asksToEndVisit
+import com.itdam.app.domain.rule.isSelectableVisitDate
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+
+/**
+ * 03-09 진료 요약, 수치 · 들은 설명 · 약 변경 여부 · 다음 예약 입력과 [저장하기] · [이 진료 기록 삭제] 처리
+ * 저장한 요약을 다시 열면 값이 채워진 같은 화면
+ */
+internal class VisitSummaryViewModel(
+    private val visitId: String,
+    private val visitRepository: VisitRepository,
+    private val timeProvider: TimeProvider,
+) : ViewModel() {
+    private val mutableUiState = MutableStateFlow(VisitSummaryUiState(today = timeProvider.today()))
+    val uiState: StateFlow<VisitSummaryUiState> = mutableUiState.asStateFlow()
+
+    private val eventChannel = Channel<VisitSummaryEvent>(Channel.BUFFERED)
+    val events: Flow<VisitSummaryEvent> = eventChannel.receiveAsFlow()
+
+    private var schedule: VisitSchedule? = null
+
+    init {
+        load()
+    }
+
+    /** 진료 일정과 수치 · 요약 조회, 불러오기 실패 뒤 [다시 시도]도 이 함수 */
+    fun load() {
+        mutableUiState.update { it.copy(isLoading = true, isLoadFailed = false) }
+        viewModelScope.launch {
+            val scheduleRequest = async { visitRepository.getVisitSchedule(visitId) }
+            val summaryRequest = async { visitRepository.getVisitSummary(visitId) }
+            val scheduleResult = scheduleRequest.await()
+            val summaryResult = summaryRequest.await()
+            if (scheduleResult is ApiResult.Success && summaryResult is ApiResult.Success) {
+                schedule = scheduleResult.data
+                mutableUiState.update {
+                    it.copy(disease = scheduleResult.data.disease, isLoading = false).filledWith(summaryResult.data)
+                }
+            } else {
+                mutableUiState.update { it.copy(isLoading = false, isLoadFailed = true) }
+            }
+        }
+    }
+
+    /** 혈압 · 혈당 칸을 고침 */
+    fun changeVitals(change: (VitalsInput) -> VitalsInput) {
+        mutableUiState.update { it.copy(vitals = change(it.vitals)) }
+    }
+
+    /** 들은 설명 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
+    fun changeHeardExplanation(text: String) {
+        mutableUiState.update { it.copy(heardExplanation = text.take(VisitSummaryLimits.HEARD_EXPLANATION_MAX_LENGTH)) }
+    }
+
+    /** "약이 바뀌었나요?" 칩, 고른 칩을 다시 누르면 풀림 */
+    fun toggleMedicationChange(change: MedicationChange) {
+        mutableUiState.update { it.copy(medicationChange = if (it.medicationChange == change) null else change) }
+    }
+
+    /** 다음 예약 칩, 고른 칩을 다시 누르면 풀림 */
+    fun toggleNextVisit(answer: NextVisitAnswer) {
+        mutableUiState.update { it.copy(nextVisit = if (it.nextVisit == answer) null else answer, isTimeChipsOpen = false) }
+    }
+
+    /** 다음 예약 날짜 칸을 눌러 달력을 엶 */
+    fun openCalendar() {
+        mutableUiState.update { it.copy(isCalendarOpen = true) }
+    }
+
+    /** [닫기]나 바깥을 눌러 달력을 닫음, 날짜는 그대로 */
+    fun closeCalendar() {
+        mutableUiState.update { it.copy(isCalendarOpen = false) }
+    }
+
+    /** 달력의 [선택 완료], 오늘보다 과거 날짜는 넣지 않음 */
+    fun selectNextVisitDate(date: LocalDate) {
+        mutableUiState.update { state ->
+            if (isSelectableVisitDate(date, state.today)) state.copy(nextVisitDate = date, isCalendarOpen = false) else state
+        }
+    }
+
+    /** 다음 예약 시각 칸을 눌러 시간 칩을 펼치거나 접음 */
+    fun toggleTimeChips() {
+        mutableUiState.update { it.copy(isTimeChipsOpen = !it.isTimeChipsOpen) }
+    }
+
+    /** 시간 칩을 고르면 칩을 접음, 고른 칩을 다시 누르면 시각을 비움 */
+    fun selectNextVisitTime(time: LocalTime) {
+        mutableUiState.update { it.copy(nextVisitTime = if (it.nextVisitTime == time) null else time, isTimeChipsOpen = false) }
+    }
+
+    /** 검사 · 준비사항 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
+    fun changeNextVisitPrepNote(text: String) {
+        mutableUiState.update { it.copy(nextVisitPrepNote = text.take(VisitSummaryLimits.NEXT_VISIT_PREP_NOTE_MAX_LENGTH)) }
+    }
+
+    /** [저장하기], 오늘 진료의 요약을 처음 저장할 때는 "진료를 종료하시겠어요?"를 먼저 물음 */
+    fun requestSave() {
+        val state = mutableUiState.value
+        val visitDate = schedule?.date ?: return
+        if (!state.canSave) return
+        if (asksToEndVisit(visitDate = visitDate, today = timeProvider.today(), isSummarySaved = state.saved.savedAt != null)) {
+            mutableUiState.update { it.copy(isEndDialogOpen = true) }
+        } else {
+            save()
+        }
+    }
+
+    /** 종료 확인 팝업의 [아니요]나 바깥, 팝업만 닫고 입력 유지 */
+    fun dismissEndDialog() {
+        mutableUiState.update { it.copy(isEndDialogOpen = false) }
+    }
+
+    /** 종료 확인 팝업의 [네], 요약과 수치를 저장 */
+    fun confirmEnd() {
+        dismissEndDialog()
+        save()
+    }
+
+    private fun save() {
+        val state = mutableUiState.value
+        if (!state.canSave) return
+        submit(success = VisitSummaryEvent.Saved) { visitRepository.saveVisitSummary(visitId, state.editedSummary) }
+    }
+
+    /** [뒤로] · [×], 저장하지 않은 입력이 있으면 팝업을 띄우고 참을 돌려줌 */
+    fun requestLeave(target: VisitSummaryLeaveTarget): Boolean {
+        if (!mutableUiState.value.hasUnsavedChanges) return false
+        mutableUiState.update { it.copy(leaveTarget = target) }
+        return true
+    }
+
+    fun dismissLeaveDialog() {
+        mutableUiState.update { it.copy(leaveTarget = null) }
+    }
+
+    /** [이 진료 기록 삭제], 삭제 확인 팝업을 띄움 */
+    fun requestDelete() {
+        mutableUiState.update { it.copy(isDeleteDialogOpen = true) }
+    }
+
+    /** 삭제 확인 팝업의 [취소]나 바깥, 팝업만 닫음 */
+    fun dismissDeleteDialog() {
+        mutableUiState.update { it.copy(isDeleteDialogOpen = false) }
+    }
+
+    /** 삭제 확인 팝업의 [삭제], 진료를 지우면 질문 · 메모 · 수치 · 요약도 함께 지워짐 */
+    fun delete() {
+        dismissDeleteDialog()
+        if (mutableUiState.value.isSaving) return
+        submit(success = VisitSummaryEvent.Deleted) { visitRepository.deleteVisitSchedule(visitId) }
+    }
+
+    private fun submit(
+        success: VisitSummaryEvent,
+        request: suspend () -> ApiResult<Unit>,
+    ) {
+        mutableUiState.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            val event = if (request() is ApiResult.Success) success else VisitSummaryEvent.SaveFailed
+            mutableUiState.update { it.copy(isSaving = false) }
+            eventChannel.send(event)
+        }
+    }
+}
+
+private fun VisitSummaryUiState.filledWith(summary: VisitSummary): VisitSummaryUiState =
+    copy(
+        saved = summary,
+        vitals = vitalsInputOf(summary.bloodPressure, summary.bloodSugar),
+        heardExplanation = summary.heardExplanation.orEmpty(),
+        medicationChange = summary.medicationChange,
+        nextVisit = summary.nextVisit,
+        nextVisitDate = summary.nextVisitDate,
+        nextVisitTime = summary.nextVisitTime,
+        nextVisitPrepNote = summary.nextVisitPrepNote.orEmpty(),
+    )

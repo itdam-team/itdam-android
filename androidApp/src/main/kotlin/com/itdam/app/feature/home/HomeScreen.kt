@@ -53,8 +53,10 @@ import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.PreviewWindowInsets
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.rule.VisitCardAction
 import com.itdam.app.feature.questionnaire.LoadState
+import com.itdam.app.feature.visit.opensCheatSheetWritingAhead
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -67,8 +69,8 @@ internal fun HomeScreen(
     onOpenMore: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenVisitList: () -> Unit,
-    onOpenCheatSheet: () -> Unit,
-    onOpenVisitSummary: () -> Unit,
+    onOpenCheatSheet: (visitId: String, isWritingAhead: Boolean) -> Unit,
+    onOpenVisitSummary: (String) -> Unit,
     onAddVisitSchedule: () -> Unit,
     onOpenMedicationList: () -> Unit,
     onRegisterMedication: () -> Unit,
@@ -104,8 +106,11 @@ internal fun HomeScreen(
                 onMoveWeek = viewModel::moveWeek,
                 onViewAllVisits = onOpenVisitList,
                 // 화면정의서 02-01: 메모 작성 · 메모 추가 · 진료 시작은 03-05 커닝페이퍼, 진료 요약 작성은 03-09
-                onVisitAction = { action ->
-                    if (action == VisitCardAction.WRITE_SUMMARY) onOpenVisitSummary() else onOpenCheatSheet()
+                onVisitAction = { card, action ->
+                    when (action) {
+                        VisitCardAction.WRITE_SUMMARY, VisitCardAction.VIEW_SUMMARY -> onOpenVisitSummary(card.id)
+                        else -> onOpenCheatSheet(card.id, action.opensCheatSheetWritingAhead)
+                    }
                 },
                 onAddVisit = onAddVisitSchedule,
                 medication =
@@ -142,7 +147,7 @@ private class HomeActions(
     val onDateClick: (LocalDate) -> Unit,
     val onMoveWeek: (Int) -> Unit,
     val onViewAllVisits: () -> Unit,
-    val onVisitAction: (VisitCardAction) -> Unit,
+    val onVisitAction: (VisitCard, VisitCardAction) -> Unit,
     val onAddVisit: () -> Unit,
     val medication: HomeMedicationActions,
 )
@@ -349,7 +354,7 @@ private val PreviewActions =
         onDateClick = {},
         onMoveWeek = {},
         onViewAllVisits = {},
-        onVisitAction = {},
+        onVisitAction = { _, _ -> },
         onAddVisit = {},
         medication =
             HomeMedicationActions(

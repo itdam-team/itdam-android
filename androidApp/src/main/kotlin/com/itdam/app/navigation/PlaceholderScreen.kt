@@ -97,10 +97,10 @@ internal fun PlaceholderScreen(
     }
 }
 
-/** 임시 시트 · 팝업 하나를 띄움, 02-01 홈의 건강 카드 시트 위 팝업에도 사용 */
+/** 임시 시트 · 팝업 하나를 띄움 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PlaceholderSheetHost(
+private fun PlaceholderSheetHost(
     sheet: PlaceholderSheet,
     onAction: (PlaceholderAction) -> Unit,
     onDismiss: () -> Unit,

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 03-09 받은 약봉투 등록하기 알약 아이콘, 피그마 High fi의 선 모양 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+    <group
+        android:pivotX="10"
+        android:pivotY="10"
+        android:rotation="-45">
+        <path
+            android:pathData="M5.5 6.5H14.5A3.5 3.5 0 0 1 14.5 13.5H5.5A3.5 3.5 0 0 1 5.5 6.5ZM10 6.5V13.5"
+            android:strokeWidth="1.5"
+            android:strokeColor="#FF000000"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

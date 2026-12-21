@@ -1,6 +1,5 @@
 package com.itdam.app.designsystem.component
 
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
@@ -26,17 +25,11 @@ internal fun ItdamUnsavedChangesDialog(
 }
 
 @Composable
-private fun RowScope.UnsavedChangesButtons(
+private fun UnsavedChangesButtons(
     onCancel: () -> Unit,
     onLeave: () -> Unit,
 ) {
-    ItdamButton(
-        text = CANCEL_TEXT,
-        onClick = onCancel,
-        type = ItdamButtonType.Secondary,
-        modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
-    )
-    ItdamButton(text = LEAVE_TEXT, onClick = onLeave, modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
+    ItdamDialogButtons(dismissText = CANCEL_TEXT, onDismiss = onCancel, confirmText = LEAVE_TEXT, onConfirm = onLeave)
 }
 
 @ComponentPreviews

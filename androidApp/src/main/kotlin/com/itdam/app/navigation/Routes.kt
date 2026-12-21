@@ -90,21 +90,45 @@ internal data object HomeRoute : ItdamRoute
 @Serializable
 internal data object VisitListRoute : ItdamRoute
 
-/** 03-02 진료 일정 입력 */
+/**
+ * 03-02 진료 일정 입력, [editingVisitId]가 있으면 그 진료의 수정 상태
+ * [fromVisitSelect]면 03-04 진료 선택에서 들어와 저장 뒤 그 진료의 03-05 커닝페이퍼를 엶
+ */
 @Serializable
-internal data object VisitScheduleInputRoute : ItdamRoute
+internal data class VisitScheduleInputRoute(
+    val editingVisitId: String? = null,
+    val fromVisitSelect: Boolean = false,
+) : ItdamRoute
+
+/** 03-02에서 새 일정을 저장한 뒤의 등록 완료 화면, 화면정의서에 번호 없음 (High fi 진료 추가 완료) */
+@Serializable
+internal data class VisitScheduleDoneRoute(
+    val visitId: String,
+) : ItdamRoute
 
 /** 03-04 진료 선택 */
 @Serializable
 internal data object VisitSelectRoute : ItdamRoute
 
-/** 03-05 커닝페이퍼 */
+/**
+ * 03-05 커닝페이퍼, [visitId] 진료의 질문 · 메모를 엶
+ * [isWritingAhead]면 미리 적는 상태, 아니면 진료 중 상태로 열고 진료 시작을 기록
+ */
 @Serializable
-internal data object CheatSheetRoute : ItdamRoute
+internal data class CheatSheetRoute(
+    val visitId: String,
+    val isWritingAhead: Boolean,
+) : ItdamRoute
 
-/** 03-09 진료 요약 */
+/**
+ * 03-09 진료 요약, [visitId] 진료의 수치와 요약을 엶
+ * [fromPastVisit]이면 03-01의 지난 진료 카드로 들어와 [이 진료 기록 삭제]를 보여 줌
+ */
 @Serializable
-internal data object VisitSummaryRoute : ItdamRoute
+internal data class VisitSummaryRoute(
+    val visitId: String,
+    val fromPastVisit: Boolean = false,
+) : ItdamRoute
 
 /** 03-10 완료 */
 @Serializable
