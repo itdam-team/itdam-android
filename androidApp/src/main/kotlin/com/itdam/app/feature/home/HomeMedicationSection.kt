@@ -8,11 +8,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
@@ -26,6 +23,7 @@ import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.rule.weekStartOf
 import com.itdam.app.feature.medication.MedicationCheckActions
 import com.itdam.app.feature.medication.MedicationCheckList
+import com.itdam.app.feature.medication.NoMedicationContent
 import com.itdam.app.feature.medication.PreviewDailyChecks
 import com.itdam.app.feature.medication.PreviewMedicationCheckActions
 import com.itdam.app.feature.medication.PreviewMedicationDate
@@ -91,7 +89,7 @@ internal fun HomeMedicationSection(
                 }
 
                 uiState.hasNoMedication -> {
-                    NoMedication(onRegister = actions.onRegister)
+                    NoMedicationContent(onRegister = actions.onRegister)
                 }
 
                 else -> {
@@ -108,31 +106,9 @@ internal fun HomeMedicationSection(
     }
 }
 
-/** 등록한 약이 없을 때, 예정된 진료 없음 카드와 같은 틀 */
-@Composable
-private fun NoMedication(onRegister: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = NO_MEDICATION_TEXT,
-            style = ItdamTheme.typography.regular16,
-            color = ItdamTheme.colors.textSecondary,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(ItdamTheme.spacing.lg))
-        HomeCardButton(
-            text = REGISTER_TEXT,
-            containerColor = ItdamTheme.colors.bgInverse,
-            onClick = onRegister,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
 private const val TODAY_TITLE = "오늘 챙길 약"
 private const val TODAY_BUTTON_TEXT = "오늘"
 private const val VIEW_ALL_MEDICATIONS_TEXT = "먹는 약 전체 보기"
-private const val NO_MEDICATION_TEXT = "등록한 약이 없어요"
-private const val REGISTER_TEXT = "약 등록"
 
 // 불러오는 동안 약 카드 자리를 채우는 높이, High fi 값 없음
 private val LoadingHeight = 120.dp

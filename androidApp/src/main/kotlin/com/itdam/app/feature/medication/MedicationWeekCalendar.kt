@@ -61,6 +61,7 @@ import kotlinx.datetime.plus
 /**
  * 02-01 홈 · 04-01 복약 기록의 주간 달력, 일요일부터 7일과 날짜마다 복용 진행도 고리 · 진료 띠 표시
  * 날짜를 누르면 [onDateClick], 좌우로 밀면 손가락을 따라 앞뒤 주가 넘어오고 멈춘 주로 [onMoveWeek] (왼쪽으로 밀면 다음 주)
+ * [showDividers]면 날짜 칸 사이에 점선을 그림
  * 넘어오는 동안의 앞뒤 주는 진료 띠 · 진행도 없이 날짜만 그리고, 멈춘 뒤 불러온 값을 표시
  */
 @Composable
@@ -73,6 +74,7 @@ internal fun MedicationWeekCalendar(
     onDateClick: (LocalDate) -> Unit,
     onMoveWeek: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    showDividers: Boolean = true,
 ) {
     val weekStart = weekDates.first()
     // 처음 보인 주를 가운데 쪽으로 두고 쪽 번호와 주를 맞춤
@@ -105,6 +107,7 @@ internal fun MedicationWeekCalendar(
             visitDays = if (isShownWeek) visitDays else emptySet(),
             progress = if (isShownWeek) progress else emptyMap(),
             onDateClick = onDateClick,
+            showDividers = showDividers,
         )
     }
 }
@@ -117,6 +120,7 @@ private fun WeekRow(
     visitDays: Set<LocalDate>,
     progress: Map<LocalDate, DailyMedicationProgress>,
     onDateClick: (LocalDate) -> Unit,
+    showDividers: Boolean,
 ) {
     Row(modifier = Modifier.fillMaxWidth()) {
         repeat(DAYS_IN_WEEK) { index ->
@@ -128,6 +132,7 @@ private fun WeekRow(
                 hasVisit = date in visitDays,
                 progress = progress[date],
                 isLast = index == DAYS_IN_WEEK - 1,
+                showDividers = showDividers,
                 onClick = { onDateClick(date) },
                 modifier = Modifier.weight(1f),
             )
@@ -148,6 +153,7 @@ private fun DayCell(
     hasVisit: Boolean,
     progress: DailyMedicationProgress?,
     isLast: Boolean,
+    showDividers: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -158,8 +164,8 @@ private fun DayCell(
         modifier =
             modifier
                 .drawBehind {
-                    drawDashedVerticalLine(dividerColor, x = 0f)
-                    if (isLast) drawDashedVerticalLine(dividerColor, x = size.width - DividerWidth.toPx())
+                    if (showDividers) drawDashedVerticalLine(dividerColor, x = 0f)
+                    if (showDividers && isLast) drawDashedVerticalLine(dividerColor, x = size.width - DividerWidth.toPx())
                 }.clickable(role = Role.Button, onClick = onClick)
                 .semantics(mergeDescendants = true) {
                     contentDescription = description

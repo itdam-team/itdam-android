@@ -4,23 +4,15 @@ import androidx.activity.compose.BackHandler
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.itdam.app.feature.medication.MedicationRecordScreen
 
 /** 04 복약 · 약 등록 묶음의 화면 이동, 04-01과 04-02는 한 페이지 안의 두 탭이라 서로 바꿔 끼움 */
 internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
     composable<MedicationRecordRoute> {
-        PlaceholderScreen(
-            info = ScreenInfo.MEDICATION_RECORD,
-            actions =
-                listOf(
-                    PlaceholderAction(MEDICATION_LIST_TAB, ScreenInfo.MEDICATION_LIST) {
-                        navController.replaceCurrent(MedicationListRoute)
-                    },
-                ) + medicationCheckActions() +
-                    listOf(
-                        PlaceholderAction(PLUS, ScreenInfo.MEDICATION_REGISTER) {
-                            navController.navigateOrReturn(MedicationRegisterRoute)
-                        },
-                    ),
+        MedicationRecordScreen(
+            onBack = { navController.popBackStack() },
+            onOpenMedicationList = { navController.replaceCurrent(MedicationListRoute) },
+            onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
         )
     }
     composable<MedicationListRoute> {
@@ -106,9 +98,7 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
 private fun medicationEditSheet(vararg actions: PlaceholderAction): PlaceholderSheet =
     PlaceholderSheet(ScreenInfo.MEDICATION_EDIT_SHEET, actions.toList())
 
-private const val MEDICATION_LIST_TAB = "먹는 약 탭"
 private const val MEDICATION_RECORD_TAB = "복약 기록 탭"
-private const val PLUS = "[+]"
 private const val EDIT = "수정하기"
 private const val EDIT_GROUP_CONTENT = "약 내용 수정"
 private const val ADD_MEDICATION = "약 추가하기"

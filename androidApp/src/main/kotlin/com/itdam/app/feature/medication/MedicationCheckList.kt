@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.itdam.app.R
@@ -40,6 +41,7 @@ import com.itdam.app.domain.model.ScheduledBundle
 import com.itdam.app.domain.model.ScheduledMedication
 import com.itdam.app.domain.model.TimeSlotMedications
 import com.itdam.app.domain.rule.isChecked
+import com.itdam.app.feature.home.HomeCardButton
 import kotlinx.datetime.LocalDate
 
 /** 복약 체크 목록에서 사용자가 누르는 일 묶음 */
@@ -49,6 +51,15 @@ internal class MedicationCheckActions(
     val onToggleExpanded: (MedicationTimeSlot, ScheduledBundle) -> Unit,
     val onMedicationTap: (MedicationTimeSlot, ScheduledBundle, ScheduledMedication) -> Unit,
 )
+
+/** 복약 체크 목록의 시간대 구역 모양 */
+internal enum class MedicationCheckLayout {
+    /** 02-01 홈, 흰 판 안에 시간대 제목과 묶음만 */
+    Plain,
+
+    /** 04-01 복약 기록, 회색 바탕 위에 시간대마다 테두리 상자 */
+    OutlinedCards,
+}
 
 /**
  * 02-01 홈 · 04-01 복약 기록의 복약 체크 목록, 시간대마다 『다 먹었어요』와 묶음, 펼치면 약마다 체크
@@ -62,14 +73,19 @@ internal fun MedicationCheckList(
     canEdit: Boolean,
     actions: MedicationCheckActions,
     modifier: Modifier = Modifier,
+    layout: MedicationCheckLayout = MedicationCheckLayout.Plain,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(TimeSlotSpacing)) {
+    val isOutlined = layout == MedicationCheckLayout.OutlinedCards
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(if (isOutlined) ItdamTheme.spacing.lg else TimeSlotSpacing),
+    ) {
         timeSlots.forEach { slot ->
-            TimeSlotGroup(slot = slot, expandedBundleKeys = expandedBundleKeys, canEdit = canEdit, actions = actions)
+            TimeSlotGroup(slot = slot, expandedBundleKeys = expandedBundleKeys, canEdit = canEdit, actions = actions, layout = layout)
         }
         // 필요할 때 먹는 약만 든 묶음은 시간대 제목 없이 맨 아래에 묶음만 표시
         asNeededOnly?.let { slot ->
-            BundleList(slot = slot, expandedBundleKeys = expandedBundleKeys, canEdit = canEdit, actions = actions)
+            BundleList(slot = slot, expandedBundleKeys = expandedBundleKeys, canEdit = canEdit, actions = actions, layout = layout)
         }
     }
 }
@@ -80,8 +96,24 @@ private fun TimeSlotGroup(
     expandedBundleKeys: Set<String>,
     canEdit: Boolean,
     actions: MedicationCheckActions,
+    layout: MedicationCheckLayout,
 ) {
-    Column {
+    val container =
+        when (layout) {
+            MedicationCheckLayout.Plain -> {
+                Modifier
+            }
+
+            MedicationCheckLayout.OutlinedCards -> {
+                Modifier
+                    .border(BorderWidth, ItdamTheme.colors.borderDefault, RoundedCornerShape(ItdamTheme.radius.xxl))
+                    .padding(horizontal = ItdamTheme.spacing.xl)
+                    .padding(top = ItdamTheme.spacing.sm, bottom = ItdamTheme.spacing.xl)
+            }
+        }
+    // 테두리 상자에서는 제목 줄의 누르는 영역 48이 High fi 글자 줄 26보다 커서, 그만큼 위아래 여백을 줄임
+    val titleSpacing = if (layout == MedicationCheckLayout.OutlinedCards) ItdamTheme.spacing.xxs else ItdamTheme.spacing.md
+    Column(modifier = container) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = slot.timeSlot.text(),
@@ -107,8 +139,8 @@ private fun TimeSlotGroup(
                 CheckCircle(checked = slot.isChecked, size = BundleCircleSize)
             }
         }
-        Spacer(modifier = Modifier.height(ItdamTheme.spacing.md))
-        BundleList(slot = slot, expandedBundleKeys = expandedBundleKeys, canEdit = canEdit, actions = actions)
+        Spacer(modifier = Modifier.height(titleSpacing))
+        BundleList(slot = slot, expandedBundleKeys = expandedBundleKeys, canEdit = canEdit, actions = actions, layout = layout)
     }
 }
 
@@ -118,6 +150,7 @@ private fun BundleList(
     expandedBundleKeys: Set<String>,
     canEdit: Boolean,
     actions: MedicationCheckActions,
+    layout: MedicationCheckLayout,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md)) {
         slot.bundles.forEach { bundle ->
@@ -127,12 +160,13 @@ private fun BundleList(
                 isExpanded = expandedKey(slot.timeSlot, bundle) in expandedBundleKeys,
                 canEdit = canEdit,
                 actions = actions,
+                layout = layout,
             )
         }
     }
 }
 
-/** 묶음 한 줄, 접히면 테두리 줄이고 펼치면 회색 상자 안에 약마다 체크 */
+/** 묶음 한 줄, 접히면 테두리 줄이고 펼치면 그 안에 약마다 체크, 홈의 흰 판에서는 펼친 상자를 회색으로 구분 */
 @Composable
 private fun BundleItem(
     timeSlot: MedicationTimeSlot,
@@ -140,12 +174,13 @@ private fun BundleItem(
     isExpanded: Boolean,
     canEdit: Boolean,
     actions: MedicationCheckActions,
+    layout: MedicationCheckLayout,
 ) {
     val colors = ItdamTheme.colors
     val spacing = ItdamTheme.spacing
     val shape = RoundedCornerShape(ItdamTheme.radius.xl)
     val container =
-        if (isExpanded) {
+        if (isExpanded && layout == MedicationCheckLayout.Plain) {
             Modifier.background(colors.bgCanvas, shape)
         } else {
             Modifier
@@ -186,7 +221,11 @@ private fun BundleItem(
                     bundle.timings.forEach { timing -> SmallChip(text = timing.text(), isAsNeeded = false) }
                 }
             }
-            ExpandButton(isExpanded = isExpanded, onClick = { actions.onToggleExpanded(timeSlot, bundle) })
+            ExpandButton(
+                isExpanded = isExpanded,
+                isOutlined = layout == MedicationCheckLayout.OutlinedCards,
+                onClick = { actions.onToggleExpanded(timeSlot, bundle) },
+            )
         }
         if (isExpanded) {
             Column(modifier = Modifier.padding(horizontal = spacing.xs, vertical = spacing.xs)) {
@@ -229,10 +268,11 @@ private fun MedicationRow(
     }
 }
 
-/** 『전체보기 ∨』 · 『접기 ∧』 */
+/** 『전체보기 ∨』 · 『접기 ∧』, 홈은 작은 회색 상자 · 04-01은 바탕 없이 조금 큰 글자 */
 @Composable
 private fun ExpandButton(
     isExpanded: Boolean,
+    isOutlined: Boolean,
     onClick: () -> Unit,
 ) {
     Box(
@@ -245,13 +285,15 @@ private fun ExpandButton(
         Row(
             modifier =
                 Modifier
-                    .background(ItdamTheme.colors.bgCanvas, RoundedCornerShape(ItdamTheme.radius.xs))
-                    .padding(horizontal = ItdamTheme.spacing.sm, vertical = ItdamTheme.spacing.xs),
+                    .background(
+                        if (isOutlined) ItdamTheme.colors.bgSurface else ItdamTheme.colors.bgCanvas,
+                        RoundedCornerShape(ItdamTheme.radius.xs),
+                    ).padding(horizontal = ItdamTheme.spacing.sm, vertical = ItdamTheme.spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = if (isExpanded) COLLAPSE_TEXT else EXPAND_TEXT,
-                style = ItdamTheme.typography.medium10,
+                style = if (isOutlined) ItdamTheme.typography.medium12 else ItdamTheme.typography.medium10,
                 color = ItdamTheme.colors.textSecondary,
             )
             Icon(
@@ -332,6 +374,26 @@ private fun MedicationTiming.text(): String =
         MedicationTiming.ANY_TIME -> ANY_TIME_TEXT
     }
 
+/** 등록한 약이 없을 때, 예정된 진료 없음 카드와 같은 틀 */
+@Composable
+internal fun NoMedicationContent(onRegister: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = NO_MEDICATION_TEXT,
+            style = ItdamTheme.typography.regular16,
+            color = ItdamTheme.colors.textSecondary,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(ItdamTheme.spacing.lg))
+        HomeCardButton(
+            text = REGISTER_TEXT,
+            containerColor = ItdamTheme.colors.bgInverse,
+            onClick = onRegister,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
 /** 펼친 묶음을 가리키는 값, 같은 묶음이 여러 시간대에 있어 시간대와 함께 씀 */
 internal fun expandedKey(
     timeSlot: MedicationTimeSlot,
@@ -348,6 +410,8 @@ private const val BEFORE_MEAL_TEXT = "식전"
 private const val AFTER_MEAL_TEXT = "식후"
 private const val WITH_MEAL_TEXT = "식중"
 private const val ANY_TIME_TEXT = "식사무관"
+private const val NO_MEDICATION_TEXT = "등록한 약이 없어요"
+private const val REGISTER_TEXT = "약 등록"
 private const val ALL_TAKEN_TEXT = "다 먹었어요"
 private const val EXPAND_TEXT = "전체보기"
 private const val COLLAPSE_TEXT = "접기"
