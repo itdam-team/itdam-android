@@ -2,6 +2,7 @@ package com.itdam.app.feature.medication
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -158,7 +160,6 @@ private fun DayCell(
     modifier: Modifier = Modifier,
 ) {
     val dividerColor = ItdamTheme.colors.borderDefault
-    val description = if (hasVisit) "${date.fullDayText()}$VISIT_DESCRIPTION_SUFFIX" else date.fullDayText()
 
     Column(
         modifier =
@@ -167,10 +168,8 @@ private fun DayCell(
                     if (showDividers) drawDashedVerticalLine(dividerColor, x = 0f)
                     if (showDividers && isLast) drawDashedVerticalLine(dividerColor, x = size.width - DividerWidth.toPx())
                 }.clickable(role = Role.Button, onClick = onClick)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = description
-                    selected = isSelected
-                }.padding(vertical = ItdamTheme.spacing.md),
+                .daySemantics(date = date, hasVisit = hasVisit, isSelected = isSelected)
+                .padding(vertical = ItdamTheme.spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -185,6 +184,45 @@ private fun DayCell(
         if (hasVisit) VisitBand() else Spacer(modifier = Modifier.height(VisitBandHeight))
     }
 }
+
+/** 월간 달력의 날짜 한 칸, 진료가 있는 날만 아래에 띠를 두고 [isOtherMonth]면 흐리게 표시 */
+@Composable
+internal fun MonthDayCell(
+    date: LocalDate,
+    today: LocalDate,
+    isSelected: Boolean,
+    hasVisit: Boolean,
+    progress: DailyMedicationProgress?,
+    isOtherMonth: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier =
+            modifier
+                .clickable(role = Role.Button, onClick = onClick)
+                .daySemantics(date = date, hasVisit = hasVisit, isSelected = isSelected)
+                .alpha(if (isOtherMonth) OTHER_MONTH_ALPHA else 1f)
+                .heightIn(min = MonthCellMinHeight)
+                .padding(vertical = ItdamTheme.spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
+    ) {
+        DayRing(date = date, today = today, isSelected = isSelected, progress = progress)
+        if (hasVisit) VisitBand()
+    }
+}
+
+/** 날짜 칸을 「11월 18일 수요일, 진료」처럼 한 번에 읽어 줌 */
+private fun Modifier.daySemantics(
+    date: LocalDate,
+    hasVisit: Boolean,
+    isSelected: Boolean,
+): Modifier =
+    semantics(mergeDescendants = true) {
+        contentDescription = if (hasVisit) "${date.fullDayText()}$VISIT_DESCRIPTION_SUFFIX" else date.fullDayText()
+        selected = isSelected
+    }
 
 /**
  * 날짜 숫자와 복용 진행도 고리, 04-01 High fi 고리 모양
@@ -334,6 +372,10 @@ private val SelectedBackgroundSize = 48.dp
 // 글자가 커져 고리에 안 들어갈 때 줄일 수 있는 가장 작은 숫자 크기, 디자인 시스템 가장 작은 글자 10
 private val MinNumberFontSize = 10.sp
 private const val TODAY_TRACK_ALPHA = 0.3f
+
+// High fi 월간 달력의 앞뒤 달 날짜 투명도, 줄 사이 거리 59.7을 줄마다 위아래 여백을 더한 56으로 맞춤
+private const val OTHER_MONTH_ALPHA = 0.6f
+private val MonthCellMinHeight = 56.dp
 
 // High fi 지난 날 고리 바탕 #ECE7DD는 변수에 없어 가까운 gray200을 씀
 private val PastTrackColor = ItdamPalette.gray200

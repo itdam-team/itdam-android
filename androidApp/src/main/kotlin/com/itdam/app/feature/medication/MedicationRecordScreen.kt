@@ -1,6 +1,7 @@
 package com.itdam.app.feature.medication
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +26,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -34,6 +37,7 @@ import com.itdam.app.designsystem.component.ItdamFabButton
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamToastHost
+import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.DailyMedicationProgress
@@ -46,6 +50,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
+import kotlinx.datetime.yearMonth
 import org.koin.compose.viewmodel.koinViewModel
 
 /** 04-01 복약 일정 · 복약 기록, 달력에서 고른 날짜의 시간대별 복약 체크 */
@@ -85,6 +90,8 @@ internal fun MedicationRecordScreen(
                 onToday = viewModel::goToToday,
                 onDateClick = viewModel::selectDate,
                 onMoveWeek = viewModel::moveWeek,
+                onMoveMonth = viewModel::moveMonth,
+                onToggleCalendar = viewModel::toggleCalendar,
                 checks =
                     MedicationCheckActions(
                         onTimeSlotTap = viewModel::onTimeSlotTap,
@@ -114,6 +121,8 @@ private class MedicationRecordActions(
     val onToday: () -> Unit,
     val onDateClick: (LocalDate) -> Unit,
     val onMoveWeek: (Int) -> Unit,
+    val onMoveMonth: (Int) -> Unit,
+    val onToggleCalendar: () -> Unit,
     val checks: MedicationCheckActions,
 )
 
@@ -132,6 +141,9 @@ private fun MedicationRecordScreen(
                 selectedTab = MedicationScheduleTab.RECORD,
                 onBack = actions.onBack,
                 onSelectTab = { actions.onOpenMedicationList() },
+                trailing = {
+                    CalendarToggle(isExpanded = uiState.expandedMonth != null, onClick = actions.onToggleCalendar)
+                },
             )
         },
         snackbarHost = { ItdamToastHost(hostState = toastHostState) },
@@ -165,7 +177,29 @@ private fun MedicationRecordScreen(
     }
 }
 
-/** 주간 띠를 담은 흰 판, 아래 두 모서리가 둥긂 */
+/** 머리글 오른쪽의 『달력 열기』 · 『달력 접기』, 화면정의서 04-01의 펼치기 · 접기 버튼 */
+@Composable
+private fun CalendarToggle(
+    isExpanded: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier =
+            Modifier
+                .heightIn(min = MinTouchSize)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = ItdamTheme.spacing.lg),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = if (isExpanded) COLLAPSE_CALENDAR_TEXT else EXPAND_CALENDAR_TEXT,
+            style = ItdamTheme.typography.semiBold14,
+            color = ItdamTheme.colors.textDisabled,
+        )
+    }
+}
+
+/** 주간 띠나 펼친 월간 달력을 담은 흰 판, 아래 두 모서리가 둥긂 */
 @Composable
 private fun CalendarPanel(
     uiState: MedicationRecordUiState,
@@ -181,17 +215,32 @@ private fun CalendarPanel(
                 .padding(horizontal = ItdamTheme.spacing.xl)
                 .padding(bottom = ItdamTheme.spacing.lg),
     ) {
-        MedicationWeekCalendar(
-            weekDates = uiState.weekDates,
-            today = uiState.today,
-            selectedDate = uiState.selectedDate,
-            visitDays = uiState.visitDays,
-            progress = uiState.progress,
-            onDateClick = actions.onDateClick,
-            onMoveWeek = actions.onMoveWeek,
-            showDividers = false,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        val month = uiState.expandedMonth
+        if (month == null) {
+            MedicationWeekCalendar(
+                weekDates = uiState.weekDates,
+                today = uiState.today,
+                selectedDate = uiState.selectedDate,
+                visitDays = uiState.visitDays,
+                progress = uiState.progress,
+                onDateClick = actions.onDateClick,
+                onMoveWeek = actions.onMoveWeek,
+                showDividers = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            MedicationMonthCalendar(
+                month = month,
+                weeks = uiState.monthWeeks,
+                today = uiState.today,
+                selectedDate = uiState.selectedDate,
+                visitDays = uiState.visitDays,
+                progress = uiState.progress,
+                onDateClick = actions.onDateClick,
+                onMoveMonth = actions.onMoveMonth,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
@@ -259,6 +308,8 @@ private fun OtherDateTitle(
 
 private const val ADD_DESCRIPTION = "약 추가"
 private const val TODAY_TEXT = "오늘"
+private const val EXPAND_CALENDAR_TEXT = "달력 열기"
+private const val COLLAPSE_CALENDAR_TEXT = "달력 접기"
 
 private val AddButtonSize = 64.dp
 
@@ -298,6 +349,8 @@ private val PreviewActions =
         onToday = {},
         onDateClick = {},
         onMoveWeek = {},
+        onMoveMonth = {},
+        onToggleCalendar = {},
         checks = PreviewMedicationCheckActions,
     )
 
@@ -324,4 +377,10 @@ private fun MedicationRecordScreenLargeFontPreview() {
 @Composable
 private fun MedicationRecordScreenEmptyPreview() {
     MedicationRecordPreviewContent(PreviewUiState.copy(dailyChecks = PreviewDailyChecks.copy(timeSlots = emptyList())))
+}
+
+@Preview
+@Composable
+private fun MedicationRecordScreenMonthPreview() {
+    MedicationRecordPreviewContent(PreviewUiState.copy(expandedMonth = PreviewMedicationDate.yearMonth))
 }
