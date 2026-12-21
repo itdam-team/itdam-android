@@ -72,10 +72,27 @@ internal data class CheatSheetUiState(
             )
         }
 
-    /** 불러온 값과 다르게 고친 칸이 있는지, 빈 칸과 앞뒤 공백은 저장하지 않으니 견주지 않음 */
+    /** 불러온 값과 다르게 고친 칸이 있는지, 질문 · 메모의 빈 칸과 앞뒤 공백은 저장하지 않으니 견주지 않음 */
     val hasUnsavedChanges: Boolean
-        get() = isWritingAhead && !isLoading && !isLoadFailed && editedMemo.normalized() != memo.normalized()
+        get() =
+            isWritingAhead && !isLoading && !isLoadFailed &&
+                (editedMemo.normalized() != memo.normalized() || hasVitalsInputChanges)
+
+    /** 수치 칸을 불러온 값과 다르게 고쳤는지, 혈압을 하나만 적은 때처럼 [editedMemo]에 들어가지 않는 입력도 찾도록 칸의 글자로 견줌 */
+    private val hasVitalsInputChanges: Boolean
+        get() =
+            systolicText != memo.systolicText ||
+                diastolicText != memo.diastolicText ||
+                bloodSugarText != memo.bloodSugarText ||
+                bloodSugarTiming != memo.bloodSugar?.timing
 }
+
+/** 저장된 수치를 칸에 적는 글자로 바꾼 값, 저장된 수치가 없으면 빈 글자 */
+internal val VisitMemo.systolicText: String get() = bloodPressure?.systolic.toFieldText()
+internal val VisitMemo.diastolicText: String get() = bloodPressure?.diastolic.toFieldText()
+internal val VisitMemo.bloodSugarText: String get() = bloodSugar?.value.toFieldText()
+
+private fun Int?.toFieldText(): String = this?.toString().orEmpty()
 
 /** 질문 · 메모 구역 */
 internal enum class MemoSection { QUESTION, NOTE }

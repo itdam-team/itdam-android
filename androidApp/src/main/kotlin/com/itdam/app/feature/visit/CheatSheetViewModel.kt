@@ -177,21 +177,9 @@ private fun CheatSheetUiState.filledWith(memo: VisitMemo): CheatSheetUiState =
         memo = memo,
         questions = memo.questions.ifEmpty { listOf("") },
         notes = memo.notes.ifEmpty { listOf(VisitMemoNote("")) },
-        systolicText =
-            memo.bloodPressure
-                ?.systolic
-                ?.toString()
-                .orEmpty(),
-        diastolicText =
-            memo.bloodPressure
-                ?.diastolic
-                ?.toString()
-                .orEmpty(),
-        bloodSugarText =
-            memo.bloodSugar
-                ?.value
-                ?.toString()
-                .orEmpty(),
+        systolicText = memo.systolicText,
+        diastolicText = memo.diastolicText,
+        bloodSugarText = memo.bloodSugarText,
         bloodSugarTiming = memo.bloodSugar?.timing,
     )
 
