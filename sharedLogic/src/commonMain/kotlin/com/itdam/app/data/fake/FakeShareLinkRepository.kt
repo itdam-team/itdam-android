@@ -36,7 +36,7 @@ public class FakeShareLinkRepository(
                 else -> {
                     val token = (1..TOKEN_LENGTH).map { TOKEN_CHARACTERS[random.nextInt(TOKEN_CHARACTERS.length)] }.joinToString("")
                     ShareLinkIssue.Issued(
-                        ShareLink(url = "$SAMPLE_URL_PREFIX$token", expiresAt = timeProvider.now() + LINK_TTL_MINUTES.minutes),
+                        ShareLink(url = "$SAMPLE_URL_PREFIX$token", expiresAt = timeProvider.now() + LinkTtl, validFor = LinkTtl),
                     )
                 }
             }
@@ -52,4 +52,4 @@ private const val TOKEN_LENGTH = 43
 private const val TOKEN_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 
 // 임시 - QR 유효 시간 정해지면 교체, 화면정의서 03-06 · 05-03의 10분
-private const val LINK_TTL_MINUTES = 10
+private val LinkTtl = 10.minutes

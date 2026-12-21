@@ -46,6 +46,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.ShareLink
 import com.itdam.app.domain.model.ShareLinkIssue
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
@@ -242,7 +243,11 @@ private val previewIssued =
         isOpen = true,
         issue =
             ShareLinkIssue.Issued(
-                ShareLink(url = "https://itdam.example/r/preview", expiresAt = Instant.parse("2026-11-20T01:10:00Z")),
+                ShareLink(
+                    url = "https://itdam.example/r/preview",
+                    expiresAt = Instant.parse("2026-11-20T01:10:00Z"),
+                    validFor = 10.minutes,
+                ),
             ),
     )
 

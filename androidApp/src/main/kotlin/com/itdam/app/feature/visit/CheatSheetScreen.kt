@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.R
 import com.itdam.app.designsystem.component.BorderWidth
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
@@ -134,6 +135,11 @@ internal fun CheatSheetScreen(
 
     // 화면정의서 03-06: 시트는 라우트가 아니라 커닝페이퍼 위에 겹치는 상태
     if (qrUiState.isOpen) {
+        // 화면을 껐다 켜거나 다른 앱에서 돌아왔을 때 만료된 QR이 남지 않게 함
+        LifecycleResumeEffect(qrViewModel) {
+            qrViewModel.reissueIfExpired()
+            onPauseOrDispose {}
+        }
         QrShortcutSheet(
             uiState = qrUiState,
             onDismiss = qrViewModel::close,
