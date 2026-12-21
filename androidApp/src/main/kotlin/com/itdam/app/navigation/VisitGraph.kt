@@ -10,6 +10,7 @@ import com.itdam.app.feature.visit.CheatSheetScreen
 import com.itdam.app.feature.visit.VisitListScreen
 import com.itdam.app.feature.visit.VisitScheduleDoneScreen
 import com.itdam.app.feature.visit.VisitScheduleInputScreen
+import com.itdam.app.feature.visit.VisitSelectScreen
 import com.itdam.app.feature.visit.opensCheatSheetWritingAhead
 
 /** 03 진료 묶음의 화면 이동 */
@@ -65,23 +66,13 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
         )
     }
     composable<VisitSelectRoute> {
-        PlaceholderScreen(
-            info = ScreenInfo.VISIT_SELECT,
-            actions =
-                listOf(
-                    PlaceholderAction(VISIT_CARD, ScreenInfo.CHEAT_SHEET, CASE_VISIT_TODAY) {
-                        navController.navigateOrReturn(CheatSheetRoute(PLACEHOLDER_VISIT_ID, isWritingAhead = false))
-                    },
-                    PlaceholderAction(VISIT_CARD, ScreenInfo.CHEAT_SHEET, CASE_VISIT_NOT_TODAY) {
-                        navController.navigateOrReturn(CheatSheetRoute(PLACEHOLDER_VISIT_ID, isWritingAhead = true))
-                    },
-                    PlaceholderAction(ADD_IF_NOT_IN_LIST, ScreenInfo.VISIT_SCHEDULE_INPUT) {
-                        navController.navigateOrReturn(VisitScheduleInputRoute(fromVisitSelect = true))
-                    },
-                    PlaceholderAction(ADD_SCHEDULE_WHEN_EMPTY, ScreenInfo.VISIT_SCHEDULE_INPUT, CASE_NO_UPCOMING_VISIT) {
-                        navController.navigateOrReturn(VisitScheduleInputRoute(fromVisitSelect = true))
-                    },
-                ),
+        VisitSelectScreen(
+            // 화면정의서 03-04: 오늘 진료는 진료 중 상태, 오늘이 아닌 진료는 미리 적는 상태
+            onSelect = { visitId, isToday -> navController.navigateOrReturn(CheatSheetRoute(visitId, isWritingAhead = !isToday)) },
+            onAddSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute(fromVisitSelect = true)) },
+            onBack = { navController.popBackStack() },
+            // High fi 03-04 머리글 오른쪽 ×, 진료 흐름을 닫고 홈
+            onClose = { navController.navigateToHome() },
         )
     }
     composable<CheatSheetRoute> { entry ->
@@ -151,14 +142,8 @@ private const val GO_HOME = "홈으로"
 private const val CLOSE_VISIT_FLOW = "×"
 private const val NOT_THIS_VISIT = "이 진료가 아니에요"
 private const val CORRECT = "맞아요"
-private const val VISIT_CARD = "진료 카드"
-private const val ADD_IF_NOT_IN_LIST = "목록에 없다면 진료 일정을 추가해보세요"
-private const val ADD_SCHEDULE_WHEN_EMPTY = "진료 일정을 추가해보세요"
 
 private const val CASE_FROM_PAST_VISIT = "진료 전체보기의 지난 진료에서 들어왔을 때"
-private const val CASE_VISIT_TODAY = "오늘 진료 · 진료 중 상태로 열림"
-private const val CASE_VISIT_NOT_TODAY = "오늘이 아닌 진료 · 미리 적는 상태로 열림"
-private const val CASE_NO_UPCOMING_VISIT = "예정된 진료가 없을 때"
 
-// 임시 - 03-03 진료 확인 팝업 · 03-04 진료 선택 만들면 교체, 진료를 고를 수 없어 mock 첫 예시 진료로 엶
+// 임시 - 03-03 진료 확인 팝업 만들면 교체, 진료를 고를 수 없어 mock 첫 예시 진료로 엶
 private const val PLACEHOLDER_VISIT_ID = "sample-visit-1"

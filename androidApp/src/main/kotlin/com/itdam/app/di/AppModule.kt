@@ -18,6 +18,7 @@ import com.itdam.app.feature.visit.QrShortcutViewModel
 import com.itdam.app.feature.visit.VisitListViewModel
 import com.itdam.app.feature.visit.VisitScheduleDoneViewModel
 import com.itdam.app.feature.visit.VisitScheduleInputViewModel
+import com.itdam.app.feature.visit.VisitSelectViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -40,6 +41,7 @@ internal val appModule: Module =
         viewModelOf(::CurrentMedicationViewModel)
         viewModelOf(::HomeViewModel)
         viewModelOf(::VisitListViewModel)
+        viewModelOf(::VisitSelectViewModel)
         viewModelOf(::QrShortcutViewModel)
         viewModel { params -> VisitScheduleDoneViewModel(visitId = params.get(), visitRepository = get()) }
         viewModel { params ->

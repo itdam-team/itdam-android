@@ -18,7 +18,7 @@ import com.itdam.app.domain.rule.VisitCardAction
 import com.itdam.app.feature.home.HomeCardButton
 import com.itdam.app.feature.home.fullDayText
 
-/** 『D-Day』 · 『D-n』 칩, 02-01 홈과 03-01 진료 전체보기 진료 카드의 남은 날 */
+/** 『D-Day』 · 『D-n』 칩, 02-01 홈 · 03-01 진료 전체보기 · 03-04 진료 선택 카드의 남은 날 */
 @Composable
 internal fun DaysLeftChip(daysLeft: Int) {
     Box(
@@ -73,14 +73,23 @@ internal fun VisitCardButtons(
 internal val VisitCardAction.opensCheatSheetWritingAhead: Boolean
     get() = this != VisitCardAction.START_VISIT
 
-/** 「11월 22일 일요일 · 오후 2시」, 분이 있으면 「오후 2시 30분」, 시각이 없으면 「11월 22일 일요일」 */
-internal fun VisitCard.visitDateTimeText(): String {
+/**
+ * 「11월 22일 일요일 · 오후 2시」, 분이 있으면 「오후 2시 30분」, 시각이 없으면 「11월 22일 일요일」
+ * [separator]는 날짜와 시각 사이 글자, 03-03 · 03-04는 가운뎃점 없이 [VISIT_TIME_SPACE]
+ */
+internal fun VisitCard.visitDateTimeText(separator: String = VISIT_TIME_DOT): String {
     val time = time ?: return date.fullDayText()
     val hour12 = (time.hour % HALF_DAY_HOURS).let { if (it == 0) HALF_DAY_HOURS else it }
     val period = if (time.hour < HALF_DAY_HOURS) AM_TEXT else PM_TEXT
     val minuteText = if (time.minute == 0) "" else " ${time.minute}$MINUTE_SUFFIX"
-    return "${date.fullDayText()}$DATE_TIME_SEPARATOR$period $hour12$HOUR_SUFFIX$minuteText"
+    return "${date.fullDayText()}$separator$period $hour12$HOUR_SUFFIX$minuteText"
 }
+
+/** 02-01 홈 · 03-01 진료 전체보기 카드의 날짜와 시각 사이 */
+internal const val VISIT_TIME_DOT = " · "
+
+/** 03-03 진료 확인 팝업 · 03-04 진료 선택 카드의 날짜와 시각 사이 */
+internal const val VISIT_TIME_SPACE = " "
 
 private fun VisitCardAction.text(): String =
     when (this) {
@@ -102,7 +111,6 @@ private const val AM_TEXT = "오전"
 private const val PM_TEXT = "오후"
 private const val HOUR_SUFFIX = "시"
 private const val MINUTE_SUFFIX = "분"
-private const val DATE_TIME_SEPARATOR = " · "
 private const val HALF_DAY_HOURS = 12
 
 // High fi 두 버튼 폭 102 : 208
