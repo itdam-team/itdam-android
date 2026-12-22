@@ -3,6 +3,12 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- 약봉투 촬영, 카메라가 없는 기기에서도 앨범에서 고르거나 직접 입력할 수 있어 필수로 두지 않음 -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
     <application
         android:name=".ItdamApplication"
         android:allowBackup="false"
