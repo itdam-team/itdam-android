@@ -8,6 +8,7 @@ import com.itdam.app.domain.model.MedicationCheckKey
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.ScheduledBundle
+import com.itdam.app.domain.rule.toInput
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -129,5 +130,88 @@ class FakeMedicationStoreTest {
             assertFalse(created in bundles.getBundles().getOrNull().orEmpty())
             assertNull(created.on(today, MedicationTimeSlot.MORNING))
             assertNotNull(created.on(yesterday, MedicationTimeSlot.MORNING))
+        }
+
+    private suspend fun update(
+        bundle: MedicationBundle,
+        name: String = bundle.name,
+        startDate: LocalDate = bundle.startDate,
+        medications: List<MedicationInput>,
+    ): MedicationBundle =
+        assertNotNull(
+            bundles
+                .updateBundle(
+                    bundle.id,
+                    MedicationBundleInput(name = name, startDate = startDate, isNotificationEnabled = true, medications = medications),
+                ).getOrNull(),
+        )
+
+    @Test
+    fun updatedBundle_appliesFromTodayAndKeepsPastRecords() =
+        runTest {
+            val yesterday = LocalDate(2026, 12, 21)
+            val created = create(daily, startDate = yesterday)
+            val medicationId = created.medications.single().id
+            checks.setChecked(yesterday, listOf(MedicationCheckKey(MedicationTimeSlot.DINNER, created.id, medicationId)), checked = true)
+
+            // 아침 · 저녁에 먹던 약을 점심에만 먹도록 바꾸고 약을 하나 더함
+            val lunch = daily.copy(id = medicationId, timeSlots = setOf(MedicationTimeSlot.LUNCH))
+            val updated = update(created, name = "바꾼 이름", medications = listOf(lunch, daily.copy(name = "가상약Y정")))
+
+            assertEquals(medicationId, updated.medications.first().id)
+            assertEquals("바꾼 이름", bundles.getBundle(created.id).getOrNull()?.name)
+            assertNotNull(updated.on(today, MedicationTimeSlot.LUNCH))
+            assertNull(updated.on(yesterday, MedicationTimeSlot.LUNCH))
+            val pastDinner = assertNotNull(updated.on(yesterday, MedicationTimeSlot.DINNER))
+            assertTrue(pastDinner.medications.single().isChecked)
+        }
+
+    @Test
+    fun updatedStartDate_correctsPastDatesToo() =
+        runTest {
+            val created = create(daily.copy(days = null), startDate = LocalDate(2026, 12, 21))
+
+            val updated = update(created, startDate = LocalDate(2026, 12, 19), medications = created.medications.map { it.toInput() })
+
+            assertNotNull(updated.on(LocalDate(2026, 12, 19), MedicationTimeSlot.MORNING))
+            assertNull(updated.on(LocalDate(2026, 12, 18), MedicationTimeSlot.MORNING))
+        }
+
+    @Test
+    fun updatingTwiceInOneDay_keepsRecordBeforeFirstChange() =
+        runTest {
+            val yesterday = LocalDate(2026, 12, 21)
+            val created = create(daily, startDate = yesterday)
+            val id = created.medications.single().id
+
+            update(created, medications = listOf(daily.copy(id = id, timeSlots = setOf(MedicationTimeSlot.LUNCH))))
+            update(created, medications = listOf(daily.copy(id = id, timeSlots = setOf(MedicationTimeSlot.BEDTIME))))
+
+            assertNotNull(created.on(yesterday, MedicationTimeSlot.MORNING))
+            assertNull(created.on(today, MedicationTimeSlot.LUNCH))
+            assertNotNull(created.on(today, MedicationTimeSlot.BEDTIME))
+        }
+
+    @Test
+    fun updateMedication_changesOnlyThatOne() =
+        runTest {
+            val created = create(daily, asNeeded)
+            val target = created.medications.first()
+
+            bundles.updateMedication(target.id, target.toInput().copy(dose = "2정"))
+
+            val medications = assertNotNull(bundles.getBundle(created.id).getOrNull()).medications
+            assertEquals(listOf("2정", "1정"), medications.map { it.dose })
+            assertEquals(created.medications.map { it.id }, medications.map { it.id })
+        }
+
+    @Test
+    fun changingDeletedBundle_fails() =
+        runTest {
+            val created = create(daily)
+            bundles.deleteBundle(created.id)
+
+            assertNull(bundles.getBundle(created.id).getOrNull())
+            assertNull(bundles.updateMedication(created.medications.single().id, daily).getOrNull())
         }
 }
