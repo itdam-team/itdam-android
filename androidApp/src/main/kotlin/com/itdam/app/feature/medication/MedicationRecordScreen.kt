@@ -253,7 +253,7 @@ private fun CalendarPanel(
     }
 }
 
-/** 고른 날짜의 시간대 카드, 오늘이 아니면 위에 그 날짜와 [오늘] */
+/** 고른 날짜의 시간대 카드, 오늘이 아니거나 고른 날짜가 달력에 보이지 않으면 위에 그 날짜와 [오늘] */
 @Composable
 private fun RecordContent(
     uiState: MedicationRecordUiState,
@@ -261,7 +261,7 @@ private fun RecordContent(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        if (uiState.isViewingOtherDate) {
+        if (uiState.showsSelectedDate) {
             OtherDateTitle(date = uiState.selectedDate, onToday = actions.onToday)
             Spacer(modifier = Modifier.height(ItdamTheme.spacing.lg))
         }

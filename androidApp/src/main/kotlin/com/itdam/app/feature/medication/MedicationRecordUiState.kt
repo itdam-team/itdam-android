@@ -43,9 +43,12 @@ internal data class MedicationRecordUiState(
     val visibleDates: ClosedRange<LocalDate>
         get() = monthWeeks.flatten().ifEmpty { weekDates }.let { it.first()..it.last() }
 
-    /** 오늘이 아닌 날짜를 보고 있는지, 그 날짜와 [오늘] 버튼을 띄움 */
-    val isViewingOtherDate: Boolean
-        get() = selectedDate != today
+    /**
+     * 기록 위에 고른 날짜와 [오늘] 버튼을 띄울지
+     * 오늘이 아닌 날짜를 볼 때와, 주나 달을 넘겨 고른 날짜가 달력에서 보이지 않을 때
+     */
+    val showsSelectedDate: Boolean
+        get() = selectedDate != today || selectedDate !in visibleDates
 
     /** 동그라미 · 체크 상자를 누를 수 있는지, 앞으로의 날짜는 보기만 됨 */
     val canEditChecks: Boolean

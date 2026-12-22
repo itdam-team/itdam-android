@@ -139,7 +139,7 @@ class MedicationRecordViewModelTest {
         viewModel.goToToday()
 
         val state = viewModel.state
-        assertFalse(state.isViewingOtherDate)
+        assertFalse(state.showsSelectedDate)
         assertEquals(YearMonth(2026, 12), state.expandedMonth)
         assertEquals(today, state.dailyChecks?.date)
     }
