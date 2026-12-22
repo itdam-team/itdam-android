@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 
 class FakeMedicationBundleRepositoryTest {
-    private val repository = FakeMedicationBundleRepository(FixedTimeProvider(Instant.parse("2026-12-22T01:00:00Z")))
+    private val repository = FakeMedicationBundleRepository(FakeMedicationStore(FixedTimeProvider(Instant.parse("2026-12-22T01:00:00Z"))))
 
     @Test
     fun delete_removesOnlyThatBundle() =

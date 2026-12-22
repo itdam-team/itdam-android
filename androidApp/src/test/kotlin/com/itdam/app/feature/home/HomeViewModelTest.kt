@@ -4,6 +4,7 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.data.fake.FakeMedicationCheckRepository
+import com.itdam.app.data.fake.FakeMedicationStore
 import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.model.DailyMedicationChecks
@@ -43,7 +44,7 @@ class HomeViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(repository: MedicationCheckRepository = FakeMedicationCheckRepository(timeProvider)) =
+    private fun viewModel(repository: MedicationCheckRepository = FakeMedicationCheckRepository(FakeMedicationStore(timeProvider))) =
         HomeViewModel(
             visitRepository = FakeVisitRepository(timeProvider),
             medicationCheckRepository = repository,
@@ -86,7 +87,7 @@ class HomeViewModelTest {
 
     @Test
     fun calendarFailure_keepsMedicationAndRetriesCalendarOnly() {
-        val checks = FakeMedicationCheckRepository(timeProvider)
+        val checks = FakeMedicationCheckRepository(FakeMedicationStore(timeProvider))
         var failing = false
         val repository =
             object : MedicationCheckRepository by checks {
@@ -113,7 +114,7 @@ class HomeViewModelTest {
 
     @Test
     fun lateFailureOfPreviousDate_isIgnored() {
-        val checks = FakeMedicationCheckRepository(timeProvider)
+        val checks = FakeMedicationCheckRepository(FakeMedicationStore(timeProvider))
         val failingDate = LocalDate(2026, 12, 18)
         val gate = CompletableDeferred<Unit>()
         val repository =

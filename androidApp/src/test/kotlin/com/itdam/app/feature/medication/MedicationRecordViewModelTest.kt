@@ -3,6 +3,7 @@ package com.itdam.app.feature.medication
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeMedicationCheckRepository
+import com.itdam.app.data.fake.FakeMedicationStore
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.model.DailyMedicationChecks
 import com.itdam.app.domain.model.DailyMedicationProgress
@@ -35,7 +36,7 @@ class MedicationRecordViewModelTest {
     // 앱 기준 시간대로 2026-12-21 월요일 10:00
     private val timeProvider = FixedTimeProvider(Instant.parse("2026-12-21T01:00:00Z"))
     private val today = LocalDate(2026, 12, 21)
-    private val checkRepository = FakeMedicationCheckRepository(timeProvider)
+    private val checkRepository = FakeMedicationCheckRepository(FakeMedicationStore(timeProvider))
     private val visitRepository = FakeVisitRepository(timeProvider)
 
     @BeforeTest

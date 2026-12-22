@@ -5,6 +5,7 @@ import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.data.fake.FakeAuthRepository
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationCheckRepository
+import com.itdam.app.data.fake.FakeMedicationStore
 import com.itdam.app.data.fake.FakeQuestionnaireRepository
 import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
@@ -28,13 +29,15 @@ public fun dataModule(config: AppConfig): Module =
     module {
         // mock 저장소들이 같은 가짜 계정을 보도록 하나만 생성
         single { FakeAccount() }
+        // 등록한 약이 홈 · 복약 기록에도 나오도록 두 mock 저장소가 같은 약 묶음을 봄
+        single { FakeMedicationStore(timeProvider = get()) }
 
         repository<AuthRepository>(config, mock = { FakeAuthRepository(account = get()) })
         repository<SignupRepository>(config, mock = { FakeSignupRepository(account = get()) })
         repository<QuestionnaireRepository>(config, mock = { FakeQuestionnaireRepository() })
-        repository<MedicationBundleRepository>(config, mock = { FakeMedicationBundleRepository(timeProvider = get()) })
+        repository<MedicationBundleRepository>(config, mock = { FakeMedicationBundleRepository(store = get()) })
         repository<VisitRepository>(config, mock = { FakeVisitRepository(timeProvider = get()) })
-        repository<MedicationCheckRepository>(config, mock = { FakeMedicationCheckRepository(timeProvider = get()) })
+        repository<MedicationCheckRepository>(config, mock = { FakeMedicationCheckRepository(store = get()) })
         repository<ShareLinkRepository>(config, mock = { FakeShareLinkRepository(timeProvider = get()) })
     }
 
