@@ -84,9 +84,8 @@ internal class EnvelopeCamera {
                     EnvelopePreparation.Failed
                 }
             }
-        return image
-            .use { encodeEnvelopeImage(bitmap = it.toBitmap(), rotationDegrees = it.imageInfo.rotationDegrees) }
-            .toPreparation()
+        // 줄이기가 끝날 때까지 사진을 열어 둠
+        return image.use { encodeEnvelopeImage(it) }.toPreparation()
     }
 
     private suspend fun capture(context: Context): ImageProxy =

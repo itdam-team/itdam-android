@@ -8,20 +8,16 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
+import androidx.camera.core.ImageProxy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
 
-/**
- * 카메라로 찍은 사진을 똑바로 돌리고 보낼 크기의 JPEG로 줄임, 실패하면 null
- * [rotationDegrees]는 사진을 시계 방향으로 돌려야 하는 각도
- */
-internal suspend fun encodeEnvelopeImage(
-    bitmap: Bitmap,
-    rotationDegrees: Int,
-): EnvelopeImage? = encode { bitmap.scaledAndRotated(rotationDegrees) }
+/** 카메라로 찍은 사진을 똑바로 돌리고 보낼 크기의 JPEG로 줄임, 열 수 없는 사진이면 null */
+internal suspend fun encodeEnvelopeImage(image: ImageProxy): EnvelopeImage? =
+    encode { image.toBitmap().scaledAndRotated(image.imageInfo.rotationDegrees) }
 
 /** 앨범에서 고른 사진을 똑바로 돌리고 보낼 크기의 JPEG로 줄임, 열 수 없는 사진이면 null */
 internal suspend fun encodeEnvelopeImage(
