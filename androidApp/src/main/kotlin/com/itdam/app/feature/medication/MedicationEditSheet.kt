@@ -131,7 +131,10 @@ private fun ChipSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs)) {
         SectionLabel(text = label)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) { chips() }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
+        ) { chips() }
     }
 }
 
