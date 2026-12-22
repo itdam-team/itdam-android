@@ -314,6 +314,9 @@ private fun MedicationDraft.tags(startDate: LocalDate): List<String> =
 
 /** 약봉투 사진에서 읽지 못해 확인이 필요한 약과 칸에 붙이는 말 */
 internal const val NEEDS_CHECK_TEXT = "확인 필요"
+internal const val NOTIFICATION_LABEL = "이 약의 복약 알림을 받을까요?"
+internal const val NOTIFICATION_ON = "받을게요"
+internal const val NOTIFICATION_OFF = "안 받을게요"
 private const val UNREAD_NAME_TEXT = "약 이름 확인 필요"
 private const val EDIT_DESCRIPTION = "수정"
 private const val DOSE_SUFFIX = "씩"

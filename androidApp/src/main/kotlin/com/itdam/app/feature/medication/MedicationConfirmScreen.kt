@@ -359,9 +359,6 @@ private fun LocalDate.startDateFieldText(): String =
 private fun Int.twoDigits(): String = toString().padStart(DATE_DIGITS, '0')
 
 private const val START_DATE_LABEL = "먹기 시작한 날"
-private const val NOTIFICATION_LABEL = "이 약의 복약 알림을 받을까요?"
-private const val NOTIFICATION_ON = "받을게요"
-private const val NOTIFICATION_OFF = "안 받을게요"
 private const val NEW_LIST_LABEL = "입력한 약"
 private const val PHOTO_LIST_LABEL = "약봉투에서 읽은 약"
 private const val PHOTO_TITLE = "약봉투 정보를 확인해주세요."

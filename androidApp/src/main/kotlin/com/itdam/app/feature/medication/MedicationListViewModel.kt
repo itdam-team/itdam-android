@@ -6,8 +6,10 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
 import com.itdam.app.domain.model.MedicationBundle
+import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.rule.MedicationDraft
+import com.itdam.app.domain.rule.asksMedicationNotification
 import com.itdam.app.domain.rule.toDraft
 import com.itdam.app.domain.rule.toInput
 import com.itdam.app.feature.questionnaire.LoadState
@@ -20,7 +22,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** 04-02 먹는 약, 등록한 약봉투 조회와 펼치기, 약 하나를 04-06 시트에서 고쳐 바로 저장 */
+/**
+ * 04-02 먹는 약, 등록한 약봉투 조회와 펼치기, 약 하나를 04-06 시트에서 고쳐 바로 저장
+ * 저장한 뒤 매일 먹는 약이 처음 생긴 약봉투는 복약 알림을 받을지 물음
+ */
 internal class MedicationListViewModel(
     private val medicationBundleRepository: MedicationBundleRepository,
     private val timeProvider: TimeProvider,
@@ -102,13 +107,15 @@ internal class MedicationListViewModel(
             val result = medicationBundleRepository.updateMedication(editing.medicationId, editing.sheet.draft.toInput())
             if (result is ApiResult.Success) {
                 mutableUiState.update { current ->
+                    val bundles =
+                        current.bundles.map { bundle ->
+                            bundle.copy(medications = bundle.medications.map { if (it.id == result.data.id) result.data else it })
+                        }
                     current.copy(
-                        bundles =
-                            current.bundles.map { bundle ->
-                                bundle.copy(medications = bundle.medications.map { if (it.id == result.data.id) result.data else it })
-                            },
+                        bundles = bundles,
                         editing = null,
                         isSaving = false,
+                        notificationAskedBundleId = newlyAskingBundleId(before = current.bundles, after = bundles),
                     )
                 }
             } else {
@@ -118,6 +125,34 @@ internal class MedicationListViewModel(
         }
     }
 
+    /** 복약 알림 팝업의 [받을게요], 그 약봉투의 알림을 켜서 저장하고 닫음 */
+    fun enableNotification() {
+        val state = mutableUiState.value
+        val bundle = state.bundles.find { it.id == state.notificationAskedBundleId } ?: return
+        if (state.isSaving) return
+        mutableUiState.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            val result = medicationBundleRepository.updateBundle(bundle.id, bundle.toNotifiedInput())
+            if (result is ApiResult.Success) {
+                mutableUiState.update { current ->
+                    current.copy(
+                        bundles = current.bundles.map { if (it.id == result.data.id) result.data else it },
+                        isSaving = false,
+                        notificationAskedBundleId = null,
+                    )
+                }
+            } else {
+                mutableUiState.update { it.copy(isSaving = false) }
+                eventChannel.send(MedicationListEvent.NotificationSaveFailed)
+            }
+        }
+    }
+
+    /** 복약 알림 팝업의 [안 받을게요]나 닫기, 알림 없이 저장된 그대로 둠 */
+    fun dismissNotificationDialog() {
+        mutableUiState.update { if (it.isSaving) it else it.copy(notificationAskedBundleId = null) }
+    }
+
     private suspend fun fetchBundles(): Boolean {
         val result = medicationBundleRepository.getBundles()
         if (result !is ApiResult.Success) return false
@@ -125,3 +160,23 @@ internal class MedicationListViewModel(
         return true
     }
 }
+
+/** 필요할 때 먹는 약만 있어 알림을 묻지 않던 약봉투 가운데, 매일 먹는 약이 생겨 물어야 하는 것 */
+private fun newlyAskingBundleId(
+    before: List<MedicationBundle>,
+    after: List<MedicationBundle>,
+): String? {
+    val askedIds = before.filter { it.asksNotification }.map { it.id }
+    return after.find { it.asksNotification && it.id !in askedIds }?.id
+}
+
+private val MedicationBundle.asksNotification: Boolean
+    get() = asksMedicationNotification(medications.map { it.toInput() })
+
+private fun MedicationBundle.toNotifiedInput(): MedicationBundleInput =
+    MedicationBundleInput(
+        name = name,
+        startDate = startDate,
+        isNotificationEnabled = true,
+        medications = medications.map { it.toInput() },
+    )

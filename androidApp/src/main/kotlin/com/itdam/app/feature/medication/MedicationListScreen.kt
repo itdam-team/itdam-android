@@ -42,9 +42,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.R
+import com.itdam.app.designsystem.component.ItdamDialog
+import com.itdam.app.designsystem.component.ItdamDialogButtons
 import com.itdam.app.designsystem.component.ItdamFabButton
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
+import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamPalette
@@ -66,6 +69,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * 04-02 복약 일정 · 먹는 약, 등록한 약봉투를 펼쳐 약을 보고 약 하나를 바로 고침
  * 묶음 줄의 연필은 약봉투 전체를 고치는 04-05로 [onEditBundle], 약 줄의 연필은 04-06 시트
+ * 필요할 때 먹는 약만 있던 약봉투에 매일 먹는 약이 생기면 저장한 뒤 복약 알림을 받을지 물음
  */
 @Composable
 internal fun MedicationListScreen(
@@ -77,12 +81,14 @@ internal fun MedicationListScreen(
     viewModel: MedicationListViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val toastHostState = remember { SnackbarHostState() }
     val sheetToastHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 MedicationListEvent.SaveFailed -> launch { sheetToastHostState.showSaveFailedToast() }
+                MedicationListEvent.NotificationSaveFailed -> launch { toastHostState.showSaveFailedToast() }
             }
         }
     }
@@ -104,6 +110,7 @@ internal fun MedicationListScreen(
                 onEditBundle = onEditBundle,
                 onEditMedication = viewModel::editMedication,
             ),
+        toastHostState = toastHostState,
         modifier = modifier,
     )
 
@@ -119,6 +126,16 @@ internal fun MedicationListScreen(
             isSaving = uiState.isSaving,
             toastHostState = sheetToastHostState,
         )
+    }
+    if (uiState.notificationAskedBundleId != null) {
+        ItdamDialog(onDismiss = viewModel::dismissNotificationDialog, title = NOTIFICATION_LABEL) {
+            ItdamDialogButtons(
+                dismissText = NOTIFICATION_OFF,
+                onDismiss = viewModel::dismissNotificationDialog,
+                confirmText = NOTIFICATION_ON,
+                onConfirm = viewModel::enableNotification,
+            )
+        }
     }
 }
 
@@ -137,6 +154,7 @@ private class MedicationListActions(
 private fun MedicationListScreen(
     uiState: MedicationListUiState,
     actions: MedicationListActions,
+    toastHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
     val isEmpty = uiState.loadState == LoadState.Loaded && uiState.bundles.isEmpty()
@@ -150,6 +168,7 @@ private fun MedicationListScreen(
                 onSelectTab = { actions.onOpenMedicationRecord() },
             )
         },
+        snackbarHost = { ItdamToastHost(hostState = toastHostState) },
         floatingActionButton = {
             // 등록한 약이 없으면 가운데의 [약 추가하기]만 보임
             if (!isEmpty) ItdamFabButton(description = ADD_DESCRIPTION, onClick = actions.onRegister, size = AddButtonSize)
@@ -452,6 +471,7 @@ private fun MedicationListPreviewContent(bundles: List<MedicationBundle>) {
                     expandedBundleIds = setOf("cold"),
                 ),
             actions = PreviewActions,
+            toastHostState = remember { SnackbarHostState() },
         )
     }
 }
