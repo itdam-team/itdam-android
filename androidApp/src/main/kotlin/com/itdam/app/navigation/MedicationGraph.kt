@@ -6,12 +6,12 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.itdam.app.feature.medication.MedicationRecordScreen
 
-/** 04 복약 · 약 등록 묶음의 화면 이동, 04-01과 04-02는 한 페이지 안의 두 탭이라 서로 바꿔 끼움 */
+/** 04 복약 · 약 등록 묶음의 화면 이동, 04-01과 04-02는 한 페이지 안의 두 탭이라 상태를 남긴 채 서로 바꿔 끼움 */
 internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
     composable<MedicationRecordRoute> {
         MedicationRecordScreen(
             onBack = { navController.popBackStack() },
-            onOpenMedicationList = { navController.replaceCurrent(MedicationListRoute) },
+            onOpenMedicationList = { navController.switchMedicationTab(MedicationListRoute) },
             onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
         )
     }
@@ -21,7 +21,7 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
             actions =
                 listOf(
                     PlaceholderAction(MEDICATION_RECORD_TAB, ScreenInfo.MEDICATION_RECORD) {
-                        navController.replaceCurrent(MedicationRecordRoute)
+                        navController.switchMedicationTab(MedicationRecordRoute)
                     },
                     // 화면정의서 04-02는 요소 설명([수정하기] → 04-06)과 예외(펼쳐서 [약 내용 수정] → 04-05)가 달라 두 길을 모두 둠
                     PlaceholderAction(EDIT, case = CASE_BY_ELEMENT_DESCRIPTION, sheet = medicationEditSheet()),
@@ -79,7 +79,7 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
                 listOf(
                     PlaceholderAction(GO_HOME, ScreenInfo.HOME, CASE_FROM_ADD_MENU) { navController.navigateToHome() },
                     PlaceholderAction(GO_HOME, ScreenInfo.MEDICATION_LIST, CASE_FROM_MEDICATION_LIST) {
-                        navController.navigateOrReturn(MedicationListRoute)
+                        navController.navigateToMedicationSchedule(MedicationListRoute)
                     },
                     PlaceholderAction(GO_HOME, ScreenInfo.VISIT_SUMMARY, CASE_FROM_VISIT_SUMMARY) {
                         // 적던 진료 요약이 남아 있는 화면으로 돌아감

@@ -7,7 +7,7 @@
 // - 01-04 문진 체크리스트가 쌓여 있지 않으면 위에 쌓인 문진 항목 · 01-13을 지우고 01-04를 둠
 // - 01-13 [이어서 작성]과 [건너뛰기]로 여는 문진 항목은 01-04 바로 위에 쌓아, 항목 첫 화면의 뒤로는 01-04 (화면정의서 01-04 진입 경로)
 // - 홈에서 뒤로는 겹친 메뉴 · 팝업 · 시트를 닫고 다 닫혀 있으면 앱 나가기, 그 밖은 들어온 화면으로 돌아감
-// - 04-01 복약 기록과 04-02 먹는 약은 한 페이지 안의 두 탭이라 서로 바꿔 끼움
+// - 04-01 복약 기록과 04-02 먹는 약은 한 페이지 안의 두 탭이라 서로 바꿔 끼우고, 탭을 오가는 동안 각 탭의 상태를 유지
 // - 03-04 진료 선택에서 들어온 03-02의 [일정 저장]은 03-05로 바꿔 끼워, 03-05에서 뒤로 가면 03-04
 package com.itdam.app.navigation
 
@@ -107,6 +107,33 @@ internal fun NavController.replaceCurrent(route: ItdamRoute) {
         popUpTo(currentId) { inclusive = true }
         launchSingleTop = true
     }
+}
+
+/**
+ * 04-01 복약 기록과 04-02 먹는 약 탭을 바꿈, 지금 탭을 바꿔 끼우면서 상태를 저장하고 바꿀 탭에 저장된 상태가 있으면 되살림
+ * 두 탭을 오가는 동안 보던 날짜 · 펼친 달력 · 펼친 묶음이 그대로 남음
+ */
+internal fun NavController.switchMedicationTab(route: ItdamRoute) {
+    val currentId = currentDestination?.id ?: return
+    navigate(route) {
+        popUpTo(currentId) {
+            inclusive = true
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+/**
+ * 바깥에서 복약 일정의 [route] 탭으로 들어감, 이미 쌓여 있으면 그 화면까지 되돌아감
+ * 새로 열 때는 전에 들어왔을 때 저장해 둔 두 탭의 상태를 지워 오늘부터 보임
+ */
+internal fun NavController.navigateToMedicationSchedule(route: ItdamRoute) {
+    if (popBackStack(route::class, inclusive = false)) return
+    clearBackStack(MedicationRecordRoute)
+    clearBackStack(MedicationListRoute)
+    navigate(route) { launchSingleTop = true }
 }
 
 private fun NavDestination.isQuestionnaire(): Boolean = questionnaireRoutes.any { hasRoute(it) }
