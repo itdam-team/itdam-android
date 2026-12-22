@@ -1,0 +1,260 @@
+package com.itdam.app.feature.medication
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.itdam.app.R
+import com.itdam.app.designsystem.component.ComponentPreviewSurface
+import com.itdam.app.designsystem.component.ComponentPreviews
+import com.itdam.app.designsystem.component.ItdamBottomButton
+import com.itdam.app.designsystem.component.ItdamInfoTag
+import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.theme.ItdamPalette
+import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.model.MedicationInput
+import com.itdam.app.domain.model.MedicationStorage
+import com.itdam.app.domain.model.MedicationTimeSlot
+import com.itdam.app.domain.model.MedicationTiming
+import com.itdam.app.domain.rule.medicationEndDate
+import com.itdam.app.feature.home.monthDayText
+import kotlinx.datetime.LocalDate
+
+/**
+ * 약 한 줄, 왼쪽 알약 아이콘 · 이름 · 먹는 양 칩과 아래에 용법 · 시간대 · 보관 · 끝나는 날 칩, 오른쪽 연필
+ * 끝나는 날은 [startDate]부터 셈
+ */
+@Composable
+internal fun MedicationInfoRow(
+    medication: MedicationInput,
+    startDate: LocalDate,
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs)) {
+        MedicationTitleRow(
+            title = medication.name,
+            chipText = medication.amountText(),
+            onEdit = onEdit,
+            editDescription = "${medication.name} $EDIT_DESCRIPTION",
+        )
+        InfoTags(tags = medication.tags(startDate))
+    }
+}
+
+/** 알약 아이콘 · 이름 · 작은 회색 칩과 오른쪽 연필, 이름과 칩이 넘치면 칩을 이름 아래로 내림 */
+@Composable
+internal fun MedicationTitleRow(
+    title: String,
+    chipText: String,
+    onEdit: (() -> Unit)?,
+    editDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_pill_outline),
+            contentDescription = null,
+            tint = ItdamTheme.colors.iconSecondary,
+            modifier = Modifier.size(PillIconSize),
+        )
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text = title, style = ItdamTheme.typography.medium16, color = ItdamTheme.colors.textPrimary)
+            Text(
+                text = chipText,
+                style = ItdamTheme.typography.medium10,
+                color = ItdamTheme.colors.textSecondary,
+                modifier =
+                    Modifier
+                        .background(ItdamTheme.colors.bgCanvas, RoundedCornerShape(ItdamTheme.radius.md))
+                        .padding(horizontal = ItdamTheme.spacing.md, vertical = ItdamTheme.spacing.xxs),
+            )
+        }
+        if (onEdit != null) {
+            Box(
+                modifier = Modifier.size(MinTouchSize).clickable(role = Role.Button, onClick = onEdit),
+                // 누르는 영역은 48로 두고 연필은 High fi처럼 오른쪽 여백에 붙임
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_edit),
+                    contentDescription = editDescription,
+                    tint = EditIconColor,
+                    modifier = Modifier.size(EditIconSize),
+                )
+            }
+        }
+    }
+}
+
+/** 회색 정보 칩 여러 개, 넘치면 다음 줄로 내림 */
+@Composable
+internal fun InfoTags(
+    tags: List<String>,
+    modifier: Modifier = Modifier,
+) {
+    if (tags.isEmpty()) return
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
+    ) {
+        tags.forEach { ItdamInfoTag(text = it) }
+    }
+}
+
+/** 흰 바탕 · 파랑 테두리에 + 아이콘과 글자를 둔 버튼, 꺼지면 회색 테두리와 흐린 글자 (High fi 04-04 『직접 등록』) */
+@Composable
+internal fun MedicationAddButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colors = ItdamTheme.colors
+    val shape = RoundedCornerShape(ItdamTheme.radius.md)
+    val contentColor = if (enabled) colors.textBrand else colors.textDisabled
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTouchSize)
+                .clip(shape)
+                .background(colors.bgSurface, shape)
+                .border(BorderWidth, if (enabled) colors.borderBrand else colors.borderDefault, shape)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_add),
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(AddIconSize),
+        )
+        Text(text = text, style = ItdamTheme.typography.semiBold14, color = contentColor, textAlign = TextAlign.Center)
+    }
+}
+
+/** 화면 아래 큰 버튼과 그 위에 누를 수 없는 이유 한 줄 */
+@Composable
+internal fun MedicationBottomButton(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    blockedReason: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        blockedReason?.let {
+            Text(
+                text = it,
+                style = ItdamTheme.typography.regular14,
+                color = ItdamTheme.colors.textSecondary,
+                modifier = Modifier.padding(start = ItdamTheme.spacing.xl, end = ItdamTheme.spacing.xl, bottom = ItdamTheme.spacing.sm),
+            )
+        }
+        ItdamBottomButton(text = text, onClick = onClick, enabled = enabled)
+    }
+}
+
+/** 이름 옆 칩, 「1정씩 · 2회 · 7일분」에서 없는 값은 뺌 */
+private fun MedicationInput.amountText(): String =
+    listOfNotNull("$dose$DOSE_SUFFIX", timesPerDay?.let { "$it$TIMES_SUFFIX" }, days?.let { "$it$DAYS_SUFFIX" })
+        .joinToString(VALUE_SEPARATOR)
+
+/** 아래 칩, 용법 · 시간대 · 보관 · 끝나는 날(없으면 계속 먹어요), 필요할 때 먹는 약은 끝나는 날 없음 */
+private fun MedicationInput.tags(startDate: LocalDate): List<String> =
+    listOfNotNull(
+        timing?.text(),
+        timeSlots.sorted().joinToString(TIME_SLOT_SEPARATOR) { it.text() },
+        storage?.text(),
+        when {
+            isAsNeeded -> null
+            else -> days?.let { "${medicationEndDate(startDate, it).monthDayText()}$UNTIL_SUFFIX" } ?: CONTINUOUS_TEXT
+        },
+    )
+
+private const val EDIT_DESCRIPTION = "수정"
+private const val DOSE_SUFFIX = "씩"
+private const val TIMES_SUFFIX = "회"
+private const val DAYS_SUFFIX = "일분"
+private const val UNTIL_SUFFIX = "까지"
+private const val CONTINUOUS_TEXT = "계속 먹어요"
+private const val VALUE_SEPARATOR = " · "
+private const val TIME_SLOT_SEPARATOR = ", "
+
+private val PillIconSize = 24.dp
+private val AddIconSize = 20.dp
+private val EditIconSize = 20.dp
+private val BorderWidth = 1.dp
+
+// High fi 연필 #A3A3A3, 맞는 색 역할이 없어 원색을 씀
+private val EditIconColor = ItdamPalette.gray400
+
+/** 미리보기에 쓰는 가상 약 세 개, 날수가 정해진 약 · 계속 먹는 약 · 필요할 때 먹는 약 */
+internal val PreviewMedicationInputs =
+    listOf(
+        MedicationInput(
+            name = "가상약A정",
+            dose = "1정",
+            timeSlots = setOf(MedicationTimeSlot.MORNING, MedicationTimeSlot.LUNCH),
+            timing = MedicationTiming.AFTER_MEAL,
+            days = 7,
+            storage = MedicationStorage.ROOM_TEMPERATURE,
+        ),
+        MedicationInput(name = "가상약B정", dose = "1정", timeSlots = setOf(MedicationTimeSlot.MORNING)),
+        MedicationInput(name = "예시진통정", dose = "1정", timeSlots = setOf(MedicationTimeSlot.AS_NEEDED)),
+    )
+
+@ComponentPreviews
+@Composable
+private fun MedicationInfoRowPreview() {
+    ComponentPreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
+            PreviewMedicationInputs.forEach {
+                MedicationInfoRow(medication = it, startDate = LocalDate(2026, 12, 22), onEdit = {})
+            }
+        }
+    }
+}
+
+@ComponentPreviews
+@Composable
+private fun MedicationAddButtonPreview() {
+    ComponentPreviewSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
+            MedicationAddButton(text = "약 추가하기", onClick = {})
+            MedicationAddButton(text = "직접 등록", onClick = {}, enabled = false)
+        }
+    }
+}
