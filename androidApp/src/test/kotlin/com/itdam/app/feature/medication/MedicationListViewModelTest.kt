@@ -7,7 +7,9 @@ import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationStore
 import com.itdam.app.domain.model.Medication
 import com.itdam.app.domain.model.MedicationBundle
+import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.model.MedicationInput
+import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +51,17 @@ class MedicationListViewModelTest {
 
     private val MedicationListViewModel.cold: MedicationBundle
         get() = uiState.value.bundles.first { it.name == "감기약" }
+
+    private val MedicationListViewModel.spare: MedicationBundle
+        get() = uiState.value.bundles.first { it.name == "상비약" }
+
+    /** 필요할 때 먹는 약 하나만 든 상비약의 시간대를 바꿔 저장 */
+    private fun MedicationListViewModel.changeSpareTimeSlot(timeSlot: MedicationTimeSlot) {
+        editMedication(spare, spare.medications.single().id)
+        val draft = assertNotNull(uiState.value.editing).sheet.draft
+        changeDraft(draft.copy(timeSlots = setOf(timeSlot), isContinuous = true))
+        confirmMedication()
+    }
 
     @Test
     fun open_showsBundlesAndMedicationCount() {
@@ -139,6 +152,94 @@ class MedicationListViewModelTest {
             )
             assertFalse(viewModel.uiState.value.isSaving)
             assertEquals(listOf("1정", "1정"), viewModel.cold.medications.map { it.dose })
+        }
+
+    @Test
+    fun firstDailyMedication_asksNotificationAndSavesAnswer() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.changeSpareTimeSlot(MedicationTimeSlot.MORNING)
+
+            // 약은 먼저 저장되고 알림만 이어서 물음
+            assertNull(viewModel.uiState.value.editing)
+            assertEquals(viewModel.spare.id, viewModel.uiState.value.notificationAskedBundleId)
+            assertFalse(assertNotNull(repository.getBundle(viewModel.spare.id).getOrNull()).isNotificationEnabled)
+
+            viewModel.enableNotification()
+
+            assertNull(viewModel.uiState.value.notificationAskedBundleId)
+            assertTrue(viewModel.spare.isNotificationEnabled)
+            assertEquals(viewModel.spare, repository.getBundle(viewModel.spare.id).getOrNull())
+            assertEquals(
+                setOf(MedicationTimeSlot.MORNING),
+                viewModel.spare.medications
+                    .single()
+                    .timeSlots,
+            )
+        }
+
+    @Test
+    fun dismissNotificationDialog_keepsMedicationWithoutNotification() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.changeSpareTimeSlot(MedicationTimeSlot.MORNING)
+
+            viewModel.dismissNotificationDialog()
+
+            assertNull(viewModel.uiState.value.notificationAskedBundleId)
+            val saved = assertNotNull(repository.getBundle(viewModel.spare.id).getOrNull())
+            assertFalse(saved.isNotificationEnabled)
+            assertEquals(setOf(MedicationTimeSlot.MORNING), saved.medications.single().timeSlots)
+        }
+
+    @Test
+    fun notification_isAskedOnlyWhenFirstDailyMedicationAppears() {
+        val viewModel = viewModel()
+
+        // 이미 매일 먹는 약이 있어 등록할 때 알림을 물은 약봉투
+        viewModel.editMedication(
+            viewModel.cold,
+            viewModel.cold.medications
+                .first()
+                .id,
+        )
+        viewModel.changeDraft(assertNotNull(viewModel.uiState.value.editing).sheet.draft.copy(dose = "2정"))
+        viewModel.confirmMedication()
+        assertNull(viewModel.uiState.value.notificationAskedBundleId)
+
+        viewModel.changeSpareTimeSlot(MedicationTimeSlot.MORNING)
+        viewModel.enableNotification()
+        // 매일 먹는 약이 없어지면 묻지 않고, 다시 생기면 알림이 꺼진 채라 다시 물음
+        viewModel.changeSpareTimeSlot(MedicationTimeSlot.AS_NEEDED)
+        assertNull(viewModel.uiState.value.notificationAskedBundleId)
+        viewModel.changeSpareTimeSlot(MedicationTimeSlot.DINNER)
+        assertEquals(viewModel.spare.id, viewModel.uiState.value.notificationAskedBundleId)
+    }
+
+    @Test
+    fun notificationSaveFailure_keepsDialogForRetry() =
+        runTest {
+            var isFailing = true
+            val flaky =
+                object : MedicationBundleRepository by repository {
+                    override suspend fun updateBundle(
+                        bundleId: String,
+                        input: MedicationBundleInput,
+                    ): ApiResult<MedicationBundle> =
+                        if (isFailing) ApiResult.NetworkError(IllegalStateException()) else repository.updateBundle(bundleId, input)
+                }
+            val viewModel = viewModel(flaky)
+            viewModel.changeSpareTimeSlot(MedicationTimeSlot.MORNING)
+
+            viewModel.enableNotification()
+            assertEquals(MedicationListEvent.NotificationSaveFailed, viewModel.events.first())
+            assertEquals(viewModel.spare.id, viewModel.uiState.value.notificationAskedBundleId)
+            assertFalse(viewModel.uiState.value.isSaving)
+
+            isFailing = false
+            viewModel.enableNotification()
+            assertNull(viewModel.uiState.value.notificationAskedBundleId)
+            assertTrue(viewModel.spare.isNotificationEnabled)
         }
 
     @Test
