@@ -69,11 +69,19 @@ internal class HomeViewModel(
     /**
      * 다른 화면에서 돌아올 때 불러오는 표시 없이 다시 조회, 처음 불러오기 전이면 하지 않음
      * 그사이 날짜가 바뀌었으면 오늘을 다시 읽어 머리글과 진료 카드를 새 오늘로 맞추고, 오늘을 보고 있었으면 약 구역도 새 오늘로 옮김
+     * 실패하면 마지막으로 불러온 내용을 유지하고, 새 오늘로 옮겨 보여 줄 약이 없으면 약 구역에 다시 시도 표시
      */
     fun refresh() {
         if (mutableUiState.value.loadState != LoadState.Loaded) return
         syncToday()
-        viewModelScope.launch { fetchAll() }
+        val state = mutableUiState.value
+        viewModelScope.launch { fetchVisitCards() }
+        viewModelScope.launch { fetchWeek(state.weekStart) }
+        viewModelScope.launch {
+            if (!fetchDailyChecks(state.selectedDate) && mutableUiState.value.dailyChecks == null) {
+                failMedicationIfViewing(state.selectedDate)
+            }
+        }
         viewModelScope.launch { fetchUserName() }
     }
 
@@ -195,12 +203,17 @@ internal class HomeViewModel(
 
     private suspend fun fetchAll(): Boolean {
         val state = mutableUiState.value
-        val visits = viewModelScope.async { visitRepository.getUpcomingVisitCards() }
+        val visits = viewModelScope.async { fetchVisitCards() }
         val week = viewModelScope.async { fetchWeek(state.weekStart) }
         val daily = viewModelScope.async { fetchDailyChecks(state.selectedDate) }
-        val visitResult = visits.await()
-        if (visitResult is ApiResult.Success) mutableUiState.update { it.copy(visitCards = visitResult.data) }
-        return visitResult is ApiResult.Success && week.await() && daily.await()
+        return visits.await() && week.await() && daily.await()
+    }
+
+    private suspend fun fetchVisitCards(): Boolean {
+        val result = visitRepository.getUpcomingVisitCards()
+        if (result !is ApiResult.Success) return false
+        mutableUiState.update { it.copy(visitCards = result.data) }
+        return true
     }
 
     // 응답이 오는 사이 다른 주로 밀었으면 값과 실패 표시 모두 버림

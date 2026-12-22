@@ -22,7 +22,6 @@ import com.itdam.app.domain.rule.planTimeSlotTap
 import com.itdam.app.domain.rule.weekStartOf
 import com.itdam.app.domain.rule.weekToCollapse
 import com.itdam.app.feature.questionnaire.LoadState
-import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,12 +78,17 @@ internal class MedicationRecordViewModel(
     /**
      * 다른 화면에서 돌아올 때 불러오는 표시 없이 다시 조회, 실패하면 마지막으로 불러온 내용 유지
      * 그사이 날짜가 바뀌었으면 오늘을 다시 읽고, 오늘을 보고 있었으면 새 오늘로 옮김
+     * 새 오늘로 옮기면 유지할 기록이 없으므로 실패하면 다시 시도 표시
      */
     fun refresh() {
         // 새 오늘로 옮기면 불러오는 중으로 바뀌므로 옮기기 전에 처음 불러오기를 마쳤는지 봄
         if (mutableUiState.value.loadState != LoadState.Loaded) return
         syncToday()
-        viewModelScope.launch { fetchAll() }
+        val date = mutableUiState.value.selectedDate
+        viewModelScope.launch { fetchVisibleDates() }
+        viewModelScope.launch {
+            if (!fetchDailyChecks(date) && mutableUiState.value.dailyChecks == null) failIfViewing(date)
+        }
     }
 
     /** 날짜를 누르면 그날 기록으로 바뀜, 펼친 달력에서 흐린 앞뒤 달 날짜를 누르면 달도 넘김 */
@@ -206,13 +210,6 @@ internal class MedicationRecordViewModel(
 
     private fun failIfViewing(date: LocalDate) {
         mutableUiState.update { if (it.selectedDate == date) it.copy(loadState = LoadState.LoadFailed) else it }
-    }
-
-    private suspend fun fetchAll() {
-        val dates = viewModelScope.async { fetchVisibleDates() }
-        val daily = viewModelScope.async { fetchDailyChecks(mutableUiState.value.selectedDate) }
-        dates.await()
-        daily.await()
     }
 
     /**
