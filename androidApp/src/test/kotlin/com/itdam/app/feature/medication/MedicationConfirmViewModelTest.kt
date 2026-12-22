@@ -11,6 +11,7 @@ import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.rule.MedicationBundleSaveBlock
 import com.itdam.app.domain.rule.MedicationDraft
+import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -206,5 +207,146 @@ class MedicationConfirmViewModelTest {
 
         assertTrue(viewModel.requestLeave())
         assertTrue(viewModel.uiState.value.isLeaveDialogOpen)
+    }
+
+    private suspend fun savedBundle(vararg drafts: MedicationDraft): MedicationBundle =
+        assertNotNull(
+            repository
+                .createBundle(
+                    MedicationBundleInput(
+                        name = "감기약",
+                        startDate = LocalDate(2026, 12, 20),
+                        isNotificationEnabled = true,
+                        medications = drafts.map { it.toInput() },
+                    ),
+                ).getOrNull(),
+        )
+
+    private fun editingViewModel(
+        bundleId: String,
+        repository: MedicationBundleRepository = this.repository,
+    ) = MedicationConfirmViewModel(
+        bundleName = null,
+        editingBundleId = bundleId,
+        medicationBundleRepository = repository,
+        timeProvider = timeProvider,
+    )
+
+    @Test
+    fun editing_opensFilledWithoutUnsavedInput() =
+        runTest {
+            val state = editingViewModel(savedBundle(daily).id).uiState.value
+
+            assertTrue(state.isEditing)
+            assertEquals("감기약", state.form.name)
+            assertEquals(LocalDate(2026, 12, 20), state.form.startDate)
+            assertEquals(true, state.form.isNotificationEnabled)
+            assertFalse(state.hasInput)
+            assertTrue(state.canSave)
+        }
+
+    @Test
+    fun editing_savesNameAndMedicationsKeepingIds() =
+        runTest {
+            val bundle = savedBundle(daily)
+            val viewModel = editingViewModel(bundle.id)
+
+            viewModel.changeBundleName("")
+            assertEquals(MedicationBundleSaveBlock.NO_NAME, viewModel.uiState.value.saveBlock)
+            viewModel.changeBundleName("바꾼 이름")
+            viewModel.add(asNeeded)
+            assertTrue(viewModel.uiState.value.hasInput)
+            // 누르기 전에는 저장된 묶음 그대로
+            assertEquals("감기약", repository.getBundle(bundle.id).getOrNull()?.name)
+            viewModel.save()
+
+            val saved = assertIs<MedicationConfirmEvent.Saved>(viewModel.events.first()).bundle
+            assertEquals(bundle.id, saved.id)
+            assertEquals("바꾼 이름", repository.getBundle(bundle.id).getOrNull()?.name)
+            assertEquals(bundle.medications.single().id, saved.medications.first().id)
+            assertEquals(2, saved.medications.size)
+        }
+
+    @Test
+    fun editing_asNeededOnlyBundleAsksNotificationAfterAddingDaily() =
+        runTest {
+            val viewModel = editingViewModel(savedBundle(asNeeded).id)
+            assertTrue(viewModel.uiState.value.canSave)
+
+            viewModel.add(daily)
+
+            assertEquals(MedicationBundleSaveBlock.NOTIFICATION_NOT_ANSWERED, viewModel.uiState.value.saveBlock)
+        }
+
+    @Test
+    fun deleteBundle_asksThenDeletes() =
+        runTest {
+            val bundle = savedBundle(daily)
+            val viewModel = editingViewModel(bundle.id)
+
+            viewModel.requestDeleteBundle()
+            viewModel.dismissDeleteBundleDialog()
+            assertNotNull(repository.getBundle(bundle.id).getOrNull())
+
+            viewModel.requestDeleteBundle()
+            viewModel.deleteBundle()
+
+            assertEquals(MedicationConfirmEvent.Deleted(bundle.id), viewModel.events.first())
+            assertNull(repository.getBundle(bundle.id).getOrNull())
+        }
+
+    @Test
+    fun deleteFailure_keepsScreenAndAllowsRetry() =
+        runTest {
+            val failing =
+                object : MedicationBundleRepository by repository {
+                    override suspend fun deleteBundle(bundleId: String): ApiResult<Unit> = ApiResult.NetworkError(IllegalStateException())
+                }
+            val viewModel = editingViewModel(savedBundle(daily).id, failing)
+
+            viewModel.deleteBundle()
+
+            assertEquals(MedicationConfirmEvent.SaveFailed, viewModel.events.first())
+            assertTrue(viewModel.uiState.value.canSave)
+        }
+
+    @Test
+    fun editingLoadFailure_canRetry() =
+        runTest {
+            val bundle = savedBundle(daily)
+            var isFailing = true
+            val flaky =
+                object : MedicationBundleRepository by repository {
+                    override suspend fun getBundle(bundleId: String): ApiResult<MedicationBundle> =
+                        if (isFailing) ApiResult.NetworkError(IllegalStateException()) else repository.getBundle(bundleId)
+                }
+            val viewModel = editingViewModel(bundle.id, flaky)
+            assertEquals(LoadState.LoadFailed, viewModel.uiState.value.loadState)
+            assertFalse(viewModel.uiState.value.canSave)
+
+            isFailing = false
+            viewModel.load()
+
+            assertEquals(LoadState.Loaded, viewModel.uiState.value.loadState)
+            assertEquals("감기약", viewModel.uiState.value.form.name)
+        }
+
+    @Test
+    fun sheet_knowsWhetherDraftChanged() {
+        val viewModel = viewModel()
+        viewModel.addMedication()
+        assertEquals(
+            false,
+            viewModel.uiState.value.editing
+                ?.hasChanges,
+        )
+
+        viewModel.changeDraft(daily)
+
+        assertEquals(
+            true,
+            viewModel.uiState.value.editing
+                ?.hasChanges,
+        )
     }
 }

@@ -24,6 +24,11 @@ class MedicationBundleRulesTest {
     }
 
     @Test
+    fun saveBlock_needsBundleNameFirst() {
+        assertEquals(MedicationBundleSaveBlock.NO_NAME, medicationBundleSaveBlock(" ", listOf(daily), isNotificationEnabled = true))
+    }
+
+    @Test
     fun asNeededOnlyBundle_doesNotAskNotification() {
         assertFalse(asksMedicationNotification(listOf(asNeeded)))
         assertNull(medicationBundleSaveBlock("감기약", listOf(asNeeded), isNotificationEnabled = null))
