@@ -3,6 +3,7 @@ package com.itdam.app.data
 import com.itdam.app.core.config.AppConfig
 import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.data.fake.FakeAuthRepository
+import com.itdam.app.data.fake.FakeEnvelopeReadRepository
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationCheckRepository
 import com.itdam.app.data.fake.FakeMedicationStore
@@ -11,6 +12,7 @@ import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.repository.AuthRepository
+import com.itdam.app.domain.repository.EnvelopeReadRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
@@ -38,6 +40,7 @@ public fun dataModule(config: AppConfig): Module =
         repository<MedicationBundleRepository>(config, mock = { FakeMedicationBundleRepository(store = get()) })
         repository<VisitRepository>(config, mock = { FakeVisitRepository(timeProvider = get()) })
         repository<MedicationCheckRepository>(config, mock = { FakeMedicationCheckRepository(store = get()) })
+        repository<EnvelopeReadRepository>(config, mock = { FakeEnvelopeReadRepository() })
         repository<ShareLinkRepository>(config, mock = { FakeShareLinkRepository(timeProvider = get()) })
     }
 
