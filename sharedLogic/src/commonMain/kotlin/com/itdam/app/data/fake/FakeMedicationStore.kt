@@ -5,6 +5,7 @@ import com.itdam.app.core.time.today
 import com.itdam.app.domain.model.Medication
 import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.model.MedicationBundleInput
+import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.MedicationTiming
 import com.itdam.app.domain.rule.asksMedicationNotification
@@ -14,7 +15,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 
 /**
- * mock 저장소들이 함께 보는 약 묶음, 등록하거나 지운 묶음이 홈과 복약 기록의 체크에도 바로 반영됨
+ * mock 저장소들이 함께 보는 약 묶음, 등록하거나 고치고 지운 묶음이 홈과 복약 기록의 체크에도 바로 반영됨
  * 처음 쓸 때의 오늘을 기준으로 가상 묶음 세 개로 시작
  * 묶음 이름은 화면정의서 02-01 그림의 예시 값, 약 이름은 실제 약이 아닌 가상 이름
  * 임시 - 약 묶음 · 복약 API 배포되면 실제 저장소로 교체
@@ -30,51 +31,113 @@ public class FakeMedicationStore(
 
     /** 지우지 않은 묶음, 등록한 순서 */
     internal val bundles: List<MedicationBundle>
-        get() = stored.filter { it.deletedOn == null }.map { it.bundle }
+        get() = stored.mapNotNull { it.current }
 
-    /** [date]에 먹던 묶음, 지운 묶음은 지운 날부터 빠지고 그 전 날짜에는 그대로 나옴 */
-    internal fun bundlesOn(date: LocalDate): List<MedicationBundle> =
-        stored
-            .filter { date >= it.bundle.startDate && (it.deletedOn == null || date < it.deletedOn) }
-            .map { it.bundle }
+    /** [date]에 먹던 묶음, 고치거나 지운 묶음은 그 전 날짜에는 고치기 전 내용으로 나옴 */
+    internal fun bundlesOn(date: LocalDate): List<MedicationBundle> = stored.mapNotNull { it.on(date) }.filter { date >= it.startDate }
+
+    internal fun find(bundleId: String): MedicationBundle? = bundles.find { it.id == bundleId }
 
     internal fun create(input: MedicationBundleInput): MedicationBundle {
-        val bundle =
-            MedicationBundle(
-                id = "$CREATED_BUNDLE_ID_PREFIX${nextId++}",
-                name = input.name,
-                startDate = input.startDate,
-                // 필요할 때 먹는 약만 든 묶음은 알림을 보내지 않음
-                isNotificationEnabled = input.isNotificationEnabled && asksMedicationNotification(input.medications),
-                medications =
-                    input.medications.map { medication ->
-                        Medication(
-                            id = "$CREATED_MEDICATION_ID_PREFIX${nextId++}",
-                            name = medication.name,
-                            dose = medication.dose,
-                            timeSlots = medication.timeSlots,
-                            timing = medication.timing,
-                            days = medication.days,
-                            storage = medication.storage,
-                            caution = medication.caution,
-                        )
-                    },
-            )
+        val bundle = input.toBundle(id = "$CREATED_BUNDLE_ID_PREFIX${nextId++}")
         stored += StoredBundle(bundle)
         return bundle
     }
 
-    internal fun delete(bundleId: String) {
-        val index = stored.indexOfFirst { it.bundle.id == bundleId && it.deletedOn == null }
-        if (index >= 0) stored[index] = stored[index].copy(deletedOn = timeProvider.today())
+    /** 묶음 전체 수정, 없는 묶음이면 null */
+    internal fun update(
+        bundleId: String,
+        input: MedicationBundleInput,
+    ): MedicationBundle? = replace(bundleId) { input.toBundle(id = bundleId) }
+
+    /** 약 하나만 수정, 없는 약이면 null */
+    internal fun updateMedication(
+        medicationId: String,
+        input: MedicationInput,
+    ): Medication? {
+        val bundle = bundles.find { bundle -> bundle.medications.any { it.id == medicationId } } ?: return null
+        val updated = input.copy(id = medicationId).toMedication()
+        replace(bundle.id) {
+            bundle.copy(medications = bundle.medications.map { if (it.id == medicationId) updated else it })
+        }
+        return updated
     }
 
-    /** 저장한 묶음과 지운 날, 지난 날짜의 기록을 남기려고 지워도 목록에 둠 */
-    private data class StoredBundle(
-        val bundle: MedicationBundle,
-        val deletedOn: LocalDate? = null,
-    )
+    internal fun delete(bundleId: String) {
+        val index = indexOfCurrent(bundleId)
+        if (index >= 0) stored[index] = stored[index].closedOn(timeProvider.today())
+    }
+
+    private fun replace(
+        bundleId: String,
+        change: () -> MedicationBundle,
+    ): MedicationBundle? {
+        val index = indexOfCurrent(bundleId)
+        if (index < 0) return null
+        val changed = change()
+        stored[index] = stored[index].changedOn(timeProvider.today(), changed)
+        return changed
+    }
+
+    private fun indexOfCurrent(bundleId: String): Int = stored.indexOfFirst { it.current?.id == bundleId }
+
+    private fun MedicationBundleInput.toBundle(id: String): MedicationBundle =
+        MedicationBundle(
+            id = id,
+            name = name,
+            startDate = startDate,
+            // 필요할 때 먹는 약만 든 묶음은 알림을 보내지 않음
+            isNotificationEnabled = isNotificationEnabled && asksMedicationNotification(medications),
+            medications = medications.map { it.toMedication() },
+        )
+
+    private fun MedicationInput.toMedication(): Medication =
+        Medication(
+            id = id ?: "$CREATED_MEDICATION_ID_PREFIX${nextId++}",
+            name = name,
+            dose = dose,
+            timeSlots = timeSlots,
+            timing = timing,
+            days = days,
+            storage = storage,
+            caution = caution,
+        )
 }
+
+/**
+ * 저장한 묶음 하나의 지금 내용과 지난 내용
+ * 고치거나 지우면 오늘부터 적용하고, 어제까지는 [past]의 내용으로 기록을 보여 줌
+ *
+ * @param current 지금 내용, 지웠으면 null
+ * @param past 고치거나 지우기 전 내용과 그 내용이 끝난 날(그날부터 다음 내용), 오래된 것부터
+ */
+private data class StoredBundle(
+    val current: MedicationBundle?,
+    val past: List<PastBundle> = emptyList(),
+) {
+    fun on(date: LocalDate): MedicationBundle? = past.firstOrNull { date < it.endedOn }?.bundle ?: current
+
+    fun closedOn(today: LocalDate): StoredBundle = StoredBundle(current = null, past = pastUntil(today))
+
+    // 먹기 시작한 날은 바로잡은 값이라 지난 내용에도 반영
+    fun changedOn(
+        today: LocalDate,
+        changed: MedicationBundle,
+    ): StoredBundle =
+        StoredBundle(
+            current = changed,
+            past = pastUntil(today).map { it.copy(bundle = it.bundle.copy(startDate = changed.startDate)) },
+        )
+
+    // 같은 날 여러 번 고치면 그날 처음 고치기 전의 내용만 남김
+    private fun pastUntil(today: LocalDate): List<PastBundle> =
+        if (current == null || past.lastOrNull()?.endedOn == today) past else past + PastBundle(current, endedOn = today)
+}
+
+private data class PastBundle(
+    val bundle: MedicationBundle,
+    val endedOn: LocalDate,
+)
 
 /** [date]에 매일 먹는 약인지, 끝나는 날이 지났거나 필요할 때 먹는 약이면 거짓 */
 internal fun MedicationBundle.isDailyOn(

@@ -1,5 +1,6 @@
 package com.itdam.app.domain.rule
 
+import com.itdam.app.domain.model.Medication
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationStorage
 import com.itdam.app.domain.model.MedicationTimeSlot
@@ -103,6 +104,19 @@ public data class MedicationDraft(
             id = id,
         )
 }
+
+/** 저장된 약을 고칠 때 쓸 값, id를 남겨 같은 약으로 저장 */
+public fun Medication.toInput(): MedicationInput =
+    MedicationInput(
+        name = name,
+        dose = dose,
+        timeSlots = timeSlots,
+        timing = timing,
+        days = days,
+        storage = storage,
+        caution = caution,
+        id = id,
+    )
 
 /** 목록에 있는 약을 04-06 시트에서 고칠 때 채워 넣을 값 */
 public fun MedicationInput.toDraft(): MedicationDraft =
