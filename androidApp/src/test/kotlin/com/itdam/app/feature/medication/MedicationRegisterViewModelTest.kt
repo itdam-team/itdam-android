@@ -146,4 +146,26 @@ class MedicationRegisterViewModelTest {
             assertEquals("복용 시작: 12월 22일 / 1일 1회 7일분", card.startText())
             assertTrue(viewModel.uiState.value.canGoNext)
         }
+
+    @Test
+    fun editedAndDeletedBundles_updateTheirCards() =
+        runTest {
+            val cold = saveBundle("감기약", medication())
+            val pressure = saveBundle("혈압약", medication())
+            viewModel.onBundleSaved(cold)
+            viewModel.onBundleSaved(pressure)
+            viewModel.changeBundleName("적던 이름")
+
+            viewModel.onBundleUpdated(cold.copy(name = "바꾼 이름"))
+            assertEquals(
+                listOf("바꾼 이름", "혈압약"),
+                viewModel.uiState.value.savedBundles
+                    .map { it.name },
+            )
+            assertEquals("적던 이름", viewModel.uiState.value.bundleName)
+
+            viewModel.onBundleDeleted(cold.id)
+            viewModel.onBundleDeleted(pressure.id)
+            assertFalse(viewModel.uiState.value.canGoNext)
+        }
 }
