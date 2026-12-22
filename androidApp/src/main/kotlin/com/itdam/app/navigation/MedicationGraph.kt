@@ -8,6 +8,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.itdam.app.feature.medication.MedicationConfirmScreen
+import com.itdam.app.feature.medication.MedicationListScreen
 import com.itdam.app.feature.medication.MedicationRecordScreen
 import com.itdam.app.feature.medication.MedicationRegisterDoneScreen
 import com.itdam.app.feature.medication.MedicationRegisterScreen
@@ -24,18 +25,11 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
         )
     }
     composable<MedicationListRoute> {
-        PlaceholderScreen(
-            info = ScreenInfo.MEDICATION_LIST,
-            actions =
-                listOf(
-                    PlaceholderAction(MEDICATION_RECORD_TAB, ScreenInfo.MEDICATION_RECORD) {
-                        navController.switchMedicationTab(MedicationRecordRoute)
-                    },
-                    PlaceholderAction(EDIT, sheet = medicationEditSheet()),
-                    PlaceholderAction(ADD_MEDICATION, ScreenInfo.MEDICATION_REGISTER) {
-                        navController.navigateOrReturn(MedicationRegisterRoute)
-                    },
-                ),
+        MedicationListScreen(
+            onBack = { navController.popBackStack() },
+            onOpenMedicationRecord = { navController.switchMedicationTab(MedicationRecordRoute) },
+            onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
+            onEditBundle = { bundleId -> navController.navigateOrReturn(MedicationConfirmRoute(editingBundleId = bundleId)) },
         )
     }
     composable<MedicationRegisterRoute> {
@@ -88,10 +82,3 @@ private fun NavController.finishMedicationRegister() {
         replaceCurrent(MedicationRegisterDoneRoute(returnsHome = opener == null || opener.hasRoute<HomeRoute>()))
     }
 }
-
-/** 04-06 직접 입력 / 수정 시트, 04-02 임시 화면에서 열면 닫기만 표시 */
-private fun medicationEditSheet(): PlaceholderSheet = PlaceholderSheet(ScreenInfo.MEDICATION_EDIT_SHEET, emptyList())
-
-private const val MEDICATION_RECORD_TAB = "복약 기록 탭"
-private const val EDIT = "수정하기"
-private const val ADD_MEDICATION = "약 추가하기"

@@ -308,7 +308,7 @@ private fun ExpandButton(
 
 /** 용법 칩(옅은 파랑) · 『필요할 때만』 칩(회색) */
 @Composable
-private fun SmallChip(
+internal fun SmallChip(
     text: String,
     isAsNeeded: Boolean,
 ) {

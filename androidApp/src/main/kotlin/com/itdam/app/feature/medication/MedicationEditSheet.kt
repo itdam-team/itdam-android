@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,6 +51,7 @@ import kotlinx.datetime.LocalDate
  * 04-06 직접 입력 / 수정 시트, 약 하나의 이름 · 투약량 · 시간대 · 용법 · 투약일수 · 주의사항 입력
  * 칸의 순서는 화면정의서 04-06 "칸의 순서"
  * [isNew]면 버튼이 [약 등록하기], 아니면 [약 수정하기], [onDelete]가 있으면 그 왼쪽에 [이 약 삭제]
+ * 바로 저장하는 04-02는 저장하는 동안 [isSaving]으로 버튼을 끄고, 실패하면 [toastHostState]로 시트 안에 토스트
  * 적거나 고친 것이 있으면([hasChanges]) 끌어서는 닫히지 않고, [닫기] · 바깥 · 뒤로 가기는 "저장하지 않고 나갈까요?"를 물은 뒤 닫음
  */
 @Composable
@@ -62,18 +64,22 @@ internal fun MedicationEditSheet(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
+    isSaving: Boolean = false,
+    toastHostState: SnackbarHostState? = null,
 ) {
     var isCloseDialogOpen by rememberSaveable { mutableStateOf(false) }
     ItdamBottomSheet(
         onDismiss = onDismiss,
         title = TITLE,
-        dismissible = !hasChanges,
-        onBlockedDismiss = { isCloseDialogOpen = true },
+        toastHostState = toastHostState,
+        dismissible = !hasChanges && !isSaving,
+        onBlockedDismiss = { if (!isSaving) isCloseDialogOpen = true },
     ) {
         MedicationEditContent(
             draft = draft,
             startDate = startDate,
             isNew = isNew,
+            canConfirm = draft.isComplete && !isSaving,
             onDraftChange = onDraftChange,
             onConfirm = onConfirm,
             onDelete = onDelete,
@@ -96,6 +102,7 @@ private fun ColumnScope.MedicationEditContent(
     draft: MedicationDraft,
     startDate: LocalDate,
     isNew: Boolean,
+    canConfirm: Boolean,
     onDraftChange: (MedicationDraft) -> Unit,
     onConfirm: () -> Unit,
     onDelete: (() -> Unit)?,
@@ -141,7 +148,7 @@ private fun ColumnScope.MedicationEditContent(
         DaysSection(draft = draft, startDate = startDate, onDraftChange = onDraftChange)
         CautionSection(draft = draft, onDraftChange = onDraftChange)
     }
-    ConfirmButtons(isNew = isNew, canConfirm = draft.isComplete, onConfirm = onConfirm, onDelete = onDelete)
+    ConfirmButtons(isNew = isNew, canConfirm = canConfirm, onConfirm = onConfirm, onDelete = onDelete)
 }
 
 /** 이름표와 그 아래 칩 줄, 넘치면 다음 줄로 내림 */
@@ -327,6 +334,7 @@ private fun MedicationEditPreviewContent(
                     draft = draft,
                     startDate = LocalDate(2026, 11, 20),
                     isNew = onDelete == null,
+                    canConfirm = draft.isComplete,
                     onDraftChange = {},
                     onConfirm = {},
                     onDelete = onDelete,
