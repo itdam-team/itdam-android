@@ -1,5 +1,6 @@
 package com.itdam.app.feature.medication
 
+import com.itdam.app.domain.model.EnvelopeReading
 import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.rule.MedicationBundleSaveBlock
@@ -15,27 +16,46 @@ import kotlinx.datetime.LocalDate
  * @param form 지금 화면에 적힌 값
  * @param initialForm 화면을 열 때의 값, 저장하지 않은 입력이 있는지 견줌
  * @param isEditing 저장된 약봉투를 고치는 상태인지, 묶음 이름 칸과 [약봉투 삭제]를 보임
+ * @param readMedications 약봉투 사진에서 읽은 그대로의 약, 사진으로 들어오지 않았으면 null
+ * @param isStartDatePicked 먹기 시작한 날을 직접 골랐는지, 골랐으면 다시 촬영해도 그대로 둠
  */
 internal data class MedicationConfirmUiState(
     val today: LocalDate,
     val form: MedicationBundleForm,
     val initialForm: MedicationBundleForm = form,
     val isEditing: Boolean = false,
+    val readMedications: List<MedicationDraft>? = null,
+    val isStartDatePicked: Boolean = false,
     val loadState: LoadState = LoadState.Loaded,
     val editing: EditingMedication? = null,
     val isDeleteDialogOpen: Boolean = false,
     val isDeleteBundleDialogOpen: Boolean = false,
     val isCalendarOpen: Boolean = false,
     val isLeaveDialogOpen: Boolean = false,
+    val isRetakeDialogOpen: Boolean = false,
     val isSaving: Boolean = false,
 ) {
+    /** 약봉투 사진으로 들어온 상태인지, [다시 촬영하기]를 보임 */
+    val isFromPhoto: Boolean
+        get() = readMedications != null
+
+    /** 읽은 약을 고치거나 더하고 뺐는지, 다시 촬영하기 전에 확인 */
+    val hasMedicationChanges: Boolean
+        get() = readMedications != null && form.medications != readMedications
+
     /** 복약 알림 질문을 보일지, 필요할 때 먹는 약만 있으면 숨김 */
     val asksNotification: Boolean
-        get() = asksMedicationNotification(form.medications)
+        get() = asksMedicationNotification(form.inputs)
 
     /** [저장하기]를 누를 수 없는 이유, 버튼 위에 한 줄로 보여 줌 */
     val saveBlock: MedicationBundleSaveBlock?
-        get() = medicationBundleSaveBlock(form.name, form.medications, form.isNotificationEnabled)
+        get() =
+            medicationBundleSaveBlock(
+                bundleName = form.name,
+                medications = form.inputs,
+                isNotificationEnabled = form.isNotificationEnabled,
+                hasUnchecked = form.medications.any { it.needsCheck.isNotEmpty() },
+            )
 
     /** [저장하기]를 누를 수 있는지 */
     val canSave: Boolean
@@ -55,7 +75,21 @@ internal data class MedicationBundleForm(
     val name: String,
     val startDate: LocalDate,
     val isNotificationEnabled: Boolean? = null,
-    val medications: List<MedicationInput> = emptyList(),
+    val medications: List<MedicationDraft> = emptyList(),
+) {
+    /** 저장할 약 목록 */
+    val inputs: List<MedicationInput>
+        get() = medications.map { it.toInput() }
+}
+
+/**
+ * 사진에서 읽은 약봉투
+ *
+ * @param capturedOn 찍거나 고른 날, 조제일자를 읽지 못했을 때 먹기 시작한 날로 씀
+ */
+internal data class CapturedEnvelope(
+    val reading: EnvelopeReading,
+    val capturedOn: LocalDate,
 )
 
 /**

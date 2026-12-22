@@ -57,6 +57,7 @@ internal val appModule: Module =
             MedicationConfirmViewModel(
                 bundleName = params[0],
                 editingBundleId = params[1],
+                envelope = params[2],
                 medicationBundleRepository = get(),
                 timeProvider = get(),
             )

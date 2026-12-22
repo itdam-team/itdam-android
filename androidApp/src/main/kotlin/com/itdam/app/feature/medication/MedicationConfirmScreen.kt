@@ -36,6 +36,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.rule.MedicationBundleSaveBlock
+import com.itdam.app.domain.rule.toDraft
 import com.itdam.app.feature.questionnaire.DeleteConfirmDialog
 import com.itdam.app.feature.questionnaire.LoadState
 import com.itdam.app.feature.visit.VisitDateSheet
@@ -59,7 +60,7 @@ internal fun MedicationConfirmScreen(
     onDeleted: (bundleId: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: MedicationConfirmViewModel = koinViewModel { parametersOf(bundleName, editingBundleId) },
+    viewModel: MedicationConfirmViewModel = koinViewModel { parametersOf(bundleName, editingBundleId, null) },
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val toastHostState = remember { SnackbarHostState() }
@@ -250,7 +251,7 @@ private fun ConfirmForm(
             NotificationQuestion(selected = form.isNotificationEnabled, onSelect = actions.onNotificationSelect)
         }
         MedicationSection(
-            medications = form.medications,
+            medications = form.inputs,
             startDate = form.startDate,
             listLabel = if (uiState.isEditing) SAVED_LIST_LABEL else NEW_LIST_LABEL,
             onEdit = actions.onEdit,
@@ -305,6 +306,7 @@ private val MedicationBundleSaveBlock.reason: String
         when (this) {
             MedicationBundleSaveBlock.NO_NAME -> NO_NAME_REASON
             MedicationBundleSaveBlock.NO_MEDICATION -> NO_MEDICATION_REASON
+            MedicationBundleSaveBlock.NEEDS_CHECK -> NEEDS_CHECK_REASON
             MedicationBundleSaveBlock.NOTIFICATION_NOT_ANSWERED -> NOTIFICATION_REASON
         }
 
@@ -341,6 +343,7 @@ private const val DELETE_DIALOG_TITLE = "이 약을 삭제할까요?"
 // 임시 - 화면정의서에 이유 문구 없음, 문구 확정되면 교체
 private const val NO_NAME_REASON = "약 이름을 적어 주세요"
 private const val NO_MEDICATION_REASON = "약을 하나 이상 추가해 주세요"
+private const val NEEDS_CHECK_REASON = "확인 필요한 약을 먼저 확인해 주세요"
 private const val NOTIFICATION_REASON = "복약 알림을 받을지 골라 주세요"
 
 private const val LARGE_FONT_SCALE = 2f
@@ -368,7 +371,7 @@ private fun MedicationConfirmScreenPreview() {
     MedicationConfirmPreviewContent(
         MedicationConfirmUiState(
             today = PreviewToday,
-            form = PreviewForm.copy(isNotificationEnabled = true, medications = PreviewMedicationInputs),
+            form = PreviewForm.copy(isNotificationEnabled = true, medications = PreviewMedicationInputs.map { it.toDraft() }),
         ),
     )
 }
@@ -377,7 +380,7 @@ private fun MedicationConfirmScreenPreview() {
 @Composable
 private fun MedicationConfirmScreenLargeFontPreview() {
     MedicationConfirmPreviewContent(
-        MedicationConfirmUiState(today = PreviewToday, form = PreviewForm.copy(medications = PreviewMedicationInputs)),
+        MedicationConfirmUiState(today = PreviewToday, form = PreviewForm.copy(medications = PreviewMedicationInputs.map { it.toDraft() })),
     )
 }
 
@@ -387,7 +390,7 @@ private fun MedicationConfirmScreenEditingPreview() {
     MedicationConfirmPreviewContent(
         MedicationConfirmUiState(
             today = PreviewToday,
-            form = PreviewForm.copy(isNotificationEnabled = true, medications = PreviewMedicationInputs),
+            form = PreviewForm.copy(isNotificationEnabled = true, medications = PreviewMedicationInputs.map { it.toDraft() }),
             isEditing = true,
         ),
     )

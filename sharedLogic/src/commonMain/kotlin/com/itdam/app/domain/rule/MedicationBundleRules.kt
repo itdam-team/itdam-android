@@ -13,6 +13,9 @@ public enum class MedicationBundleSaveBlock {
     /** 목록에 약이 하나도 없음 */
     NO_MEDICATION,
 
+    /** 약봉투 사진에서 읽지 못한 칸을 아직 확인하지 않은 약이 있음 */
+    NEEDS_CHECK,
+
     /** 복약 알림을 받을지 고르지 않음 */
     NOTIFICATION_NOT_ANSWERED,
 }
@@ -21,15 +24,17 @@ public enum class MedicationBundleSaveBlock {
 public fun asksMedicationNotification(medications: List<MedicationInput>): Boolean =
     medications.isEmpty() || medications.any { !it.isAsNeeded }
 
-/** 04-05 [저장하기]를 누를 수 없는 이유, 누를 수 있으면 null */
+/** 04-05 [저장하기]를 누를 수 없는 이유, 누를 수 있으면 null, [hasUnchecked]는 확인이 필요한 약이 남았는지 */
 public fun medicationBundleSaveBlock(
     bundleName: String,
     medications: List<MedicationInput>,
     isNotificationEnabled: Boolean?,
+    hasUnchecked: Boolean = false,
 ): MedicationBundleSaveBlock? =
     when {
         bundleName.isBlank() -> MedicationBundleSaveBlock.NO_NAME
         medications.isEmpty() -> MedicationBundleSaveBlock.NO_MEDICATION
+        hasUnchecked -> MedicationBundleSaveBlock.NEEDS_CHECK
         asksMedicationNotification(medications) && isNotificationEnabled == null -> MedicationBundleSaveBlock.NOTIFICATION_NOT_ANSWERED
         else -> null
     }

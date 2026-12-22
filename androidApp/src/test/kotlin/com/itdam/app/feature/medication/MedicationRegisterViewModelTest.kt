@@ -128,6 +128,7 @@ class MedicationRegisterViewModelTest {
                 MedicationConfirmViewModel(
                     bundleName = "감기약",
                     editingBundleId = null,
+                    envelope = null,
                     medicationBundleRepository = listFailing,
                     timeProvider = timeProvider,
                 )

@@ -27,10 +27,12 @@ import kotlinx.datetime.LocalDate
 /**
  * 04-05 약봉투 내용이 맞나요?, 약을 하나씩 넣거나 고쳐 [저장하기]에서 묶음 전체를 한 번에 저장
  * [editingBundleId]가 있으면 저장된 약봉투를 불러와 고치는 상태, 없으면 04-04에서 적은 [bundleName]으로 새로 등록
+ * [envelope]이 있으면 사진에서 읽은 약이 채워진 채로 시작
  */
 internal class MedicationConfirmViewModel(
     bundleName: String?,
     private val editingBundleId: String?,
+    envelope: CapturedEnvelope?,
     private val medicationBundleRepository: MedicationBundleRepository,
     timeProvider: TimeProvider,
 ) : ViewModel() {
@@ -51,7 +53,32 @@ internal class MedicationConfirmViewModel(
     val events: Flow<MedicationConfirmEvent> = eventChannel.receiveAsFlow()
 
     init {
+        envelope?.let(::applyEnvelope)
         load()
+    }
+
+    /**
+     * 사진에서 읽은 약으로 목록을 채움, 다시 촬영해 읽기에 성공했을 때도 이 함수
+     * 먹기 시작한 날은 조제일자(못 읽었으면 찍은 날)로 바꾸되 직접 고른 날은 그대로, 알림 답도 그대로 둠
+     */
+    fun applyEnvelope(envelope: CapturedEnvelope) {
+        val medications = envelope.reading.medications.map { it.toDraft() }
+        mutableUiState.update { state ->
+            val startDate = if (state.isStartDatePicked) state.form.startDate else envelope.reading.dispensingDate ?: envelope.capturedOn
+            state.copy(form = state.form.copy(startDate = startDate, medications = medications), readMedications = medications)
+        }
+    }
+
+    /** [다시 촬영하기], 고친 것이 있으면 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓 */
+    fun requestRetake(): Boolean {
+        if (!mutableUiState.value.hasMedicationChanges) return false
+        mutableUiState.update { it.copy(isRetakeDialogOpen = true) }
+        return true
+    }
+
+    /** 다시 촬영 확인 팝업을 닫음, 목록은 새로 읽기에 성공할 때까지 그대로 */
+    fun dismissRetakeDialog() {
+        mutableUiState.update { it.copy(isRetakeDialogOpen = false) }
     }
 
     /** 고치는 상태면 저장된 약봉투를 불러와 채움, 불러오기 실패 뒤 [다시 시도]도 이 함수 */
@@ -89,7 +116,7 @@ internal class MedicationConfirmViewModel(
 
     /** 달력의 [선택 완료], 약마다 끝나는 날도 이 날부터 다시 셈 */
     fun selectStartDate(date: LocalDate) {
-        mutableUiState.update { it.copy(form = it.form.copy(startDate = date), isCalendarOpen = false) }
+        mutableUiState.update { it.copy(form = it.form.copy(startDate = date), isStartDatePicked = true, isCalendarOpen = false) }
     }
 
     /** [받을게요] · [안 받을게요] */
@@ -106,7 +133,7 @@ internal class MedicationConfirmViewModel(
     fun editMedication(index: Int) {
         mutableUiState.update { state ->
             val medication = state.form.medications.getOrNull(index) ?: return@update state
-            state.copy(editing = EditingMedication(initial = medication.toDraft(), index = index))
+            state.copy(editing = EditingMedication(initial = medication, index = index))
         }
     }
 
@@ -124,7 +151,8 @@ internal class MedicationConfirmViewModel(
     fun confirmMedication() {
         mutableUiState.update { state ->
             val editing = state.editing?.takeIf { it.draft.isComplete } ?: return@update state
-            val input = editing.draft.toInput()
+            // 시트에서 확인하고 눌렀으므로 읽지 못한 칸 표시를 지움
+            val input = editing.draft.copy(needsCheck = emptySet())
             val medications =
                 if (editing.index == null) {
                     state.form.medications + input
@@ -166,7 +194,7 @@ internal class MedicationConfirmViewModel(
                 name = state.form.name.trim(),
                 startDate = state.form.startDate,
                 isNotificationEnabled = state.asksNotification && state.form.isNotificationEnabled == true,
-                medications = state.form.medications,
+                medications = state.form.inputs,
             )
         request {
             val result =
@@ -230,11 +258,11 @@ internal class MedicationConfirmViewModel(
 
 // 필요할 때 먹는 약만 든 묶음은 알림을 묻지 않았으므로 고르지 않은 것으로 채움
 private fun MedicationBundle.toForm(): MedicationBundleForm {
-    val inputs = medications.map { it.toInput() }
+    val drafts = medications.map { it.toInput().toDraft() }
     return MedicationBundleForm(
         name = name,
         startDate = startDate,
-        isNotificationEnabled = isNotificationEnabled.takeIf { asksMedicationNotification(inputs) },
-        medications = inputs,
+        isNotificationEnabled = isNotificationEnabled.takeIf { asksMedicationNotification(medications.map { it.toInput() }) },
+        medications = drafts,
     )
 }

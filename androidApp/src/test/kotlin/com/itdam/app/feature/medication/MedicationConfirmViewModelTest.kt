@@ -55,6 +55,7 @@ class MedicationConfirmViewModelTest {
         MedicationConfirmViewModel(
             bundleName = "감기약",
             editingBundleId = null,
+            envelope = null,
             medicationBundleRepository = repository,
             timeProvider = timeProvider,
         )
@@ -228,6 +229,7 @@ class MedicationConfirmViewModelTest {
     ) = MedicationConfirmViewModel(
         bundleName = null,
         editingBundleId = bundleId,
+        envelope = null,
         medicationBundleRepository = repository,
         timeProvider = timeProvider,
     )

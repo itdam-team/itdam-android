@@ -1,10 +1,12 @@
 package com.itdam.app.domain.rule
 
 import com.itdam.app.domain.model.Medication
+import com.itdam.app.domain.model.MedicationField
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationStorage
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.MedicationTiming
+import com.itdam.app.domain.model.ReadMedication
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
@@ -34,6 +36,9 @@ public object MedicationLimits {
 /**
  * 04-06 시트에 적는 중인 약
  * 필요할 때 먹는 약이나 계속 먹는 약으로 바꿔 투약일수가 꺼져도 적어 둔 [days]는 남겨, 되돌리면 그대로 살림
+ *
+ * @param needsCheck 약봉투 사진에서 읽지 못해 확인이 필요한 칸, 사용자가 시트에서 확인하면 비움
+ * @param timingText 약봉투에 적힌 복용 시점 글자 그대로, 사진으로 읽은 약에만 있음
  */
 public data class MedicationDraft(
     public val name: String = "",
@@ -45,7 +50,20 @@ public data class MedicationDraft(
     public val storage: MedicationStorage? = null,
     public val caution: String = "",
     public val id: String? = null,
+    public val needsCheck: Set<MedicationField> = emptySet(),
+    public val timingText: String? = null,
 ) {
+    /** 시트에서 그 칸에 "확인 필요"를 보일지, 읽지 못한 칸이 아직 비어 있을 때 */
+    public fun isUnread(field: MedicationField): Boolean =
+        field in needsCheck &&
+            when (field) {
+                MedicationField.NAME -> name.isBlank()
+                MedicationField.DOSE -> dose.isBlank()
+                MedicationField.TIME_SLOTS -> timeSlots.isEmpty()
+                MedicationField.TIMING -> timing == null
+                MedicationField.DAYS -> isDaysEnabled && days == null
+            }
+
     /** [필요할 때]를 골랐는지 */
     public val isAsNeeded: Boolean
         get() = MedicationTimeSlot.AS_NEEDED in timeSlots
@@ -104,6 +122,21 @@ public data class MedicationDraft(
             id = id,
         )
 }
+
+/** 약봉투에서 읽은 약, 읽지 못한 칸은 비워 두고 확인이 필요한 것으로 남김 */
+public fun ReadMedication.toDraft(): MedicationDraft =
+    MedicationDraft(
+        name = name.orEmpty(),
+        dose = dose.orEmpty(),
+        timeSlots = timeSlots,
+        timing = timing,
+        days = days,
+        isContinuous = isContinuous,
+        storage = storage,
+        caution = caution.orEmpty(),
+        needsCheck = needsCheck,
+        timingText = timingText,
+    )
 
 /** 저장된 약을 고칠 때 쓸 값, id를 남겨 같은 약으로 저장 */
 public fun Medication.toInput(): MedicationInput =
