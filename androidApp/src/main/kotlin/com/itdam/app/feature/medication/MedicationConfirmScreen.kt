@@ -34,8 +34,8 @@ import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.MedicationBundle
-import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.rule.MedicationBundleSaveBlock
+import com.itdam.app.domain.rule.MedicationDraft
 import com.itdam.app.domain.rule.toDraft
 import com.itdam.app.feature.questionnaire.DeleteConfirmDialog
 import com.itdam.app.feature.questionnaire.LoadState
@@ -251,7 +251,7 @@ private fun ConfirmForm(
             NotificationQuestion(selected = form.isNotificationEnabled, onSelect = actions.onNotificationSelect)
         }
         MedicationSection(
-            medications = form.inputs,
+            medications = form.medications,
             startDate = form.startDate,
             listLabel = if (uiState.isEditing) SAVED_LIST_LABEL else NEW_LIST_LABEL,
             onEdit = actions.onEdit,
@@ -279,7 +279,7 @@ private fun NotificationQuestion(
 /** 넣은 약 목록과 바로 아래의 [약 추가하기], 비어 있으면 안내 한 줄 */
 @Composable
 private fun MedicationSection(
-    medications: List<MedicationInput>,
+    medications: List<MedicationDraft>,
     startDate: LocalDate,
     listLabel: String,
     onEdit: (Int) -> Unit,

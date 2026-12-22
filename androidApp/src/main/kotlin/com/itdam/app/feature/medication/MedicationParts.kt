@@ -43,17 +43,18 @@ import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationStorage
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.MedicationTiming
-import com.itdam.app.domain.rule.medicationEndDate
+import com.itdam.app.domain.rule.MedicationDraft
+import com.itdam.app.domain.rule.toDraft
 import com.itdam.app.feature.home.monthDayText
 import kotlinx.datetime.LocalDate
 
 /**
  * 약 한 줄, 왼쪽 알약 아이콘 · 이름 · 먹는 양 칩과 아래에 용법 · 시간대 · 보관 · 끝나는 날 칩, 오른쪽 연필
- * 끝나는 날은 [startDate]부터 셈
+ * 끝나는 날은 [startDate]부터 셈, 약봉투 사진에서 읽지 못한 칸이 있으면 아래 칩 맨 앞에 "확인 필요"
  */
 @Composable
 internal fun MedicationInfoRow(
-    medication: MedicationInput,
+    medication: MedicationDraft,
     startDate: LocalDate,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
@@ -61,12 +62,15 @@ internal fun MedicationInfoRow(
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
         MedicationTitleRow(
-            title = medication.name,
+            title = medication.name.ifBlank { UNREAD_NAME_TEXT },
             chipText = medication.amountText(),
             onEdit = onEdit,
             editDescription = "${medication.name} $EDIT_DESCRIPTION",
         )
-        InfoTags(tags = listOfNotNull(endedLabel) + medication.tags(startDate))
+        InfoTags(
+            tags = listOfNotNull(endedLabel) + medication.tags(startDate),
+            highlight = NEEDS_CHECK_TEXT.takeIf { medication.needsCheck.isNotEmpty() },
+        )
     }
 }
 
@@ -97,15 +101,17 @@ internal fun MedicationTitleRow(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text = title, style = ItdamTheme.typography.medium16, color = ItdamTheme.colors.textPrimary)
-            Text(
-                text = chipText,
-                style = ItdamTheme.typography.medium10,
-                color = ItdamTheme.colors.textSecondary,
-                modifier =
-                    Modifier
-                        .background(ItdamTheme.colors.bgCanvas, RoundedCornerShape(ItdamTheme.radius.md))
-                        .padding(horizontal = ItdamTheme.spacing.md, vertical = ItdamTheme.spacing.xxs),
-            )
+            if (chipText.isNotEmpty()) {
+                Text(
+                    text = chipText,
+                    style = ItdamTheme.typography.medium10,
+                    color = ItdamTheme.colors.textSecondary,
+                    modifier =
+                        Modifier
+                            .background(ItdamTheme.colors.bgCanvas, RoundedCornerShape(ItdamTheme.radius.md))
+                            .padding(horizontal = ItdamTheme.spacing.md, vertical = ItdamTheme.spacing.xxs),
+                )
+            }
         }
         if (onEdit != null) {
             Box(
@@ -124,18 +130,21 @@ internal fun MedicationTitleRow(
     }
 }
 
-/** 회색 정보 칩 여러 개, 넘치면 다음 줄로 내림 */
+/** 회색 정보 칩 여러 개, 넘치면 다음 줄로 내림, [highlight]는 맨 앞에 파랑 칩으로 표시 */
 @Composable
 internal fun InfoTags(
     tags: List<String>,
     modifier: Modifier = Modifier,
+    highlight: String? = null,
 ) {
-    if (tags.isEmpty()) return
+    if (tags.isEmpty() && highlight == null) return
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
+        highlight?.let { SmallChip(text = it, isAsNeeded = false) }
         tags.forEach { ItdamInfoTag(text = it) }
     }
 }
@@ -177,7 +186,7 @@ internal fun MedicationAddButton(
 /** 약 목록 상자, 약마다 구분선으로 나누고 연필을 누르면 그 자리로 [onEdit], [endedLabel]이 있는 자리의 약은 아래 칩 맨 앞에 표시 */
 @Composable
 internal fun MedicationListBox(
-    medications: List<MedicationInput>,
+    medications: List<MedicationDraft>,
     startDate: LocalDate,
     onEdit: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -255,22 +264,34 @@ internal fun MedicationBottomButton(
 }
 
 /** 이름 옆 칩, 「1정씩 · 2회 · 7일분」에서 없는 값은 뺌 */
-private fun MedicationInput.amountText(): String =
-    listOfNotNull("$dose$DOSE_SUFFIX", timesPerDay?.let { "$it$TIMES_SUFFIX" }, days?.let { "$it$DAYS_SUFFIX" })
-        .joinToString(VALUE_SEPARATOR)
+private fun MedicationDraft.amountText(): String {
+    val input = toInput()
+    return listOfNotNull(
+        input.dose.takeIf { it.isNotEmpty() }?.let { "$it$DOSE_SUFFIX" },
+        input.timesPerDay?.takeIf { it > 0 }?.let { "$it$TIMES_SUFFIX" },
+        input.days?.let { "$it$DAYS_SUFFIX" },
+    ).joinToString(VALUE_SEPARATOR)
+}
 
-/** 아래 칩, 용법 · 시간대 · 보관 · 끝나는 날(없으면 계속 먹어요), 필요할 때 먹는 약은 끝나는 날 없음 */
-private fun MedicationInput.tags(startDate: LocalDate): List<String> =
+/**
+ * 아래 칩, 용법 · 시간대 · 보관 · 끝나는 날(없으면 계속 먹어요), 필요할 때 먹는 약은 끝나는 날 없음
+ * 읽지 못한 시간대와 투약일수는 추측하지 않고 뺌
+ */
+private fun MedicationDraft.tags(startDate: LocalDate): List<String> =
     listOfNotNull(
         timing?.text(),
-        timeSlots.sorted().joinToString(TIME_SLOT_SEPARATOR) { it.text() },
+        timeSlots.sorted().takeIf { it.isNotEmpty() }?.joinToString(TIME_SLOT_SEPARATOR) { it.text() },
         storage?.text(),
         when {
             isAsNeeded -> null
-            else -> days?.let { "${medicationEndDate(startDate, it).monthDayText()}$UNTIL_SUFFIX" } ?: CONTINUOUS_TEXT
+            isContinuous -> CONTINUOUS_TEXT
+            else -> endDate(startDate)?.let { "${it.monthDayText()}$UNTIL_SUFFIX" }
         },
     )
 
+/** 약봉투 사진에서 읽지 못해 확인이 필요한 약과 칸에 붙이는 말 */
+internal const val NEEDS_CHECK_TEXT = "확인 필요"
+private const val UNREAD_NAME_TEXT = "약 이름 확인 필요"
 private const val EDIT_DESCRIPTION = "수정"
 private const val DOSE_SUFFIX = "씩"
 private const val TIMES_SUFFIX = "회"
@@ -313,7 +334,7 @@ private fun MedicationInfoRowPreview() {
     ComponentPreviewSurface {
         Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
             PreviewMedicationInputs.forEach {
-                MedicationInfoRow(medication = it, startDate = LocalDate(2026, 12, 22), onEdit = {})
+                MedicationInfoRow(medication = it.toDraft(), startDate = LocalDate(2026, 12, 22), onEdit = {})
             }
         }
     }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,6 +39,7 @@ import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.model.MedicationField
 import com.itdam.app.domain.model.MedicationStorage
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.MedicationTiming
@@ -112,6 +114,8 @@ private fun ColumnScope.MedicationEditContent(
         modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
     ) {
+        // 이름 칸은 High fi처럼 이름표가 없고, 사진에서 읽지 못했을 때만 확인이 필요하다고 표시
+        if (draft.isUnread(MedicationField.NAME)) SectionLabel(text = NAME_LABEL, needsCheck = true)
         ItdamTextField(
             value = draft.name,
             onValueChange = { onDraftChange(draft.copy(name = it.take(MedicationLimits.NAME_MAX_LENGTH))) },
@@ -119,14 +123,21 @@ private fun ColumnScope.MedicationEditContent(
             spokenLabel = NAME_LABEL,
             modifier = Modifier.fillMaxWidth(),
         )
-        ItdamTextField(
-            value = draft.dose,
-            onValueChange = { onDraftChange(draft.copy(dose = it.take(MedicationLimits.DOSE_MAX_LENGTH))) },
-            label = DOSE_LABEL,
-            placeholder = DOSE_PLACEHOLDER,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        ChipSection(label = TIME_SLOT_LABEL) {
+        Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
+            SectionLabel(text = DOSE_LABEL, needsCheck = draft.isUnread(MedicationField.DOSE))
+            ItdamTextField(
+                value = draft.dose,
+                onValueChange = { onDraftChange(draft.copy(dose = it.take(MedicationLimits.DOSE_MAX_LENGTH))) },
+                placeholder = DOSE_PLACEHOLDER,
+                spokenLabel = DOSE_LABEL,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        ChipSection(
+            label = TIME_SLOT_LABEL,
+            needsCheck = draft.isUnread(MedicationField.TIME_SLOTS),
+            guide = draft.timingText?.let { "$ENVELOPE_TEXT_PREFIX$it" },
+        ) {
             MedicationTimeSlot.entries.forEach { slot ->
                 ItdamChip(
                     text = slot.text(),
@@ -135,7 +146,7 @@ private fun ColumnScope.MedicationEditContent(
                 )
             }
         }
-        ChipSection(label = TIMING_LABEL) {
+        ChipSection(label = TIMING_LABEL, needsCheck = draft.isUnread(MedicationField.TIMING)) {
             timingOptions.forEach { timing ->
                 ItdamChip(
                     text = timing.text(),
@@ -151,24 +162,37 @@ private fun ColumnScope.MedicationEditContent(
     ConfirmButtons(isNew = isNew, canConfirm = canConfirm, onConfirm = onConfirm, onDelete = onDelete)
 }
 
-/** 이름표와 그 아래 칩 줄, 넘치면 다음 줄로 내림 */
+/** 이름표와 그 아래 칩 줄, 넘치면 다음 줄로 내림, [guide]는 칩 아래 안내 한 줄 */
 @Composable
 private fun ChipSection(
     label: String,
+    needsCheck: Boolean = false,
+    guide: String? = null,
     chips: @Composable () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs)) {
-        SectionLabel(text = label)
+        SectionLabel(text = label, needsCheck = needsCheck)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
             verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
         ) { chips() }
+        guide?.let { Text(text = it, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary) }
     }
 }
 
+/** 칸 이름, 약봉투 사진에서 읽지 못한 칸이면 옆에 "확인 필요" */
 @Composable
-private fun SectionLabel(text: String) {
-    Text(text = text, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textTertiary)
+private fun SectionLabel(
+    text: String,
+    needsCheck: Boolean = false,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = text, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textTertiary)
+        if (needsCheck) SmallChip(text = NEEDS_CHECK_TEXT, isAsNeeded = false)
+    }
 }
 
 /** 투약일수 칸과 [계속 먹어요], 아래에 끝나는 날 안내, 필요할 때 먹는 약이면 둘 다 꺼짐 */
@@ -179,10 +203,12 @@ private fun DaysSection(
     onDraftChange: (MedicationDraft) -> Unit,
 ) {
     Column {
+        SectionLabel(text = DAYS_LABEL, needsCheck = draft.isUnread(MedicationField.DAYS))
+        Spacer(modifier = Modifier.height(ItdamTheme.spacing.sm))
         ItdamTextField(
             value = draft.days?.toString().orEmpty(),
             onValueChange = { text -> onDraftChange(draft.copy(days = text.toDaysOrNull())) },
-            label = DAYS_LABEL,
+            spokenLabel = DAYS_LABEL,
             placeholder = DAYS_PLACEHOLDER,
             enabled = draft.isDaysEnabled,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -300,6 +326,7 @@ private const val DAYS_UNIT = "일분"
 private const val CONTINUOUS_TEXT = "계속 먹어요"
 private const val CAUTION_LABEL = "주의사항"
 private const val CAUTION_PLACEHOLDER = "약봉투에 적힌 말이나 안내받은 말을 그대로 적어 주세요."
+private const val ENVELOPE_TEXT_PREFIX = "약봉투 글자: "
 private const val REGISTER_TEXT = "약 등록하기"
 private const val EDIT_TEXT = "약 수정하기"
 private const val DELETE_TEXT = "이 약 삭제"
@@ -360,4 +387,20 @@ private fun MedicationEditSheetEditPreview() {
 @Composable
 private fun MedicationEditSheetLargeFontPreview() {
     MedicationEditPreviewContent(draft = PreviewDraft.toggleTimeSlot(MedicationTimeSlot.AS_NEEDED), onDelete = {})
+}
+
+@Preview
+@Composable
+private fun MedicationEditSheetNeedsCheckPreview() {
+    MedicationEditPreviewContent(
+        draft =
+            MedicationDraft(
+                name = "가상약Q정",
+                dose = "1정",
+                timing = MedicationTiming.WITH_MEAL,
+                needsCheck = setOf(MedicationField.TIME_SLOTS, MedicationField.DAYS),
+                timingText = "식사와 함께",
+            ),
+        onDelete = {},
+    )
 }

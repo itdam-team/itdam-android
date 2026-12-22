@@ -55,6 +55,7 @@ import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.MedicationTiming
 import com.itdam.app.domain.rule.isEndedOn
 import com.itdam.app.domain.rule.summary
+import com.itdam.app.domain.rule.toDraft
 import com.itdam.app.domain.rule.toInput
 import com.itdam.app.feature.home.homeShadow
 import com.itdam.app.feature.questionnaire.LoadState
@@ -309,7 +310,7 @@ private fun BundleItem(
         )
         if (isExpanded) {
             MedicationListBox(
-                medications = bundle.medications.map { it.toInput() },
+                medications = bundle.medications.map { it.toInput().toDraft() },
                 startDate = bundle.startDate,
                 onEdit = { index -> actions.onEditMedication(bundle, bundle.medications[index].id) },
                 endedLabel = { index -> ENDED_TEXT.takeIf { bundle.medications[index].isEndedOn(today, bundle.startDate) } },
