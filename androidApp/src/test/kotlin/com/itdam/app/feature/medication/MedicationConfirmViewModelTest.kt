@@ -154,7 +154,7 @@ class MedicationConfirmViewModelTest {
             viewModel.save()
 
             val saved = assertIs<MedicationConfirmEvent.Saved>(viewModel.events.first())
-            val bundle = repository.getBundles().getOrNull()?.single { it.id == saved.bundleId }
+            val bundle = repository.getBundles().getOrNull()?.single { it.id == saved.bundle.id }
             assertEquals("감기약", bundle?.name)
             assertEquals(LocalDate(2026, 12, 20), bundle?.startDate)
             assertEquals(true, bundle?.isNotificationEnabled)

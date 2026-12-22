@@ -28,7 +28,7 @@ import kotlin.time.Instant
 class MedicationRegisterViewModelTest {
     private val timeProvider = FixedTimeProvider(Instant.parse("2026-12-22T01:00:00Z"))
     private val repository = FakeMedicationBundleRepository(FakeMedicationStore(timeProvider))
-    private val viewModel by lazy { MedicationRegisterViewModel(repository) }
+    private val viewModel by lazy { MedicationRegisterViewModel() }
 
     @BeforeTest
     fun setUp() {
@@ -78,8 +78,8 @@ class MedicationRegisterViewModelTest {
     fun savedBundles_stackAndClearName() =
         runTest {
             viewModel.changeBundleName("감기약")
-            viewModel.onBundleSaved(saveBundle("감기약", medication()).id)
-            viewModel.onBundleSaved(saveBundle("혈압약", medication()).id)
+            viewModel.onBundleSaved(saveBundle("감기약", medication()))
+            viewModel.onBundleSaved(saveBundle("혈압약", medication()))
 
             val state = viewModel.uiState.value
             assertEquals("", state.bundleName)
@@ -91,7 +91,7 @@ class MedicationRegisterViewModelTest {
     @Test
     fun leave_asksOnlyWhenNameIsWritten() =
         runTest {
-            viewModel.onBundleSaved(saveBundle("감기약", medication()).id)
+            viewModel.onBundleSaved(saveBundle("감기약", medication()))
             assertFalse(viewModel.requestLeave())
 
             viewModel.changeBundleName("혈압약")

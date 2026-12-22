@@ -131,7 +131,7 @@ internal class MedicationConfirmViewModel(
                 )
             val event =
                 when (result) {
-                    is ApiResult.Success -> MedicationConfirmEvent.Saved(result.data.id)
+                    is ApiResult.Success -> MedicationConfirmEvent.Saved(result.data)
                     else -> MedicationConfirmEvent.SaveFailed
                 }
             // 저장에 성공하면 화면을 떠날 때까지 버튼을 꺼 두어 두 번 저장되지 않게 함

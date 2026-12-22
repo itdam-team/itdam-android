@@ -1,5 +1,6 @@
 package com.itdam.app.feature.medication
 
+import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.rule.MedicationBundleSaveBlock
 import com.itdam.app.domain.rule.MedicationDraft
@@ -54,7 +55,7 @@ internal data class EditingMedication(
 internal sealed interface MedicationConfirmEvent {
     /** 묶음을 저장함, 04-04로 돌아가 약봉투 카드로 쌓임 */
     data class Saved(
-        val bundleId: String,
+        val bundle: MedicationBundle,
     ) : MedicationConfirmEvent
 
     /** 저장하지 못함, 화면과 입력은 그대로 두고 「저장하지 못했어요」 토스트 */

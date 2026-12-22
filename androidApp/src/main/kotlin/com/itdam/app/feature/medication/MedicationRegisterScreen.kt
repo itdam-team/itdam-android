@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -36,13 +35,11 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * 04-04 무슨 약인가요?, 약봉투 이름을 적고 [직접 등록]으로 04-05에서 약을 넣음
- * 04-05에서 저장하고 돌아오면 [savedBundleId]로 받아 약봉투 카드로 쌓고 [onSavedBundleHandled]로 알림
+ * 04-05에서 저장한 약봉투는 [MedicationRegisterViewModel.onBundleSaved]로 받아 카드로 쌓음
  * [뒤로]와 시스템 뒤로 가기는 적어 둔 이름이 있으면 "저장하지 않고 나갈까요?" 팝업을 띄움
  */
 @Composable
 internal fun MedicationRegisterScreen(
-    savedBundleId: String?,
-    onSavedBundleHandled: () -> Unit,
     onEnterDirectly: (bundleName: String) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
@@ -52,12 +49,6 @@ internal fun MedicationRegisterScreen(
     val uiState by viewModel.uiState.collectAsState()
     val requestBack: () -> Unit = { if (!viewModel.requestLeave()) onBack() }
 
-    LaunchedEffect(savedBundleId) {
-        if (savedBundleId != null) {
-            viewModel.onBundleSaved(savedBundleId)
-            onSavedBundleHandled()
-        }
-    }
     BackHandler(onBack = requestBack)
 
     MedicationRegisterScreen(
@@ -215,6 +206,6 @@ private fun MedicationRegisterScreenPreview() {
 @Composable
 private fun MedicationRegisterScreenLargeFontPreview() {
     MedicationRegisterPreviewContent(
-        MedicationRegisterUiState(bundleName = "혈압약", savedBundleIds = listOf(PreviewBundle.id), savedBundles = listOf(PreviewBundle)),
+        MedicationRegisterUiState(bundleName = "혈압약", savedBundles = listOf(PreviewBundle)),
     )
 }

@@ -36,6 +36,7 @@ import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.rule.MedicationBundleSaveBlock
 import com.itdam.app.feature.visit.VisitDateSheet
@@ -47,13 +48,13 @@ import org.koin.core.parameter.parametersOf
 
 /**
  * 04-05 약봉투 내용이 맞나요?, 직접 입력으로 들어와 빈 목록에 약을 하나씩 넣고 묶음 전체를 한 번에 저장
- * [bundleName]은 04-04에서 적은 묶음 이름, 저장하면 새 묶음의 id로 [onSaved]
+ * [bundleName]은 04-04에서 적은 묶음 이름, 저장하면 저장된 묶음으로 [onSaved]
  * [뒤로]와 시스템 뒤로 가기는 저장하지 않은 입력이 있으면 "저장하지 않고 나갈까요?" 팝업을 띄움
  */
 @Composable
 internal fun MedicationConfirmScreen(
     bundleName: String,
-    onSaved: (bundleId: String) -> Unit,
+    onSaved: (MedicationBundle) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MedicationConfirmViewModel = koinViewModel { parametersOf(bundleName) },
@@ -65,7 +66,7 @@ internal fun MedicationConfirmScreen(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is MedicationConfirmEvent.Saved -> onSaved(event.bundleId)
+                is MedicationConfirmEvent.Saved -> onSaved(event.bundle)
 
                 // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
                 MedicationConfirmEvent.SaveFailed -> launch { toastHostState.showSaveFailedToast() }
