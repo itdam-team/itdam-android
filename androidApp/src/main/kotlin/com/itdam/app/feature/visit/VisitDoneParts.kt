@@ -35,11 +35,11 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
  * 진료 흐름을 마친 화면의 가운데 내용, 말풍선 · 의사 캐릭터 · 제목 · 안내
- * 03-02 등록 완료와 03-10 완료에서 쓰고, [below]는 안내 아래에 더 둘 내용
+ * 03-02 등록 완료 · 03-10 완료 · 04-07 약 등록 완료에서 쓰고, [bubbleText]가 없으면 말풍선 없이, [below]는 안내 아래에 더 둘 내용
  */
 @Composable
 internal fun VisitDoneContent(
-    bubbleText: String,
+    bubbleText: String?,
     title: String,
     guide: String,
     modifier: Modifier = Modifier,
@@ -58,9 +58,11 @@ internal fun VisitDoneContent(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
-            SpeechBubble(text = bubbleText)
-            // High fi 말풍선과 그림 사이 15를 디자인 시스템 lg로 맞춤
-            Spacer(modifier = Modifier.height(spacing.lg))
+            bubbleText?.let {
+                SpeechBubble(text = it)
+                // High fi 말풍선과 그림 사이 15를 디자인 시스템 lg로 맞춤
+                Spacer(modifier = Modifier.height(spacing.lg))
+            }
             // 꾸미는 그림이라 화면 읽기에서 건너뜀, 01-13 단계 완료와 같은 캐릭터
             Image(painter = painterResource(R.drawable.img_doctor_done), contentDescription = null)
             // High fi 26, 간격 토큰에 맞는 값이 없어 xl + xs로 맞춤 (01-13과 같음)

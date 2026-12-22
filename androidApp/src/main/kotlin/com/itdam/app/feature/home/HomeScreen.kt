@@ -2,7 +2,6 @@ package com.itdam.app.feature.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -55,6 +54,11 @@ import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.rule.VisitCardAction
+import com.itdam.app.domain.rule.weekStartOf
+import com.itdam.app.feature.medication.AsNeededConfirmDialog
+import com.itdam.app.feature.medication.MedicationCheckActions
+import com.itdam.app.feature.medication.MedicationWeekCalendar
+import com.itdam.app.feature.medication.PreviewMedicationCheckActions
 import com.itdam.app.feature.questionnaire.LoadState
 import com.itdam.app.feature.visit.opensCheatSheetWritingAhead
 import kotlinx.datetime.LocalDate
@@ -104,6 +108,7 @@ internal fun HomeScreen(
                 onRetry = viewModel::load,
                 onDateClick = viewModel::selectDate,
                 onMoveWeek = viewModel::moveWeek,
+                onRetryCalendar = viewModel::retryCalendar,
                 onViewAllVisits = onOpenVisitList,
                 // 화면정의서 02-01: 메모 작성 · 메모 추가 · 진료 시작은 03-05 커닝페이퍼, 진료 요약 작성은 03-09
                 onVisitAction = { card, action ->
@@ -119,10 +124,13 @@ internal fun HomeScreen(
                         onToday = viewModel::goToToday,
                         onRetry = viewModel::retryMedication,
                         onRegister = onRegisterMedication,
-                        onTimeSlotTap = viewModel::onTimeSlotTap,
-                        onBundleTap = viewModel::onBundleTap,
-                        onToggleExpanded = viewModel::toggleExpanded,
-                        onMedicationTap = viewModel::onMedicationTap,
+                        checks =
+                            MedicationCheckActions(
+                                onTimeSlotTap = viewModel::onTimeSlotTap,
+                                onBundleTap = viewModel::onBundleTap,
+                                onToggleExpanded = viewModel::toggleExpanded,
+                                onMedicationTap = viewModel::onMedicationTap,
+                            ),
                     ),
             ),
         toastHostState = toastHostState,
@@ -146,6 +154,7 @@ private class HomeActions(
     val onRetry: () -> Unit,
     val onDateClick: (LocalDate) -> Unit,
     val onMoveWeek: (Int) -> Unit,
+    val onRetryCalendar: () -> Unit,
     val onViewAllVisits: () -> Unit,
     val onVisitAction: (VisitCard, VisitCardAction) -> Unit,
     val onAddVisit: () -> Unit,
@@ -225,7 +234,7 @@ private fun ColumnScope.LoadingOrError(
     }
 }
 
-/** 머리글과 주간 달력을 담은 흰 판, 아래에 옅은 그림자 */
+/** 머리글과 주간 달력을 담은 흰 판, 아래에 옅은 그림자, 달력을 불러오지 못하면 그 아래에 다시 시도 */
 @Composable
 private fun HeaderPanel(
     uiState: HomeUiState,
@@ -241,7 +250,7 @@ private fun HeaderPanel(
                 .padding(bottom = ItdamTheme.spacing.xl),
     ) {
         HomeHeader(today = uiState.today, onOpenNotifications = actions.onOpenNotifications, onOpenMore = actions.onOpenMore)
-        HomeWeekCalendar(
+        MedicationWeekCalendar(
             weekDates = uiState.weekDates,
             today = uiState.today,
             selectedDate = uiState.selectedDate,
@@ -254,6 +263,14 @@ private fun HeaderPanel(
                     .fillMaxWidth()
                     .padding(horizontal = CalendarHorizontalPadding),
         )
+        // 고리가 비어 보여도 기록이 없는 것과 구분되도록 달력 아래에 다시 시도를 둠
+        // 홈 전체를 불러오지 못했을 때는 아래의 다시 시도 하나만 보임
+        if (uiState.isCalendarLoadFailed && uiState.loadState == LoadState.Loaded) {
+            ItdamLoadError(
+                onRetry = actions.onRetryCalendar,
+                modifier = Modifier.fillMaxWidth().padding(top = ItdamTheme.spacing.lg),
+            )
+        }
     }
 }
 
@@ -353,6 +370,7 @@ private val PreviewActions =
         onRetry = {},
         onDateClick = {},
         onMoveWeek = {},
+        onRetryCalendar = {},
         onViewAllVisits = {},
         onVisitAction = { _, _ -> },
         onAddVisit = {},
@@ -362,10 +380,7 @@ private val PreviewActions =
                 onToday = {},
                 onRetry = {},
                 onRegister = {},
-                onTimeSlotTap = {},
-                onBundleTap = { _, _ -> },
-                onToggleExpanded = { _, _ -> },
-                onMedicationTap = { _, _, _ -> },
+                checks = PreviewMedicationCheckActions,
             ),
     )
 

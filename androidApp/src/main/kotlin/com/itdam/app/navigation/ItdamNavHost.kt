@@ -8,6 +8,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.itdam.app.BuildConfig
 import com.itdam.app.data.fake.FakeAccount
+import com.itdam.app.data.fake.FakeEnvelopeReadRepository
+import com.itdam.app.domain.repository.EnvelopeReadRepository
 import org.koin.compose.koinInject
 
 /** debug 가입 단계 화면은 mock 저장소의 가짜 계정을 바꾸므로 debug 빌드이면서 mock 저장소일 때만 사용 */
@@ -39,12 +41,16 @@ internal fun ItdamNavHost(modifier: Modifier = Modifier) {
             if (showsDebugSignupStage) {
                 composable<DebugSignupStageRoute> {
                     val fakeAccount: FakeAccount = koinInject()
+                    val envelopeReadRepository: EnvelopeReadRepository = koinInject()
+                    val fakeEnvelopeRead = envelopeReadRepository as? FakeEnvelopeReadRepository
                     DebugSignupStageScreen(
                         currentStage = fakeAccount.currentStage,
                         onStageSelected = { stage ->
                             fakeAccount.changeStage(stage)
                             navController.navigateClearingAll(StartRoute)
                         },
+                        failsEnvelopeRead = fakeEnvelopeRead?.isFailing ?: false,
+                        onFailsEnvelopeReadChange = { isFailing -> fakeEnvelopeRead?.isFailing = isFailing },
                     )
                 }
             }

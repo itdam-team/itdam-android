@@ -4,6 +4,7 @@ import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.di.coreModule
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.data.fake.FakeAuthRepository
+import com.itdam.app.data.fake.FakeEnvelopeReadRepository
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationCheckRepository
 import com.itdam.app.data.fake.FakeQuestionnaireRepository
@@ -14,6 +15,7 @@ import com.itdam.app.domain.model.LoginProvider
 import com.itdam.app.domain.model.ServiceConsent
 import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.repository.AuthRepository
+import com.itdam.app.domain.repository.EnvelopeReadRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
@@ -77,6 +79,7 @@ class DataModuleTest {
         assertIs<FakeMedicationBundleRepository>(koin.get<MedicationBundleRepository>())
         assertIs<FakeVisitRepository>(koin.get<VisitRepository>())
         assertIs<FakeMedicationCheckRepository>(koin.get<MedicationCheckRepository>())
+        assertIs<FakeEnvelopeReadRepository>(koin.get<EnvelopeReadRepository>())
         assertIs<FakeShareLinkRepository>(koin.get<ShareLinkRepository>())
     }
 

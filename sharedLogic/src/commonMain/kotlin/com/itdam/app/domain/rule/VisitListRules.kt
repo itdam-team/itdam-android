@@ -4,8 +4,6 @@ import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.model.VisitCardStatus
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.isoDayNumber
-import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
 /** 03-01 기간 선택지, 처음 값은 [ALL] */
@@ -91,7 +89,8 @@ public fun VisitPeriod.contains(
         }
 
         VisitPeriod.THIS_WEEK -> {
-            val weekStart = today.minus(today.dayOfWeek.isoDayNumber % DAYS_IN_WEEK, DateTimeUnit.DAY)
+            // 임시 - 화면정의서 03-01 "이번 주" 범위가 확정되면 교체, 지금은 홈 주간 달력과 같은 일요일 시작
+            val weekStart = weekStartOf(today)
             date >= weekStart && date <= weekStart.plus(DAYS_IN_WEEK - 1, DateTimeUnit.DAY)
         }
 
@@ -103,7 +102,3 @@ public fun VisitPeriod.contains(
             date == today
         }
     }
-
-// 이번 주를 일요일부터 세려고 월요일 1 ~ 일요일 7인 요일 번호를 7로 나눈 나머지만큼 되돌아감
-// 임시 - 화면정의서 03-01 "이번 주" 범위가 확정되면 교체, 지금은 홈 주간 달력과 같은 일요일 시작
-private const val DAYS_IN_WEEK = 7

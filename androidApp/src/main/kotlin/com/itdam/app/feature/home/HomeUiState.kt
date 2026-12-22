@@ -3,7 +3,6 @@ package com.itdam.app.feature.home
 import com.itdam.app.domain.model.DailyMedicationChecks
 import com.itdam.app.domain.model.DailyMedicationProgress
 import com.itdam.app.domain.model.MedicationTimeSlot
-import com.itdam.app.domain.model.ScheduledBundle
 import com.itdam.app.domain.model.TimeSlotMedications
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.rule.AsNeededConfirmation
@@ -12,20 +11,23 @@ import com.itdam.app.domain.rule.VisitHeadline
 import com.itdam.app.domain.rule.daysLeft
 import com.itdam.app.domain.rule.isCheckEditable
 import com.itdam.app.domain.rule.visitHeadline
+import com.itdam.app.domain.rule.weekDatesOf
+import com.itdam.app.domain.rule.weekStartOf
 import com.itdam.app.feature.questionnaire.LoadState
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.plus
 
 /** 02-01 홈 화면 상태, 주간 달력 · 진료 카드 · 고른 날짜의 약 구역 · 건강 카드 바의 이름 */
 internal data class HomeUiState(
     val today: LocalDate,
     val weekStart: LocalDate,
     val selectedDate: LocalDate,
+    /** 진료 카드 조회 상태, 실패하면 홈 전체에 다시 시도 */
     val loadState: LoadState = LoadState.Loading,
     val visitCards: List<VisitCard> = emptyList(),
     val visitDays: Set<LocalDate> = emptySet(),
     val progress: Map<LocalDate, DailyMedicationProgress> = emptyMap(),
+    /** 보이는 주의 고리 · 진료 조회가 실패했는지, 약 구역은 [medicationLoadState]로 따로 봄 */
+    val isCalendarLoadFailed: Boolean = false,
     val medicationLoadState: LoadState = LoadState.Loading,
     val dailyChecks: DailyMedicationChecks? = null,
     val expandedBundleKeys: Set<String> = emptySet(),
@@ -35,7 +37,7 @@ internal data class HomeUiState(
 ) {
     /** 보이는 주의 일요일부터 토요일까지 */
     val weekDates: List<LocalDate>
-        get() = (0 until DAYS_IN_WEEK).map { weekStart.plus(it, DateTimeUnit.DAY) }
+        get() = weekDatesOf(weekStart)
 
     /** 진료 캐러셀 위 제목 */
     val headline: VisitHeadline
@@ -70,17 +72,35 @@ internal data class HomeUiState(
         get() = pendingConfirmations.firstOrNull()
 }
 
-/** 펼친 묶음을 가리키는 값, 같은 묶음이 여러 시간대에 있어 시간대와 함께 씀 */
-internal fun expandedKey(
-    timeSlot: MedicationTimeSlot,
-    bundle: ScheduledBundle,
-): String = "${timeSlot.name}$EXPANDED_KEY_SEPARATOR${bundle.id}"
+/**
+ * 날짜가 바뀐 뒤의 상태, 지난 오늘을 보고 있었으면 약 구역을 새 오늘과 그 주로 옮기고 다른 날짜를 보고 있었으면 그대로 둠
+ * 옮길 때는 지난 날의 약 · 펼친 묶음 · 남은 02-03 팝업을 비워 새 오늘 약을 다시 불러옴
+ */
+internal fun HomeUiState.movedToToday(newToday: LocalDate): HomeUiState =
+    when {
+        newToday == today -> {
+            this
+        }
+
+        selectedDate != today -> {
+            copy(today = newToday)
+        }
+
+        else -> {
+            copy(
+                today = newToday,
+                selectedDate = newToday,
+                weekStart = weekStartOf(newToday),
+                dailyChecks = null,
+                expandedBundleKeys = emptySet(),
+                pendingConfirmations = emptyList(),
+                medicationLoadState = if (medicationLoadState == LoadState.Loaded) LoadState.Loading else medicationLoadState,
+            )
+        }
+    }
 
 /** 홈에서 화면 밖으로 알리는 일 */
 internal sealed interface HomeEvent {
     /** 체크를 저장하지 못함, 「저장하지 못했어요」 토스트 */
     data object SaveFailed : HomeEvent
 }
-
-internal const val DAYS_IN_WEEK = 7
-private const val EXPANDED_KEY_SEPARATOR = "/"

@@ -98,7 +98,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
         val route = entry.toRoute<CurrentMedicationRoute>()
         CurrentMedicationScreen(
             onGoToRegister = { navController.navigateOrReturn(MedicationRegisterRoute) },
-            onGoToConfirm = { navController.navigateOrReturn(MedicationConfirmRoute) },
+            onGoToConfirm = { bundleId -> navController.navigateOrReturn(MedicationConfirmRoute(editingBundleId = bundleId)) },
             onSaved = { navController.navigateAfterItemFinished(QuestionnaireItem.CURRENT_MEDICATION, route.editing) },
             onSkipped = navController::navigateToQuestionnaireChecklist,
             onBack = { navController.popBackStack() },

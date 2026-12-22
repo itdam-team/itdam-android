@@ -128,9 +128,9 @@ internal class CurrentMedicationViewModel(
         mutableUiState.update { it.copy(deletingBundleId = null) }
     }
 
-    /** 펼친 카드의 [약 내용 수정], 04-05로 이동 */
-    fun editBundle() {
-        viewModelScope.launch { eventChannel.send(CurrentMedicationEvent.GoToConfirm) }
+    /** 펼친 카드의 [약 내용 수정], 그 약봉투를 고치러 04-05로 이동 */
+    fun editBundle(bundleId: String) {
+        viewModelScope.launch { eventChannel.send(CurrentMedicationEvent.GoToConfirm(bundleId)) }
     }
 
     /** [약 추가하기], 묶음을 하나 더 등록하러 04-04로 이동 */

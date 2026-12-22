@@ -1,4 +1,4 @@
-package com.itdam.app.feature.home
+package com.itdam.app.feature.medication
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -40,7 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
@@ -48,19 +49,26 @@ import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.DailyMedicationProgress
+import com.itdam.app.domain.rule.DAYS_IN_WEEK
 import com.itdam.app.domain.rule.filledFraction
+import com.itdam.app.domain.rule.hasPlannedMedication
+import com.itdam.app.domain.rule.weekDatesOf
+import com.itdam.app.domain.rule.weekStartOf
+import com.itdam.app.feature.home.dayOfWeekText
+import com.itdam.app.feature.home.fullDayText
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 
 /**
- * 02-01 주간 달력, 일요일부터 7일과 날짜마다 복용 진행도 고리 · 진료 띠 표시
+ * 02-01 홈 · 04-01 복약 기록의 주간 달력, 일요일부터 7일과 날짜마다 복용 진행도 고리 · 진료 띠 표시
  * 날짜를 누르면 [onDateClick], 좌우로 밀면 손가락을 따라 앞뒤 주가 넘어오고 멈춘 주로 [onMoveWeek] (왼쪽으로 밀면 다음 주)
+ * [showDividers]면 날짜 칸 사이에 점선을 그림
  * 넘어오는 동안의 앞뒤 주는 진료 띠 · 진행도 없이 날짜만 그리고, 멈춘 뒤 불러온 값을 표시
  */
 @Composable
-internal fun HomeWeekCalendar(
+internal fun MedicationWeekCalendar(
     weekDates: List<LocalDate>,
     today: LocalDate,
     selectedDate: LocalDate,
@@ -69,6 +77,7 @@ internal fun HomeWeekCalendar(
     onDateClick: (LocalDate) -> Unit,
     onMoveWeek: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    showDividers: Boolean = true,
 ) {
     val weekStart = weekDates.first()
     // 처음 보인 주를 가운데 쪽으로 두고 쪽 번호와 주를 맞춤
@@ -101,6 +110,7 @@ internal fun HomeWeekCalendar(
             visitDays = if (isShownWeek) visitDays else emptySet(),
             progress = if (isShownWeek) progress else emptyMap(),
             onDateClick = onDateClick,
+            showDividers = showDividers,
         )
     }
 }
@@ -113,6 +123,7 @@ private fun WeekRow(
     visitDays: Set<LocalDate>,
     progress: Map<LocalDate, DailyMedicationProgress>,
     onDateClick: (LocalDate) -> Unit,
+    showDividers: Boolean,
 ) {
     Row(modifier = Modifier.fillMaxWidth()) {
         repeat(DAYS_IN_WEEK) { index ->
@@ -124,6 +135,7 @@ private fun WeekRow(
                 hasVisit = date in visitDays,
                 progress = progress[date],
                 isLast = index == DAYS_IN_WEEK - 1,
+                showDividers = showDividers,
                 onClick = { onDateClick(date) },
                 modifier = Modifier.weight(1f),
             )
@@ -144,23 +156,21 @@ private fun DayCell(
     hasVisit: Boolean,
     progress: DailyMedicationProgress?,
     isLast: Boolean,
+    showDividers: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val dividerColor = ItdamTheme.colors.borderDefault
-    val description = if (hasVisit) "${date.fullDayText()}$VISIT_DESCRIPTION_SUFFIX" else date.fullDayText()
 
     Column(
         modifier =
             modifier
                 .drawBehind {
-                    drawDashedVerticalLine(dividerColor, x = 0f)
-                    if (isLast) drawDashedVerticalLine(dividerColor, x = size.width - DividerWidth.toPx())
+                    if (showDividers) drawDashedVerticalLine(dividerColor, x = 0f)
+                    if (showDividers && isLast) drawDashedVerticalLine(dividerColor, x = size.width - DividerWidth.toPx())
                 }.clickable(role = Role.Button, onClick = onClick)
-                .semantics(mergeDescendants = true) {
-                    contentDescription = description
-                    selected = isSelected
-                }.padding(vertical = ItdamTheme.spacing.md),
+                .daySemantics(date = date, hasVisit = hasVisit, isSelected = isSelected)
+                .padding(vertical = ItdamTheme.spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -176,9 +186,48 @@ private fun DayCell(
     }
 }
 
+/** 월간 달력의 날짜 한 칸, 진료가 있는 날만 아래에 띠를 두고 [isOtherMonth]면 흐리게 표시 */
+@Composable
+internal fun MonthDayCell(
+    date: LocalDate,
+    today: LocalDate,
+    isSelected: Boolean,
+    hasVisit: Boolean,
+    progress: DailyMedicationProgress?,
+    isOtherMonth: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier =
+            modifier
+                .clickable(role = Role.Button, onClick = onClick)
+                .daySemantics(date = date, hasVisit = hasVisit, isSelected = isSelected)
+                .alpha(if (isOtherMonth) OTHER_MONTH_ALPHA else 1f)
+                .heightIn(min = MonthCellMinHeight)
+                .padding(vertical = ItdamTheme.spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
+    ) {
+        DayRing(date = date, today = today, isSelected = isSelected, progress = progress)
+        if (hasVisit) VisitBand()
+    }
+}
+
+/** 날짜 칸을 「11월 18일 수요일, 진료」처럼 한 번에 읽어 줌 */
+private fun Modifier.daySemantics(
+    date: LocalDate,
+    hasVisit: Boolean,
+    isSelected: Boolean,
+): Modifier =
+    semantics(mergeDescendants = true) {
+        contentDescription = if (hasVisit) "${date.fullDayText()}$VISIT_DESCRIPTION_SUFFIX" else date.fullDayText()
+        selected = isSelected
+    }
+
 /**
  * 날짜 숫자와 복용 진행도 고리, 04-01 High fi 고리 모양
- * 지난 날은 실선 고리, 오늘은 파란 고리 · 숫자, 앞으로의 날짜는 점선 고리
+ * 지난 날은 실선 고리, 오늘은 파란 고리 · 숫자, 앞으로의 날짜는 점선 고리, 먹을 약이 없는 날은 고리 없이 숫자만
  * 고른 날짜는 옅은 파랑 동그라미를 뒤에 깖
  * 글자가 커지면 고리도 칸 폭까지 커지고, 그래도 넘치면 숫자를 고리 안에 맞게 줄임
  */
@@ -192,6 +241,8 @@ private fun DayRing(
     val colors = ItdamTheme.colors
     val isToday = date == today
     val isFuture = date > today
+    // 아직 불러오지 않은 날은 빈 고리로 두고, 먹을 약이 없다고 확인된 날만 고리를 뺌
+    val hasRing = progress?.hasPlannedMedication ?: true
     val fraction = progress?.filledFraction ?: 0f
     val trackColor = if (isToday) colors.bgBrand.copy(alpha = TODAY_TRACK_ALPHA) else PastTrackColor
     val fillColor = if (isToday) colors.bgBrand else ItdamPalette.primary400
@@ -215,6 +266,7 @@ private fun DayRing(
                     Modifier
                         .size(ringSize)
                         .drawBehind {
+                            if (!hasRing) return@drawBehind
                             if (isFuture) {
                                 drawCircle(futureFill)
                                 drawCircle(
@@ -239,11 +291,17 @@ private fun DayRing(
     }
 }
 
-/** 진료가 있는 날의 띠, High fi 병원 이름 자리에 「진료」 */
+/**
+ * 진료가 있는 날의 띠, High fi 병원 이름 자리에 「진료」
+ * 칸이 좁아 글자가 넘치면 좌우 여백을 sm에서 xs로 줄이고, 그래도 넘치면 고리 안 숫자처럼 글자를 띠에 맞게 줄임
+ */
 @Composable
 private fun VisitBand() {
     val borderColor = ItdamTheme.colors.borderBrand
-    Box(
+    val textStyle = ItdamTheme.typography.medium10.copy(color = ItdamTheme.colors.textTertiary)
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -251,15 +309,24 @@ private fun VisitBand() {
                 .background(ItdamTheme.colors.bgBrand.copy(alpha = VISIT_BAND_ALPHA))
                 .drawBehind {
                     drawRect(color = borderColor, size = Size(VisitBandBorderWidth.toPx(), size.height))
-                }.padding(horizontal = ItdamTheme.spacing.sm),
+                },
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(
+        val textWidth =
+            with(density) {
+                textMeasurer
+                    .measure(VISIT_BAND_TEXT, textStyle)
+                    .size.width
+                    .toDp()
+            }
+        val roomyPadding = ItdamTheme.spacing.sm
+        val padding = if (textWidth + roomyPadding * 2 <= maxWidth) roomyPadding else ItdamTheme.spacing.xs
+        BasicText(
             text = VISIT_BAND_TEXT,
-            style = ItdamTheme.typography.medium10,
-            color = ItdamTheme.colors.textTertiary,
+            style = textStyle,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = MinVisitBandFontSize, maxFontSize = textStyle.fontSize),
+            modifier = Modifier.padding(horizontal = padding),
         )
     }
 }
@@ -310,23 +377,8 @@ private fun DrawScope.drawDashedVerticalLine(
 
 private fun DrawScope.dashEffect(): PathEffect = PathEffect.dashPathEffect(floatArrayOf(DashLength.toPx(), DashLength.toPx()))
 
-/** 『11월 9일 (화)』처럼 머리글에 쓰는 날짜 */
-internal fun LocalDate.headerText(): String = "${month.ordinal + 1}$MONTH_SUFFIX ${day}$DAY_SUFFIX (${dayOfWeekText()})"
-
-/** 「11월 18일 수요일」처럼 다른 날짜를 볼 때 쓰는 날짜 */
-internal fun LocalDate.fullDayText(): String = "${month.ordinal + 1}$MONTH_SUFFIX ${day}$DAY_SUFFIX ${dayOfWeekText()}$WEEKDAY_SUFFIX"
-
-/** 일 ~ 토 한 글자 */
-internal fun LocalDate.dayOfWeekText(): String = DAY_OF_WEEK_TEXTS[dayOfWeek.ordinal]
-
 private const val VISIT_BAND_TEXT = "진료"
 private const val VISIT_DESCRIPTION_SUFFIX = ", 진료"
-private const val MONTH_SUFFIX = "월"
-private const val DAY_SUFFIX = "일"
-private const val WEEKDAY_SUFFIX = "요일"
-
-// kotlinx-datetime DayOfWeek 순서(월 ~ 일)
-private val DAY_OF_WEEK_TEXTS = listOf("월", "화", "수", "목", "금", "토", "일")
 
 // High fi 04-01 고리 32.9 · 선 2.0 ~ 2.2를 토큰 근처 값으로 맞춤
 private val RingSize = 32.dp
@@ -340,6 +392,10 @@ private val SelectedBackgroundSize = 48.dp
 private val MinNumberFontSize = 10.sp
 private const val TODAY_TRACK_ALPHA = 0.3f
 
+// High fi 월간 달력의 앞뒤 달 날짜 투명도, 줄 사이 거리 59.7을 줄마다 위아래 여백을 더한 56으로 맞춤
+private const val OTHER_MONTH_ALPHA = 0.6f
+private val MonthCellMinHeight = 56.dp
+
 // High fi 지난 날 고리 바탕 #ECE7DD는 변수에 없어 가까운 gray200을 씀
 private val PastTrackColor = ItdamPalette.gray200
 private const val FULL_CIRCLE = 360f
@@ -350,6 +406,9 @@ private val DividerWidth = 1.dp
 private val DashLength = 2.dp
 private val VisitBandHeight = 16.dp
 private val VisitBandBorderWidth = 2.dp
+
+// 띠에 맞게 줄일 수 있는 가장 작은 글자, 폭 320dp · 글자 2배의 가장 좁은 칸에서도 「진료」가 들어감
+private val MinVisitBandFontSize = 6.sp
 
 // High fi 다섯 장 가운데 네 장의 옅은 파랑
 private const val VISIT_BAND_ALPHA = 0.1f
@@ -364,11 +423,11 @@ private const val PREVIEW_VISIT_DAYS_LATER = 2
 
 @ComponentPreviews
 @Composable
-private fun HomeWeekCalendarPreview() {
+private fun MedicationWeekCalendarPreview() {
     val weekStart = weekStartOf(PreviewToday)
-    val dates = (0 until DAYS_IN_WEEK).map { weekStart.plus(it, DateTimeUnit.DAY) }
+    val dates = weekDatesOf(weekStart)
     ComponentPreviewSurface {
-        HomeWeekCalendar(
+        MedicationWeekCalendar(
             weekDates = dates,
             today = PreviewToday,
             selectedDate = PreviewToday,

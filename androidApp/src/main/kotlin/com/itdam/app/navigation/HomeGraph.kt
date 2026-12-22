@@ -52,7 +52,7 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             onOpenCheatSheet = { visitId, isWritingAhead -> navController.navigateOrReturn(CheatSheetRoute(visitId, isWritingAhead)) },
             onOpenVisitSummary = { visitId -> navController.navigateOrReturn(VisitSummaryRoute(visitId)) },
             onAddVisitSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute()) },
-            onOpenMedicationList = { navController.navigateOrReturn(MedicationListRoute) },
+            onOpenMedicationList = { navController.navigateToMedicationSchedule(MedicationListRoute) },
             // 화면정의서에 [약 등록]의 이동이 없어 다른 약 추가 버튼과 같은 04-04로 보냄
             onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
             bottomBar = { userName ->
@@ -118,13 +118,6 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
     }
 }
 
-/** 시간대별 체크와 묶음별 체크, 필요할 때 먹는 약이 있으면 02-03 확인 팝업 표시 (02-01 홈과 04-01 공통) */
-internal fun medicationCheckActions(): List<PlaceholderAction> =
-    listOf(
-        PlaceholderAction(CHECK_BY_TIME, case = CASE_HAS_AS_NEEDED, sheet = asNeededMedicationDialog()),
-        PlaceholderAction(CHECK_BY_GROUP, case = CASE_HAS_AS_NEEDED, sheet = asNeededMedicationDialog()),
-    )
-
 /** 02-02 추가 메뉴의 두 버튼, 홈의 건강 카드 바 위 [+]로 열림 */
 private fun addMenuItems(navController: NavController): List<AddMenuItem> =
     listOf(
@@ -136,9 +129,6 @@ private fun addMenuItems(navController: NavController): List<AddMenuItem> =
         },
     )
 
-/** 02-03 필요할 때 먹는 약 확인 팝업, 화면정의서에 다른 화면으로 가는 버튼이 없어 닫기만 표시 */
-private fun asNeededMedicationDialog(): PlaceholderSheet = PlaceholderSheet(ScreenInfo.AS_NEEDED_MEDICATION_DIALOG, isDialog = true)
-
 private val HomeOverlayStateSaver =
     listSaver<HomeOverlayState, Boolean>(
         save = { listOf(it.isAddMenuOpen, it.isHealthCardExpanded, it.isPopupOnSheetOpen, it.expandsHealthCardOnReturn) },
@@ -147,11 +137,6 @@ private val HomeOverlayStateSaver =
         },
     )
 
-private const val CHECK_BY_TIME = "시간대별 체크"
-private const val CHECK_BY_GROUP = "약 묶음 별 체크"
-
 // 추가 메뉴의 두 버튼이 너비를 똑같이 나눠 가짐
 private const val REGISTER_SCHEDULE = "일정 등록"
 private const val ADD_MEDICATION = "먹는 약 추가"
-
-private const val CASE_HAS_AS_NEEDED = "필요할 때 먹는 약이 들어 있을 때"

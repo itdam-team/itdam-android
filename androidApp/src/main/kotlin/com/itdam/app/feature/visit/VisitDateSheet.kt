@@ -27,7 +27,8 @@ import kotlin.time.Instant
 
 /**
  * 03-02 방문일 · 03-09 다음 예약 날짜 달력 시트, 01-03 생년월일 달력과 같은 모양
- * 오늘보다 과거 날짜는 고를 수 없고, [선택 완료]로 넣으며 [닫기]나 바깥을 누르면 칸은 그대로
+ * [allowsPast]가 거짓이면 오늘보다 과거 날짜는 고를 수 없고, [선택 완료]로 넣으며 [닫기]나 바깥을 누르면 칸은 그대로
+ * 지난 날도 고르는 04-05 먹기 시작한 날은 [allowsPast]를 참으로 둠
  */
 @Composable
 internal fun VisitDateSheet(
@@ -36,9 +37,10 @@ internal fun VisitDateSheet(
     onSelect: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
     title: String = VISIT_DATE_TITLE,
+    allowsPast: Boolean = false,
 ) {
     ItdamBottomSheet(onDismiss = onDismiss, title = title) {
-        VisitDateContent(selectedDate = selectedDate, today = today, onSelect = onSelect)
+        VisitDateContent(selectedDate = selectedDate, today = today, allowsPast = allowsPast, onSelect = onSelect)
     }
 }
 
@@ -48,22 +50,23 @@ internal fun VisitDateSheet(
 private fun VisitDateContent(
     selectedDate: LocalDate?,
     today: LocalDate,
+    allowsPast: Boolean,
     onSelect: (LocalDate) -> Unit,
 ) {
     val todayMillis = today.toUtcMillis()
     val selectableDates =
-        remember(today) {
+        remember(today, allowsPast) {
             object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= todayMillis
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean = allowsPast || utcTimeMillis >= todayMillis
 
-                override fun isSelectableYear(year: Int): Boolean = year >= today.year
+                override fun isSelectableYear(year: Int): Boolean = allowsPast || year >= today.year
             }
         }
     val pickerState =
         rememberDatePickerState(
             initialSelectedDateMillis = selectedDate?.toUtcMillis(),
             initialDisplayedMonthMillis = (selectedDate ?: today).toUtcMillis(),
-            yearRange = today.year..DatePickerDefaults.YearRange.last,
+            yearRange = (if (allowsPast) DatePickerDefaults.YearRange.first else today.year)..DatePickerDefaults.YearRange.last,
             selectableDates = selectableDates,
         )
     val colors = ItdamTheme.colors
@@ -114,7 +117,7 @@ private val previewSelected = LocalDate(year = 2026, month = 11, day = 22)
 private fun VisitDatePreviewContent() {
     ItdamTheme {
         Box(modifier = Modifier.background(ItdamTheme.colors.bgSurface)) {
-            VisitDateContent(selectedDate = previewSelected, today = previewToday, onSelect = {})
+            VisitDateContent(selectedDate = previewSelected, today = previewToday, allowsPast = false, onSelect = {})
         }
     }
 }

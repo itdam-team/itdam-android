@@ -1,6 +1,11 @@
 package com.itdam.app.di
 
 import com.itdam.app.feature.home.HomeViewModel
+import com.itdam.app.feature.medication.EnvelopeCaptureViewModel
+import com.itdam.app.feature.medication.MedicationConfirmViewModel
+import com.itdam.app.feature.medication.MedicationListViewModel
+import com.itdam.app.feature.medication.MedicationRecordViewModel
+import com.itdam.app.feature.medication.MedicationRegisterViewModel
 import com.itdam.app.feature.questionnaire.CurrentMedicationViewModel
 import com.itdam.app.feature.questionnaire.DiagnosedDiseaseViewModel
 import com.itdam.app.feature.questionnaire.DiseaseRecordViewModel
@@ -42,10 +47,23 @@ internal val appModule: Module =
         viewModelOf(::MedicalDeviceViewModel)
         viewModelOf(::CurrentMedicationViewModel)
         viewModelOf(::HomeViewModel)
+        viewModelOf(::MedicationRecordViewModel)
+        viewModelOf(::MedicationListViewModel)
+        viewModelOf(::EnvelopeCaptureViewModel)
+        viewModelOf(::MedicationRegisterViewModel)
         viewModelOf(::VisitListViewModel)
         viewModelOf(::VisitSelectViewModel)
         viewModelOf(::VisitConfirmViewModel)
         viewModelOf(::QrShortcutViewModel)
+        viewModel { params ->
+            MedicationConfirmViewModel(
+                bundleName = params[0],
+                editingBundleId = params[1],
+                envelope = params[2],
+                medicationBundleRepository = get(),
+                timeProvider = get(),
+            )
+        }
         viewModel { params -> VisitScheduleDoneViewModel(visitId = params.get(), visitRepository = get()) }
         viewModel { params ->
             CheatSheetViewModel(visitId = params[0], isWritingAhead = params[1], visitRepository = get())
