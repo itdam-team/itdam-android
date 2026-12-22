@@ -7,11 +7,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -27,6 +33,8 @@ import com.itdam.app.R
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.ItdamBottomButton
+import com.itdam.app.designsystem.component.ItdamButton
+import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamInfoTag
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.theme.ItdamPalette
@@ -49,15 +57,16 @@ internal fun MedicationInfoRow(
     startDate: LocalDate,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
+    endedLabel: String? = null,
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
         MedicationTitleRow(
             title = medication.name,
             chipText = medication.amountText(),
             onEdit = onEdit,
             editDescription = "${medication.name} $EDIT_DESCRIPTION",
         )
-        InfoTags(tags = medication.tags(startDate))
+        InfoTags(tags = listOfNotNull(endedLabel) + medication.tags(startDate))
     }
 }
 
@@ -100,9 +109,9 @@ internal fun MedicationTitleRow(
         }
         if (onEdit != null) {
             Box(
-                modifier = Modifier.size(MinTouchSize).clickable(role = Role.Button, onClick = onEdit),
-                // 누르는 영역은 48로 두고 연필은 High fi처럼 오른쪽 여백에 붙임
-                contentAlignment = Alignment.CenterEnd,
+                // 보이는 칸은 High fi 24, 누르는 영역은 Compose가 터치를 최소 48까지 넓혀 받음
+                modifier = Modifier.size(EditTouchBoxSize).clickable(role = Role.Button, onClick = onEdit),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_edit),
@@ -165,7 +174,40 @@ internal fun MedicationAddButton(
     }
 }
 
-/** 화면 아래 큰 버튼과 그 위에 누를 수 없는 이유 한 줄 */
+/** 약 목록 상자, 약마다 구분선으로 나누고 연필을 누르면 그 자리로 [onEdit], [endedLabel]이 있는 자리의 약은 아래 칩 맨 앞에 표시 */
+@Composable
+internal fun MedicationListBox(
+    medications: List<MedicationInput>,
+    startDate: LocalDate,
+    onEdit: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    endedLabel: (Int) -> String? = { null },
+) {
+    val shape = RoundedCornerShape(ItdamTheme.radius.md)
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(ItdamTheme.colors.bgSurface, shape)
+                .border(BorderWidth, ItdamTheme.colors.borderDefault, shape)
+                .padding(ItdamTheme.spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
+    ) {
+        medications.forEachIndexed { index, medication ->
+            if (index > 0) {
+                Box(modifier = Modifier.fillMaxWidth().height(BorderWidth).background(DividerColor))
+            }
+            MedicationInfoRow(
+                medication = medication,
+                startDate = startDate,
+                onEdit = { onEdit(index) },
+                endedLabel = endedLabel(index),
+            )
+        }
+    }
+}
+
+/** 화면 아래 큰 버튼과 그 위에 누를 수 없는 이유 한 줄, [deleteText]가 있으면 큰 버튼 왼쪽에 작은 테두리 버튼 */
 @Composable
 internal fun MedicationBottomButton(
     text: String,
@@ -173,6 +215,9 @@ internal fun MedicationBottomButton(
     enabled: Boolean,
     blockedReason: String?,
     modifier: Modifier = Modifier,
+    deleteText: String? = null,
+    onDelete: () -> Unit = {},
+    deleteEnabled: Boolean = true,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         blockedReason?.let {
@@ -183,7 +228,29 @@ internal fun MedicationBottomButton(
                 modifier = Modifier.padding(start = ItdamTheme.spacing.xl, end = ItdamTheme.spacing.xl, bottom = ItdamTheme.spacing.sm),
             )
         }
-        ItdamBottomButton(text = text, onClick = onClick, enabled = enabled)
+        if (deleteText == null) {
+            ItdamBottomButton(text = text, onClick = onClick, enabled = enabled)
+        } else {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(start = ItdamTheme.spacing.xl, end = ItdamTheme.spacing.xl, bottom = ItdamTheme.spacing.lg)
+                        // 글자가 커져 한쪽 버튼이 두 줄이 되어도 두 버튼 높이를 맞춤
+                        .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
+            ) {
+                ItdamButton(
+                    text = deleteText,
+                    onClick = onDelete,
+                    type = ItdamButtonType.Secondary,
+                    enabled = deleteEnabled,
+                    modifier = Modifier.fillMaxHeight(),
+                )
+                ItdamButton(text = text, onClick = onClick, enabled = enabled, modifier = Modifier.weight(1f).fillMaxHeight())
+            }
+        }
     }
 }
 
@@ -216,10 +283,14 @@ private const val TIME_SLOT_SEPARATOR = ", "
 private val PillIconSize = 24.dp
 private val AddIconSize = 20.dp
 private val EditIconSize = 20.dp
+private val EditTouchBoxSize = 24.dp
 private val BorderWidth = 1.dp
 
 // High fi 연필 #A3A3A3, 맞는 색 역할이 없어 원색을 씀
 private val EditIconColor = ItdamPalette.gray400
+
+// High fi 구분선 #EEEEEE, 맞는 색 역할이 없어 원색을 씀
+private val DividerColor = ItdamPalette.gray200
 
 /** 미리보기에 쓰는 가상 약 세 개, 날수가 정해진 약 · 계속 먹는 약 · 필요할 때 먹는 약 */
 internal val PreviewMedicationInputs =

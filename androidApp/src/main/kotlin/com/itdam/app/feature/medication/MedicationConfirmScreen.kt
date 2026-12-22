@@ -1,17 +1,14 @@
 package com.itdam.app.feature.medication
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -21,24 +18,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.component.ItdamChoiceGroup
 import com.itdam.app.designsystem.component.ItdamDateField
-import com.itdam.app.designsystem.component.ItdamDialog
-import com.itdam.app.designsystem.component.ItdamDialogButtons
+import com.itdam.app.designsystem.component.ItdamLoadError
+import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
+import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.showSaveFailedToast
-import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.rule.MedicationBundleSaveBlock
+import com.itdam.app.feature.questionnaire.DeleteConfirmDialog
+import com.itdam.app.feature.questionnaire.LoadState
 import com.itdam.app.feature.visit.VisitDateSheet
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -47,17 +46,20 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * 04-05 약봉투 내용이 맞나요?, 직접 입력으로 들어와 빈 목록에 약을 하나씩 넣고 묶음 전체를 한 번에 저장
- * [bundleName]은 04-04에서 적은 묶음 이름, 저장하면 저장된 묶음으로 [onSaved]
+ * 04-05 약봉투 내용이 맞나요?, 빈 목록에 약을 하나씩 넣거나 저장된 약봉투를 고쳐 묶음 전체를 한 번에 저장
+ * [bundleName]은 04-04에서 적은 묶음 이름, [editingBundleId]가 있으면 그 약봉투를 고치는 상태
+ * 저장하면 저장된 묶음으로 [onSaved], 약봉투를 지우면 [onDeleted]
  * [뒤로]와 시스템 뒤로 가기는 저장하지 않은 입력이 있으면 "저장하지 않고 나갈까요?" 팝업을 띄움
  */
 @Composable
 internal fun MedicationConfirmScreen(
-    bundleName: String,
+    bundleName: String?,
+    editingBundleId: String?,
     onSaved: (MedicationBundle) -> Unit,
+    onDeleted: (bundleId: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: MedicationConfirmViewModel = koinViewModel { parametersOf(bundleName, null) },
+    viewModel: MedicationConfirmViewModel = koinViewModel { parametersOf(bundleName, editingBundleId) },
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val toastHostState = remember { SnackbarHostState() }
@@ -68,7 +70,7 @@ internal fun MedicationConfirmScreen(
             when (event) {
                 is MedicationConfirmEvent.Saved -> onSaved(event.bundle)
 
-                is MedicationConfirmEvent.Deleted -> onBack()
+                is MedicationConfirmEvent.Deleted -> onDeleted(event.bundleId)
 
                 // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
                 MedicationConfirmEvent.SaveFailed -> launch { toastHostState.showSaveFailedToast() }
@@ -82,10 +84,13 @@ internal fun MedicationConfirmScreen(
         actions =
             MedicationConfirmActions(
                 onBack = requestBack,
+                onRetryLoad = viewModel::load,
+                onBundleNameChange = viewModel::changeBundleName,
                 onOpenCalendar = viewModel::openCalendar,
                 onNotificationSelect = viewModel::selectNotification,
                 onEdit = viewModel::editMedication,
                 onAdd = viewModel::addMedication,
+                onDeleteBundle = viewModel::requestDeleteBundle,
                 onSave = viewModel::save,
             ),
         toastHostState = toastHostState,
@@ -125,14 +130,18 @@ private fun MedicationConfirmOverlays(
         )
     }
     if (uiState.isDeleteDialogOpen) {
-        ItdamDialog(onDismiss = viewModel::dismissDeleteDialog, title = DELETE_DIALOG_TITLE) {
-            ItdamDialogButtons(
-                dismissText = CANCEL,
-                onDismiss = viewModel::dismissDeleteDialog,
-                confirmText = DELETE,
-                onConfirm = viewModel::deleteMedication,
-            )
-        }
+        DeleteConfirmDialog(
+            title = DELETE_DIALOG_TITLE,
+            onDismiss = viewModel::dismissDeleteDialog,
+            onDelete = viewModel::deleteMedication,
+        )
+    }
+    if (uiState.isDeleteBundleDialogOpen) {
+        DeleteConfirmDialog(
+            title = DELETE_BUNDLE_DIALOG_TITLE,
+            onDismiss = viewModel::dismissDeleteBundleDialog,
+            onDelete = viewModel::deleteBundle,
+        )
     }
     if (uiState.isLeaveDialogOpen) {
         ItdamUnsavedChangesDialog(
@@ -148,10 +157,13 @@ private fun MedicationConfirmOverlays(
 /** 04-05에서 사용자가 누르는 일 묶음 */
 private class MedicationConfirmActions(
     val onBack: () -> Unit,
+    val onRetryLoad: () -> Unit,
+    val onBundleNameChange: (String) -> Unit,
     val onOpenCalendar: () -> Unit,
     val onNotificationSelect: (Boolean) -> Unit,
     val onEdit: (Int) -> Unit,
     val onAdd: () -> Unit,
+    val onDeleteBundle: () -> Unit,
     val onSave: () -> Unit,
 )
 
@@ -163,52 +175,87 @@ private fun MedicationConfirmScreen(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        modifier = modifier,
+        // 키보드가 떠도 머리글과 아래 버튼이 보이도록 키보드 위 자리만 씀
+        modifier = modifier.imePadding(),
         containerColor = ItdamTheme.colors.bgSurface,
-        // High fi 머리글은 뒤로 버튼만 있고 제목 없음
-        topBar = { ItdamTopBar(title = "", onBack = actions.onBack) },
+        // High fi 머리글은 뒤로 버튼만 있고 제목 없음, 고치는 상태만 화면정의서의 머리글을 둠
+        topBar = { ItdamTopBar(title = if (uiState.isEditing) EDIT_TITLE else "", onBack = actions.onBack) },
         bottomBar = {
             MedicationBottomButton(
                 text = SAVE,
                 onClick = actions.onSave,
                 enabled = uiState.canSave,
-                blockedReason = uiState.saveBlock?.reason,
+                blockedReason = uiState.saveBlock?.reason?.takeIf { uiState.loadState == LoadState.Loaded },
+                deleteText = if (uiState.isEditing) DELETE_BUNDLE else null,
+                onDelete = actions.onDeleteBundle,
+                deleteEnabled = uiState.loadState == LoadState.Loaded && !uiState.isSaving,
             )
         },
         snackbarHost = { ItdamToastHost(hostState = toastHostState) },
     ) { innerPadding ->
-        Column(
-            modifier =
-                Modifier
-                    .padding(innerPadding)
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(all = ItdamTheme.spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xl),
-        ) {
+        val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
+        when (uiState.loadState) {
+            LoadState.Loading -> {
+                ItdamLoadingPlaceholder(modifier = contentModifier)
+            }
+
+            LoadState.LoadFailed -> {
+                Box(modifier = contentModifier, contentAlignment = Alignment.Center) {
+                    ItdamLoadError(onRetry = actions.onRetryLoad)
+                }
+            }
+
+            LoadState.Loaded -> {
+                ConfirmForm(uiState = uiState, actions = actions, modifier = contentModifier)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConfirmForm(
+    uiState: MedicationConfirmUiState,
+    actions: MedicationConfirmActions,
+    modifier: Modifier = Modifier,
+) {
+    val form = uiState.form
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(all = ItdamTheme.spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xl),
+    ) {
+        if (uiState.isEditing) {
+            ItdamTextField(
+                value = form.name,
+                onValueChange = actions.onBundleNameChange,
+                label = BUNDLE_NAME_LABEL,
+                placeholder = BUNDLE_NAME_PLACEHOLDER,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
             Text(
                 text = TITLE,
                 style = ItdamTheme.typography.semiBold20,
                 color = ItdamTheme.colors.textPrimary,
                 modifier = Modifier.semantics { heading() },
             )
-            ItdamDateField(
-                value = uiState.form.startDate.startDateFieldText(),
-                placeholder = "",
-                onClick = actions.onOpenCalendar,
-                label = START_DATE_LABEL,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (uiState.asksNotification) {
-                NotificationQuestion(selected = uiState.form.isNotificationEnabled, onSelect = actions.onNotificationSelect)
-            }
-            MedicationSection(
-                medications = uiState.form.medications,
-                startDate = uiState.form.startDate,
-                onEdit = actions.onEdit,
-                onAdd = actions.onAdd,
-            )
         }
+        ItdamDateField(
+            value = form.startDate.startDateFieldText(),
+            placeholder = "",
+            onClick = actions.onOpenCalendar,
+            label = START_DATE_LABEL,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (uiState.asksNotification) {
+            NotificationQuestion(selected = form.isNotificationEnabled, onSelect = actions.onNotificationSelect)
+        }
+        MedicationSection(
+            medications = form.medications,
+            startDate = form.startDate,
+            listLabel = if (uiState.isEditing) SAVED_LIST_LABEL else NEW_LIST_LABEL,
+            onEdit = actions.onEdit,
+            onAdd = actions.onAdd,
+        )
     }
 }
 
@@ -233,6 +280,7 @@ private fun NotificationQuestion(
 private fun MedicationSection(
     medications: List<MedicationInput>,
     startDate: LocalDate,
+    listLabel: String,
     onEdit: (Int) -> Unit,
     onAdd: () -> Unit,
 ) {
@@ -240,24 +288,8 @@ private fun MedicationSection(
         if (medications.isEmpty()) {
             Text(text = EMPTY_TEXT, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
         } else {
-            SectionLabel(text = "$LIST_LABEL_PREFIX ${medications.size}$LIST_LABEL_SUFFIX")
-            val shape = RoundedCornerShape(ItdamTheme.radius.md)
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .background(ItdamTheme.colors.bgSurface, shape)
-                        .border(BorderWidth, ItdamTheme.colors.borderDefault, shape)
-                        .padding(ItdamTheme.spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
-            ) {
-                medications.forEachIndexed { index, medication ->
-                    if (index > 0) {
-                        Box(modifier = Modifier.fillMaxWidth().height(BorderWidth).background(DividerColor))
-                    }
-                    MedicationInfoRow(medication = medication, startDate = startDate, onEdit = { onEdit(index) })
-                }
-            }
+            SectionLabel(text = "$listLabel ${medications.size}$LIST_LABEL_SUFFIX")
+            MedicationListBox(medications = medications, startDate = startDate, onEdit = onEdit)
         }
         MedicationAddButton(text = ADD, onClick = onAdd)
     }
@@ -286,18 +318,22 @@ private const val START_DATE_LABEL = "먹기 시작한 날"
 private const val NOTIFICATION_LABEL = "이 약의 복약 알림을 받을까요?"
 private const val NOTIFICATION_ON = "받을게요"
 private const val NOTIFICATION_OFF = "안 받을게요"
-private const val LIST_LABEL_PREFIX = "입력한 약"
+private const val NEW_LIST_LABEL = "입력한 약"
 private const val LIST_LABEL_SUFFIX = "개"
 private const val ADD = "약 추가하기"
 private const val SAVE = "저장하기"
-private const val CANCEL = "취소"
-private const val DELETE = "삭제"
+private const val DELETE_BUNDLE = "약봉투 삭제"
 private const val DATE_SEPARATOR = "."
 private const val DATE_DIGITS = 2
 
 // 임시 - 화면정의서 04-05 "제목과 빈 목록 문구는 임시", 문구 확정되면 교체
 private const val TITLE = "먹는 약을 추가해 주세요"
 private const val EMPTY_TEXT = "입력한 약이 없어요"
+
+// 임시 - 화면정의서 04-05 "묶음 고치기"의 임시 문구, 문구 확정되면 교체
+private const val EDIT_TITLE = "약 내용 수정"
+private const val SAVED_LIST_LABEL = "등록한 약"
+private const val DELETE_BUNDLE_DIALOG_TITLE = "이 약 묶음을 삭제할까요?"
 
 // 임시 - 화면정의서 04-06 "팝업 문구는 확인 필요", 문구 확정되면 교체
 private const val DELETE_DIALOG_TITLE = "이 약을 삭제할까요?"
@@ -307,14 +343,9 @@ private const val NO_NAME_REASON = "약 이름을 적어 주세요"
 private const val NO_MEDICATION_REASON = "약을 하나 이상 추가해 주세요"
 private const val NOTIFICATION_REASON = "복약 알림을 받을지 골라 주세요"
 
-private val BorderWidth = 1.dp
-
-// High fi 구분선 #EEEEEE, 맞는 색 역할이 없어 원색을 씀
-private val DividerColor = ItdamPalette.gray200
-
 private const val LARGE_FONT_SCALE = 2f
 private val PreviewToday = LocalDate(2026, 12, 22)
-private val PreviewActions = MedicationConfirmActions({}, {}, {}, {}, {}, {})
+private val PreviewActions = MedicationConfirmActions({}, {}, {}, {}, {}, {}, {}, {}, {})
 
 @Composable
 private fun MedicationConfirmPreviewContent(uiState: MedicationConfirmUiState) {
@@ -347,5 +378,17 @@ private fun MedicationConfirmScreenPreview() {
 private fun MedicationConfirmScreenLargeFontPreview() {
     MedicationConfirmPreviewContent(
         MedicationConfirmUiState(today = PreviewToday, form = PreviewForm.copy(medications = PreviewMedicationInputs)),
+    )
+}
+
+@Preview
+@Composable
+private fun MedicationConfirmScreenEditingPreview() {
+    MedicationConfirmPreviewContent(
+        MedicationConfirmUiState(
+            today = PreviewToday,
+            form = PreviewForm.copy(isNotificationEnabled = true, medications = PreviewMedicationInputs),
+            isEditing = true,
+        ),
     )
 }

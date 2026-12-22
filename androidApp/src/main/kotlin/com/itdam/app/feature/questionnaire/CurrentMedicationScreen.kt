@@ -58,7 +58,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 internal fun CurrentMedicationScreen(
     onGoToRegister: () -> Unit,
-    onGoToConfirm: () -> Unit,
+    onGoToConfirm: (bundleId: String) -> Unit,
     onSaved: () -> Unit,
     onSkipped: () -> Unit,
     onBack: () -> Unit,
@@ -73,7 +73,7 @@ internal fun CurrentMedicationScreen(
         viewModel.events.collect { event ->
             when (event) {
                 CurrentMedicationEvent.GoToRegister -> onGoToRegister()
-                CurrentMedicationEvent.GoToConfirm -> onGoToConfirm()
+                is CurrentMedicationEvent.GoToConfirm -> onGoToConfirm(event.bundleId)
                 CurrentMedicationEvent.Saved -> onSaved()
                 CurrentMedicationEvent.Skipped -> onSkipped()
                 CurrentMedicationEvent.SaveFailed -> toastHostState.showSaveFailedToast()
@@ -137,7 +137,7 @@ private class CurrentMedicationActions(
     val onPresenceSelect: (PresenceAnswer) -> Unit,
     val onToggleExpanded: (String) -> Unit,
     val onDelete: (String) -> Unit,
-    val onEdit: () -> Unit,
+    val onEdit: (String) -> Unit,
     val onAdd: () -> Unit,
     val onSkip: () -> Unit,
     val onNext: () -> Unit,
@@ -268,7 +268,7 @@ private fun BundleCard(
                     type = ItdamButtonType.Secondary,
                     modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
                 )
-                ItdamButton(text = EDIT_BUNDLE, onClick = actions.onEdit, modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
+                ItdamButton(text = EDIT_BUNDLE, onClick = { actions.onEdit(bundle.id) }, modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
             }
         }
     }

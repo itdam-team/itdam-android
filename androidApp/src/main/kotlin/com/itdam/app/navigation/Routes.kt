@@ -148,10 +148,11 @@ internal data object MedicationListRoute : ItdamRoute
 @Serializable
 internal data object MedicationRegisterRoute : ItdamRoute
 
-/** 04-05 약봉투 내용이 맞나요?, [bundleName]은 04-04에서 적은 묶음 이름 */
+/** 04-05 약봉투 내용이 맞나요?, 새로 등록하면 04-04에서 적은 [bundleName], 저장된 약봉투를 고치면 [editingBundleId] */
 @Serializable
 internal data class MedicationConfirmRoute(
-    val bundleName: String,
+    val bundleName: String? = null,
+    val editingBundleId: String? = null,
 ) : ItdamRoute
 
 /** 04-07 등록 완료, [returnsHome]이면 홈이나 02-02 추가 메뉴에서 들어온 등록이라 홈으로, 아니면 들어온 화면으로 돌아감 */

@@ -41,3 +41,7 @@ private const val WITH_MEAL_TEXT = "식중"
 private const val ANY_TIME_TEXT = "식사무관"
 private const val ROOM_TEMPERATURE_TEXT = "실온보관"
 private const val LIGHT_PROTECTED_TEXT = "차광실온보관"
+
+/** 04-04와 04-05 고치는 상태의 묶음 이름 칸 */
+internal const val BUNDLE_NAME_LABEL = "무슨 약인가요?"
+internal const val BUNDLE_NAME_PLACEHOLDER = "예) 감기약, 혈압약"

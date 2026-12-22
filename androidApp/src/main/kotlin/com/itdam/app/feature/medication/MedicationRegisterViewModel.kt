@@ -23,6 +23,18 @@ internal class MedicationRegisterViewModel : ViewModel() {
         mutableUiState.update { it.copy(bundleName = "", savedBundles = it.savedBundles + bundle) }
     }
 
+    /** 카드의 연필로 들어간 04-05에서 고쳐 저장함, 그 카드만 바꾸고 적던 이름은 그대로 */
+    fun onBundleUpdated(bundle: MedicationBundle) {
+        mutableUiState.update { state ->
+            state.copy(savedBundles = state.savedBundles.map { if (it.id == bundle.id) bundle else it })
+        }
+    }
+
+    /** 카드의 연필로 들어간 04-05에서 삭제함, 그 카드를 없앰 */
+    fun onBundleDeleted(bundleId: String) {
+        mutableUiState.update { state -> state.copy(savedBundles = state.savedBundles.filterNot { it.id == bundleId }) }
+    }
+
     /** [뒤로], 이름을 적어 두었으면 확인 팝업을 띄우고 참을 돌려줌, 저장한 약봉투는 이미 등록되어 묻지 않음 */
     fun requestLeave(): Boolean {
         if (mutableUiState.value.bundleName.isBlank()) return false

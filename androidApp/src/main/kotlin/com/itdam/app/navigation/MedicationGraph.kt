@@ -40,19 +40,29 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
     }
     composable<MedicationRegisterRoute> {
         MedicationRegisterScreen(
-            onEnterDirectly = { bundleName -> navController.navigateOrReturn(MedicationConfirmRoute(bundleName)) },
+            onEnterDirectly = { bundleName -> navController.navigateOrReturn(MedicationConfirmRoute(bundleName = bundleName)) },
+            onEditBundle = { bundleId -> navController.navigateOrReturn(MedicationConfirmRoute(editingBundleId = bundleId)) },
             onNext = { navController.finishMedicationRegister() },
             onBack = { navController.popBackStack() },
         )
     }
     composable<MedicationConfirmRoute> { entry ->
-        // 저장한 묶음을 다시 조회하지 않고 카드로 쌓도록 바로 아래에 쌓인 04-04의 ViewModel에 넘김
-        val registerEntry = remember(entry) { navController.getBackStackEntry<MedicationRegisterRoute>() }
-        val registerViewModel = koinViewModel<MedicationRegisterViewModel>(viewModelStoreOwner = registerEntry)
+        val route = entry.toRoute<MedicationConfirmRoute>()
+        // 04-04에서 열었으면 다시 조회하지 않고 카드에 반영하도록 04-04의 ViewModel에 넘김, 04-02 · 01-12는 돌아와서 다시 조회
+        val registerEntry =
+            remember(entry) {
+                navController.previousBackStackEntry?.takeIf { it.destination.hasRoute<MedicationRegisterRoute>() }
+            }
+        val registerViewModel = registerEntry?.let { koinViewModel<MedicationRegisterViewModel>(viewModelStoreOwner = it) }
         MedicationConfirmScreen(
-            bundleName = entry.toRoute<MedicationConfirmRoute>().bundleName,
+            bundleName = route.bundleName,
+            editingBundleId = route.editingBundleId,
             onSaved = { bundle ->
-                registerViewModel.onBundleSaved(bundle)
+                if (route.editingBundleId == null) registerViewModel?.onBundleSaved(bundle) else registerViewModel?.onBundleUpdated(bundle)
+                navController.popBackStack()
+            },
+            onDeleted = { bundleId ->
+                registerViewModel?.onBundleDeleted(bundleId)
                 navController.popBackStack()
             },
             onBack = { navController.popBackStack() },

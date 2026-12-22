@@ -35,12 +35,13 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * 04-04 무슨 약인가요?, 약봉투 이름을 적고 [직접 등록]으로 04-05에서 약을 넣음
- * 04-05에서 저장한 약봉투는 [MedicationRegisterViewModel.onBundleSaved]로 받아 카드로 쌓음
+ * 04-05에서 저장 · 수정 · 삭제한 약봉투는 [MedicationRegisterViewModel]로 받아 카드에 반영, 카드의 연필은 그 약봉투를 고치러 감
  * [뒤로]와 시스템 뒤로 가기는 적어 둔 이름이 있으면 "저장하지 않고 나갈까요?" 팝업을 띄움
  */
 @Composable
 internal fun MedicationRegisterScreen(
     onEnterDirectly: (bundleName: String) -> Unit,
+    onEditBundle: (bundleId: String) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -55,6 +56,7 @@ internal fun MedicationRegisterScreen(
         uiState = uiState,
         onBundleNameChange = viewModel::changeBundleName,
         onEnterDirectly = { onEnterDirectly(uiState.bundleName.trim()) },
+        onEditBundle = onEditBundle,
         onNext = onNext,
         onBack = requestBack,
         modifier = modifier,
@@ -76,6 +78,7 @@ private fun MedicationRegisterScreen(
     uiState: MedicationRegisterUiState,
     onBundleNameChange: (String) -> Unit,
     onEnterDirectly: () -> Unit,
+    onEditBundle: (String) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -106,15 +109,17 @@ private fun MedicationRegisterScreen(
             ItdamTextField(
                 value = uiState.bundleName,
                 onValueChange = onBundleNameChange,
-                label = NAME_LABEL,
-                placeholder = NAME_PLACEHOLDER,
+                label = BUNDLE_NAME_LABEL,
+                placeholder = BUNDLE_NAME_PLACEHOLDER,
                 modifier = Modifier.fillMaxWidth(),
             )
             if (!uiState.canRegister) {
                 Text(text = NO_NAME_REASON, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
             }
             MedicationAddButton(text = ENTER_DIRECTLY, onClick = onEnterDirectly, enabled = uiState.canRegister)
-            uiState.savedBundles.forEach { bundle -> MedicationBundleCard(bundle = bundle) }
+            uiState.savedBundles.forEach { bundle ->
+                MedicationBundleCard(bundle = bundle, onEdit = { onEditBundle(bundle.id) })
+            }
         }
     }
 }
@@ -123,6 +128,7 @@ private fun MedicationRegisterScreen(
 @Composable
 internal fun MedicationBundleCard(
     bundle: MedicationBundle,
+    onEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(ItdamTheme.radius.md)
@@ -136,7 +142,12 @@ internal fun MedicationBundleCard(
                 .padding(ItdamTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
     ) {
-        MedicationTitleRow(title = bundle.name, chipText = bundle.startText(), onEdit = null, editDescription = "")
+        MedicationTitleRow(
+            title = bundle.name,
+            chipText = bundle.startText(),
+            onEdit = onEdit,
+            editDescription = "${bundle.name} $EDIT_DESCRIPTION",
+        )
         InfoTags(tags = summary.timings.map { it.text() } + summary.timeSlots.map { it.text() })
     }
 }
@@ -153,10 +164,9 @@ internal fun MedicationBundle.startText(): String {
 }
 
 private const val TITLE = "약 등록"
-private const val NAME_LABEL = "무슨 약인가요?"
-private const val NAME_PLACEHOLDER = "예) 감기약, 혈압약"
 private const val ENTER_DIRECTLY = "직접 등록"
 private const val NEXT = "다음으로"
+private const val EDIT_DESCRIPTION = "수정"
 private const val START_PREFIX = "복용 시작:"
 private const val TIMES_PREFIX = "1일"
 private const val TIMES_SUFFIX = "회"
@@ -192,7 +202,14 @@ private val PreviewBundle =
 @Composable
 private fun MedicationRegisterPreviewContent(uiState: MedicationRegisterUiState) {
     ItdamTheme {
-        MedicationRegisterScreen(uiState = uiState, onBundleNameChange = {}, onEnterDirectly = {}, onNext = {}, onBack = {})
+        MedicationRegisterScreen(
+            uiState = uiState,
+            onBundleNameChange = {},
+            onEnterDirectly = {},
+            onEditBundle = {},
+            onNext = {},
+            onBack = {},
+        )
     }
 }
 

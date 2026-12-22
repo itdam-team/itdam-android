@@ -43,8 +43,10 @@ internal sealed interface CurrentMedicationEvent {
     /** [약 추가하기], 04-04 무슨 약인가요?로 이동 */
     data object GoToRegister : CurrentMedicationEvent
 
-    /** [약 내용 수정], 04-05 약봉투 내용이 맞나요?로 이동 */
-    data object GoToConfirm : CurrentMedicationEvent
+    /** [약 내용 수정], 그 약봉투를 고치는 상태의 04-05로 이동 */
+    data class GoToConfirm(
+        val bundleId: String,
+    ) : CurrentMedicationEvent
 
     /** [다음으로]로 저장, 처음이면 01-13 · 수정이면 01-04로 이동 */
     data object Saved : CurrentMedicationEvent
