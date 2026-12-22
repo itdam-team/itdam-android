@@ -3,6 +3,7 @@ package com.itdam.app.di
 import com.itdam.app.feature.home.HomeViewModel
 import com.itdam.app.feature.medication.MedicationConfirmViewModel
 import com.itdam.app.feature.medication.MedicationRecordViewModel
+import com.itdam.app.feature.medication.MedicationRegisterViewModel
 import com.itdam.app.feature.questionnaire.CurrentMedicationViewModel
 import com.itdam.app.feature.questionnaire.DiagnosedDiseaseViewModel
 import com.itdam.app.feature.questionnaire.DiseaseRecordViewModel
@@ -45,6 +46,7 @@ internal val appModule: Module =
         viewModelOf(::CurrentMedicationViewModel)
         viewModelOf(::HomeViewModel)
         viewModelOf(::MedicationRecordViewModel)
+        viewModelOf(::MedicationRegisterViewModel)
         viewModelOf(::VisitListViewModel)
         viewModelOf(::VisitSelectViewModel)
         viewModelOf(::VisitConfirmViewModel)
