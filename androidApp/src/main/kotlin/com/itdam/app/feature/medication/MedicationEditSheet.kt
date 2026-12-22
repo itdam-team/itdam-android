@@ -19,6 +19,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -30,6 +34,7 @@ import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamCheckbox
 import com.itdam.app.designsystem.component.ItdamChip
 import com.itdam.app.designsystem.component.ItdamTextField
+import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.MedicationStorage
@@ -45,19 +50,26 @@ import kotlinx.datetime.LocalDate
  * 04-06 직접 입력 / 수정 시트, 약 하나의 이름 · 투약량 · 시간대 · 용법 · 투약일수 · 주의사항 입력
  * 칸의 순서는 화면정의서 04-06 "칸의 순서"
  * [isNew]면 버튼이 [약 등록하기], 아니면 [약 수정하기], [onDelete]가 있으면 그 왼쪽에 [이 약 삭제]
- * [닫기]나 바깥을 누르면 적은 값을 버리고 닫힘
+ * 적거나 고친 것이 있으면([hasChanges]) 끌어서는 닫히지 않고, [닫기] · 바깥 · 뒤로 가기는 "저장하지 않고 나갈까요?"를 물은 뒤 닫음
  */
 @Composable
 internal fun MedicationEditSheet(
     draft: MedicationDraft,
     startDate: LocalDate,
     isNew: Boolean,
+    hasChanges: Boolean,
     onDraftChange: (MedicationDraft) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
 ) {
-    ItdamBottomSheet(onDismiss = onDismiss, title = TITLE) {
+    var isCloseDialogOpen by rememberSaveable { mutableStateOf(false) }
+    ItdamBottomSheet(
+        onDismiss = onDismiss,
+        title = TITLE,
+        dismissible = !hasChanges,
+        onBlockedDismiss = { isCloseDialogOpen = true },
+    ) {
         MedicationEditContent(
             draft = draft,
             startDate = startDate,
@@ -65,6 +77,15 @@ internal fun MedicationEditSheet(
             onDraftChange = onDraftChange,
             onConfirm = onConfirm,
             onDelete = onDelete,
+        )
+    }
+    if (isCloseDialogOpen) {
+        ItdamUnsavedChangesDialog(
+            onDismiss = { isCloseDialogOpen = false },
+            onLeave = {
+                isCloseDialogOpen = false
+                onDismiss()
+            },
         )
     }
 }

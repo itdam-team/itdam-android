@@ -40,12 +40,18 @@ internal data class MedicationConfirmUiState(
 /**
  * 04-06 시트에서 적는 중인 약
  *
+ * @param initial 시트를 열 때의 값, 적거나 고친 것이 있는지 견줌
  * @param index 목록에서 고치는 약의 자리, 새로 넣는 약이면 null
  */
 internal data class EditingMedication(
-    val draft: MedicationDraft,
+    val initial: MedicationDraft,
+    val draft: MedicationDraft = initial,
     val index: Int? = null,
 ) {
+    /** 적거나 고친 것이 있는지, 있으면 시트를 닫기 전에 확인 */
+    val hasChanges: Boolean
+        get() = draft != initial
+
     /** [약 추가하기]로 연 새 약인지 */
     val isNew: Boolean
         get() = index == null

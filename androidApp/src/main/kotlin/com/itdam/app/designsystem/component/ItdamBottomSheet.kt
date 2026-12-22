@@ -52,6 +52,7 @@ private val CloseIconSize = 24.dp
  * 시트는 화면과 다른 창이라 화면의 토스트가 가려지므로, 시트에서 띄울 토스트는 [toastHostState]로 시트 내용 아래에 표시
  * 토스트는 내용 위에 겹치지 않아 맨 아래 버튼을 가리지 않고, 떠 있는 동안만 시트가 그만큼 길어짐
  * [dismissible]이 거짓인 동안은 × · 아래로 끌기 · 바깥 · 뒤로 가기로 닫히지 않고, ×는 모양 그대로 눌러도 반응 없음
+ * [onBlockedDismiss]를 주면 그동안 × · 바깥 · 뒤로 가기를 눌렀을 때 불러, 닫아도 되는지 물을 수 있음 (끌기는 반응 없음)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,13 +62,20 @@ internal fun ItdamBottomSheet(
     title: String? = null,
     toastHostState: SnackbarHostState? = null,
     dismissible: Boolean = true,
+    onBlockedDismiss: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val currentDismissible by rememberUpdatedState(dismissible)
+    val currentOnBlockedDismiss by rememberUpdatedState(onBlockedDismiss)
     val sheetState =
         rememberModalBottomSheetState(
             skipPartiallyExpanded = true,
-            confirmValueChange = { it != SheetValue.Hidden || currentDismissible },
+            // 끌기를 막은 동안 숨기려는 변화는 바깥 누르기 · 뒤로 가기뿐이라 여기서 알림
+            confirmValueChange = { value ->
+                val isAllowed = value != SheetValue.Hidden || currentDismissible
+                if (!isAllowed) currentOnBlockedDismiss?.invoke()
+                isAllowed
+            },
         )
     val scope = rememberCoroutineScope()
     // × 닫기 버튼도 바깥을 누를 때처럼 시트가 내려가는 움직임을 보인 뒤 닫음
@@ -76,15 +84,20 @@ internal fun ItdamBottomSheet(
             scope.launch { sheetState.hide() }.invokeOnCompletion {
                 if (!sheetState.isVisible) onDismiss()
             }
+        } else {
+            onBlockedDismiss?.invoke()
         }
     }
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (dismissible) onDismiss() else onBlockedDismiss?.invoke() },
         modifier = modifier,
         sheetState = sheetState,
         sheetGesturesEnabled = dismissible,
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissible, shouldDismissOnClickOutside = dismissible),
+        properties =
+            (dismissible || onBlockedDismiss != null).let { reactsToOutside ->
+                ModalBottomSheetProperties(shouldDismissOnBackPress = reactsToOutside, shouldDismissOnClickOutside = reactsToOutside)
+            },
         shape = RoundedCornerShape(topStart = ItdamTheme.radius.md, topEnd = ItdamTheme.radius.md),
         containerColor = ItdamTheme.colors.bgSurface,
         scrimColor = ScrimColor,

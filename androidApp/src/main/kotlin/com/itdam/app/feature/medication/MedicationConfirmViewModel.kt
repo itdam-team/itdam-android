@@ -56,14 +56,14 @@ internal class MedicationConfirmViewModel(
 
     /** [약 추가하기], 빈 04-06 시트를 엶 */
     fun addMedication() {
-        mutableUiState.update { it.copy(editing = EditingMedication(draft = MedicationDraft())) }
+        mutableUiState.update { it.copy(editing = EditingMedication(initial = MedicationDraft())) }
     }
 
     /** 약 줄의 연필, 그 약이 채워진 04-06 시트를 엶 */
     fun editMedication(index: Int) {
         mutableUiState.update { state ->
             val medication = state.medications.getOrNull(index) ?: return@update state
-            state.copy(editing = EditingMedication(draft = medication.toDraft(), index = index))
+            state.copy(editing = EditingMedication(initial = medication.toDraft(), index = index))
         }
     }
 

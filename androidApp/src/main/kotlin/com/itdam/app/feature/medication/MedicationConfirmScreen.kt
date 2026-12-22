@@ -115,6 +115,7 @@ private fun MedicationConfirmOverlays(
             draft = editing.draft,
             startDate = uiState.startDate,
             isNew = editing.isNew,
+            hasChanges = editing.hasChanges,
             onDraftChange = viewModel::changeDraft,
             onConfirm = viewModel::confirmMedication,
             onDismiss = viewModel::closeSheet,
