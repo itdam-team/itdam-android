@@ -1,15 +1,20 @@
 package com.itdam.app.feature.medication
 
+import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationStore
+import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationTimeSlot
+import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.rule.MedicationLimits
+import com.itdam.app.domain.rule.toDraft
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -20,6 +25,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -108,5 +114,31 @@ class MedicationRegisterViewModelTest {
             assertEquals("복용 시작: 12월 6일 / 1일 2회 7일분", saveBundle("같음", medication(twice), medication(twice)).startText())
             assertEquals("복용 시작: 12월 6일 / 1일 2회", saveBundle("일수 다름", medication(twice), medication(twice, days = null)).startText())
             assertEquals("복용 시작: 12월 6일", saveBundle("모두 다름", medication(twice), medication(days = null)).startText())
+        }
+
+    @Test
+    fun savedBundle_showsCardEvenWhenListCannotBeLoaded() =
+        runTest {
+            // 저장은 되지만 목록 조회는 실패하는 저장소
+            val listFailing =
+                object : MedicationBundleRepository by repository {
+                    override suspend fun getBundles(): ApiResult<List<MedicationBundle>> = ApiResult.NetworkError(IllegalStateException())
+                }
+            val confirmViewModel =
+                MedicationConfirmViewModel(bundleName = "감기약", medicationBundleRepository = listFailing, timeProvider = timeProvider)
+            confirmViewModel.addMedication()
+            confirmViewModel.changeDraft(medication().toDraft())
+            confirmViewModel.confirmMedication()
+            confirmViewModel.selectNotification(true)
+            confirmViewModel.save()
+
+            viewModel.onBundleSaved(assertIs<MedicationConfirmEvent.Saved>(confirmViewModel.events.first()).bundle)
+
+            val card =
+                viewModel.uiState.value.savedBundles
+                    .single()
+            assertEquals("감기약", card.name)
+            assertEquals("복용 시작: 12월 22일 / 1일 1회 7일분", card.startText())
+            assertTrue(viewModel.uiState.value.canGoNext)
         }
 }
