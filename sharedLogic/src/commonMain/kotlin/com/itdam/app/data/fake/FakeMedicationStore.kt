@@ -58,7 +58,11 @@ public class FakeMedicationStore(
         val bundle = bundles.find { bundle -> bundle.medications.any { it.id == medicationId } } ?: return null
         val updated = input.copy(id = medicationId).toMedication()
         replace(bundle.id) {
-            bundle.copy(medications = bundle.medications.map { if (it.id == medicationId) updated else it })
+            val medications = bundle.medications.map { if (it.id == medicationId) updated else it }
+            bundle.copy(
+                medications = medications,
+                isNotificationEnabled = bundle.isNotificationEnabled && medications.any { !it.isAsNeeded },
+            )
         }
         return updated
     }
