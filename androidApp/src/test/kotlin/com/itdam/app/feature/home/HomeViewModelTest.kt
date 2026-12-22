@@ -9,7 +9,9 @@ import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.model.DailyMedicationChecks
 import com.itdam.app.domain.model.DailyMedicationProgress
+import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.repository.MedicationCheckRepository
+import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.daysLeft
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.CompletableDeferred
@@ -44,13 +46,15 @@ class HomeViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(repository: MedicationCheckRepository = FakeMedicationCheckRepository(FakeMedicationStore(timeProvider))) =
-        HomeViewModel(
-            visitRepository = FakeVisitRepository(timeProvider),
-            medicationCheckRepository = repository,
-            signupRepository = FakeSignupRepository(FakeAccount()),
-            timeProvider = timeProvider,
-        )
+    private fun viewModel(
+        repository: MedicationCheckRepository = FakeMedicationCheckRepository(FakeMedicationStore(timeProvider)),
+        visitRepository: VisitRepository = FakeVisitRepository(timeProvider),
+    ) = HomeViewModel(
+        visitRepository = visitRepository,
+        medicationCheckRepository = repository,
+        signupRepository = FakeSignupRepository(FakeAccount()),
+        timeProvider = timeProvider,
+    )
 
     @Test
     fun dateChange_movesTodayViewAndVisitCardsToNewToday() {
@@ -191,5 +195,62 @@ class HomeViewModelTest {
             viewModel.uiState.value.dailyChecks
                 ?.date,
         )
+    }
+
+    @Test
+    fun firstLoadWithMedicationFailure_showsRetryOnlyInMedicationSection() {
+        val repository = medicationFailingRepository().apply { failing = true }
+
+        val viewModel = viewModel(repository)
+
+        assertEquals(LoadState.Loaded, viewModel.uiState.value.loadState)
+        assertTrue(
+            viewModel.uiState.value.upcomingVisitCards
+                .isNotEmpty(),
+        )
+        assertEquals(LoadState.LoadFailed, viewModel.uiState.value.medicationLoadState)
+        assertFalse(viewModel.uiState.value.isCalendarLoadFailed)
+
+        repository.failing = false
+        viewModel.retryMedication()
+
+        assertEquals(LoadState.Loaded, viewModel.uiState.value.medicationLoadState)
+    }
+
+    @Test
+    fun firstLoadWithCalendarFailure_showsRetryOnlyUnderCalendar() {
+        val checks = FakeMedicationCheckRepository(FakeMedicationStore(timeProvider))
+        val repository =
+            object : MedicationCheckRepository by checks {
+                override suspend fun getProgress(
+                    from: LocalDate,
+                    to: LocalDate,
+                ): ApiResult<List<DailyMedicationProgress>> = ApiResult.NetworkError(IllegalStateException())
+            }
+
+        val state = viewModel(repository).uiState.value
+
+        assertEquals(LoadState.Loaded, state.loadState)
+        assertTrue(state.isCalendarLoadFailed)
+        assertEquals(LoadState.Loaded, state.medicationLoadState)
+    }
+
+    @Test
+    fun firstLoadWithVisitFailure_showsRetryForWholeHome() {
+        val visits = FakeVisitRepository(timeProvider)
+        var failing = true
+        val repository =
+            object : VisitRepository by visits {
+                override suspend fun getUpcomingVisitCards(): ApiResult<List<VisitCard>> =
+                    if (failing) ApiResult.NetworkError(IllegalStateException()) else visits.getUpcomingVisitCards()
+            }
+        val viewModel = viewModel(visitRepository = repository)
+        assertEquals(LoadState.LoadFailed, viewModel.uiState.value.loadState)
+
+        failing = false
+        viewModel.load()
+
+        assertEquals(LoadState.Loaded, viewModel.uiState.value.loadState)
+        assertEquals(LoadState.Loaded, viewModel.uiState.value.medicationLoadState)
     }
 }
