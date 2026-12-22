@@ -344,4 +344,30 @@ class MedicationRecordViewModelTest {
         assertEquals(LoadState.Loaded, state.loadState)
         assertEquals(LocalDate(2026, 11, 30), state.dailyChecks?.date)
     }
+
+    @Test
+    fun todayHiddenByMovingWeekOrMonth_showsSelectedDate() {
+        val viewModel = viewModel()
+        assertFalse(viewModel.state.showsSelectedDate)
+
+        viewModel.moveWeek(1)
+        assertTrue(viewModel.state.showsSelectedDate)
+
+        viewModel.toggleCalendar()
+        assertFalse(viewModel.state.showsSelectedDate)
+
+        viewModel.moveMonth(1)
+        assertTrue(viewModel.state.showsSelectedDate)
+    }
+
+    @Test
+    fun goToToday_hidesSelectedDateAgain() {
+        val viewModel = viewModel()
+        viewModel.moveWeek(-2)
+
+        viewModel.goToToday()
+
+        assertFalse(viewModel.state.showsSelectedDate)
+        assertEquals(LocalDate(2026, 12, 20), viewModel.state.weekStart)
+    }
 }
