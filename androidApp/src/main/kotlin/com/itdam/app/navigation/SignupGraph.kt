@@ -98,7 +98,8 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
         val route = entry.toRoute<CurrentMedicationRoute>()
         CurrentMedicationScreen(
             onGoToRegister = { navController.navigateOrReturn(MedicationRegisterRoute) },
-            onGoToConfirm = { navController.navigateOrReturn(MedicationConfirmRoute) },
+            // 임시 - 04-05 고치는 상태가 생기면 교체, 그때까지 01-12의 [약 내용 수정]은 이동하지 않음
+            onGoToConfirm = {},
             onSaved = { navController.navigateAfterItemFinished(QuestionnaireItem.CURRENT_MEDICATION, route.editing) },
             onSkipped = navController::navigateToQuestionnaireChecklist,
             onBack = { navController.popBackStack() },

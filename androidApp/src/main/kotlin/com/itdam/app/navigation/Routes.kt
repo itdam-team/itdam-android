@@ -148,13 +148,17 @@ internal data object MedicationListRoute : ItdamRoute
 @Serializable
 internal data object MedicationRegisterRoute : ItdamRoute
 
-/** 04-05 약봉투 내용이 맞나요? */
+/** 04-05 약봉투 내용이 맞나요?, [bundleName]은 04-04에서 적은 묶음 이름 */
 @Serializable
-internal data object MedicationConfirmRoute : ItdamRoute
+internal data class MedicationConfirmRoute(
+    val bundleName: String,
+) : ItdamRoute
 
-/** 04-07 등록 완료 */
+/** 04-07 등록 완료, [returnsHome]이면 홈이나 02-02 추가 메뉴에서 들어온 등록이라 홈으로, 아니면 들어온 화면으로 돌아감 */
 @Serializable
-internal data object MedicationRegisterDoneRoute : ItdamRoute
+internal data class MedicationRegisterDoneRoute(
+    val returnsHome: Boolean,
+) : ItdamRoute
 
 // 05 건강 카드, 05-01 건강 카드는 02-01 홈의 시트라 라우트 없음
 
