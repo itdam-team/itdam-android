@@ -4,11 +4,13 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -133,6 +135,7 @@ internal fun EnvelopeCaptureScreen(
     }
     BackHandler(onBack = requestBack)
     LightSystemBarIcons()
+    PortraitOnly()
 
     EnvelopeCaptureScreen(
         step = uiState.step,
@@ -203,6 +206,22 @@ private fun Context.hasCameraPermission(): Boolean =
 
 private fun Context.openAppSettings() {
     startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+}
+
+/**
+ * 가로에서는 네모 틀이 화면을 채워 촬영 버튼이 밀려나므로 보이는 동안만 세로로 고정, 떠나면 풂
+ * Android 16부터 태블릿처럼 큰 화면은 시스템이 고정을 무시해 가로로도 보일 수 있음
+ */
+@Composable
+private fun PortraitOnly() {
+    val activity = LocalActivity.current ?: return
+    DisposableEffect(activity) {
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        onDispose {
+            // 세로로 돌리느라 화면을 다시 만드는 중에 풀면 다시 가로로 돌아가므로, 정말 떠날 때만 풂
+            if (!activity.isChangingConfigurations) activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
 }
 
 /** 어두운 화면이라 보이는 동안만 상태 표시줄 아이콘을 밝게 바꾸고, 떠나면 되돌림 */
