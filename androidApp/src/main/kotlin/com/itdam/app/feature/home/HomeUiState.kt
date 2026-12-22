@@ -12,6 +12,7 @@ import com.itdam.app.domain.rule.daysLeft
 import com.itdam.app.domain.rule.isCheckEditable
 import com.itdam.app.domain.rule.visitHeadline
 import com.itdam.app.domain.rule.weekDatesOf
+import com.itdam.app.domain.rule.weekStartOf
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.datetime.LocalDate
 
@@ -67,6 +68,33 @@ internal data class HomeUiState(
     val currentConfirmation: AsNeededConfirmation?
         get() = pendingConfirmations.firstOrNull()
 }
+
+/**
+ * 날짜가 바뀐 뒤의 상태, 지난 오늘을 보고 있었으면 약 구역을 새 오늘과 그 주로 옮기고 다른 날짜를 보고 있었으면 그대로 둠
+ * 옮길 때는 지난 날의 약 · 펼친 묶음 · 남은 02-03 팝업을 비워 새 오늘 약을 다시 불러옴
+ */
+internal fun HomeUiState.movedToToday(newToday: LocalDate): HomeUiState =
+    when {
+        newToday == today -> {
+            this
+        }
+
+        selectedDate != today -> {
+            copy(today = newToday)
+        }
+
+        else -> {
+            copy(
+                today = newToday,
+                selectedDate = newToday,
+                weekStart = weekStartOf(newToday),
+                dailyChecks = null,
+                expandedBundleKeys = emptySet(),
+                pendingConfirmations = emptyList(),
+                medicationLoadState = if (medicationLoadState == LoadState.Loaded) LoadState.Loading else medicationLoadState,
+            )
+        }
+    }
 
 /** 홈에서 화면 밖으로 알리는 일 */
 internal sealed interface HomeEvent {

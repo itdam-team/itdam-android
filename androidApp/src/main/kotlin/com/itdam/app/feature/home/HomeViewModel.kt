@@ -40,7 +40,7 @@ internal class HomeViewModel(
     private val visitRepository: VisitRepository,
     private val medicationCheckRepository: MedicationCheckRepository,
     private val signupRepository: SignupRepository,
-    timeProvider: TimeProvider,
+    private val timeProvider: TimeProvider,
 ) : ViewModel() {
     private val mutableUiState =
         MutableStateFlow(
@@ -57,6 +57,7 @@ internal class HomeViewModel(
 
     /** 진료 카드 · 보이는 주 · 고른 날짜의 약을 한 번에 조회, 하나라도 실패하면 다시 시도 화면 */
     fun load() {
+        syncToday()
         mutableUiState.update { it.copy(loadState = LoadState.Loading) }
         viewModelScope.launch {
             val loaded = fetchAll()
@@ -65,9 +66,13 @@ internal class HomeViewModel(
         viewModelScope.launch { fetchUserName() }
     }
 
-    /** 다른 화면에서 돌아올 때 불러오는 표시 없이 다시 조회, 처음 불러오기 전이면 하지 않음 */
+    /**
+     * 다른 화면에서 돌아올 때 불러오는 표시 없이 다시 조회, 처음 불러오기 전이면 하지 않음
+     * 그사이 날짜가 바뀌었으면 오늘을 다시 읽어 머리글과 진료 카드를 새 오늘로 맞추고, 오늘을 보고 있었으면 약 구역도 새 오늘로 옮김
+     */
     fun refresh() {
         if (mutableUiState.value.loadState != LoadState.Loaded) return
+        syncToday()
         viewModelScope.launch { fetchAll() }
         viewModelScope.launch { fetchUserName() }
     }
@@ -144,6 +149,11 @@ internal class HomeViewModel(
         val confirmation = mutableUiState.value.currentConfirmation ?: return
         mutableUiState.update { it.copy(pendingConfirmations = it.pendingConfirmations.drop(1)) }
         save(confirmation.keysToCheck(answer), checked = true)
+    }
+
+    private fun syncToday() {
+        val today = timeProvider.today()
+        mutableUiState.update { it.movedToToday(today) }
     }
 
     private fun runPlan(plan: CheckPlan) {

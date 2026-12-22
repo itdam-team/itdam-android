@@ -8,9 +8,11 @@ import com.itdam.app.domain.rule.AsNeededConfirmation
 import com.itdam.app.domain.rule.isCheckEditable
 import com.itdam.app.domain.rule.monthWeeksOf
 import com.itdam.app.domain.rule.weekDatesOf
+import com.itdam.app.domain.rule.weekStartOf
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
 
 /** 04-01 복약 기록 화면 상태, 주간 띠나 펼친 월간 달력 · 고른 날짜의 복약 체크 */
 internal data class MedicationRecordUiState(
@@ -63,6 +65,34 @@ internal data class MedicationRecordUiState(
     val currentConfirmation: AsNeededConfirmation?
         get() = pendingConfirmations.firstOrNull()
 }
+
+/**
+ * 날짜가 바뀐 뒤의 상태, 지난 오늘을 보고 있었으면 새 오늘과 그 주 · 달로 옮기고 다른 날짜를 보고 있었으면 그대로 둠
+ * 옮길 때는 지난 날의 기록 · 펼친 묶음 · 남은 02-03 팝업을 비워 새 오늘 기록을 다시 불러옴
+ */
+internal fun MedicationRecordUiState.movedToToday(newToday: LocalDate): MedicationRecordUiState =
+    when {
+        newToday == today -> {
+            this
+        }
+
+        selectedDate != today -> {
+            copy(today = newToday)
+        }
+
+        else -> {
+            copy(
+                today = newToday,
+                selectedDate = newToday,
+                weekStart = weekStartOf(newToday),
+                expandedMonth = expandedMonth?.let { newToday.yearMonth },
+                dailyChecks = null,
+                expandedBundleKeys = emptySet(),
+                pendingConfirmations = emptyList(),
+                loadState = if (loadState == LoadState.Loaded) LoadState.Loading else loadState,
+            )
+        }
+    }
 
 /** 04-01에서 화면 밖으로 알리는 일 */
 internal sealed interface MedicationRecordEvent {

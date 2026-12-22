@@ -40,7 +40,7 @@ import kotlinx.datetime.yearMonth
 internal class MedicationRecordViewModel(
     private val medicationCheckRepository: MedicationCheckRepository,
     private val visitRepository: VisitRepository,
-    timeProvider: TimeProvider,
+    private val timeProvider: TimeProvider,
 ) : ViewModel() {
     private val mutableUiState =
         MutableStateFlow(
@@ -59,15 +59,21 @@ internal class MedicationRecordViewModel(
 
     /** 보이는 기간의 진행도 · 진료 있는 날과 고른 날짜의 체크 조회, 하나라도 실패하면 다시 시도 화면 */
     fun load() {
+        syncToday()
         mutableUiState.update { it.copy(loadState = LoadState.Loading) }
         viewModelScope.launch {
             if (!fetchAll()) mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
         }
     }
 
-    /** 다른 화면에서 돌아올 때 불러오는 표시 없이 다시 조회, 실패하면 마지막으로 불러온 내용 유지 */
+    /**
+     * 다른 화면에서 돌아올 때 불러오는 표시 없이 다시 조회, 실패하면 마지막으로 불러온 내용 유지
+     * 그사이 날짜가 바뀌었으면 오늘을 다시 읽고, 오늘을 보고 있었으면 새 오늘로 옮김
+     */
     fun refresh() {
+        // 새 오늘로 옮기면 불러오는 중으로 바뀌므로 옮기기 전에 처음 불러오기를 마쳤는지 봄
         if (mutableUiState.value.loadState != LoadState.Loaded) return
+        syncToday()
         viewModelScope.launch { fetchAll() }
     }
 
@@ -152,6 +158,11 @@ internal class MedicationRecordViewModel(
         val confirmation = mutableUiState.value.currentConfirmation ?: return
         mutableUiState.update { it.copy(pendingConfirmations = it.pendingConfirmations.drop(1)) }
         save(confirmation.keysToCheck(answer), checked = true)
+    }
+
+    private fun syncToday() {
+        val today = timeProvider.today()
+        mutableUiState.update { it.movedToToday(today) }
     }
 
     private fun runPlan(plan: CheckPlan) {
