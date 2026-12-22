@@ -39,7 +39,11 @@ public fun isCheckEditable(
     today: LocalDate,
 ): Boolean = date <= today
 
-/** 진행도 고리를 채울 비율, 먹을 약이 없는 날은 빈 고리 */
+/** 그날 먹을 약이 있는지, 없는 날은 진행도 고리를 그리지 않아 체크하지 않은 날과 구분 */
+public val DailyMedicationProgress.hasPlannedMedication: Boolean
+    get() = plannedCount > 0
+
+/** 진행도 고리를 채울 비율, 먹을 약이 없는 날은 0 */
 public val DailyMedicationProgress.filledFraction: Float
     get() = if (plannedCount <= 0) 0f else checkedCount.coerceAtMost(plannedCount).toFloat() / plannedCount
 

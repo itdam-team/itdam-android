@@ -51,6 +51,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.DailyMedicationProgress
 import com.itdam.app.domain.rule.DAYS_IN_WEEK
 import com.itdam.app.domain.rule.filledFraction
+import com.itdam.app.domain.rule.hasPlannedMedication
 import com.itdam.app.domain.rule.weekDatesOf
 import com.itdam.app.domain.rule.weekStartOf
 import com.itdam.app.feature.home.dayOfWeekText
@@ -226,7 +227,7 @@ private fun Modifier.daySemantics(
 
 /**
  * 날짜 숫자와 복용 진행도 고리, 04-01 High fi 고리 모양
- * 지난 날은 실선 고리, 오늘은 파란 고리 · 숫자, 앞으로의 날짜는 점선 고리
+ * 지난 날은 실선 고리, 오늘은 파란 고리 · 숫자, 앞으로의 날짜는 점선 고리, 먹을 약이 없는 날은 고리 없이 숫자만
  * 고른 날짜는 옅은 파랑 동그라미를 뒤에 깖
  * 글자가 커지면 고리도 칸 폭까지 커지고, 그래도 넘치면 숫자를 고리 안에 맞게 줄임
  */
@@ -240,6 +241,8 @@ private fun DayRing(
     val colors = ItdamTheme.colors
     val isToday = date == today
     val isFuture = date > today
+    // 아직 불러오지 않은 날은 빈 고리로 두고, 먹을 약이 없다고 확인된 날만 고리를 뺌
+    val hasRing = progress?.hasPlannedMedication ?: true
     val fraction = progress?.filledFraction ?: 0f
     val trackColor = if (isToday) colors.bgBrand.copy(alpha = TODAY_TRACK_ALPHA) else PastTrackColor
     val fillColor = if (isToday) colors.bgBrand else ItdamPalette.primary400
@@ -263,6 +266,7 @@ private fun DayRing(
                     Modifier
                         .size(ringSize)
                         .drawBehind {
+                            if (!hasRing) return@drawBehind
                             if (isFuture) {
                                 drawCircle(futureFill)
                                 drawCircle(
