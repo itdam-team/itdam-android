@@ -228,4 +228,50 @@ class MedicationRecordViewModelTest {
 
         assertEquals(LoadState.Loaded, viewModel.state.loadState)
     }
+
+    @Test
+    fun dateChange_movesTodayViewToNewToday() {
+        val viewModel = viewModel()
+        viewModel.toggleCalendar()
+
+        // 다음 날 아침 8시에 돌아옴
+        timeProvider.instant = Instant.parse("2026-12-21T23:00:00Z")
+        viewModel.refresh()
+
+        val state = viewModel.state
+        val newToday = LocalDate(2026, 12, 22)
+        assertEquals(newToday, state.today)
+        assertEquals(newToday, state.selectedDate)
+        assertEquals(newToday, state.dailyChecks?.date)
+        assertEquals(YearMonth(2026, 12), state.expandedMonth)
+        assertTrue(state.canEditChecks)
+    }
+
+    @Test
+    fun dateChange_keepsOtherDateView() {
+        val viewModel = viewModel()
+        val otherDate = LocalDate(2026, 12, 15)
+        viewModel.selectDate(otherDate)
+
+        timeProvider.instant = Instant.parse("2026-12-21T23:00:00Z")
+        viewModel.refresh()
+
+        val state = viewModel.state
+        assertEquals(LocalDate(2026, 12, 22), state.today)
+        assertEquals(otherDate, state.selectedDate)
+        assertEquals(otherDate, state.dailyChecks?.date)
+    }
+
+    @Test
+    fun dateChange_movesNewWeekStripToNewToday() {
+        // 토요일에 보고 일요일에 돌아오면 다음 주 띠가 보임
+        timeProvider.instant = Instant.parse("2026-12-26T01:00:00Z")
+        val viewModel = viewModel()
+
+        timeProvider.instant = Instant.parse("2026-12-26T23:00:00Z")
+        viewModel.refresh()
+
+        assertEquals(LocalDate(2026, 12, 27), viewModel.state.weekStart)
+        assertEquals(LocalDate(2026, 12, 27), viewModel.state.selectedDate)
+    }
 }
