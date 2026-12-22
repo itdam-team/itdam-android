@@ -41,7 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
@@ -287,11 +287,17 @@ private fun DayRing(
     }
 }
 
-/** 진료가 있는 날의 띠, High fi 병원 이름 자리에 「진료」 */
+/**
+ * 진료가 있는 날의 띠, High fi 병원 이름 자리에 「진료」
+ * 칸이 좁아 글자가 넘치면 좌우 여백을 sm에서 xs로 줄이고, 그래도 넘치면 고리 안 숫자처럼 글자를 띠에 맞게 줄임
+ */
 @Composable
 private fun VisitBand() {
     val borderColor = ItdamTheme.colors.borderBrand
-    Box(
+    val textStyle = ItdamTheme.typography.medium10.copy(color = ItdamTheme.colors.textTertiary)
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -299,15 +305,24 @@ private fun VisitBand() {
                 .background(ItdamTheme.colors.bgBrand.copy(alpha = VISIT_BAND_ALPHA))
                 .drawBehind {
                     drawRect(color = borderColor, size = Size(VisitBandBorderWidth.toPx(), size.height))
-                }.padding(horizontal = ItdamTheme.spacing.sm),
+                },
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(
+        val textWidth =
+            with(density) {
+                textMeasurer
+                    .measure(VISIT_BAND_TEXT, textStyle)
+                    .size.width
+                    .toDp()
+            }
+        val roomyPadding = ItdamTheme.spacing.sm
+        val padding = if (textWidth + roomyPadding * 2 <= maxWidth) roomyPadding else ItdamTheme.spacing.xs
+        BasicText(
             text = VISIT_BAND_TEXT,
-            style = ItdamTheme.typography.medium10,
-            color = ItdamTheme.colors.textTertiary,
+            style = textStyle,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = MinVisitBandFontSize, maxFontSize = textStyle.fontSize),
+            modifier = Modifier.padding(horizontal = padding),
         )
     }
 }
@@ -387,6 +402,9 @@ private val DividerWidth = 1.dp
 private val DashLength = 2.dp
 private val VisitBandHeight = 16.dp
 private val VisitBandBorderWidth = 2.dp
+
+// 띠에 맞게 줄일 수 있는 가장 작은 글자, 폭 320dp · 글자 2배의 가장 좁은 칸에서도 「진료」가 들어감
+private val MinVisitBandFontSize = 6.sp
 
 // High fi 다섯 장 가운데 네 장의 옅은 파랑
 private const val VISIT_BAND_ALPHA = 0.1f
