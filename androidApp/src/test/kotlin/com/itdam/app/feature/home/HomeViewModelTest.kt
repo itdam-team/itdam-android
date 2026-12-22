@@ -138,4 +138,58 @@ class HomeViewModelTest {
                 ?.date,
         )
     }
+
+    // 고른 날짜의 약 조회만 [failing]이 참인 동안 실패하는 저장소
+    private class MedicationFailingRepository(
+        private val delegate: MedicationCheckRepository,
+    ) : MedicationCheckRepository by delegate {
+        var failing = false
+
+        override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> =
+            if (failing) ApiResult.NetworkError(IllegalStateException()) else delegate.getDailyChecks(date)
+    }
+
+    private fun medicationFailingRepository() =
+        MedicationFailingRepository(FakeMedicationCheckRepository(FakeMedicationStore(timeProvider)))
+
+    @Test
+    fun dateChangeWithMedicationFailure_showsRetryOnlyInMedicationSection() {
+        val repository = medicationFailingRepository()
+        val viewModel = viewModel(repository)
+        repository.failing = true
+
+        timeProvider.instant = nextMorning
+        viewModel.refresh()
+
+        val failed = viewModel.uiState.value
+        assertEquals(newToday, failed.selectedDate)
+        assertEquals(LoadState.LoadFailed, failed.medicationLoadState)
+        assertEquals(LoadState.Loaded, failed.loadState)
+
+        repository.failing = false
+        viewModel.retryMedication()
+
+        assertEquals(LoadState.Loaded, viewModel.uiState.value.medicationLoadState)
+        assertEquals(
+            newToday,
+            viewModel.uiState.value.dailyChecks
+                ?.date,
+        )
+    }
+
+    @Test
+    fun refreshFailureOnSameDate_keepsLastMedication() {
+        val repository = medicationFailingRepository()
+        val viewModel = viewModel(repository)
+        repository.failing = true
+
+        viewModel.refresh()
+
+        assertEquals(LoadState.Loaded, viewModel.uiState.value.medicationLoadState)
+        assertEquals(
+            LocalDate(2026, 12, 21),
+            viewModel.uiState.value.dailyChecks
+                ?.date,
+        )
+    }
 }
