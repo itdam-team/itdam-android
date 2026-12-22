@@ -6,10 +6,13 @@ import com.itdam.app.data.fake.FakeEnvelopeReadRepository
 import com.itdam.app.domain.model.EnvelopeReading
 import com.itdam.app.domain.repository.EnvelopeReadRepository
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -70,6 +73,34 @@ class EnvelopeCaptureViewModelTest {
             assertEquals(3, envelope.reading.medications.size)
             assertEquals(LocalDate(2026, 12, 22), envelope.capturedOn)
         }
+
+    @Test
+    fun screenRecreatedWhilePreparing_keepsPreparingAndReads() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            val preparation = CompletableDeferred<EnvelopePreparation>()
+            val screenScope = CoroutineScope(dispatcher)
+            screenScope.launch { viewModel.capture { preparation.await() } }
+
+            // 화면이 회전해 처음 누른 화면이 사라짐
+            screenScope.cancel()
+            assertEquals(EnvelopeCaptureStep.Preparing, viewModel.step)
+            preparation.complete(EnvelopePreparation.Prepared(image))
+
+            assertEquals(image, assertIs<EnvelopeCaptureStep.Reading>(viewModel.step).image)
+            assertIs<EnvelopeCaptureEvent.Read>(viewModel.events.first())
+        }
+
+    @Test
+    fun interruptedCapture_returnsToCameraAndAllowsRetake() {
+        val viewModel = viewModel()
+
+        viewModel.capture { EnvelopePreparation.Interrupted }
+        assertEquals(EnvelopeCaptureStep.Ready, viewModel.step)
+
+        viewModel.capture()
+        assertIs<EnvelopeCaptureStep.Reading>(viewModel.step)
+    }
 
     @Test
     fun unreadableImage_failsAndAllowsRetake() =
