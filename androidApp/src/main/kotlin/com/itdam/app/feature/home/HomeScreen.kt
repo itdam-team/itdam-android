@@ -264,7 +264,8 @@ private fun HeaderPanel(
                     .padding(horizontal = CalendarHorizontalPadding),
         )
         // 고리가 비어 보여도 기록이 없는 것과 구분되도록 달력 아래에 다시 시도를 둠
-        if (uiState.isCalendarLoadFailed) {
+        // 홈 전체를 불러오지 못했을 때는 아래의 다시 시도 하나만 보임
+        if (uiState.isCalendarLoadFailed && uiState.loadState == LoadState.Loaded) {
             ItdamLoadError(
                 onRetry = actions.onRetryCalendar,
                 modifier = Modifier.fillMaxWidth().padding(top = ItdamTheme.spacing.lg),

@@ -21,6 +21,7 @@ internal data class HomeUiState(
     val today: LocalDate,
     val weekStart: LocalDate,
     val selectedDate: LocalDate,
+    /** 진료 카드 조회 상태, 실패하면 홈 전체에 다시 시도 */
     val loadState: LoadState = LoadState.Loading,
     val visitCards: List<VisitCard> = emptyList(),
     val visitDays: Set<LocalDate> = emptySet(),
