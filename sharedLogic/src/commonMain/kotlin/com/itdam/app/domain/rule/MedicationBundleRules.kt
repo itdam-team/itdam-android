@@ -7,6 +7,9 @@ import com.itdam.app.domain.model.MedicationTiming
 
 /** 04-05 [저장하기]를 누를 수 없는 이유 */
 public enum class MedicationBundleSaveBlock {
+    /** 묶음 이름이 비어 있음, 고치는 상태에서 이름을 지웠을 때 */
+    NO_NAME,
+
     /** 목록에 약이 하나도 없음 */
     NO_MEDICATION,
 
@@ -20,10 +23,12 @@ public fun asksMedicationNotification(medications: List<MedicationInput>): Boole
 
 /** 04-05 [저장하기]를 누를 수 없는 이유, 누를 수 있으면 null */
 public fun medicationBundleSaveBlock(
+    bundleName: String,
     medications: List<MedicationInput>,
     isNotificationEnabled: Boolean?,
 ): MedicationBundleSaveBlock? =
     when {
+        bundleName.isBlank() -> MedicationBundleSaveBlock.NO_NAME
         medications.isEmpty() -> MedicationBundleSaveBlock.NO_MEDICATION
         asksMedicationNotification(medications) && isNotificationEnabled == null -> MedicationBundleSaveBlock.NOTIFICATION_NOT_ANSWERED
         else -> null

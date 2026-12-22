@@ -125,7 +125,12 @@ class MedicationRegisterViewModelTest {
                     override suspend fun getBundles(): ApiResult<List<MedicationBundle>> = ApiResult.NetworkError(IllegalStateException())
                 }
             val confirmViewModel =
-                MedicationConfirmViewModel(bundleName = "감기약", medicationBundleRepository = listFailing, timeProvider = timeProvider)
+                MedicationConfirmViewModel(
+                    bundleName = "감기약",
+                    editingBundleId = null,
+                    medicationBundleRepository = listFailing,
+                    timeProvider = timeProvider,
+                )
             confirmViewModel.addMedication()
             confirmViewModel.changeDraft(medication().toDraft())
             confirmViewModel.confirmMedication()

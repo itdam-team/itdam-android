@@ -18,15 +18,15 @@ class MedicationBundleRulesTest {
 
     @Test
     fun saveBlock_needsMedicationThenNotificationAnswer() {
-        assertEquals(MedicationBundleSaveBlock.NO_MEDICATION, medicationBundleSaveBlock(emptyList(), isNotificationEnabled = true))
-        assertEquals(MedicationBundleSaveBlock.NOTIFICATION_NOT_ANSWERED, medicationBundleSaveBlock(listOf(daily), null))
-        assertNull(medicationBundleSaveBlock(listOf(daily), isNotificationEnabled = false))
+        assertEquals(MedicationBundleSaveBlock.NO_MEDICATION, medicationBundleSaveBlock("감기약", emptyList(), isNotificationEnabled = true))
+        assertEquals(MedicationBundleSaveBlock.NOTIFICATION_NOT_ANSWERED, medicationBundleSaveBlock("감기약", listOf(daily), null))
+        assertNull(medicationBundleSaveBlock("감기약", listOf(daily), isNotificationEnabled = false))
     }
 
     @Test
     fun asNeededOnlyBundle_doesNotAskNotification() {
         assertFalse(asksMedicationNotification(listOf(asNeeded)))
-        assertNull(medicationBundleSaveBlock(listOf(asNeeded), isNotificationEnabled = null))
+        assertNull(medicationBundleSaveBlock("감기약", listOf(asNeeded), isNotificationEnabled = null))
         assertTrue(asksMedicationNotification(listOf(asNeeded, daily)))
         assertTrue(asksMedicationNotification(emptyList()))
     }

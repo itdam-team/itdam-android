@@ -52,7 +52,12 @@ internal val appModule: Module =
         viewModelOf(::VisitConfirmViewModel)
         viewModelOf(::QrShortcutViewModel)
         viewModel { params ->
-            MedicationConfirmViewModel(bundleName = params.get(), medicationBundleRepository = get(), timeProvider = get())
+            MedicationConfirmViewModel(
+                bundleName = params[0],
+                editingBundleId = params[1],
+                medicationBundleRepository = get(),
+                timeProvider = get(),
+            )
         }
         viewModel { params -> VisitScheduleDoneViewModel(visitId = params.get(), visitRepository = get()) }
         viewModel { params ->

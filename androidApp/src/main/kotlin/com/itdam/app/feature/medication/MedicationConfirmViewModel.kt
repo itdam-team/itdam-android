@@ -5,10 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
+import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.rule.MedicationDraft
+import com.itdam.app.domain.rule.MedicationLimits
+import com.itdam.app.domain.rule.asksMedicationNotification
 import com.itdam.app.domain.rule.toDraft
+import com.itdam.app.domain.rule.toInput
+import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,19 +25,57 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
 /**
- * 04-05 약봉투 내용이 맞나요?, 약을 하나씩 넣어 목록을 만들고 [저장하기]에서 묶음 전체를 한 번에 저장
- * [bundleName]은 04-04에서 적은 묶음 이름
+ * 04-05 약봉투 내용이 맞나요?, 약을 하나씩 넣거나 고쳐 [저장하기]에서 묶음 전체를 한 번에 저장
+ * [editingBundleId]가 있으면 저장된 약봉투를 불러와 고치는 상태, 없으면 04-04에서 적은 [bundleName]으로 새로 등록
  */
 internal class MedicationConfirmViewModel(
-    private val bundleName: String,
+    bundleName: String?,
+    private val editingBundleId: String?,
     private val medicationBundleRepository: MedicationBundleRepository,
     timeProvider: TimeProvider,
 ) : ViewModel() {
-    private val mutableUiState = MutableStateFlow(MedicationConfirmUiState(today = timeProvider.today()))
+    private val mutableUiState =
+        MutableStateFlow(
+            timeProvider.today().let { today ->
+                MedicationConfirmUiState(
+                    today = today,
+                    form = MedicationBundleForm(name = bundleName.orEmpty(), startDate = today),
+                    isEditing = editingBundleId != null,
+                    loadState = if (editingBundleId == null) LoadState.Loaded else LoadState.Loading,
+                )
+            },
+        )
     val uiState: StateFlow<MedicationConfirmUiState> = mutableUiState.asStateFlow()
 
     private val eventChannel = Channel<MedicationConfirmEvent>(Channel.BUFFERED)
     val events: Flow<MedicationConfirmEvent> = eventChannel.receiveAsFlow()
+
+    init {
+        load()
+    }
+
+    /** 고치는 상태면 저장된 약봉투를 불러와 채움, 불러오기 실패 뒤 [다시 시도]도 이 함수 */
+    fun load() {
+        val bundleId = editingBundleId ?: return
+        mutableUiState.update { it.copy(loadState = LoadState.Loading) }
+        viewModelScope.launch {
+            when (val result = medicationBundleRepository.getBundle(bundleId)) {
+                is ApiResult.Success -> {
+                    val form = result.data.toForm()
+                    mutableUiState.update { it.copy(loadState = LoadState.Loaded, form = form, initialForm = form) }
+                }
+
+                else -> {
+                    mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
+                }
+            }
+        }
+    }
+
+    /** 고치는 상태의 묶음 이름 칸, 최대 글자 수를 넘는 글자는 받지 않음 */
+    fun changeBundleName(name: String) {
+        updateForm { it.copy(name = name.take(MedicationLimits.BUNDLE_NAME_MAX_LENGTH)) }
+    }
 
     /** 먹기 시작한 날 칸을 눌러 달력을 엶 */
     fun openCalendar() {
@@ -46,12 +89,12 @@ internal class MedicationConfirmViewModel(
 
     /** 달력의 [선택 완료], 약마다 끝나는 날도 이 날부터 다시 셈 */
     fun selectStartDate(date: LocalDate) {
-        mutableUiState.update { it.copy(startDate = date, isCalendarOpen = false) }
+        mutableUiState.update { it.copy(form = it.form.copy(startDate = date), isCalendarOpen = false) }
     }
 
     /** [받을게요] · [안 받을게요] */
     fun selectNotification(isEnabled: Boolean) {
-        mutableUiState.update { it.copy(isNotificationEnabled = isEnabled) }
+        updateForm { it.copy(isNotificationEnabled = isEnabled) }
     }
 
     /** [약 추가하기], 빈 04-06 시트를 엶 */
@@ -62,7 +105,7 @@ internal class MedicationConfirmViewModel(
     /** 약 줄의 연필, 그 약이 채워진 04-06 시트를 엶 */
     fun editMedication(index: Int) {
         mutableUiState.update { state ->
-            val medication = state.medications.getOrNull(index) ?: return@update state
+            val medication = state.form.medications.getOrNull(index) ?: return@update state
             state.copy(editing = EditingMedication(initial = medication.toDraft(), index = index))
         }
     }
@@ -84,11 +127,11 @@ internal class MedicationConfirmViewModel(
             val input = editing.draft.toInput()
             val medications =
                 if (editing.index == null) {
-                    state.medications + input
+                    state.form.medications + input
                 } else {
-                    state.medications.mapIndexed { index, medication -> if (index == editing.index) input else medication }
+                    state.form.medications.mapIndexed { index, medication -> if (index == editing.index) input else medication }
                 }
-            state.copy(medications = medications, editing = null)
+            state.copy(form = state.form.copy(medications = medications), editing = null)
         }
     }
 
@@ -107,36 +150,52 @@ internal class MedicationConfirmViewModel(
         mutableUiState.update { state ->
             val index = state.editing?.index ?: return@update state
             state.copy(
-                medications = state.medications.filterIndexed { position, _ -> position != index },
+                form = state.form.copy(medications = state.form.medications.filterIndexed { position, _ -> position != index }),
                 editing = null,
                 isDeleteDialogOpen = false,
             )
         }
     }
 
-    /** [저장하기], 묶음 · 약 · 알림 여부를 한 번에 저장 */
+    /** [저장하기], 묶음 · 약 · 알림 여부를 한 번에 저장, 고치는 상태면 그 약봉투를 고쳐 저장 */
     fun save() {
         val state = mutableUiState.value
         if (!state.canSave) return
-        mutableUiState.update { it.copy(isSaving = true) }
-        viewModelScope.launch {
+        val input =
+            MedicationBundleInput(
+                name = state.form.name.trim(),
+                startDate = state.form.startDate,
+                isNotificationEnabled = state.asksNotification && state.form.isNotificationEnabled == true,
+                medications = state.form.medications,
+            )
+        request {
             val result =
-                medicationBundleRepository.createBundle(
-                    MedicationBundleInput(
-                        name = bundleName,
-                        startDate = state.startDate,
-                        isNotificationEnabled = state.asksNotification && state.isNotificationEnabled == true,
-                        medications = state.medications,
-                    ),
-                )
-            val event =
-                when (result) {
-                    is ApiResult.Success -> MedicationConfirmEvent.Saved(result.data)
-                    else -> MedicationConfirmEvent.SaveFailed
+                if (editingBundleId == null) {
+                    medicationBundleRepository.createBundle(input)
+                } else {
+                    medicationBundleRepository.updateBundle(editingBundleId, input)
                 }
-            // 저장에 성공하면 화면을 떠날 때까지 버튼을 꺼 두어 두 번 저장되지 않게 함
-            if (event == MedicationConfirmEvent.SaveFailed) mutableUiState.update { it.copy(isSaving = false) }
-            eventChannel.send(event)
+            (result as? ApiResult.Success)?.let { MedicationConfirmEvent.Saved(it.data) }
+        }
+    }
+
+    /** [약봉투 삭제], 확인 팝업을 띄움 */
+    fun requestDeleteBundle() {
+        mutableUiState.update { it.copy(isDeleteBundleDialogOpen = true) }
+    }
+
+    /** 약봉투 삭제 확인 팝업의 [취소]나 바깥 */
+    fun dismissDeleteBundleDialog() {
+        mutableUiState.update { it.copy(isDeleteBundleDialogOpen = false) }
+    }
+
+    /** 약봉투 삭제 확인 팝업의 [삭제], 묶음과 그 안의 약을 바로 삭제 */
+    fun deleteBundle() {
+        val bundleId = editingBundleId ?: return
+        mutableUiState.update { it.copy(isDeleteBundleDialogOpen = false) }
+        if (mutableUiState.value.isSaving) return
+        request {
+            (medicationBundleRepository.deleteBundle(bundleId) as? ApiResult.Success)?.let { MedicationConfirmEvent.Deleted(bundleId) }
         }
     }
 
@@ -153,4 +212,29 @@ internal class MedicationConfirmViewModel(
     fun dismissLeaveDialog() {
         mutableUiState.update { it.copy(isLeaveDialogOpen = false) }
     }
+
+    // 성공하면 화면을 떠날 때까지 버튼을 꺼 두어 두 번 저장되지 않게 하고, 실패하면 다시 누를 수 있게 켬
+    private fun request(block: suspend () -> MedicationConfirmEvent?) {
+        mutableUiState.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            val event = block()
+            if (event == null) mutableUiState.update { it.copy(isSaving = false) }
+            eventChannel.send(event ?: MedicationConfirmEvent.SaveFailed)
+        }
+    }
+
+    private fun updateForm(change: (MedicationBundleForm) -> MedicationBundleForm) {
+        mutableUiState.update { it.copy(form = change(it.form)) }
+    }
+}
+
+// 필요할 때 먹는 약만 든 묶음은 알림을 묻지 않았으므로 고르지 않은 것으로 채움
+private fun MedicationBundle.toForm(): MedicationBundleForm {
+    val inputs = medications.map { it.toInput() }
+    return MedicationBundleForm(
+        name = name,
+        startDate = startDate,
+        isNotificationEnabled = isNotificationEnabled.takeIf { asksMedicationNotification(inputs) },
+        medications = inputs,
+    )
 }

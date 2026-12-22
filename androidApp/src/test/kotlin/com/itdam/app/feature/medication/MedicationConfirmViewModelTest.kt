@@ -51,7 +51,12 @@ class MedicationConfirmViewModelTest {
     }
 
     private fun viewModel(repository: MedicationBundleRepository = this.repository) =
-        MedicationConfirmViewModel(bundleName = "감기약", medicationBundleRepository = repository, timeProvider = timeProvider)
+        MedicationConfirmViewModel(
+            bundleName = "감기약",
+            editingBundleId = null,
+            medicationBundleRepository = repository,
+            timeProvider = timeProvider,
+        )
 
     private fun MedicationConfirmViewModel.add(draft: MedicationDraft) {
         addMedication()
@@ -63,8 +68,8 @@ class MedicationConfirmViewModelTest {
     fun open_startsEmptyFromToday() {
         val state = viewModel().uiState.value
 
-        assertEquals(today, state.startDate)
-        assertTrue(state.medications.isEmpty())
+        assertEquals(today, state.form.startDate)
+        assertTrue(state.form.medications.isEmpty())
         assertEquals(MedicationBundleSaveBlock.NO_MEDICATION, state.saveBlock)
         assertFalse(state.hasInput)
     }
@@ -78,7 +83,7 @@ class MedicationConfirmViewModelTest {
 
         assertEquals(
             listOf("가상약X정", "예시진통정"),
-            viewModel.uiState.value.medications
+            viewModel.uiState.value.form.medications
                 .map { it.name },
         )
         assertNull(viewModel.uiState.value.editing)
@@ -94,7 +99,7 @@ class MedicationConfirmViewModelTest {
 
         assertNull(viewModel.uiState.value.editing)
         assertTrue(
-            viewModel.uiState.value.medications
+            viewModel.uiState.value.form.medications
                 .isEmpty(),
         )
     }
@@ -113,7 +118,7 @@ class MedicationConfirmViewModelTest {
 
         assertEquals(
             listOf("2정", "1정"),
-            viewModel.uiState.value.medications
+            viewModel.uiState.value.form.medications
                 .map { it.dose },
         )
     }
@@ -127,7 +132,7 @@ class MedicationConfirmViewModelTest {
 
         viewModel.requestDeleteMedication()
         viewModel.dismissDeleteDialog()
-        assertEquals(2, viewModel.uiState.value.medications.size)
+        assertEquals(2, viewModel.uiState.value.form.medications.size)
         assertNotNull(viewModel.uiState.value.editing)
 
         viewModel.requestDeleteMedication()
@@ -135,7 +140,7 @@ class MedicationConfirmViewModelTest {
 
         assertEquals(
             "예시진통정",
-            viewModel.uiState.value.medications
+            viewModel.uiState.value.form.medications
                 .single()
                 .name,
         )
@@ -188,7 +193,7 @@ class MedicationConfirmViewModelTest {
             viewModel.save()
 
             assertEquals(MedicationConfirmEvent.SaveFailed, viewModel.events.first())
-            assertEquals(1, viewModel.uiState.value.medications.size)
+            assertEquals(1, viewModel.uiState.value.form.medications.size)
             assertTrue(viewModel.uiState.value.canSave)
         }
 

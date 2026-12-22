@@ -6,36 +6,57 @@ import com.itdam.app.domain.rule.MedicationBundleSaveBlock
 import com.itdam.app.domain.rule.MedicationDraft
 import com.itdam.app.domain.rule.asksMedicationNotification
 import com.itdam.app.domain.rule.medicationBundleSaveBlock
+import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.datetime.LocalDate
 
-/** 04-05 약봉투 내용이 맞나요? 화면 상태, 먹기 시작한 날 · 알림 여부 · 넣은 약 목록 */
+/**
+ * 04-05 약봉투 내용이 맞나요? 화면 상태
+ *
+ * @param form 지금 화면에 적힌 값
+ * @param initialForm 화면을 열 때의 값, 저장하지 않은 입력이 있는지 견줌
+ * @param isEditing 저장된 약봉투를 고치는 상태인지, 묶음 이름 칸과 [약봉투 삭제]를 보임
+ */
 internal data class MedicationConfirmUiState(
     val today: LocalDate,
-    val startDate: LocalDate = today,
-    val isNotificationEnabled: Boolean? = null,
-    val medications: List<MedicationInput> = emptyList(),
+    val form: MedicationBundleForm,
+    val initialForm: MedicationBundleForm = form,
+    val isEditing: Boolean = false,
+    val loadState: LoadState = LoadState.Loaded,
     val editing: EditingMedication? = null,
     val isDeleteDialogOpen: Boolean = false,
+    val isDeleteBundleDialogOpen: Boolean = false,
     val isCalendarOpen: Boolean = false,
     val isLeaveDialogOpen: Boolean = false,
     val isSaving: Boolean = false,
 ) {
     /** 복약 알림 질문을 보일지, 필요할 때 먹는 약만 있으면 숨김 */
     val asksNotification: Boolean
-        get() = asksMedicationNotification(medications)
+        get() = asksMedicationNotification(form.medications)
 
     /** [저장하기]를 누를 수 없는 이유, 버튼 위에 한 줄로 보여 줌 */
     val saveBlock: MedicationBundleSaveBlock?
-        get() = medicationBundleSaveBlock(medications, isNotificationEnabled)
+        get() = medicationBundleSaveBlock(form.name, form.medications, form.isNotificationEnabled)
 
     /** [저장하기]를 누를 수 있는지 */
     val canSave: Boolean
-        get() = saveBlock == null && !isSaving
+        get() = loadState == LoadState.Loaded && saveBlock == null && !isSaving
 
     /** 저장하지 않은 입력이 있는지, 있으면 뒤로 갈 때 확인 팝업을 띄움 */
     val hasInput: Boolean
-        get() = medications.isNotEmpty() || isNotificationEnabled != null || startDate != today
+        get() = form != initialForm
 }
+
+/**
+ * 04-05에 적힌 약봉투 하나
+ *
+ * @param isNotificationEnabled 알림을 받을지, 아직 고르지 않았으면 null
+ */
+internal data class MedicationBundleForm(
+    val name: String,
+    val startDate: LocalDate,
+    val isNotificationEnabled: Boolean? = null,
+    val medications: List<MedicationInput> = emptyList(),
+)
 
 /**
  * 04-06 시트에서 적는 중인 약
@@ -59,11 +80,16 @@ internal data class EditingMedication(
 
 /** 04-05에서 화면 밖으로 알리는 일 */
 internal sealed interface MedicationConfirmEvent {
-    /** 묶음을 저장함, 04-04로 돌아가 약봉투 카드로 쌓임 */
+    /** 새 약봉투를 등록하거나 고친 약봉투를 저장함, 들어온 화면으로 돌아감 */
     data class Saved(
         val bundle: MedicationBundle,
     ) : MedicationConfirmEvent
 
-    /** 저장하지 못함, 화면과 입력은 그대로 두고 「저장하지 못했어요」 토스트 */
+    /** 약봉투를 삭제함, 들어온 화면으로 돌아감 */
+    data class Deleted(
+        val bundleId: String,
+    ) : MedicationConfirmEvent
+
+    /** 저장이나 삭제를 하지 못함, 화면과 입력은 그대로 두고 「저장하지 못했어요」 토스트 */
     data object SaveFailed : MedicationConfirmEvent
 }

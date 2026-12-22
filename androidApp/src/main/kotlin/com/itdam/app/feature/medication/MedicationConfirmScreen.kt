@@ -57,7 +57,7 @@ internal fun MedicationConfirmScreen(
     onSaved: (MedicationBundle) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: MedicationConfirmViewModel = koinViewModel { parametersOf(bundleName) },
+    viewModel: MedicationConfirmViewModel = koinViewModel { parametersOf(bundleName, null) },
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val toastHostState = remember { SnackbarHostState() }
@@ -67,6 +67,8 @@ internal fun MedicationConfirmScreen(
         viewModel.events.collect { event ->
             when (event) {
                 is MedicationConfirmEvent.Saved -> onSaved(event.bundle)
+
+                is MedicationConfirmEvent.Deleted -> onBack()
 
                 // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
                 MedicationConfirmEvent.SaveFailed -> launch { toastHostState.showSaveFailedToast() }
@@ -102,7 +104,7 @@ private fun MedicationConfirmOverlays(
 ) {
     if (uiState.isCalendarOpen) {
         VisitDateSheet(
-            selectedDate = uiState.startDate,
+            selectedDate = uiState.form.startDate,
             today = uiState.today,
             onSelect = viewModel::selectStartDate,
             onDismiss = viewModel::closeCalendar,
@@ -113,7 +115,7 @@ private fun MedicationConfirmOverlays(
     uiState.editing?.let { editing ->
         MedicationEditSheet(
             draft = editing.draft,
-            startDate = uiState.startDate,
+            startDate = uiState.form.startDate,
             isNew = editing.isNew,
             hasChanges = editing.hasChanges,
             onDraftChange = viewModel::changeDraft,
@@ -191,18 +193,18 @@ private fun MedicationConfirmScreen(
                 modifier = Modifier.semantics { heading() },
             )
             ItdamDateField(
-                value = uiState.startDate.startDateFieldText(),
+                value = uiState.form.startDate.startDateFieldText(),
                 placeholder = "",
                 onClick = actions.onOpenCalendar,
                 label = START_DATE_LABEL,
                 modifier = Modifier.fillMaxWidth(),
             )
             if (uiState.asksNotification) {
-                NotificationQuestion(selected = uiState.isNotificationEnabled, onSelect = actions.onNotificationSelect)
+                NotificationQuestion(selected = uiState.form.isNotificationEnabled, onSelect = actions.onNotificationSelect)
             }
             MedicationSection(
-                medications = uiState.medications,
-                startDate = uiState.startDate,
+                medications = uiState.form.medications,
+                startDate = uiState.form.startDate,
                 onEdit = actions.onEdit,
                 onAdd = actions.onAdd,
             )
@@ -269,6 +271,7 @@ private fun SectionLabel(text: String) {
 private val MedicationBundleSaveBlock.reason: String
     get() =
         when (this) {
+            MedicationBundleSaveBlock.NO_NAME -> NO_NAME_REASON
             MedicationBundleSaveBlock.NO_MEDICATION -> NO_MEDICATION_REASON
             MedicationBundleSaveBlock.NOTIFICATION_NOT_ANSWERED -> NOTIFICATION_REASON
         }
@@ -300,6 +303,7 @@ private const val EMPTY_TEXT = "입력한 약이 없어요"
 private const val DELETE_DIALOG_TITLE = "이 약을 삭제할까요?"
 
 // 임시 - 화면정의서에 이유 문구 없음, 문구 확정되면 교체
+private const val NO_NAME_REASON = "약 이름을 적어 주세요"
 private const val NO_MEDICATION_REASON = "약을 하나 이상 추가해 주세요"
 private const val NOTIFICATION_REASON = "복약 알림을 받을지 골라 주세요"
 
@@ -319,22 +323,29 @@ private fun MedicationConfirmPreviewContent(uiState: MedicationConfirmUiState) {
     }
 }
 
+private val PreviewForm = MedicationBundleForm(name = "감기약", startDate = PreviewToday)
+
 @Preview
 @Composable
 private fun MedicationConfirmScreenEmptyPreview() {
-    MedicationConfirmPreviewContent(MedicationConfirmUiState(today = PreviewToday))
+    MedicationConfirmPreviewContent(MedicationConfirmUiState(today = PreviewToday, form = PreviewForm))
 }
 
 @Preview
 @Composable
 private fun MedicationConfirmScreenPreview() {
     MedicationConfirmPreviewContent(
-        MedicationConfirmUiState(today = PreviewToday, isNotificationEnabled = true, medications = PreviewMedicationInputs),
+        MedicationConfirmUiState(
+            today = PreviewToday,
+            form = PreviewForm.copy(isNotificationEnabled = true, medications = PreviewMedicationInputs),
+        ),
     )
 }
 
 @Preview(fontScale = LARGE_FONT_SCALE)
 @Composable
 private fun MedicationConfirmScreenLargeFontPreview() {
-    MedicationConfirmPreviewContent(MedicationConfirmUiState(today = PreviewToday, medications = PreviewMedicationInputs))
+    MedicationConfirmPreviewContent(
+        MedicationConfirmUiState(today = PreviewToday, form = PreviewForm.copy(medications = PreviewMedicationInputs)),
+    )
 }
