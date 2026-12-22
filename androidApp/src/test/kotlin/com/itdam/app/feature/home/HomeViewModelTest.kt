@@ -1,11 +1,17 @@
 package com.itdam.app.feature.home
 
+import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.data.fake.FakeMedicationCheckRepository
 import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
+import com.itdam.app.domain.model.DailyMedicationChecks
+import com.itdam.app.domain.model.DailyMedicationProgress
+import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.rule.daysLeft
+import com.itdam.app.feature.questionnaire.LoadState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -16,6 +22,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -35,10 +43,10 @@ class HomeViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() =
+    private fun viewModel(repository: MedicationCheckRepository = FakeMedicationCheckRepository(timeProvider)) =
         HomeViewModel(
             visitRepository = FakeVisitRepository(timeProvider),
-            medicationCheckRepository = FakeMedicationCheckRepository(timeProvider),
+            medicationCheckRepository = repository,
             signupRepository = FakeSignupRepository(FakeAccount()),
             timeProvider = timeProvider,
         )
@@ -74,5 +82,59 @@ class HomeViewModelTest {
         assertEquals(newToday, state.today)
         assertEquals(otherDate, state.selectedDate)
         assertEquals(otherDate, state.dailyChecks?.date)
+    }
+
+    @Test
+    fun calendarFailure_keepsMedicationAndRetriesCalendarOnly() {
+        val checks = FakeMedicationCheckRepository(timeProvider)
+        var failing = false
+        val repository =
+            object : MedicationCheckRepository by checks {
+                override suspend fun getProgress(
+                    from: LocalDate,
+                    to: LocalDate,
+                ): ApiResult<List<DailyMedicationProgress>> =
+                    if (failing) ApiResult.NetworkError(IllegalStateException()) else checks.getProgress(from, to)
+            }
+        val viewModel = viewModel(repository)
+        failing = true
+
+        viewModel.moveWeek(1)
+
+        assertTrue(viewModel.uiState.value.isCalendarLoadFailed)
+        assertEquals(LoadState.Loaded, viewModel.uiState.value.medicationLoadState)
+
+        failing = false
+        viewModel.retryCalendar()
+
+        assertFalse(viewModel.uiState.value.isCalendarLoadFailed)
+        assertTrue(LocalDate(2026, 12, 27) in viewModel.uiState.value.progress)
+    }
+
+    @Test
+    fun lateFailureOfPreviousDate_isIgnored() {
+        val checks = FakeMedicationCheckRepository(timeProvider)
+        val failingDate = LocalDate(2026, 12, 18)
+        val gate = CompletableDeferred<Unit>()
+        val repository =
+            object : MedicationCheckRepository by checks {
+                override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> {
+                    if (date != failingDate) return checks.getDailyChecks(date)
+                    gate.await()
+                    return ApiResult.NetworkError(IllegalStateException())
+                }
+            }
+        val viewModel = viewModel(repository)
+
+        viewModel.selectDate(failingDate)
+        viewModel.selectDate(LocalDate(2026, 12, 19))
+        gate.complete(Unit)
+
+        assertEquals(LoadState.Loaded, viewModel.uiState.value.medicationLoadState)
+        assertEquals(
+            LocalDate(2026, 12, 19),
+            viewModel.uiState.value.dailyChecks
+                ?.date,
+        )
     }
 }

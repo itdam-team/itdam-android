@@ -5,6 +5,7 @@ import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeMedicationCheckRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.model.DailyMedicationChecks
+import com.itdam.app.domain.model.DailyMedicationProgress
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.TimeSlotMedications
 import com.itdam.app.domain.repository.MedicationCheckRepository
@@ -273,5 +274,74 @@ class MedicationRecordViewModelTest {
 
         assertEquals(LocalDate(2026, 12, 27), viewModel.state.weekStart)
         assertEquals(LocalDate(2026, 12, 27), viewModel.state.selectedDate)
+    }
+
+    // 기간 조회만 [failing]이 참인 동안 실패하는 저장소
+    private class CalendarFailingRepository(
+        private val delegate: MedicationCheckRepository,
+    ) : MedicationCheckRepository by delegate {
+        var failing = false
+        var gate: CompletableDeferred<Unit>? = null
+
+        override suspend fun getProgress(
+            from: LocalDate,
+            to: LocalDate,
+        ): ApiResult<List<DailyMedicationProgress>> {
+            val failsNow = failing
+            gate?.await()
+            return if (failsNow) ApiResult.NetworkError(IllegalStateException()) else delegate.getProgress(from, to)
+        }
+    }
+
+    @Test
+    fun calendarFailure_keepsRecordAndRetriesCalendarOnly() {
+        val repository = CalendarFailingRepository(checkRepository)
+        val viewModel = viewModel(repository)
+        repository.failing = true
+
+        viewModel.moveWeek(1)
+
+        assertTrue(viewModel.state.isCalendarLoadFailed)
+        assertEquals(LoadState.Loaded, viewModel.state.loadState)
+        assertEquals(today, viewModel.state.dailyChecks?.date)
+
+        repository.failing = false
+        viewModel.retryCalendar()
+
+        assertFalse(viewModel.state.isCalendarLoadFailed)
+        assertTrue(LocalDate(2026, 12, 27) in viewModel.state.progress)
+    }
+
+    @Test
+    fun lateCalendarFailureOfHiddenRange_isIgnored() {
+        val repository = CalendarFailingRepository(checkRepository)
+        val viewModel = viewModel(repository)
+        val gate = CompletableDeferred<Unit>()
+        repository.failing = true
+        repository.gate = gate
+        viewModel.moveWeek(1)
+
+        repository.failing = false
+        repository.gate = null
+        viewModel.moveWeek(-1)
+        gate.complete(Unit)
+
+        assertFalse(viewModel.state.isCalendarLoadFailed)
+        assertEquals(LoadState.Loaded, viewModel.state.loadState)
+    }
+
+    @Test
+    fun selectNeighborMonthDate_withCalendarFailure_showsRecordAndRetry() {
+        val repository = CalendarFailingRepository(checkRepository)
+        val viewModel = viewModel(repository)
+        viewModel.toggleCalendar()
+        repository.failing = true
+
+        viewModel.selectDate(LocalDate(2026, 11, 30))
+
+        val state = viewModel.state
+        assertTrue(state.isCalendarLoadFailed)
+        assertEquals(LoadState.Loaded, state.loadState)
+        assertEquals(LocalDate(2026, 11, 30), state.dailyChecks?.date)
     }
 }
