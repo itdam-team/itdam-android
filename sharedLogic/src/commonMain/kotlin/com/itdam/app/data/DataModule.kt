@@ -32,7 +32,7 @@ public fun dataModule(config: AppConfig): Module =
         repository<AuthRepository>(config, mock = { FakeAuthRepository(account = get()) })
         repository<SignupRepository>(config, mock = { FakeSignupRepository(account = get()) })
         repository<QuestionnaireRepository>(config, mock = { FakeQuestionnaireRepository() })
-        repository<MedicationBundleRepository>(config, mock = { FakeMedicationBundleRepository() })
+        repository<MedicationBundleRepository>(config, mock = { FakeMedicationBundleRepository(timeProvider = get()) })
         repository<VisitRepository>(config, mock = { FakeVisitRepository(timeProvider = get()) })
         repository<MedicationCheckRepository>(config, mock = { FakeMedicationCheckRepository(timeProvider = get()) })
         repository<ShareLinkRepository>(config, mock = { FakeShareLinkRepository(timeProvider = get()) })

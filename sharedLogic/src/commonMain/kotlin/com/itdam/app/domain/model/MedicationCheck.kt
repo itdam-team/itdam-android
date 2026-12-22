@@ -13,11 +13,11 @@ public enum class MedicationTimeSlot {
     AS_NEEDED,
 }
 
-/** 약의 용법, 묶음 이름 옆 칩으로 표시 */
+/** 약의 용법, 묶음 이름 옆 칩으로 표시, 여러 개면 적힌 순서(식전 · 식중 · 식후 · 식사무관)로 나열 */
 public enum class MedicationTiming {
     BEFORE_MEAL,
-    AFTER_MEAL,
     WITH_MEAL,
+    AFTER_MEAL,
     ANY_TIME,
 }
 
@@ -39,9 +39,9 @@ public data class ScheduledBundle(
     public val name: String,
     public val medications: List<ScheduledMedication>,
 ) {
-    /** 묶음에 든 약의 용법, 섞여 있으면 모두 */
+    /** 묶음에 든 약의 용법, 섞여 있으면 모두 표시하고 용법을 고르지 않은 약은 뺌 */
     public val timings: List<MedicationTiming>
-        get() = medications.map { it.timing }.distinct()
+        get() = medications.mapNotNull { it.timing }.distinct().sorted()
 }
 
 /** 그 시간대에 먹는 약 하나와 체크 여부 */
@@ -49,7 +49,7 @@ public data class ScheduledMedication(
     public val id: String,
     public val name: String,
     public val dose: String,
-    public val timing: MedicationTiming,
+    public val timing: MedicationTiming?,
     public val isAsNeeded: Boolean,
     public val isChecked: Boolean,
 )

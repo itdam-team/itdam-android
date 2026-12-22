@@ -43,8 +43,10 @@ import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.Medication
 import com.itdam.app.domain.model.MedicationBundle
+import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
+import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -276,11 +278,12 @@ private fun BundleCard(
 private val MedicationBundle.summary: String
     get() = "약 ${medications.size}개 · ${if (isNotificationEnabled) NOTIFICATION_ON else NOTIFICATION_OFF}"
 
-/** 펼친 묶음의 약 한 줄, 예: "· 가상약A정 · 1정씩 · 3회 · 7일분", 투약일수가 없으면 "계속 먹어요" */
+/** 펼친 묶음의 약 한 줄, 예: "· 가상약A정 · 1정씩 · 3회 · 7일분", 투약일수가 없으면 "계속 먹어요" · 필요할 때 먹는 약은 "필요할 때" */
 private val Medication.line: String
     get() {
+        val times = timesPerDay ?: return "· $name · ${dose}씩 · $AS_NEEDED"
         val daysText = days?.let { "${it}일분" } ?: CONTINUOUS
-        return "· $name · ${dose}씩 · ${timesPerDay}회 · $daysText"
+        return "· $name · ${dose}씩 · ${times}회 · $daysText"
     }
 
 private const val QUESTION = "지금 먹는 약이 있나요?"
@@ -292,6 +295,7 @@ private const val EDIT_BUNDLE = "약 내용 수정"
 private const val ADD_BUNDLE = "약 추가하기"
 private const val NOTIFICATION_ON = "알림 받음"
 private const val CONTINUOUS = "계속 먹어요"
+private const val AS_NEEDED = "필요할 때"
 private const val CLEAR_BUNDLES_TITLE = "등록한 약을 지울까요?"
 
 // 임시 - 그림에 알림을 끈 묶음의 표기 없음, 문구 확정되면 교체
@@ -308,7 +312,6 @@ private const val PREVIEW_BUNDLE_ID = "preview-bundle"
 private const val PREVIEW_BUNDLE_NAME = "감기약"
 private const val PREVIEW_MEDICATION_NAME = "가상약A정"
 private const val PREVIEW_DOSE = "1정"
-private const val PREVIEW_TIMES = 3
 private const val PREVIEW_DAYS = 7
 
 private val PreviewUiState =
@@ -320,16 +323,23 @@ private val PreviewUiState =
                 MedicationBundle(
                     id = PREVIEW_BUNDLE_ID,
                     name = PREVIEW_BUNDLE_NAME,
+                    startDate = LocalDate(year = 2026, month = 11, day = 20),
                     isNotificationEnabled = true,
                     medications =
                         listOf(
                             Medication(
+                                id = "a",
                                 name = PREVIEW_MEDICATION_NAME,
                                 dose = PREVIEW_DOSE,
-                                timesPerDay = PREVIEW_TIMES,
+                                timeSlots = setOf(MedicationTimeSlot.MORNING, MedicationTimeSlot.DINNER),
                                 days = PREVIEW_DAYS,
                             ),
-                            Medication(name = PREVIEW_MEDICATION_NAME, dose = PREVIEW_DOSE, timesPerDay = PREVIEW_TIMES, days = null),
+                            Medication(
+                                id = "b",
+                                name = PREVIEW_MEDICATION_NAME,
+                                dose = PREVIEW_DOSE,
+                                timeSlots = setOf(MedicationTimeSlot.MORNING),
+                            ),
                         ),
                 ),
             ),

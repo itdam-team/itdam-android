@@ -1,17 +1,23 @@
 package com.itdam.app.data.fake
 
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.time.TimeProvider
+import com.itdam.app.core.time.today
 import com.itdam.app.domain.model.Medication
 import com.itdam.app.domain.model.MedicationBundle
+import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.repository.MedicationBundleRepository
+import kotlinx.datetime.LocalDate
 
 /**
- * 가짜 약 묶음 저장소, 약 등록 화면(#10) 전에도 01-12 목록을 볼 수 있도록 가상 묶음 두 개로 시작
+ * 가짜 약 묶음 저장소, 오늘 기준 가상 묶음 두 개로 시작
  * 묶음 이름은 화면정의서 01-12 그림의 예시 값, 약 이름은 실제 약이 아닌 가상 이름
  * 임시 - 약 묶음 API 명세 확정되면 실제 저장소로 교체
  */
-public class FakeMedicationBundleRepository : MedicationBundleRepository {
-    private val bundles = sampleBundles.toMutableList()
+public class FakeMedicationBundleRepository(
+    private val timeProvider: TimeProvider,
+) : MedicationBundleRepository {
+    private val bundles: MutableList<MedicationBundle> by lazy { sampleBundles(timeProvider.today()).toMutableList() }
 
     override suspend fun getBundles(): ApiResult<List<MedicationBundle>> = ApiResult.Success(bundles.toList())
 
@@ -21,27 +27,31 @@ public class FakeMedicationBundleRepository : MedicationBundleRepository {
     }
 }
 
-private val sampleBundles =
+private fun sampleBundles(today: LocalDate): List<MedicationBundle> =
     listOf(
         MedicationBundle(
             id = "sample-bundle-1",
             name = "감기약",
+            startDate = today,
             isNotificationEnabled = true,
             medications =
                 listOf(
-                    Medication(name = "가상약A정", dose = "1정", timesPerDay = 3, days = 7),
-                    Medication(name = "가상약B정 40mg", dose = "1정", timesPerDay = 3, days = 7),
+                    Medication(id = "cold-a", name = "가상약A정", dose = "1정", timeSlots = threeTimes, days = 7),
+                    Medication(id = "cold-b", name = "가상약B정 40mg", dose = "1정", timeSlots = threeTimes, days = 7),
                 ),
         ),
         MedicationBundle(
             id = "sample-bundle-2",
             name = "고혈압약",
+            startDate = today,
             isNotificationEnabled = true,
             medications =
                 listOf(
-                    Medication(name = "가상약C정", dose = "1정", timesPerDay = 1, days = null),
-                    Medication(name = "가상약D정", dose = "1정", timesPerDay = 1, days = null),
-                    Medication(name = "가상약E정", dose = "반 정", timesPerDay = 1, days = null),
+                    Medication(id = "bp-c", name = "가상약C정", dose = "1정", timeSlots = setOf(MedicationTimeSlot.MORNING)),
+                    Medication(id = "bp-d", name = "가상약D정", dose = "1정", timeSlots = setOf(MedicationTimeSlot.MORNING)),
+                    Medication(id = "bp-e", name = "가상약E정", dose = "반 정", timeSlots = setOf(MedicationTimeSlot.MORNING)),
                 ),
         ),
     )
+
+private val threeTimes = setOf(MedicationTimeSlot.MORNING, MedicationTimeSlot.LUNCH, MedicationTimeSlot.DINNER)
