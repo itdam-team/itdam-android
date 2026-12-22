@@ -3,6 +3,7 @@ package com.itdam.app.feature.medication
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
+import com.itdam.app.data.fake.FakeEnvelopeReadRepository
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationStore
 import com.itdam.app.domain.model.MedicationBundle
@@ -351,4 +352,98 @@ class MedicationConfirmViewModelTest {
                 ?.hasChanges,
         )
     }
+
+    // 찍은 날은 오늘, 조제일자는 그 하루 전이고 약 셋 가운데 둘째만 시간대 · 투약일수를 못 읽음
+    private suspend fun capturedEnvelope(): CapturedEnvelope =
+        CapturedEnvelope(
+            reading = assertNotNull(FakeEnvelopeReadRepository().readEnvelope(ByteArray(0), today).getOrNull()),
+            capturedOn = today,
+        )
+
+    private fun photoViewModel(envelope: CapturedEnvelope) =
+        MedicationConfirmViewModel(
+            bundleName = "감기약",
+            editingBundleId = null,
+            envelope = envelope,
+            medicationBundleRepository = repository,
+            timeProvider = timeProvider,
+        )
+
+    @Test
+    fun photo_startsWithReadMedicationsAndDispensingDate() =
+        runTest {
+            val state = photoViewModel(capturedEnvelope()).uiState.value
+
+            assertTrue(state.isFromPhoto)
+            assertEquals(3, state.form.medications.size)
+            assertEquals(LocalDate(2026, 12, 21), state.form.startDate)
+            assertTrue(state.hasInput)
+            assertFalse(state.hasMedicationChanges)
+        }
+
+    @Test
+    fun photoWithoutDispensingDate_startsFromCapturedDay() =
+        runTest {
+            val envelope = capturedEnvelope()
+
+            val state = photoViewModel(envelope.copy(reading = envelope.reading.copy(dispensingDate = null))).uiState.value
+
+            assertEquals(today, state.form.startDate)
+        }
+
+    @Test
+    fun uncheckedMedication_blocksSaveUntilConfirmed() =
+        runTest {
+            val viewModel = photoViewModel(capturedEnvelope())
+            viewModel.selectNotification(true)
+            assertEquals(MedicationBundleSaveBlock.NEEDS_CHECK, viewModel.uiState.value.saveBlock)
+
+            viewModel.editMedication(1)
+            // 칸을 채우지 않으면 [약 수정하기]를 눌러도 그대로
+            viewModel.confirmMedication()
+            val editing = assertNotNull(viewModel.uiState.value.editing)
+            viewModel.changeDraft(editing.draft.toggleTimeSlot(MedicationTimeSlot.DINNER).copy(days = 5))
+            viewModel.confirmMedication()
+
+            assertTrue(viewModel.uiState.value.canSave)
+            viewModel.save()
+            val saved = assertIs<MedicationConfirmEvent.Saved>(viewModel.events.first()).bundle
+            assertEquals(listOf(7, 5, null), saved.medications.map { it.days })
+        }
+
+    @Test
+    fun deletingUncheckedMedication_alsoAllowsSave() =
+        runTest {
+            val viewModel = photoViewModel(capturedEnvelope())
+            viewModel.selectNotification(false)
+
+            viewModel.editMedication(1)
+            viewModel.deleteMedication()
+
+            assertTrue(viewModel.uiState.value.canSave)
+        }
+
+    @Test
+    fun retake_asksOnlyAfterChangesAndKeepsPickedDate() =
+        runTest {
+            val envelope = capturedEnvelope()
+            val viewModel = photoViewModel(envelope)
+            assertFalse(viewModel.requestRetake())
+
+            viewModel.add(daily)
+            viewModel.selectStartDate(LocalDate(2026, 12, 1))
+            viewModel.selectNotification(true)
+            assertTrue(viewModel.requestRetake())
+            assertTrue(viewModel.uiState.value.isRetakeDialogOpen)
+            viewModel.dismissRetakeDialog()
+            // 새로 읽기 전에는 목록이 그대로
+            assertEquals(4, viewModel.uiState.value.form.medications.size)
+
+            viewModel.applyEnvelope(envelope)
+
+            val form = viewModel.uiState.value.form
+            assertEquals(3, form.medications.size)
+            assertEquals(LocalDate(2026, 12, 1), form.startDate)
+            assertEquals(true, form.isNotificationEnabled)
+        }
 }

@@ -1,9 +1,11 @@
 package com.itdam.app.domain.rule
 
+import com.itdam.app.domain.model.MedicationField
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationStorage
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.MedicationTiming
+import com.itdam.app.domain.model.ReadMedication
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -92,5 +94,27 @@ class MedicationInputRulesTest {
         val asNeeded = continuous.copy(timeSlots = setOf(MedicationTimeSlot.AS_NEEDED))
         assertFalse(asNeeded.toDraft().isContinuous)
         assertEquals(asNeeded, asNeeded.toDraft().toInput())
+    }
+
+    @Test
+    fun unreadFields_stayMarkedUntilFilled() {
+        val read =
+            ReadMedication(
+                name = "가상약Q정",
+                dose = "1정",
+                needsCheck = setOf(MedicationField.TIME_SLOTS, MedicationField.DAYS),
+                timingText = "식사와 함께",
+            ).toDraft()
+
+        assertTrue(read.isUnread(MedicationField.TIME_SLOTS))
+        assertTrue(read.isUnread(MedicationField.DAYS))
+        assertFalse(read.isUnread(MedicationField.NAME))
+        assertFalse(read.isComplete)
+        assertEquals("식사와 함께", read.timingText)
+
+        val filled = read.toggleTimeSlot(MedicationTimeSlot.DINNER)
+        assertFalse(filled.isUnread(MedicationField.TIME_SLOTS))
+        // 필요할 때 먹는 약이면 투약일수를 적지 않아도 됨
+        assertFalse(read.toggleTimeSlot(MedicationTimeSlot.AS_NEEDED).isUnread(MedicationField.DAYS))
     }
 }
