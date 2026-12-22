@@ -34,12 +34,13 @@ import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * 04-04 무슨 약인가요?, 약봉투 이름을 적고 [직접 등록]으로 04-05에서 약을 넣음
+ * 04-04 무슨 약인가요?, 약봉투 이름을 적고 사진으로 읽거나 [직접 등록]으로 04-05에서 약을 넣음
  * 04-05에서 저장 · 수정 · 삭제한 약봉투는 [MedicationRegisterViewModel]로 받아 카드에 반영, 카드의 연필은 그 약봉투를 고치러 감
  * [뒤로]와 시스템 뒤로 가기는 적어 둔 이름이 있으면 "저장하지 않고 나갈까요?" 팝업을 띄움
  */
 @Composable
 internal fun MedicationRegisterScreen(
+    onCapture: (bundleName: String) -> Unit,
     onEnterDirectly: (bundleName: String) -> Unit,
     onEditBundle: (bundleId: String) -> Unit,
     onNext: () -> Unit,
@@ -55,6 +56,7 @@ internal fun MedicationRegisterScreen(
     MedicationRegisterScreen(
         uiState = uiState,
         onBundleNameChange = viewModel::changeBundleName,
+        onCapture = { onCapture(uiState.bundleName.trim()) },
         onEnterDirectly = { onEnterDirectly(uiState.bundleName.trim()) },
         onEditBundle = onEditBundle,
         onNext = onNext,
@@ -77,6 +79,7 @@ internal fun MedicationRegisterScreen(
 private fun MedicationRegisterScreen(
     uiState: MedicationRegisterUiState,
     onBundleNameChange: (String) -> Unit,
+    onCapture: () -> Unit,
     onEnterDirectly: () -> Unit,
     onEditBundle: (String) -> Unit,
     onNext: () -> Unit,
@@ -116,6 +119,9 @@ private fun MedicationRegisterScreen(
             if (!uiState.canRegister) {
                 Text(text = NO_NAME_REASON, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
             }
+            MedicationAddButton(text = CAPTURE, onClick = onCapture, enabled = uiState.canRegister, icon = MedicationAddIcon.Pill)
+            // 사진이 휴대폰 밖으로 나가는 것을 누르기 전에 알 수 있도록 항상 보임
+            Text(text = PHOTO_NOTICE, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
             MedicationAddButton(text = ENTER_DIRECTLY, onClick = onEnterDirectly, enabled = uiState.canRegister)
             uiState.savedBundles.forEach { bundle ->
                 MedicationBundleCard(bundle = bundle, onEdit = { onEditBundle(bundle.id) })
@@ -164,6 +170,8 @@ internal fun MedicationBundle.startText(): String {
 }
 
 private const val TITLE = "약 등록"
+private const val CAPTURE = "약봉투 사진으로 등록하기"
+private const val PHOTO_NOTICE = "사진은 글자를 읽기 위해 잇담 서버로 전송돼요."
 private const val ENTER_DIRECTLY = "직접 등록"
 private const val NEXT = "다음으로"
 private const val EDIT_DESCRIPTION = "수정"
@@ -205,6 +213,7 @@ private fun MedicationRegisterPreviewContent(uiState: MedicationRegisterUiState)
         MedicationRegisterScreen(
             uiState = uiState,
             onBundleNameChange = {},
+            onCapture = {},
             onEnterDirectly = {},
             onEditBundle = {},
             onNext = {},

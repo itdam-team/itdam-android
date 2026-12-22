@@ -13,6 +13,23 @@ internal class MedicationRegisterViewModel : ViewModel() {
     private val mutableUiState = MutableStateFlow(MedicationRegisterUiState())
     val uiState: StateFlow<MedicationRegisterUiState> = mutableUiState.asStateFlow()
 
+    /**
+     * 사진에서 읽어 04-05에 넘길 약봉투, 04-05를 떠나면 비움
+     * 건강정보라 화면 이동 값이나 파일에 담지 않고 메모리로만 넘김
+     */
+    var capturedEnvelope: CapturedEnvelope? = null
+        private set
+
+    /** 약봉투 촬영에서 글자를 읽음 */
+    fun holdEnvelope(envelope: CapturedEnvelope) {
+        capturedEnvelope = envelope
+    }
+
+    /** 04-05를 떠나 더 쓰지 않음 */
+    fun releaseEnvelope() {
+        capturedEnvelope = null
+    }
+
     /** 묶음 이름 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeBundleName(name: String) {
         mutableUiState.update { it.copy(bundleName = name.take(MedicationLimits.BUNDLE_NAME_MAX_LENGTH)) }

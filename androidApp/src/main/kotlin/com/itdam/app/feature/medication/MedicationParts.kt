@@ -149,13 +149,20 @@ internal fun InfoTags(
     }
 }
 
-/** 흰 바탕 · 파랑 테두리에 + 아이콘과 글자를 둔 버튼, 꺼지면 회색 테두리와 흐린 글자 (High fi 04-04 『직접 등록』) */
+/** [MedicationAddButton]의 아이콘, High fi에서 +는 글자 왼쪽 · 알약은 글자 오른쪽 */
+internal enum class MedicationAddIcon {
+    Plus,
+    Pill,
+}
+
+/** 흰 바탕 · 파랑 테두리에 아이콘과 글자를 둔 버튼, 꺼지면 회색 테두리와 흐린 글자 (High fi 04-04의 두 버튼) */
 @Composable
 internal fun MedicationAddButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    icon: MedicationAddIcon = MedicationAddIcon.Plus,
 ) {
     val colors = ItdamTheme.colors
     val shape = RoundedCornerShape(ItdamTheme.radius.md)
@@ -173,13 +180,29 @@ internal fun MedicationAddButton(
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_add),
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(AddIconSize),
+        if (icon == MedicationAddIcon.Plus) {
+            Icon(
+                painter = painterResource(R.drawable.ic_add),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(AddIconSize),
+            )
+        }
+        Text(
+            text = text,
+            style = ItdamTheme.typography.semiBold14,
+            color = contentColor,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f, fill = false),
         )
-        Text(text = text, style = ItdamTheme.typography.semiBold14, color = contentColor, textAlign = TextAlign.Center)
+        if (icon == MedicationAddIcon.Pill) {
+            Icon(
+                painter = painterResource(R.drawable.ic_pill_outline),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(AddIconSize),
+            )
+        }
     }
 }
 

@@ -1,11 +1,13 @@
 package com.itdam.app.feature.medication
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -23,8 +25,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.itdam.app.designsystem.component.ItdamButton
+import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamChoiceGroup
 import com.itdam.app.designsystem.component.ItdamDateField
+import com.itdam.app.designsystem.component.ItdamDialog
+import com.itdam.app.designsystem.component.ItdamDialogButtons
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamTextField
@@ -32,6 +39,7 @@ import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.showSaveFailedToast
+import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.rule.MedicationBundleSaveBlock
@@ -49,6 +57,7 @@ import org.koin.core.parameter.parametersOf
 /**
  * 04-05 약봉투 내용이 맞나요?, 빈 목록에 약을 하나씩 넣거나 저장된 약봉투를 고쳐 묶음 전체를 한 번에 저장
  * [bundleName]은 04-04에서 적은 묶음 이름, [editingBundleId]가 있으면 그 약봉투를 고치는 상태
+ * [envelope]이 있으면 사진에서 읽은 약이 채워진 상태이고, [다시 촬영하기]는 [onRetake]
  * 저장하면 저장된 묶음으로 [onSaved], 약봉투를 지우면 [onDeleted]
  * [뒤로]와 시스템 뒤로 가기는 저장하지 않은 입력이 있으면 "저장하지 않고 나갈까요?" 팝업을 띄움
  */
@@ -60,7 +69,9 @@ internal fun MedicationConfirmScreen(
     onDeleted: (bundleId: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: MedicationConfirmViewModel = koinViewModel { parametersOf(bundleName, editingBundleId, null) },
+    envelope: CapturedEnvelope? = null,
+    onRetake: () -> Unit = {},
+    viewModel: MedicationConfirmViewModel = koinViewModel { parametersOf(bundleName, editingBundleId, envelope) },
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val toastHostState = remember { SnackbarHostState() }
@@ -91,6 +102,7 @@ internal fun MedicationConfirmScreen(
                 onNotificationSelect = viewModel::selectNotification,
                 onEdit = viewModel::editMedication,
                 onAdd = viewModel::addMedication,
+                onRetake = { if (!viewModel.requestRetake()) onRetake() },
                 onDeleteBundle = viewModel::requestDeleteBundle,
                 onSave = viewModel::save,
             ),
@@ -98,7 +110,7 @@ internal fun MedicationConfirmScreen(
         modifier = modifier,
     )
 
-    MedicationConfirmOverlays(uiState = uiState, viewModel = viewModel, onLeave = onBack)
+    MedicationConfirmOverlays(uiState = uiState, viewModel = viewModel, onLeave = onBack, onRetake = onRetake)
 }
 
 /** 04-05 위에 겹치는 달력 · 04-06 시트 · 확인 팝업 */
@@ -107,6 +119,7 @@ private fun MedicationConfirmOverlays(
     uiState: MedicationConfirmUiState,
     viewModel: MedicationConfirmViewModel,
     onLeave: () -> Unit,
+    onRetake: () -> Unit,
 ) {
     if (uiState.isCalendarOpen) {
         VisitDateSheet(
@@ -144,6 +157,19 @@ private fun MedicationConfirmOverlays(
             onDelete = viewModel::deleteBundle,
         )
     }
+    if (uiState.isRetakeDialogOpen) {
+        ItdamDialog(onDismiss = viewModel::dismissRetakeDialog, title = RETAKE_DIALOG_TITLE) {
+            ItdamDialogButtons(
+                dismissText = CANCEL,
+                onDismiss = viewModel::dismissRetakeDialog,
+                confirmText = RETAKE_CONFIRM,
+                onConfirm = {
+                    viewModel.dismissRetakeDialog()
+                    onRetake()
+                },
+            )
+        }
+    }
     if (uiState.isLeaveDialogOpen) {
         ItdamUnsavedChangesDialog(
             onDismiss = viewModel::dismissLeaveDialog,
@@ -164,6 +190,7 @@ private class MedicationConfirmActions(
     val onNotificationSelect: (Boolean) -> Unit,
     val onEdit: (Int) -> Unit,
     val onAdd: () -> Unit,
+    val onRetake: () -> Unit,
     val onDeleteBundle: () -> Unit,
     val onSave: () -> Unit,
 )
@@ -234,12 +261,13 @@ private fun ConfirmForm(
             )
         } else {
             Text(
-                text = TITLE,
+                text = if (uiState.isFromPhoto) PHOTO_TITLE else TITLE,
                 style = ItdamTheme.typography.semiBold20,
                 color = ItdamTheme.colors.textPrimary,
                 modifier = Modifier.semantics { heading() },
             )
         }
+        if (uiState.isFromPhoto) RetakeSection(onRetake = actions.onRetake)
         ItdamDateField(
             value = form.startDate.startDateFieldText(),
             placeholder = "",
@@ -253,10 +281,24 @@ private fun ConfirmForm(
         MedicationSection(
             medications = form.medications,
             startDate = form.startDate,
-            listLabel = if (uiState.isEditing) SAVED_LIST_LABEL else NEW_LIST_LABEL,
+            listLabel =
+                when {
+                    uiState.isEditing -> SAVED_LIST_LABEL
+                    uiState.isFromPhoto -> PHOTO_LIST_LABEL
+                    else -> NEW_LIST_LABEL
+                },
             onEdit = actions.onEdit,
             onAdd = actions.onAdd,
         )
+    }
+}
+
+/** 사진으로 들어왔을 때의 [다시 촬영하기]와 아래 구분선 */
+@Composable
+private fun RetakeSection(onRetake: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md)) {
+        ItdamButton(text = RETAKE, onClick = onRetake, type = ItdamButtonType.Inverse)
+        Box(modifier = Modifier.fillMaxWidth().height(DividerHeight).background(DividerColor))
     }
 }
 
@@ -321,6 +363,11 @@ private const val NOTIFICATION_LABEL = "이 약의 복약 알림을 받을까요
 private const val NOTIFICATION_ON = "받을게요"
 private const val NOTIFICATION_OFF = "안 받을게요"
 private const val NEW_LIST_LABEL = "입력한 약"
+private const val PHOTO_LIST_LABEL = "약봉투에서 읽은 약"
+private const val PHOTO_TITLE = "약봉투 정보를 확인해주세요."
+private const val RETAKE = "다시 촬영하기"
+private const val CANCEL = "취소"
+private const val RETAKE_CONFIRM = "다시 촬영"
 private const val LIST_LABEL_SUFFIX = "개"
 private const val ADD = "약 추가하기"
 private const val SAVE = "저장하기"
@@ -340,15 +387,23 @@ private const val DELETE_BUNDLE_DIALOG_TITLE = "이 약 묶음을 삭제할까�
 // 임시 - 화면정의서 04-06 "팝업 문구는 확인 필요", 문구 확정되면 교체
 private const val DELETE_DIALOG_TITLE = "이 약을 삭제할까요?"
 
+// 임시 - 화면정의서에 다시 촬영 확인 문구 없음, 문구 확정되면 교체
+private const val RETAKE_DIALOG_TITLE = "다시 촬영하면 지금 목록이 지워져요"
+
 // 임시 - 화면정의서에 이유 문구 없음, 문구 확정되면 교체
 private const val NO_NAME_REASON = "약 이름을 적어 주세요"
 private const val NO_MEDICATION_REASON = "약을 하나 이상 추가해 주세요"
 private const val NEEDS_CHECK_REASON = "확인 필요한 약을 먼저 확인해 주세요"
 private const val NOTIFICATION_REASON = "복약 알림을 받을지 골라 주세요"
 
+private val DividerHeight = 1.dp
+
+// High fi 구분선 #E5E5E5와 가까운 원색
+private val DividerColor = ItdamPalette.gray200
+
 private const val LARGE_FONT_SCALE = 2f
 private val PreviewToday = LocalDate(2026, 12, 22)
-private val PreviewActions = MedicationConfirmActions({}, {}, {}, {}, {}, {}, {}, {}, {})
+private val PreviewActions = MedicationConfirmActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
 @Composable
 private fun MedicationConfirmPreviewContent(uiState: MedicationConfirmUiState) {
