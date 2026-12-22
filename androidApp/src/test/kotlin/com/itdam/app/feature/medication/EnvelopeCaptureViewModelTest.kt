@@ -21,7 +21,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -48,8 +47,7 @@ class EnvelopeCaptureViewModelTest {
         EnvelopeCaptureViewModel(envelopeReadRepository = repository, timeProvider = timeProvider)
 
     private fun EnvelopeCaptureViewModel.capture(image: EnvelopeImage? = this@EnvelopeCaptureViewModelTest.image) {
-        startPreparing()
-        onImagePrepared(image)
+        capture { image.toPreparation() }
     }
 
     private val EnvelopeCaptureViewModel.step: EnvelopeCaptureStep
@@ -59,11 +57,13 @@ class EnvelopeCaptureViewModelTest {
     fun capture_readsThenHandsOverEnvelope() =
         runTest(dispatcher) {
             val viewModel = viewModel()
-            assertTrue(viewModel.startPreparing())
+            val preparation = CompletableDeferred<EnvelopePreparation>()
+            viewModel.capture { preparation.await() }
+            assertEquals(EnvelopeCaptureStep.Preparing, viewModel.step)
             // 준비하는 동안 다시 누른 것은 받지 않음
-            assertFalse(viewModel.startPreparing())
+            viewModel.capture { error("준비하는 동안에는 실행되지 않음") }
 
-            viewModel.onImagePrepared(image)
+            preparation.complete(EnvelopePreparation.Prepared(image))
             assertEquals(image, assertIs<EnvelopeCaptureStep.Reading>(viewModel.step).image)
 
             val envelope = assertIs<EnvelopeCaptureEvent.Read>(viewModel.events.first()).envelope
@@ -81,7 +81,8 @@ class EnvelopeCaptureViewModelTest {
 
             viewModel.backToCamera()
             assertEquals(EnvelopeCaptureStep.Ready, viewModel.step)
-            assertTrue(viewModel.startPreparing())
+            viewModel.capture { awaitCancellation() }
+            assertEquals(EnvelopeCaptureStep.Preparing, viewModel.step)
         }
 
     @Test

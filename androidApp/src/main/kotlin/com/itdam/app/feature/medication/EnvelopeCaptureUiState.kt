@@ -29,6 +29,24 @@ internal class EnvelopeImage(
     val jpeg: ByteArray,
 )
 
+/** 찍거나 고른 사진을 보낼 크기로 준비한 결과 */
+internal sealed interface EnvelopePreparation {
+    /** 준비됨, 이어서 글자를 읽음 */
+    data class Prepared(
+        val image: EnvelopeImage,
+    ) : EnvelopePreparation
+
+    /** 찍지 못했거나 열 수 없는 사진 */
+    data object Failed : EnvelopePreparation
+
+    /** 화면 회전 등으로 찍는 도중 카메라가 꺼져 사진을 받지 못함, 다시 찍을 수 있음 */
+    data object Interrupted : EnvelopePreparation
+}
+
+/** 줄인 사진이 없으면 [EnvelopePreparation.Failed] */
+internal fun EnvelopeImage?.toPreparation(): EnvelopePreparation =
+    if (this == null) EnvelopePreparation.Failed else EnvelopePreparation.Prepared(this)
+
 /** 약봉투 촬영에서 화면 밖으로 알리는 일 */
 internal sealed interface EnvelopeCaptureEvent {
     /** 글자를 읽음, 읽은 약이 채워진 04-05로 */

@@ -45,7 +45,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -106,14 +105,13 @@ internal fun EnvelopeCaptureScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    // 사진 준비는 화면이 회전해도 이어지므로 Activity 대신 앱 Context를 넘김
+    val appContext = context.applicationContext
     val hasPermission = rememberCameraPermission()
     val camera = rememberEnvelopeCamera(isEnabled = hasPermission)
     val albumLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            if (uri != null && viewModel.startPreparing()) {
-                scope.launch { viewModel.onImagePrepared(encodeEnvelopeImage(context, uri)) }
-            }
+            if (uri != null) viewModel.capture { encodeEnvelopeImage(appContext, uri).toPreparation() }
         }
     // 읽는 중이거나 실패했으면 뒤로 가기는 카메라 화면으로, 그 밖은 들어온 화면으로
     val requestBack: () -> Unit = {
@@ -147,9 +145,7 @@ internal fun EnvelopeCaptureScreen(
         actions =
             EnvelopeCaptureActions(
                 onBack = requestBack,
-                onShoot = {
-                    if (viewModel.startPreparing()) scope.launch { viewModel.onImagePrepared(camera.takePicture(context)) }
-                },
+                onShoot = { viewModel.capture { camera.takePicture(appContext) } },
                 onOpenAlbum = { albumLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 onOpenSettings = { context.openAppSettings() },
                 onBackToCamera = viewModel::backToCamera,

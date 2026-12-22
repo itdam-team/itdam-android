@@ -25,6 +25,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /** 약봉투 촬영에 쓰는 뒤쪽 카메라, 찍은 사진은 파일이나 갤러리에 저장하지 않고 메모리로만 받음 */
 internal class EnvelopeCamera {
@@ -71,13 +72,24 @@ internal class EnvelopeCamera {
         }
     }
 
-    /** 사진 한 장을 찍어 보낼 크기로 줄임, 찍지 못하면 null */
-    suspend fun takePicture(context: Context): EnvelopeImage? {
-        val image = capture(context) ?: return null
-        return image.use { encodeEnvelopeImage(bitmap = it.toBitmap(), rotationDegrees = it.imageInfo.rotationDegrees) }
+    /** 사진 한 장을 찍어 보낼 크기로 줄임, 화면이 회전해도 이어지므로 [context]는 앱 Context */
+    suspend fun takePicture(context: Context): EnvelopePreparation {
+        val image =
+            try {
+                capture(context)
+            } catch (e: ImageCaptureException) {
+                return if (e.imageCaptureError == ImageCapture.ERROR_CAMERA_CLOSED) {
+                    EnvelopePreparation.Interrupted
+                } else {
+                    EnvelopePreparation.Failed
+                }
+            }
+        return image
+            .use { encodeEnvelopeImage(bitmap = it.toBitmap(), rotationDegrees = it.imageInfo.rotationDegrees) }
+            .toPreparation()
     }
 
-    private suspend fun capture(context: Context): ImageProxy? =
+    private suspend fun capture(context: Context): ImageProxy =
         suspendCancellableCoroutine { continuation ->
             imageCapture.takePicture(
                 ContextCompat.getMainExecutor(context),
@@ -88,7 +100,7 @@ internal class EnvelopeCamera {
                     }
 
                     override fun onError(exception: ImageCaptureException) {
-                        if (continuation.isActive) continuation.resume(null)
+                        if (continuation.isActive) continuation.resumeWithException(exception)
                     }
                 },
             )
