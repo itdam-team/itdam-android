@@ -23,6 +23,8 @@ internal data class MedicationRecordUiState(
     val expandedMonth: YearMonth? = null,
     val visitDays: Set<LocalDate> = emptySet(),
     val progress: Map<LocalDate, DailyMedicationProgress> = emptyMap(),
+    /** 보이는 기간의 고리 · 진료 조회가 실패했는지, 고른 날짜의 기록은 [loadState]로 따로 봄 */
+    val isCalendarLoadFailed: Boolean = false,
     val loadState: LoadState = LoadState.Loading,
     val dailyChecks: DailyMedicationChecks? = null,
     val expandedBundleKeys: Set<String> = emptySet(),

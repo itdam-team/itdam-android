@@ -80,11 +80,15 @@ internal class HomeViewModel(
     /** 약 구역만 다시 조회, 약 구역의 [다시 시도] */
     fun retryMedication() {
         mutableUiState.update { it.copy(medicationLoadState = LoadState.Loading) }
+        val date = mutableUiState.value.selectedDate
         viewModelScope.launch {
-            val state = mutableUiState.value
-            val loaded = fetchWeek(state.weekStart) && fetchDailyChecks(state.selectedDate)
-            if (!loaded) mutableUiState.update { it.copy(medicationLoadState = LoadState.LoadFailed) }
+            if (!fetchDailyChecks(date)) failMedicationIfViewing(date)
         }
+    }
+
+    /** 달력 아래의 [다시 시도], 보이는 주의 고리와 진료 있는 날만 다시 조회 */
+    fun retryCalendar() {
+        viewModelScope.launch { fetchWeek(mutableUiState.value.weekStart) }
     }
 
     /** 달력 날짜를 누르면 약 구역만 그 날짜로 바뀜, 진료 카드는 그대로 */
@@ -94,7 +98,7 @@ internal class HomeViewModel(
             it.copy(selectedDate = date, dailyChecks = null, expandedBundleKeys = emptySet(), medicationLoadState = LoadState.Loading)
         }
         viewModelScope.launch {
-            if (!fetchDailyChecks(date)) mutableUiState.update { it.copy(medicationLoadState = LoadState.LoadFailed) }
+            if (!fetchDailyChecks(date)) failMedicationIfViewing(date)
         }
     }
 
@@ -180,9 +184,7 @@ internal class HomeViewModel(
     private fun showWeek(weekStart: LocalDate) {
         if (weekStart == mutableUiState.value.weekStart) return
         mutableUiState.update { it.copy(weekStart = weekStart, visitDays = emptySet(), progress = emptyMap()) }
-        viewModelScope.launch {
-            if (!fetchWeek(weekStart)) mutableUiState.update { it.copy(medicationLoadState = LoadState.LoadFailed) }
-        }
+        viewModelScope.launch { fetchWeek(weekStart) }
     }
 
     // 건강 카드 바의 이름, 불러오지 못하면 이름 자리만 비우고 홈은 그대로
@@ -201,22 +203,31 @@ internal class HomeViewModel(
         return visitResult is ApiResult.Success && week.await() && daily.await()
     }
 
+    // 응답이 오는 사이 다른 주로 밀었으면 값과 실패 표시 모두 버림
     private suspend fun fetchWeek(weekStart: LocalDate): Boolean {
         val weekEnd = weekStart.plus(DAYS_IN_WEEK - 1, DateTimeUnit.DAY)
         val visitDays = visitRepository.getVisitDays(weekStart, weekEnd)
         val progress = medicationCheckRepository.getProgress(weekStart, weekEnd)
-        if (visitDays !is ApiResult.Success || progress !is ApiResult.Success) return false
-        // 응답이 오는 사이 다른 주로 밀었으면 버림
+        if (visitDays !is ApiResult.Success || progress !is ApiResult.Success) {
+            mutableUiState.update { if (it.weekStart == weekStart) it.copy(isCalendarLoadFailed = true) else it }
+            return false
+        }
         mutableUiState.update {
-            if (it.weekStart !=
-                weekStart
-            ) {
+            if (it.weekStart != weekStart) {
                 it
             } else {
-                it.copy(visitDays = visitDays.data, progress = progress.data.associateBy { day -> day.date })
+                it.copy(
+                    visitDays = visitDays.data,
+                    progress = progress.data.associateBy { day -> day.date },
+                    isCalendarLoadFailed = false,
+                )
             }
         }
         return true
+    }
+
+    private fun failMedicationIfViewing(date: LocalDate) {
+        mutableUiState.update { if (it.selectedDate == date) it.copy(medicationLoadState = LoadState.LoadFailed) else it }
     }
 
     private suspend fun fetchDailyChecks(date: LocalDate): Boolean {

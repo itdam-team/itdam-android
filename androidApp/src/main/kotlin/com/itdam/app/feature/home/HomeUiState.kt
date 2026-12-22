@@ -25,6 +25,8 @@ internal data class HomeUiState(
     val visitCards: List<VisitCard> = emptyList(),
     val visitDays: Set<LocalDate> = emptySet(),
     val progress: Map<LocalDate, DailyMedicationProgress> = emptyMap(),
+    /** 보이는 주의 고리 · 진료 조회가 실패했는지, 약 구역은 [medicationLoadState]로 따로 봄 */
+    val isCalendarLoadFailed: Boolean = false,
     val medicationLoadState: LoadState = LoadState.Loading,
     val dailyChecks: DailyMedicationChecks? = null,
     val expandedBundleKeys: Set<String> = emptySet(),

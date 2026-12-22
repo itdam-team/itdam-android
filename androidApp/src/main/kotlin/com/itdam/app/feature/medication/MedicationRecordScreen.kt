@@ -87,6 +87,7 @@ internal fun MedicationRecordScreen(
                 onOpenMedicationList = onOpenMedicationList,
                 onRegister = onRegisterMedication,
                 onRetry = viewModel::load,
+                onRetryCalendar = viewModel::retryCalendar,
                 onToday = viewModel::goToToday,
                 onDateClick = viewModel::selectDate,
                 onMoveWeek = viewModel::moveWeek,
@@ -118,6 +119,7 @@ private class MedicationRecordActions(
     val onOpenMedicationList: () -> Unit,
     val onRegister: () -> Unit,
     val onRetry: () -> Unit,
+    val onRetryCalendar: () -> Unit,
     val onToday: () -> Unit,
     val onDateClick: (LocalDate) -> Unit,
     val onMoveWeek: (Int) -> Unit,
@@ -199,14 +201,14 @@ private fun CalendarToggle(
     }
 }
 
-/** 주간 띠나 펼친 월간 달력을 담은 흰 판, 아래 두 모서리가 둥긂 */
+/** 주간 띠나 펼친 월간 달력을 담은 흰 판, 아래 두 모서리가 둥긂, 달력을 불러오지 못하면 그 아래에 다시 시도 */
 @Composable
 private fun CalendarPanel(
     uiState: MedicationRecordUiState,
     actions: MedicationRecordActions,
 ) {
     val shape = RoundedCornerShape(bottomStart = ItdamTheme.radius.xxl, bottomEnd = ItdamTheme.radius.xxl)
-    Box(
+    Column(
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -239,6 +241,13 @@ private fun CalendarPanel(
                 onDateClick = actions.onDateClick,
                 onMoveMonth = actions.onMoveMonth,
                 modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        // 고리가 비어 보여도 기록이 없는 것과 구분되도록 달력 아래에 다시 시도를 둠
+        if (uiState.isCalendarLoadFailed) {
+            ItdamLoadError(
+                onRetry = actions.onRetryCalendar,
+                modifier = Modifier.fillMaxWidth().padding(top = ItdamTheme.spacing.lg),
             )
         }
     }
@@ -346,6 +355,7 @@ private val PreviewActions =
         onOpenMedicationList = {},
         onRegister = {},
         onRetry = {},
+        onRetryCalendar = {},
         onToday = {},
         onDateClick = {},
         onMoveWeek = {},

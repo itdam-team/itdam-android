@@ -57,13 +57,23 @@ internal class MedicationRecordViewModel(
         load()
     }
 
-    /** 보이는 기간의 진행도 · 진료 있는 날과 고른 날짜의 체크 조회, 하나라도 실패하면 다시 시도 화면 */
+    /**
+     * 보이는 기간의 진행도 · 진료 있는 날과 고른 날짜의 체크 조회
+     * 기록을 불러오지 못하면 기록 자리에, 달력만 불러오지 못하면 달력 아래에 다시 시도 표시
+     */
     fun load() {
         syncToday()
         mutableUiState.update { it.copy(loadState = LoadState.Loading) }
+        val date = mutableUiState.value.selectedDate
+        viewModelScope.launch { fetchVisibleDates() }
         viewModelScope.launch {
-            if (!fetchAll()) mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
+            if (!fetchDailyChecks(date)) failIfViewing(date)
         }
+    }
+
+    /** 달력 아래의 [다시 시도], 보이는 기간의 고리와 진료 있는 날만 다시 조회 */
+    fun retryCalendar() {
+        viewModelScope.launch { fetchVisibleDates() }
     }
 
     /**
@@ -191,34 +201,39 @@ internal class MedicationRecordViewModel(
         val before = mutableUiState.value.visibleDates
         mutableUiState.update(change)
         if (mutableUiState.value.visibleDates == before) return
-        viewModelScope.launch {
-            if (!fetchVisibleDates()) mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
-        }
+        viewModelScope.launch { fetchVisibleDates() }
     }
 
     private fun failIfViewing(date: LocalDate) {
         mutableUiState.update { if (it.selectedDate == date) it.copy(loadState = LoadState.LoadFailed) else it }
     }
 
-    private suspend fun fetchAll(): Boolean {
+    private suspend fun fetchAll() {
         val dates = viewModelScope.async { fetchVisibleDates() }
         val daily = viewModelScope.async { fetchDailyChecks(mutableUiState.value.selectedDate) }
-        return dates.await() && daily.await()
+        dates.await()
+        daily.await()
     }
 
-    // 받은 기간만 새 값으로 바꾸므로 응답이 오는 사이 주나 달을 넘겨도 다른 날짜의 고리는 그대로
-    private suspend fun fetchVisibleDates(): Boolean {
+    /**
+     * 받은 기간만 새 값으로 바꾸므로 응답이 오는 사이 주나 달을 넘겨도 다른 날짜의 고리는 그대로
+     * 실패 · 성공 표시는 응답이 온 때에도 그 기간이 보이고 있을 때만 바꿈
+     */
+    private suspend fun fetchVisibleDates() {
         val range = mutableUiState.value.visibleDates
         val visitDays = visitRepository.getVisitDays(range.start, range.endInclusive)
         val progress = medicationCheckRepository.getProgress(range.start, range.endInclusive)
-        if (visitDays !is ApiResult.Success || progress !is ApiResult.Success) return false
+        if (visitDays !is ApiResult.Success || progress !is ApiResult.Success) {
+            mutableUiState.update { if (it.visibleDates == range) it.copy(isCalendarLoadFailed = true) else it }
+            return
+        }
         mutableUiState.update { state ->
             state.copy(
                 visitDays = state.visitDays.filterNot { it in range }.toSet() + visitDays.data,
                 progress = state.progress + progress.data.associateBy { it.date },
+                isCalendarLoadFailed = if (state.visibleDates == range) false else state.isCalendarLoadFailed,
             )
         }
-        return true
     }
 
     private suspend fun fetchDailyChecks(date: LocalDate): Boolean {
