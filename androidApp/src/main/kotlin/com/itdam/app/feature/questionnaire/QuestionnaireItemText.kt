@@ -20,10 +20,11 @@ internal val QuestionnaireItem.numberedName: String
 
 /**
  * 문진 항목 화면 머리글의 제목, 예: "진단받은 병"
+ * 지금 먹는 약은 체크리스트와 이름이 다름 (화면정의서 01-12 · High fi)
  * 순서 없이 고를 수 있어 진행도로 보이는 "1/4"는 빼고 High fi대로 이름만 씀
  */
 internal val QuestionnaireItem.stepTitle: String
-    get() = checklistName
+    get() = if (this == QuestionnaireItem.CURRENT_MEDICATION) CURRENT_MEDICATION_TITLE else checklistName
 
 /** "있나요?" 질문의 선택 버튼 글, 건너뜀과 미응답은 버튼이 없어 빈 글 */
 internal val PresenceAnswer.label: String
@@ -49,3 +50,4 @@ private val QuestionnaireItem.number: Int
     get() = ordinal + FIRST_ITEM_NUMBER
 
 private const val FIRST_ITEM_NUMBER = 1
+private const val CURRENT_MEDICATION_TITLE = "지금 먹는 약"

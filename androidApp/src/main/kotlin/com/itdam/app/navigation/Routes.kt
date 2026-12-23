@@ -149,7 +149,7 @@ internal data object MedicationListRoute : ItdamRoute
 internal data object MedicationRegisterRoute : ItdamRoute
 
 /**
- * 약봉투 촬영, 화면정의서에 번호 없음 (High fi 약봉투 촬영), [bundleName]은 04-04에서 적은 묶음 이름
+ * 약봉투 촬영, 화면정의서에 번호 없음 (High fi 약봉투 촬영), [bundleName]은 04-04나 01-12에서 적은 묶음 이름
  * [isRetake]면 04-05의 [다시 촬영하기]로 들어와 읽은 뒤 04-05로 돌아감
  */
 @Serializable
@@ -159,7 +159,7 @@ internal data class EnvelopeCaptureRoute(
 ) : ItdamRoute
 
 /**
- * 04-05 약봉투 내용이 맞나요?, 새로 등록하면 04-04에서 적은 [bundleName], 저장된 약봉투를 고치면 [editingBundleId]
+ * 04-05 약봉투 내용이 맞나요?, 새로 등록하면 04-04나 01-12에서 적은 [bundleName], 저장된 약봉투를 고치면 [editingBundleId]
  * [fromPhoto]면 사진에서 읽은 약이 채워진 채로 엶
  */
 @Serializable

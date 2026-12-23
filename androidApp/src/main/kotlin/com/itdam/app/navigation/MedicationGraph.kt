@@ -18,6 +18,7 @@ import com.itdam.app.feature.medication.MedicationRegisterDoneScreen
 import com.itdam.app.feature.medication.MedicationRegisterHost
 import com.itdam.app.feature.medication.MedicationRegisterScreen
 import com.itdam.app.feature.medication.MedicationRegisterViewModel
+import com.itdam.app.feature.questionnaire.CurrentMedicationViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -122,21 +123,14 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
 /** [entry]가 약봉투 등록을 시작하는 화면이면 촬영 화면과 04-05의 결과를 받을 그 화면의 ViewModel, 아니면 null */
 @Composable
 private fun medicationRegisterHostOf(entry: NavBackStackEntry): MedicationRegisterHost? =
-    if (entry.destination.hasRoute<MedicationRegisterRoute>()) {
-        koinViewModel<MedicationRegisterViewModel>(viewModelStoreOwner = entry)
-    } else {
-        null
+    when {
+        entry.destination.hasRoute<MedicationRegisterRoute>() -> koinViewModel<MedicationRegisterViewModel>(viewModelStoreOwner = entry)
+        entry.destination.hasRoute<CurrentMedicationRoute>() -> koinViewModel<CurrentMedicationViewModel>(viewModelStoreOwner = entry)
+        else -> null
     }
 
-/**
- * 04-04 [다음으로], 04-07 등록 완료가 04-04를 바꿔 끼워 뒤로 가면 약 등록을 연 화면
- * 01-12 문진에서 들어온 등록은 04-07 없이 01-12로 돌아감
- */
+/** 04-04 [다음으로], 04-07 등록 완료가 04-04를 바꿔 끼워 뒤로 가면 약 등록을 연 화면 */
 private fun NavController.finishMedicationRegister() {
     val opener = previousBackStackEntry?.destination
-    if (opener?.hasRoute<CurrentMedicationRoute>() == true) {
-        popBackStack()
-    } else {
-        replaceCurrent(MedicationRegisterDoneRoute(returnsHome = opener == null || opener.hasRoute<HomeRoute>()))
-    }
+    replaceCurrent(MedicationRegisterDoneRoute(returnsHome = opener == null || opener.hasRoute<HomeRoute>()))
 }
