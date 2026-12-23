@@ -7,13 +7,15 @@ import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.model.RecordAnswer
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.SignupRepository
+import com.itdam.app.domain.rule.QuestionnaireStatusLoader
 
 /** 01-09 입원, 입원 이유는 꼭 적고 연도와 병원은 비워 둘 수 있는 기록 처리 */
 internal class HospitalizationViewModel(
     private val questionnaireRepository: QuestionnaireRepository,
     private val signupRepository: SignupRepository,
     private val timeProvider: TimeProvider,
-) : RecordAnswerViewModel<HospitalizationRecord>(QuestionnaireItem.SURGERY_HOSPITALIZATION, questionnaireRepository) {
+    statusLoader: QuestionnaireStatusLoader,
+) : RecordAnswerViewModel<HospitalizationRecord>(QuestionnaireItem.SURGERY_HOSPITALIZATION, questionnaireRepository, statusLoader) {
     override suspend fun loadAnswer(): ApiResult<RecordAnswer<HospitalizationRecord>> = questionnaireRepository.getHospitalizations()
 
     override suspend fun saveAnswer(answer: RecordAnswer<HospitalizationRecord>): ApiResult<Unit> =

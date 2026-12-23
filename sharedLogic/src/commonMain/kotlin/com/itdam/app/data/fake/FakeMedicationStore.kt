@@ -8,6 +8,7 @@ import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.MedicationTiming
+import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.rule.asksMedicationNotification
 import com.itdam.app.domain.rule.medicationEndDate
 import kotlinx.datetime.DateTimeUnit
@@ -16,6 +17,7 @@ import kotlinx.datetime.minus
 
 /**
  * mock 저장소들이 함께 보는 약 묶음, 등록하거나 고치고 지운 묶음이 홈과 복약 기록의 체크에도 바로 반영됨
+ * 묶음을 등록하면 어느 화면에서 등록했든 문진의 지금 먹는 약 답도 [있어요]로 바뀜
  * 처음 쓸 때의 오늘을 기준으로 가상 묶음 세 개로 시작
  * 묶음 이름은 화면정의서 02-01 그림의 예시 값, 약 이름은 실제 약이 아닌 가상 이름
  * 임시 - 약 묶음 · 복약 API 배포되면 실제 저장소로 교체
@@ -29,6 +31,9 @@ public class FakeMedicationStore(
     private val stored: MutableList<StoredBundle> by lazy { sampleBundles(seedDate).map { StoredBundle(it) }.toMutableList() }
     private var nextId = 1
 
+    /** 문진의 지금 먹는 약 답, 처음부터 있는 가상 묶음은 답에 반영하지 않음 */
+    internal var currentMedicationAnswer: PresenceAnswer = PresenceAnswer.UNANSWERED
+
     /** 지우지 않은 묶음, 등록한 순서 */
     internal val bundles: List<MedicationBundle>
         get() = stored.mapNotNull { it.current }
@@ -41,6 +46,7 @@ public class FakeMedicationStore(
     internal fun create(input: MedicationBundleInput): MedicationBundle {
         val bundle = input.toBundle(id = "$CREATED_BUNDLE_ID_PREFIX${nextId++}")
         stored += StoredBundle(bundle)
+        currentMedicationAnswer = PresenceAnswer.YES
         return bundle
     }
 

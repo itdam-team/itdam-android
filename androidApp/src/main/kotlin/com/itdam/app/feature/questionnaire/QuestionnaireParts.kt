@@ -39,16 +39,15 @@ internal fun QuestionHeader(
     }
 }
 
-/** "있나요?" 질문의 선택 버튼 묶음, [options] 중 하나만 고름 */
+/** "있나요?" 질문의 선택 버튼 묶음, 하나만 고름 */
 @Composable
 internal fun PresenceChoice(
     selected: PresenceAnswer?,
     onSelect: (PresenceAnswer) -> Unit,
     modifier: Modifier = Modifier,
-    options: List<PresenceAnswer> = YesNoOptions,
 ) {
     ItdamChoiceGroup(
-        options = options,
+        options = YesNoOptions,
         selected = selected,
         onSelect = onSelect,
         label = { it.label },
@@ -113,7 +112,7 @@ internal fun DeleteConfirmButtons(
     ItdamDialogButtons(dismissText = CANCEL, onDismiss = onCancel, confirmText = DELETE, onConfirm = onDelete)
 }
 
-/** 01-05 · 01-07 ~ 01-10의 선택 버튼 두 개 */
+/** 문진 항목 화면의 선택 버튼 두 개 */
 private val YesNoOptions = listOf(PresenceAnswer.YES, PresenceAnswer.NO)
 
 private const val SKIP = "건너뛰기"

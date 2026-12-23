@@ -6,6 +6,7 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.repository.QuestionnaireRepository
+import com.itdam.app.domain.rule.QuestionnaireStatusLoader
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
 /** 01-05 진단받은 병, 있나요 답과 병 고르기, 직접 입력, [다음으로] · [건너뛰기] 저장 처리 */
 internal class DiagnosedDiseaseViewModel(
     private val questionnaireRepository: QuestionnaireRepository,
+    private val statusLoader: QuestionnaireStatusLoader,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(DiagnosedDiseaseUiState())
     val uiState: StateFlow<DiagnosedDiseaseUiState> = mutableUiState.asStateFlow()
@@ -134,7 +136,7 @@ internal class DiagnosedDiseaseViewModel(
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val event =
-                when (val result = questionnaireRepository.skipAndFindLaterItem(QuestionnaireItem.DIAGNOSED_DISEASE)) {
+                when (val result = questionnaireRepository.skipAndFindLaterItem(QuestionnaireItem.DIAGNOSED_DISEASE, statusLoader)) {
                     is ApiResult.Success -> DiagnosedDiseaseEvent.Skipped(result.data)
                     else -> DiagnosedDiseaseEvent.SaveFailed
                 }
