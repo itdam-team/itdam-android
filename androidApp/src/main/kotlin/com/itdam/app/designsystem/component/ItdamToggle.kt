@@ -12,27 +12,39 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 
-private val TrackWidth = 44.dp
+// High fi 공개 설정의 토글 49.92 × 25.42, 동그라미 19.97
+private val TrackWidth = 50.dp
 private val TrackHeight = 26.dp
-private val ThumbSize = 22.dp
+private val ThumbSize = 20.dp
+private val ThumbPadding = 3.dp
 private val ThumbStartOffset = 0.dp
 private const val THUMB_OFFSET_LABEL = "thumbOffset"
+private const val ENABLED_ALPHA = 1f
+private const val DISABLED_ALPHA = 0.4f
 
-/** 켜기 · 끄기 토글, 켜짐은 bg/brand, 꺼짐은 bg/disabled 바탕에 흰 동그라미 표시 */
+// High fi 켜짐 검정, 맞는 색 역할이 없어 가장 가까운 원색을 씀
+private val CheckedTrackColor = ItdamPalette.gray900
+
+/**
+ * 켜기 · 끄기 토글, 켜짐은 검정, 꺼짐은 bg/disabled 바탕에 흰 동그라미 표시 (High fi 기준)
+ * [onCheckedChange]가 없으면 모양만 그림, 줄 전체를 눌러 바꾸는 곳에서 씀
+ */
 @Composable
 internal fun ItdamToggle(
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+    onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = ItdamTheme.colors
     val trackShape = RoundedCornerShape(ItdamTheme.radius.full)
-    val thumbPadding = ItdamTheme.spacing.xxs
     val thumbOffset by animateDpAsState(
         // 동그라미가 움직이는 거리는 바탕 폭에서 바탕 높이(동그라미 + 위아래 여백)를 뺀 값
         targetValue = if (checked) TrackWidth - TrackHeight else ThumbStartOffset,
@@ -42,12 +54,19 @@ internal fun ItdamToggle(
     Box(
         modifier =
             modifier
-                .minimumInteractiveComponentSize()
-                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+                .then(
+                    if (onCheckedChange == null) {
+                        Modifier
+                    } else {
+                        Modifier
+                            .minimumInteractiveComponentSize()
+                            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+                    },
+                ).alpha(if (enabled) ENABLED_ALPHA else DISABLED_ALPHA)
                 .size(TrackWidth, TrackHeight)
                 .clip(trackShape)
-                .background(if (checked) colors.bgBrand else colors.bgDisabled, trackShape)
-                .padding(thumbPadding),
+                .background(if (checked) CheckedTrackColor else colors.bgDisabled, trackShape)
+                .padding(ThumbPadding),
     ) {
         Box(
             modifier =
@@ -65,5 +84,6 @@ private fun ItdamTogglePreview() {
     ComponentPreviewSurface {
         ItdamToggle(checked = true, onCheckedChange = {})
         ItdamToggle(checked = false, onCheckedChange = {})
+        ItdamToggle(checked = true, onCheckedChange = {}, enabled = false)
     }
 }

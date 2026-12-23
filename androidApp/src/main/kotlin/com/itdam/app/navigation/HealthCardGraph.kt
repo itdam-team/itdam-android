@@ -3,22 +3,12 @@ package com.itdam.app.navigation
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.itdam.app.feature.healthcard.HealthCardSharingScreen
 
 /** 05 건강 카드 묶음의 화면 이동, 05-01 건강 카드는 02-01 홈의 시트라 05-03만 라우트 */
 internal fun NavGraphBuilder.healthCardGraph(navController: NavController) {
     composable<HealthCardSharingRoute> {
-        PlaceholderScreen(
-            info = ScreenInfo.HEALTH_CARD_SHARING,
-            actions =
-                listOf(
-                    PlaceholderAction(AGREE_AND_CONTINUE, ScreenInfo.HEALTH_CARD, CASE_BEFORE_CONSENT_FROM_HEALTH_CARD) {
-                        navController.navigateToHome(healthCardExpanded = true)
-                    },
-                    PlaceholderAction(AGREE_AND_CONTINUE, ScreenInfo.MORE, CASE_BEFORE_CONSENT_FROM_MORE) {
-                        navController.navigateOrReturn(MoreRoute)
-                    },
-                ),
-        )
+        HealthCardSharingScreen(onBack = { navController.popBackStack() })
     }
 }
 
@@ -57,11 +47,8 @@ private const val EDIT = "편집"
 private const val SHARING_SETTINGS = "공개 설정"
 private const val ASK_IN_VISIT = "현재 진료중이신가요?"
 private const val COMPLETE_CARD = "건강 카드를 완성해 주세요"
-private const val AGREE_AND_CONTINUE = "동의하고 계속"
 
 private const val CASE_FIRST_DIAGNOSED_DISEASE = "첫 미응답 항목이 진단받은 병일 때"
 private const val CASE_FIRST_DRUG_REACTION = "첫 미응답 항목이 약 반응일 때"
 private const val CASE_FIRST_SURGERY_HOSPITALIZATION = "첫 미응답 항목이 수술·입원 경험일 때"
 private const val CASE_FIRST_CURRENT_MEDICATION = "첫 미응답 항목이 지금 먹는 약일 때"
-private const val CASE_BEFORE_CONSENT_FROM_HEALTH_CARD = "동의 전 · 건강 카드에서 들어왔을 때"
-private const val CASE_BEFORE_CONSENT_FROM_MORE = "동의 전 · 더보기에서 들어왔을 때"
