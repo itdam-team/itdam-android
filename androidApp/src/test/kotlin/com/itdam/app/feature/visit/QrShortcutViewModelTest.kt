@@ -2,6 +2,7 @@ package com.itdam.app.feature.visit
 
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.FixedTimeProvider
+import com.itdam.app.data.fake.FakeHealthCardSharingStore
 import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.domain.model.ShareLink
 import com.itdam.app.domain.model.ShareLinkIssue
@@ -31,7 +32,8 @@ import kotlin.time.Instant
 class QrShortcutViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val timeProvider = FixedTimeProvider(Instant.parse("2026-11-20T01:00:00Z"))
-    private val fakeRepository = FakeShareLinkRepository(timeProvider)
+    private val sharingStore = FakeHealthCardSharingStore(timeProvider)
+    private val fakeRepository = FakeShareLinkRepository(sharingStore, timeProvider)
     private val repository = CountingShareLinkRepository(fakeRepository)
     private val viewModel = QrShortcutViewModel(shareLinkRepository = repository, timeProvider = timeProvider)
 
@@ -136,7 +138,7 @@ class QrShortcutViewModelTest {
     @Test
     fun withoutConsent_showsGuideInsteadOfQr() =
         runTest(dispatcher) {
-            fakeRepository.hasDoctorViewConsent = false
+            sharingStore.withdraw()
 
             viewModel.open()
 

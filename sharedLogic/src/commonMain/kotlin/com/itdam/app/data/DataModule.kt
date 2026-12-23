@@ -5,6 +5,8 @@ import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.data.fake.FakeAuthRepository
 import com.itdam.app.data.fake.FakeEnvelopeReadRepository
 import com.itdam.app.data.fake.FakeHealthCardRepository
+import com.itdam.app.data.fake.FakeHealthCardSharingRepository
+import com.itdam.app.data.fake.FakeHealthCardSharingStore
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationCheckRepository
 import com.itdam.app.data.fake.FakeMedicationStore
@@ -15,6 +17,7 @@ import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
 import com.itdam.app.domain.repository.HealthCardRepository
+import com.itdam.app.domain.repository.HealthCardSharingRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
@@ -36,6 +39,8 @@ public fun dataModule(config: AppConfig): Module =
         single { FakeAccount() }
         // 등록한 약이 홈 · 복약 기록 · 문진 답에도 반영되도록 mock 저장소들이 같은 약 묶음을 봄
         single { FakeMedicationStore(timeProvider = get()) }
+        // 공개 설정에서 바꾼 동의와 항목이 QR 발급에도 반영되도록 두 mock 저장소가 같은 값을 봄
+        single { FakeHealthCardSharingStore(timeProvider = get()) }
 
         repository<AuthRepository>(config, mock = { FakeAuthRepository(account = get()) })
         repository<SignupRepository>(config, mock = { FakeSignupRepository(account = get()) })
@@ -55,7 +60,8 @@ public fun dataModule(config: AppConfig): Module =
                 )
             },
         )
-        repository<ShareLinkRepository>(config, mock = { FakeShareLinkRepository(timeProvider = get()) })
+        repository<HealthCardSharingRepository>(config, mock = { FakeHealthCardSharingRepository(store = get()) })
+        repository<ShareLinkRepository>(config, mock = { FakeShareLinkRepository(sharingStore = get(), timeProvider = get()) })
 
         single { QuestionnaireStatusLoader(questionnaireRepository = get(), medicationBundleRepository = get()) }
     }
