@@ -25,7 +25,7 @@ import kotlinx.datetime.LocalDate
 
 /**
  * 약봉투를 새로 등록하는 묶음 이름 칸과 사진 · 직접 등록 버튼, 04-04와 01-12에서 함께 씀
- * [canRegister]가 거짓이면 두 버튼을 끄고 이름을 먼저 적으라는 이유 한 줄 표시
+ * [canRegister]가 거짓이면 두 버튼을 끄고 이름을 먼저 적으라는 이유 한 줄 표시, [isSaving]이면 이유 없이 두 버튼만 끔
  */
 @Composable
 internal fun MedicationRegisterFields(
@@ -35,7 +35,9 @@ internal fun MedicationRegisterFields(
     onCapture: () -> Unit,
     onEnterDirectly: () -> Unit,
     modifier: Modifier = Modifier,
+    isSaving: Boolean = false,
 ) {
+    val buttonsEnabled = canRegister && !isSaving
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
         ItdamTextField(
             value = bundleName,
@@ -47,10 +49,10 @@ internal fun MedicationRegisterFields(
         if (!canRegister) {
             Text(text = NO_NAME_REASON, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
         }
-        MedicationAddButton(text = CAPTURE, onClick = onCapture, enabled = canRegister, icon = MedicationAddIcon.Pill)
+        MedicationAddButton(text = CAPTURE, onClick = onCapture, enabled = buttonsEnabled, icon = MedicationAddIcon.Pill)
         // 사진이 휴대폰 밖으로 나가는 것을 누르기 전에 알 수 있도록 항상 보임
         Text(text = PHOTO_NOTICE, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
-        MedicationAddButton(text = ENTER_DIRECTLY, onClick = onEnterDirectly, enabled = canRegister)
+        MedicationAddButton(text = ENTER_DIRECTLY, onClick = onEnterDirectly, enabled = buttonsEnabled)
     }
 }
 

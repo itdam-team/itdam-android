@@ -69,9 +69,10 @@ internal class CurrentMedicationViewModel(
 
     /**
      * [있어요]를 고르면 묶음 이름 칸과 등록 버튼이 나타남
-     * [없어요]는 묶음이 있으면 등록한 약을 지울지 묻는 팝업을 띄움
+     * [없어요]는 묶음이 있으면 등록한 약을 지울지 묻는 팝업을 띄움, 저장 중에는 바꾸지 않음
      */
     fun selectPresence(presence: PresenceAnswer) {
+        if (mutableUiState.value.isSaving) return
         if (presence == PresenceAnswer.NO && mutableUiState.value.bundles.isNotEmpty()) {
             mutableUiState.update { it.copy(isClearDialogOpen = true) }
         } else {
@@ -84,6 +85,7 @@ internal class CurrentMedicationViewModel(
      * 답을 [다음으로]까지 미루면 그 전에 나갔을 때 약 없이 [있어요]만 남음
      */
     fun confirmClearBundles() {
+        if (mutableUiState.value.isSaving) return
         val bundles = mutableUiState.value.bundles
         mutableUiState.update { it.copy(isClearDialogOpen = false, isSaving = true) }
         viewModelScope.launch {
@@ -180,9 +182,14 @@ internal class CurrentMedicationViewModel(
         }
     }
 
-    /** [뒤로], 바뀐 답이 있으면 나가기 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓 */
+    /**
+     * [뒤로], 바뀐 답이 있으면 나가기 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓
+     * 저장 중에 나가면 약봉투가 일부만 지워질 수 있어, 팝업 없이 참을 돌려주고 화면에 머묾
+     */
     fun requestLeave(): Boolean {
-        if (!mutableUiState.value.hasChanges) return false
+        val state = mutableUiState.value
+        if (state.isSaving) return true
+        if (!state.hasChanges) return false
         mutableUiState.update { it.copy(isLeaveDialogOpen = true) }
         return true
     }

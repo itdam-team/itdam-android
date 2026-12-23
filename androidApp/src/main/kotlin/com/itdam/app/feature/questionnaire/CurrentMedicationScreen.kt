@@ -82,7 +82,7 @@ internal fun CurrentMedicationScreen(
                 onBundleNameChange = viewModel::changeBundleName,
                 onCapture = { onCapture(uiState.bundleName.trim()) },
                 onEnterDirectly = { onEnterDirectly(uiState.bundleName.trim()) },
-                onEditBundle = onEditBundle,
+                onEditBundle = { bundleId -> if (!uiState.isSaving) onEditBundle(bundleId) },
                 onSkip = viewModel::skip,
                 onNext = viewModel::goNext,
             ),
@@ -178,6 +178,7 @@ private fun CurrentMedicationContent(
             MedicationRegisterFields(
                 bundleName = uiState.bundleName,
                 canRegister = uiState.canRegister,
+                isSaving = uiState.isSaving,
                 onBundleNameChange = actions.onBundleNameChange,
                 onCapture = actions.onCapture,
                 onEnterDirectly = actions.onEnterDirectly,
