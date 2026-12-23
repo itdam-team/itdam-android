@@ -56,12 +56,16 @@ internal fun MedicationRegisterFields(
     }
 }
 
-/** 저장한 약봉투 카드, 이름 옆 칩은 먹기 시작한 날과 모든 약이 같을 때의 횟수 · 일수, 아래 칩은 든 약의 용법과 시간대 */
+/**
+ * 저장한 약봉투 카드, 이름 옆 칩은 먹기 시작한 날과 모든 약이 같을 때의 횟수 · 일수, 아래 칩은 든 약의 용법과 시간대
+ * 든 약이 모두 끝나 [isEnded]면 아래 칩 맨 앞에 "끝난 약" 표시
+ */
 @Composable
 internal fun MedicationBundleCard(
     bundle: MedicationBundle,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
+    isEnded: Boolean = false,
 ) {
     val shape = RoundedCornerShape(ItdamTheme.radius.md)
     val summary = bundle.summary
@@ -80,7 +84,9 @@ internal fun MedicationBundleCard(
             onEdit = onEdit,
             editDescription = "${bundle.name} $EDIT_DESCRIPTION",
         )
-        InfoTags(tags = summary.timings.map { it.text() } + summary.timeSlots.map { it.text() })
+        InfoTags(
+            tags = listOfNotNull(ENDED_TEXT.takeIf { isEnded }) + summary.timings.map { it.text() } + summary.timeSlots.map { it.text() },
+        )
     }
 }
 
@@ -142,5 +148,6 @@ private fun MedicationRegisterPartsPreview() {
             onEnterDirectly = {},
         )
         MedicationBundleCard(bundle = PreviewMedicationBundle, onEdit = {})
+        MedicationBundleCard(bundle = PreviewMedicationBundle, onEdit = {}, isEnded = true)
     }
 }

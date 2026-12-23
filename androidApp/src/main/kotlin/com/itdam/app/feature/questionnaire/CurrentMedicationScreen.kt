@@ -174,6 +174,7 @@ private fun CurrentMedicationContent(
         Spacer(modifier = Modifier.height(spacing.xl))
         HorizontalDivider(thickness = BorderWidth, color = DividerColor)
         Spacer(modifier = Modifier.height(spacing.xl))
+        val endedBundleIds = uiState.endedBundleIds
         Column(verticalArrangement = Arrangement.spacedBy(spacing.lg)) {
             MedicationRegisterFields(
                 bundleName = uiState.bundleName,
@@ -184,7 +185,11 @@ private fun CurrentMedicationContent(
                 onEnterDirectly = actions.onEnterDirectly,
             )
             uiState.bundles.forEach { bundle ->
-                MedicationBundleCard(bundle = bundle, onEdit = { actions.onEditBundle(bundle.id) })
+                MedicationBundleCard(
+                    bundle = bundle,
+                    onEdit = { actions.onEditBundle(bundle.id) },
+                    isEnded = bundle.id in endedBundleIds,
+                )
             }
         }
     }

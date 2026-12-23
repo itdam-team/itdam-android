@@ -38,7 +38,8 @@ import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CurrentMedicationViewModelTest {
-    private val store = FakeMedicationStore(FixedTimeProvider(Instant.parse("2026-12-22T01:00:00Z")))
+    private val timeProvider = FixedTimeProvider(Instant.parse("2026-12-22T01:00:00Z"))
+    private val store = FakeMedicationStore(timeProvider)
     private val questionnaire = FakeQuestionnaireRepository(store)
     private val bundles = FakeMedicationBundleRepository(store)
 
@@ -55,7 +56,7 @@ class CurrentMedicationViewModelTest {
     private fun viewModel(
         questionnaireRepository: QuestionnaireRepository = questionnaire,
         bundleRepository: MedicationBundleRepository = bundles,
-    ) = CurrentMedicationViewModel(questionnaireRepository, bundleRepository)
+    ) = CurrentMedicationViewModel(questionnaireRepository, bundleRepository, timeProvider)
 
     /** 가상 약봉투를 모두 지워 등록한 약이 없는 상태로 만듦 */
     private suspend fun deleteAllBundles() {

@@ -3,6 +3,8 @@ package com.itdam.app.feature.questionnaire
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.time.TimeProvider
+import com.itdam.app.core.time.today
 import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
@@ -26,6 +28,7 @@ import kotlinx.coroutines.launch
 internal class CurrentMedicationViewModel(
     private val questionnaireRepository: QuestionnaireRepository,
     private val medicationBundleRepository: MedicationBundleRepository,
+    private val timeProvider: TimeProvider,
 ) : ViewModel(),
     MedicationRegisterHost {
     private val mutableUiState = MutableStateFlow(CurrentMedicationUiState())
@@ -62,7 +65,13 @@ internal class CurrentMedicationViewModel(
                         currentMedicationAnswer(answer.data, bundles.data).takeIf { it == PresenceAnswer.YES || it == PresenceAnswer.NO }
                     }
                 mutableUiState.update {
-                    it.copy(loadState = LoadState.Loaded, presence = presence, savedPresence = presence, bundles = bundles.data)
+                    it.copy(
+                        loadState = LoadState.Loaded,
+                        presence = presence,
+                        savedPresence = presence,
+                        bundles = bundles.data,
+                        today = timeProvider.today(),
+                    )
                 }
             }
     }

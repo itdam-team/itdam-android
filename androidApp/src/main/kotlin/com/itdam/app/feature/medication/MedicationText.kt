@@ -42,6 +42,9 @@ private const val ANY_TIME_TEXT = "식사무관"
 private const val ROOM_TEMPERATURE_TEXT = "실온보관"
 private const val LIGHT_PROTECTED_TEXT = "차광실온보관"
 
+/** 04-02의 끝난 약 제목과 칩, 01-12 카드에서 든 약이 모두 끝난 약봉투의 칩 */
+internal const val ENDED_TEXT = "끝난 약"
+
 /** 04-04와 04-05 고치는 상태의 묶음 이름 칸 */
 internal const val BUNDLE_NAME_LABEL = "무슨 약인가요?"
 internal const val BUNDLE_NAME_PLACEHOLDER = "예) 감기약, 혈압약"

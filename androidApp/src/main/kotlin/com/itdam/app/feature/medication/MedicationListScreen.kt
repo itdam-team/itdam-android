@@ -408,7 +408,6 @@ private fun BundleRow(
 
 private const val TITLE = "내가 먹는 약"
 private const val COUNT_SUFFIX = "종류의 약"
-private const val ENDED_TEXT = "끝난 약"
 private const val EMPTY_TEXT = "등록한 약이 없어요"
 private const val ADD = "약 추가하기"
 private const val ADD_DESCRIPTION = "약 추가"

@@ -2,18 +2,34 @@ package com.itdam.app.feature.questionnaire
 
 import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.model.PresenceAnswer
+import com.itdam.app.domain.rule.medicationList
+import kotlinx.datetime.LocalDate
 
-/** 01-12 지금 먹는 약 화면 상태 */
+/**
+ * 01-12 지금 먹는 약 화면 상태
+ *
+ * @param today 끝난 약을 가르는 오늘, 불러오기 전이면 null
+ */
 internal data class CurrentMedicationUiState(
     val loadState: LoadState = LoadState.Loading,
     val presence: PresenceAnswer? = null,
     val savedPresence: PresenceAnswer? = null,
     val bundles: List<MedicationBundle> = emptyList(),
+    val today: LocalDate? = null,
     val bundleName: String = "",
     val isClearDialogOpen: Boolean = false,
     val isLeaveDialogOpen: Boolean = false,
     val isSaving: Boolean = false,
 ) {
+    /** 든 약이 모두 끝난 약봉투의 id, 카드에 "끝난 약"을 표시 */
+    val endedBundleIds: Set<String>
+        get() =
+            today
+                ?.let { medicationList(bundles, it).ended }
+                .orEmpty()
+                .map { it.id }
+                .toSet()
+
     /** 묶음 이름을 적어야 사진 등록과 [직접 등록]을 누를 수 있음 */
     val canRegister: Boolean
         get() = bundleName.isNotBlank()
