@@ -19,8 +19,11 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.itdam.app.R
+import com.itdam.app.feature.healthcard.HealthCardSheet
+import com.itdam.app.feature.healthcard.HealthCardViewModel
 import com.itdam.app.feature.home.HomeScreen
 import com.itdam.app.feature.visit.VisitConfirmDialog
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * 02 홈 묶음의 화면 이동, 홈 아래에는 건강 카드 바와 [+]
@@ -42,6 +45,11 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             overlay = overlay.arriveFromOtherScreen()
             if (healthCardExpanded) overlay = overlay.expandHealthCard()
             entry.savedStateHandle[HOME_ARRIVAL_KEY] = null
+        }
+        // 펼칠 때마다 새로 불러와, 이 시트에서 간 화면에서 고친 내용을 돌아왔을 때 반영
+        val healthCardViewModel = koinViewModel<HealthCardViewModel>()
+        LaunchedEffect(overlay.isHealthCardExpanded) {
+            if (overlay.isHealthCardExpanded) healthCardViewModel.load()
         }
         BackHandler(enabled = overlay.handlesBack) { overlay = overlay.back() }
 
@@ -90,16 +98,14 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
         )
 
         if (overlay.isHealthCardExpanded) {
-            HealthCardSheet(onCollapsed = { overlay = overlay.collapseHealthCard() }) {
-                PlaceholderBody(
-                    info = ScreenInfo.HEALTH_CARD,
-                    actions = healthCardActions(navController, onAskInVisit = { overlay = overlay.openPopupOnSheet() }),
-                    onAction = { action ->
-                        if (action.target != null) overlay = overlay.leaveFromHealthCard()
-                        action.onClick()
-                    },
-                )
-            }
+            HealthCardSheet(
+                viewModel = healthCardViewModel,
+                onCollapsed = { overlay = overlay.collapseHealthCard() },
+                onEdit = {
+                    overlay = overlay.leaveFromHealthCard()
+                    navController.navigateToQuestionnaireChecklist()
+                },
+            )
         }
         // 화면정의서 05-01: 03-03 진료 확인 팝업은 시트 위에 겹쳐 뜨고, 물어볼 오늘 진료가 없으면 띄우지 않고 03-04
         if (overlay.isPopupOnSheetOpen) {
