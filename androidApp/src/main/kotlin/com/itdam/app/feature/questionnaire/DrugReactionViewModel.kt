@@ -5,11 +5,13 @@ import com.itdam.app.domain.model.DrugReactionRecord
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.model.RecordAnswer
 import com.itdam.app.domain.repository.QuestionnaireRepository
+import com.itdam.app.domain.rule.QuestionnaireStatusLoader
 
 /** 01-07 약 반응, 증상은 꼭 적고 약 이름은 비워 둘 수 있는 기록 처리 */
 internal class DrugReactionViewModel(
     private val questionnaireRepository: QuestionnaireRepository,
-) : RecordAnswerViewModel<DrugReactionRecord>(QuestionnaireItem.DRUG_REACTION, questionnaireRepository) {
+    statusLoader: QuestionnaireStatusLoader,
+) : RecordAnswerViewModel<DrugReactionRecord>(QuestionnaireItem.DRUG_REACTION, questionnaireRepository, statusLoader) {
     override suspend fun loadAnswer(): ApiResult<RecordAnswer<DrugReactionRecord>> = questionnaireRepository.getDrugReactions()
 
     override suspend fun saveAnswer(answer: RecordAnswer<DrugReactionRecord>): ApiResult<Unit> =

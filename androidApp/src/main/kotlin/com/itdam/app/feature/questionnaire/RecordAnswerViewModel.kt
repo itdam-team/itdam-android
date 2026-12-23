@@ -8,6 +8,7 @@ import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.model.RecordAnswer
 import com.itdam.app.domain.model.RecordPeriod
 import com.itdam.app.domain.repository.QuestionnaireRepository
+import com.itdam.app.domain.rule.QuestionnaireStatusLoader
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 internal abstract class RecordAnswerViewModel<T>(
     private val item: QuestionnaireItem,
     private val questionnaireRepository: QuestionnaireRepository,
+    private val statusLoader: QuestionnaireStatusLoader,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(RecordAnswerUiState())
     val uiState: StateFlow<RecordAnswerUiState> = mutableUiState.asStateFlow()
@@ -212,7 +214,7 @@ internal abstract class RecordAnswerViewModel<T>(
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val event =
-                when (val result = questionnaireRepository.skipAndFindLaterItem(item)) {
+                when (val result = questionnaireRepository.skipAndFindLaterItem(item, statusLoader)) {
                     is ApiResult.Success -> RecordAnswerEvent.Skipped(result.data)
                     else -> RecordAnswerEvent.SaveFailed
                 }

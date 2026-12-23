@@ -3,7 +3,7 @@ package com.itdam.app.feature.questionnaire
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
-import com.itdam.app.domain.repository.QuestionnaireRepository
+import com.itdam.app.domain.rule.QuestionnaireStatusLoader
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,7 +11,7 @@ import kotlinx.coroutines.launch
 
 /** 01-04 문진 체크리스트, 문진 항목 4개의 상태를 불러옴 */
 internal class QuestionnaireChecklistViewModel(
-    private val questionnaireRepository: QuestionnaireRepository,
+    private val statusLoader: QuestionnaireStatusLoader,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow<QuestionnaireChecklistUiState>(QuestionnaireChecklistUiState.Loading)
     val uiState: StateFlow<QuestionnaireChecklistUiState> = mutableUiState.asStateFlow()
@@ -24,7 +24,7 @@ internal class QuestionnaireChecklistViewModel(
         }
         viewModelScope.launch {
             mutableUiState.value =
-                when (val result = questionnaireRepository.getItemStatuses()) {
+                when (val result = statusLoader.load()) {
                     is ApiResult.Success -> QuestionnaireChecklistUiState.Loaded(result.data)
                     else -> QuestionnaireChecklistUiState.LoadFailed
                 }
