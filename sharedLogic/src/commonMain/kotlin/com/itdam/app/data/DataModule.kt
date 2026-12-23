@@ -31,12 +31,12 @@ public fun dataModule(config: AppConfig): Module =
     module {
         // mock 저장소들이 같은 가짜 계정을 보도록 하나만 생성
         single { FakeAccount() }
-        // 등록한 약이 홈 · 복약 기록에도 나오도록 두 mock 저장소가 같은 약 묶음을 봄
+        // 등록한 약이 홈 · 복약 기록 · 문진 답에도 반영되도록 mock 저장소들이 같은 약 묶음을 봄
         single { FakeMedicationStore(timeProvider = get()) }
 
         repository<AuthRepository>(config, mock = { FakeAuthRepository(account = get()) })
         repository<SignupRepository>(config, mock = { FakeSignupRepository(account = get()) })
-        repository<QuestionnaireRepository>(config, mock = { FakeQuestionnaireRepository() })
+        repository<QuestionnaireRepository>(config, mock = { FakeQuestionnaireRepository(medicationStore = get()) })
         repository<MedicationBundleRepository>(config, mock = { FakeMedicationBundleRepository(store = get()) })
         repository<VisitRepository>(config, mock = { FakeVisitRepository(timeProvider = get()) })
         repository<MedicationCheckRepository>(config, mock = { FakeMedicationCheckRepository(store = get()) })

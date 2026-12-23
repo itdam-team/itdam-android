@@ -14,9 +14,12 @@ import com.itdam.app.domain.repository.QuestionnaireRepository
 
 /**
  * 가짜 문진 저장소, 답을 메모리에 들고 있고 앱을 다시 열면 모두 미응답으로 돌아감
+ * 지금 먹는 약 답은 약 등록으로도 바뀌어 [FakeMedicationStore]에 둠
  * 임시 - 문진 API 명세 확정되면 실제 저장소로 교체
  */
-public class FakeQuestionnaireRepository : QuestionnaireRepository {
+public class FakeQuestionnaireRepository(
+    private val medicationStore: FakeMedicationStore,
+) : QuestionnaireRepository {
     private val statuses =
         QuestionnaireItem.entries.associateWith { QuestionnaireItemStatus.UNANSWERED }.toMutableMap()
     private var diagnosedDiseases = RecordAnswer.unanswered<DiseaseRecord>()
@@ -24,9 +27,9 @@ public class FakeQuestionnaireRepository : QuestionnaireRepository {
     private var surgeries = RecordAnswer.unanswered<SurgeryRecord>()
     private var hospitalizations = RecordAnswer.unanswered<HospitalizationRecord>()
     private var medicalDevices = RecordAnswer.unanswered<MedicalDeviceRecord>()
-    private var currentMedication = PresenceAnswer.UNANSWERED
 
-    override suspend fun getItemStatuses(): ApiResult<Map<QuestionnaireItem, QuestionnaireItemStatus>> = ApiResult.Success(statuses.toMap())
+    override suspend fun getItemStatuses(): ApiResult<Map<QuestionnaireItem, QuestionnaireItemStatus>> =
+        ApiResult.Success(statuses + (QuestionnaireItem.CURRENT_MEDICATION to medicationStore.currentMedicationAnswer.toStatus()))
 
     override suspend fun skipItem(item: QuestionnaireItem): ApiResult<Unit> {
         statuses[item] = QuestionnaireItemStatus.SKIPPED
@@ -46,7 +49,7 @@ public class FakeQuestionnaireRepository : QuestionnaireRepository {
             }
 
             QuestionnaireItem.CURRENT_MEDICATION -> {
-                currentMedication = PresenceAnswer.SKIPPED
+                medicationStore.currentMedicationAnswer = PresenceAnswer.SKIPPED
             }
         }
         return ApiResult.Success(Unit)
@@ -109,13 +112,21 @@ public class FakeQuestionnaireRepository : QuestionnaireRepository {
         return ApiResult.Success(Unit)
     }
 
-    override suspend fun getCurrentMedicationAnswer(): ApiResult<PresenceAnswer> = ApiResult.Success(currentMedication)
+    override suspend fun getCurrentMedicationAnswer(): ApiResult<PresenceAnswer> =
+        ApiResult.Success(medicationStore.currentMedicationAnswer)
 
     override suspend fun saveCurrentMedicationAnswer(presence: PresenceAnswer): ApiResult<Unit> {
-        currentMedication = presence
-        statuses[QuestionnaireItem.CURRENT_MEDICATION] = QuestionnaireItemStatus.COMPLETED
+        medicationStore.currentMedicationAnswer = presence
         return ApiResult.Success(Unit)
     }
+
+    /** 지금 먹는 약은 답 하나로 끝나는 항목이라 답이 곧 상태 */
+    private fun PresenceAnswer.toStatus(): QuestionnaireItemStatus =
+        when (this) {
+            PresenceAnswer.UNANSWERED -> QuestionnaireItemStatus.UNANSWERED
+            PresenceAnswer.SKIPPED -> QuestionnaireItemStatus.SKIPPED
+            else -> QuestionnaireItemStatus.COMPLETED
+        }
 
     private fun <T> skipped(): RecordAnswer<T> = RecordAnswer(PresenceAnswer.SKIPPED, emptyList())
 }

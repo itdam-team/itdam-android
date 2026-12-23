@@ -1,6 +1,7 @@
 package com.itdam.app.data.fake
 
 import com.itdam.app.core.result.getOrNull
+import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.domain.model.DiseaseRecord
 import com.itdam.app.domain.model.DrugReactionRecord
 import com.itdam.app.domain.model.PresenceAnswer
@@ -12,9 +13,11 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class FakeQuestionnaireRepositoryTest {
-    private val repository = FakeQuestionnaireRepository()
+    private val store = FakeMedicationStore(FixedTimeProvider(Instant.parse("2026-12-22T01:00:00Z")))
+    private val repository = FakeQuestionnaireRepository(store)
 
     @Test
     fun allItems_startUnanswered() =
