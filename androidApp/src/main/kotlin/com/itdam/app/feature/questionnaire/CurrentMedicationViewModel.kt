@@ -79,7 +79,10 @@ internal class CurrentMedicationViewModel(
         }
     }
 
-    /** 등록한 약을 지울지 묻는 팝업의 [삭제], 묶음을 모두 지우고 답을 바꿈 */
+    /**
+     * 등록한 약을 지울지 묻는 팝업의 [삭제], 묶음을 모두 지우고 바꾼 답도 바로 저장
+     * 답을 [다음으로]까지 미루면 그 전에 나갔을 때 약 없이 [있어요]만 남음
+     */
     fun confirmClearBundles() {
         val state = mutableUiState.value
         val nextPresence = state.clearingPresence ?: return
@@ -89,7 +92,12 @@ internal class CurrentMedicationViewModel(
             if (failed) {
                 reloadBundlesAfterFailure()
             } else {
-                mutableUiState.update { it.copy(presence = nextPresence, bundles = emptyList()) }
+                mutableUiState.update { it.copy(bundles = emptyList()) }
+                if (questionnaireRepository.saveCurrentMedicationAnswer(nextPresence) is ApiResult.Success) {
+                    mutableUiState.update { it.copy(presence = nextPresence, savedPresence = nextPresence) }
+                } else {
+                    eventChannel.send(CurrentMedicationEvent.SaveFailed)
+                }
             }
             mutableUiState.update { it.copy(isSaving = false) }
         }
