@@ -88,6 +88,8 @@ class SharedContainerTest {
         assertNotNull(container.medicationCheckRepository)
         assertNotNull(container.medicationBundleRepository)
         assertNotNull(container.envelopeReadRepository)
+        assertNotNull(container.healthCardRepository)
+        assertNotNull(container.healthCardSharingRepository)
         assertNotNull(container.questionnaireStatusLoader)
         assertIs<SystemTimeProvider>(container.timeProvider)
     }
