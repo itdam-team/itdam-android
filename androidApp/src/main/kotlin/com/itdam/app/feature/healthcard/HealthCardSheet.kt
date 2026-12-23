@@ -22,7 +22,10 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -36,6 +39,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
@@ -45,6 +49,8 @@ import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.HealthCardSharingItem
 import com.itdam.app.feature.questionnaire.LoadState
+import com.itdam.app.feature.visit.QrShortcutUiState
+import com.itdam.app.feature.visit.QrShortcutViewModel
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -57,14 +63,23 @@ import kotlin.math.roundToInt
 @Composable
 internal fun HealthCardSheet(
     viewModel: HealthCardViewModel,
+    qrViewModel: QrShortcutViewModel,
     onCollapsed: () -> Unit,
     onEdit: () -> Unit,
+    onOpenSharingSettings: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val qrUiState by qrViewModel.uiState.collectAsState()
+    var isQrEnlarged by rememberSaveable { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val closeSheet: () -> Unit = {
         scope.launch { sheetState.hide() }.invokeOnCompletion { if (!sheetState.isVisible) onCollapsed() }
+    }
+    // 화면을 껐다 켜거나 다른 앱에서 돌아왔을 때 만료된 QR이 남지 않게 함
+    LifecycleResumeEffect(qrViewModel) {
+        qrViewModel.reissueIfExpired()
+        onPauseOrDispose {}
     }
     ModalBottomSheet(
         onDismissRequest = onCollapsed,
@@ -78,13 +93,28 @@ internal fun HealthCardSheet(
     ) {
         HealthCardSheetBody(
             uiState = uiState,
+            qrUiState = qrUiState,
             actions =
                 HealthCardActions(
                     onClose = closeSheet,
                     onRetry = viewModel::load,
                     onEdit = onEdit,
                     onToggleExpanded = viewModel::toggleExpanded,
+                    onEnlargeQr = { isQrEnlarged = true },
+                    onRetryQr = qrViewModel::retry,
+                    onOpenSharingSettings = onOpenSharingSettings,
                 ),
+        )
+    }
+    if (isQrEnlarged) {
+        EnlargedQrDialog(
+            uiState = qrUiState,
+            onDismiss = { isQrEnlarged = false },
+            onRetry = qrViewModel::retry,
+            onOpenSharingSettings = {
+                isQrEnlarged = false
+                onOpenSharingSettings()
+            },
         )
     }
 }
@@ -95,11 +125,15 @@ internal class HealthCardActions(
     val onRetry: () -> Unit,
     val onEdit: () -> Unit,
     val onToggleExpanded: (HealthCardSharingItem) -> Unit,
+    val onEnlargeQr: () -> Unit,
+    val onRetryQr: () -> Unit,
+    val onOpenSharingSettings: () -> Unit,
 )
 
 @Composable
 private fun HealthCardSheetBody(
     uiState: HealthCardUiState,
+    qrUiState: QrShortcutUiState,
     actions: HealthCardActions,
 ) {
     val spacing = ItdamTheme.spacing
@@ -138,6 +172,12 @@ private fun HealthCardSheetBody(
                         uiState = uiState,
                         onEdit = actions.onEdit,
                         onToggleExpanded = actions.onToggleExpanded,
+                    )
+                    HealthCardQrCard(
+                        uiState = qrUiState,
+                        onEnlarge = actions.onEnlargeQr,
+                        onRetry = actions.onRetryQr,
+                        onOpenSharingSettings = actions.onOpenSharingSettings,
                     )
                 }
             }
@@ -225,22 +265,37 @@ private val EmptyContentHeight = 320.dp
 
 private const val LARGE_FONT_SCALE = 2f
 
-internal val PreviewHealthCardActions = HealthCardActions(onClose = {}, onRetry = {}, onEdit = {}, onToggleExpanded = {})
+private val PreviewHealthCardActions =
+    HealthCardActions(
+        onClose = {},
+        onRetry = {},
+        onEdit = {},
+        onToggleExpanded = {},
+        onEnlargeQr = {},
+        onRetryQr = {},
+        onOpenSharingSettings = {},
+    )
 
 @Preview
 @Composable
 private fun HealthCardSheetBodyPreview() {
-    ItdamTheme { HealthCardSheetBody(uiState = PreviewHealthCardUiState, actions = PreviewHealthCardActions) }
+    ItdamTheme { HealthCardSheetBody(uiState = PreviewHealthCardUiState, qrUiState = PreviewIssuedQr, actions = PreviewHealthCardActions) }
 }
 
 @Preview
 @Composable
 private fun HealthCardSheetBodyFailedPreview() {
-    ItdamTheme { HealthCardSheetBody(uiState = HealthCardUiState(loadState = LoadState.LoadFailed), actions = PreviewHealthCardActions) }
+    ItdamTheme {
+        HealthCardSheetBody(
+            uiState = HealthCardUiState(loadState = LoadState.LoadFailed),
+            qrUiState = PreviewIssuedQr,
+            actions = PreviewHealthCardActions,
+        )
+    }
 }
 
 @Preview(fontScale = LARGE_FONT_SCALE)
 @Composable
 private fun HealthCardSheetBodyLargeFontPreview() {
-    ItdamTheme { HealthCardSheetBody(uiState = PreviewHealthCardUiState, actions = PreviewHealthCardActions) }
+    ItdamTheme { HealthCardSheetBody(uiState = PreviewHealthCardUiState, qrUiState = PreviewIssuedQr, actions = PreviewHealthCardActions) }
 }

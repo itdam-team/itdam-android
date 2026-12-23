@@ -22,6 +22,7 @@ import com.itdam.app.R
 import com.itdam.app.feature.healthcard.HealthCardSheet
 import com.itdam.app.feature.healthcard.HealthCardViewModel
 import com.itdam.app.feature.home.HomeScreen
+import com.itdam.app.feature.visit.QrShortcutViewModel
 import com.itdam.app.feature.visit.VisitConfirmDialog
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -48,8 +49,15 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
         }
         // 펼칠 때마다 새로 불러와, 이 시트에서 간 화면에서 고친 내용을 돌아왔을 때 반영
         val healthCardViewModel = koinViewModel<HealthCardViewModel>()
+        val qrViewModel = koinViewModel<QrShortcutViewModel>()
         LaunchedEffect(overlay.isHealthCardExpanded) {
-            if (overlay.isHealthCardExpanded) healthCardViewModel.load()
+            if (overlay.isHealthCardExpanded) {
+                healthCardViewModel.load()
+                // 새로 발급하면 앞 링크가 폐기되어, 화면 회전처럼 펼친 채 다시 그려질 때는 받은 QR을 그대로 씀
+                if (!qrViewModel.uiState.value.isOpen) qrViewModel.open()
+            } else {
+                qrViewModel.close()
+            }
         }
         BackHandler(enabled = overlay.handlesBack) { overlay = overlay.back() }
 
@@ -100,10 +108,15 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
         if (overlay.isHealthCardExpanded) {
             HealthCardSheet(
                 viewModel = healthCardViewModel,
+                qrViewModel = qrViewModel,
                 onCollapsed = { overlay = overlay.collapseHealthCard() },
                 onEdit = {
                     overlay = overlay.leaveFromHealthCard()
                     navController.navigateToQuestionnaireChecklist()
+                },
+                onOpenSharingSettings = {
+                    overlay = overlay.leaveFromHealthCard()
+                    navController.navigateOrReturn(HealthCardSharingRoute)
                 },
             )
         }
