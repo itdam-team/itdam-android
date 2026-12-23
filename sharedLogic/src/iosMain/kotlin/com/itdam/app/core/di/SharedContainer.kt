@@ -3,6 +3,7 @@ package com.itdam.app.core.di
 import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.data.dataModule
+import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
@@ -55,4 +56,7 @@ public class SharedContainer(
 
     /** 화면에 보여 줄 문진 항목 상태 조회 */
     public val questionnaireStatusLoader: QuestionnaireStatusLoader get() = koin.get()
+
+    /** debug 가입 단계 화면에서 바꿀 가짜 계정, mock 저장소를 쓰지 않으면 null */
+    public val fakeAccount: FakeAccount? = if (config.useMock) koin.get() else null
 }
