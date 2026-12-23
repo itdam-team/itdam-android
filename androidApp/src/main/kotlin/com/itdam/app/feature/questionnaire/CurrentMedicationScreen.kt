@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -33,6 +34,7 @@ import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.feature.medication.MedicationBundleCard
 import com.itdam.app.feature.medication.MedicationRegisterFields
 import com.itdam.app.feature.medication.PreviewMedicationBundle
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -60,8 +62,11 @@ internal fun CurrentMedicationScreen(
         viewModel.events.collect { event ->
             when (event) {
                 CurrentMedicationEvent.Saved -> onSaved()
+
                 CurrentMedicationEvent.Skipped -> onSkipped()
-                CurrentMedicationEvent.SaveFailed -> toastHostState.showSaveFailedToast()
+
+                // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
+                CurrentMedicationEvent.SaveFailed -> launch { toastHostState.showSaveFailedToast() }
             }
         }
     }
@@ -124,7 +129,8 @@ private fun CurrentMedicationScreen(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        modifier = modifier,
+        // 키보드가 떠도 머리글과 아래 버튼이 보이도록 키보드 위 자리만 씀
+        modifier = modifier.imePadding(),
         containerColor = ItdamTheme.colors.bgSurface,
         topBar = { ItdamTopBar(title = QuestionnaireItem.CURRENT_MEDICATION.stepTitle, onBack = actions.onBack) },
         bottomBar = {
