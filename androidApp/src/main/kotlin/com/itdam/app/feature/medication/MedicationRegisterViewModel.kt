@@ -9,24 +9,20 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** 04-04 무슨 약인가요?, 묶음 이름 입력과 04-05에서 저장하고 돌아온 약봉투 모으기 */
-internal class MedicationRegisterViewModel : ViewModel() {
+internal class MedicationRegisterViewModel :
+    ViewModel(),
+    MedicationRegisterHost {
     private val mutableUiState = MutableStateFlow(MedicationRegisterUiState())
     val uiState: StateFlow<MedicationRegisterUiState> = mutableUiState.asStateFlow()
 
-    /**
-     * 사진에서 읽어 04-05에 넘길 약봉투, 04-05를 떠나면 비움
-     * 건강정보라 화면 이동 값이나 파일에 담지 않고 메모리로만 넘김
-     */
-    var capturedEnvelope: CapturedEnvelope? = null
+    override var capturedEnvelope: CapturedEnvelope? = null
         private set
 
-    /** 약봉투 촬영에서 글자를 읽음 */
-    fun holdEnvelope(envelope: CapturedEnvelope) {
+    override fun holdEnvelope(envelope: CapturedEnvelope) {
         capturedEnvelope = envelope
     }
 
-    /** 04-05를 떠나 더 쓰지 않음 */
-    fun releaseEnvelope() {
+    override fun releaseEnvelope() {
         capturedEnvelope = null
     }
 
@@ -35,20 +31,20 @@ internal class MedicationRegisterViewModel : ViewModel() {
         mutableUiState.update { it.copy(bundleName = name.take(MedicationLimits.BUNDLE_NAME_MAX_LENGTH)) }
     }
 
-    /** 04-05에서 약봉투를 저장함, 저장된 묶음을 그대로 카드로 쌓고 이름 칸을 비움 */
-    fun onBundleSaved(bundle: MedicationBundle) {
+    /** 저장된 묶음을 그대로 카드로 쌓고 이름 칸을 비움 */
+    override fun onBundleSaved(bundle: MedicationBundle) {
         mutableUiState.update { it.copy(bundleName = "", savedBundles = it.savedBundles + bundle) }
     }
 
-    /** 카드의 연필로 들어간 04-05에서 고쳐 저장함, 그 카드만 바꾸고 적던 이름은 그대로 */
-    fun onBundleUpdated(bundle: MedicationBundle) {
+    /** 그 카드만 바꾸고 적던 이름은 그대로 */
+    override fun onBundleUpdated(bundle: MedicationBundle) {
         mutableUiState.update { state ->
             state.copy(savedBundles = state.savedBundles.map { if (it.id == bundle.id) bundle else it })
         }
     }
 
-    /** 카드의 연필로 들어간 04-05에서 삭제함, 그 카드를 없앰 */
-    fun onBundleDeleted(bundleId: String) {
+    /** 그 카드를 없앰 */
+    override fun onBundleDeleted(bundleId: String) {
         mutableUiState.update { state -> state.copy(savedBundles = state.savedBundles.filterNot { it.id == bundleId }) }
     }
 

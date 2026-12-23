@@ -1,7 +1,9 @@
 package com.itdam.app.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
@@ -13,6 +15,7 @@ import com.itdam.app.feature.medication.MedicationConfirmViewModel
 import com.itdam.app.feature.medication.MedicationListScreen
 import com.itdam.app.feature.medication.MedicationRecordScreen
 import com.itdam.app.feature.medication.MedicationRegisterDoneScreen
+import com.itdam.app.feature.medication.MedicationRegisterHost
 import com.itdam.app.feature.medication.MedicationRegisterScreen
 import com.itdam.app.feature.medication.MedicationRegisterViewModel
 import org.koin.compose.viewmodel.koinViewModel
@@ -48,10 +51,7 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
         val route = entry.toRoute<EnvelopeCaptureRoute>()
         // 읽은 약은 건강정보라 화면 이동 값에 담지 않고, 바로 아래 화면의 ViewModel에 메모리로 넘김
         val previousEntry = remember(entry) { navController.previousBackStackEntry }
-        val registerViewModel =
-            previousEntry
-                ?.takeIf { it.destination.hasRoute<MedicationRegisterRoute>() }
-                ?.let { koinViewModel<MedicationRegisterViewModel>(viewModelStoreOwner = it) }
+        val registerHost = previousEntry?.let { medicationRegisterHostOf(it) }
         val confirmViewModel =
             previousEntry
                 ?.takeIf { route.isRetake && it.destination.hasRoute<MedicationConfirmRoute>() }
@@ -66,7 +66,7 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
                     confirmViewModel?.applyEnvelope(envelope)
                     navController.popBackStack()
                 } else {
-                    registerViewModel?.holdEnvelope(envelope)
+                    registerHost?.holdEnvelope(envelope)
                     navController.replaceCurrent(MedicationConfirmRoute(bundleName = route.bundleName, fromPhoto = true))
                 }
             },
@@ -83,16 +83,13 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
     }
     composable<MedicationConfirmRoute> { entry ->
         val route = entry.toRoute<MedicationConfirmRoute>()
-        // 04-04에서 열었으면 다시 조회하지 않고 카드에 반영하도록 04-04의 ViewModel에 넘김, 04-02 · 01-12는 돌아와서 다시 조회
-        val registerEntry =
-            remember(entry) {
-                navController.previousBackStackEntry?.takeIf { it.destination.hasRoute<MedicationRegisterRoute>() }
-            }
-        val registerViewModel = registerEntry?.let { koinViewModel<MedicationRegisterViewModel>(viewModelStoreOwner = it) }
+        // 약봉투 등록을 시작한 화면에서 열었으면 그 화면에 결과를 넘김, 04-02는 돌아와서 다시 조회
+        val previousEntry = remember(entry) { navController.previousBackStackEntry }
+        val registerHost = previousEntry?.let { medicationRegisterHostOf(it) }
         MedicationConfirmScreen(
             bundleName = route.bundleName,
             editingBundleId = route.editingBundleId,
-            envelope = if (route.fromPhoto) registerViewModel?.capturedEnvelope else null,
+            envelope = if (route.fromPhoto) registerHost?.capturedEnvelope else null,
             onRetake = {
                 navController.navigate(EnvelopeCaptureRoute(bundleName = route.bundleName.orEmpty(), isRetake = true)) {
                     launchSingleTop =
@@ -100,16 +97,16 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
                 }
             },
             onSaved = { bundle ->
-                registerViewModel?.releaseEnvelope()
-                if (route.editingBundleId == null) registerViewModel?.onBundleSaved(bundle) else registerViewModel?.onBundleUpdated(bundle)
+                registerHost?.releaseEnvelope()
+                if (route.editingBundleId == null) registerHost?.onBundleSaved(bundle) else registerHost?.onBundleUpdated(bundle)
                 navController.popBackStack()
             },
             onDeleted = { bundleId ->
-                registerViewModel?.onBundleDeleted(bundleId)
+                registerHost?.onBundleDeleted(bundleId)
                 navController.popBackStack()
             },
             onBack = {
-                registerViewModel?.releaseEnvelope()
+                registerHost?.releaseEnvelope()
                 navController.popBackStack()
             },
         )
@@ -121,6 +118,15 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
         MedicationRegisterDoneScreen(returnsHome = returnsHome, onFinish = finish)
     }
 }
+
+/** [entry]가 약봉투 등록을 시작하는 화면이면 촬영 화면과 04-05의 결과를 받을 그 화면의 ViewModel, 아니면 null */
+@Composable
+private fun medicationRegisterHostOf(entry: NavBackStackEntry): MedicationRegisterHost? =
+    if (entry.destination.hasRoute<MedicationRegisterRoute>()) {
+        koinViewModel<MedicationRegisterViewModel>(viewModelStoreOwner = entry)
+    } else {
+        null
+    }
 
 /**
  * 04-04 [다음으로], 04-07 등록 완료가 04-04를 바꿔 끼워 뒤로 가면 약 등록을 연 화면
