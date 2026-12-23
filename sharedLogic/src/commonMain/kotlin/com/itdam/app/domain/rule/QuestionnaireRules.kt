@@ -1,5 +1,7 @@
 package com.itdam.app.domain.rule
 
+import com.itdam.app.domain.model.MedicationBundle
+import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.model.QuestionnaireItemStatus
 
@@ -30,6 +32,15 @@ public fun countAnsweredItems(statuses: Map<QuestionnaireItem, QuestionnaireItem
 /** 미응답 항목이 하나라도 있는지, 01-04 아래 버튼 이름을 고를 때 사용 */
 public fun hasUnansweredItem(statuses: Map<QuestionnaireItem, QuestionnaireItemStatus>): Boolean =
     QuestionnaireItem.entries.any { statuses.isUnanswered(it) }
+
+/**
+ * 등록한 약과 맞춘 지금 먹는 약 답, [있어요]인데 등록한 약이 없으면 미응답으로 봄
+ * 서버는 약을 모두 지워도 [있어요] 답을 그대로 두어, 약 없이 작성 완료로 보이지 않도록 앱에서 판단
+ */
+public fun currentMedicationAnswer(
+    savedAnswer: PresenceAnswer,
+    bundles: List<MedicationBundle>,
+): PresenceAnswer = if (savedAnswer == PresenceAnswer.YES && bundles.isEmpty()) PresenceAnswer.UNANSWERED else savedAnswer
 
 /** 상태를 받지 못한 항목은 미응답으로 봄 */
 private fun Map<QuestionnaireItem, QuestionnaireItemStatus>.isUnanswered(item: QuestionnaireItem): Boolean =

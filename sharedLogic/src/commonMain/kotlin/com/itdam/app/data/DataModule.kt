@@ -19,6 +19,7 @@ import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.ShareLinkRepository
 import com.itdam.app.domain.repository.SignupRepository
 import com.itdam.app.domain.repository.VisitRepository
+import com.itdam.app.domain.rule.QuestionnaireStatusLoader
 import org.koin.core.module.Module
 import org.koin.core.scope.Scope
 import org.koin.dsl.module
@@ -42,6 +43,8 @@ public fun dataModule(config: AppConfig): Module =
         repository<MedicationCheckRepository>(config, mock = { FakeMedicationCheckRepository(store = get()) })
         repository<EnvelopeReadRepository>(config, mock = { FakeEnvelopeReadRepository() })
         repository<ShareLinkRepository>(config, mock = { FakeShareLinkRepository(timeProvider = get()) })
+
+        single { QuestionnaireStatusLoader(questionnaireRepository = get(), medicationBundleRepository = get()) }
     }
 
 /** 저장소 하나 등록, [remote]가 없으면 설정과 상관없이 [mock] 사용 */
