@@ -125,7 +125,7 @@ public class FakeQuestionnaireRepository(
         when (this) {
             PresenceAnswer.UNANSWERED -> QuestionnaireItemStatus.UNANSWERED
             PresenceAnswer.SKIPPED -> QuestionnaireItemStatus.SKIPPED
-            else -> QuestionnaireItemStatus.COMPLETED
+            PresenceAnswer.YES, PresenceAnswer.NO -> QuestionnaireItemStatus.COMPLETED
         }
 
     private fun <T> skipped(): RecordAnswer<T> = RecordAnswer(PresenceAnswer.SKIPPED, emptyList())

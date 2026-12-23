@@ -32,7 +32,6 @@ internal val PresenceAnswer.label: String
         when (this) {
             PresenceAnswer.YES -> "있어요"
             PresenceAnswer.NO -> "없어요"
-            PresenceAnswer.NOT_SURE -> "잘 몰라요"
             PresenceAnswer.SKIPPED, PresenceAnswer.UNANSWERED -> ""
         }
 

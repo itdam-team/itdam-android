@@ -59,7 +59,7 @@ internal class CurrentMedicationViewModel(
                     if (bundles.data.isNotEmpty()) {
                         PresenceAnswer.YES
                     } else {
-                        currentMedicationAnswer(answer.data, bundles.data).takeIf { it in CurrentMedicationOptions }
+                        currentMedicationAnswer(answer.data, bundles.data).takeIf { it == PresenceAnswer.YES || it == PresenceAnswer.NO }
                     }
                 mutableUiState.update {
                     it.copy(loadState = LoadState.Loaded, presence = presence, savedPresence = presence, bundles = bundles.data)
@@ -69,32 +69,31 @@ internal class CurrentMedicationViewModel(
 
     /**
      * [있어요]를 고르면 묶음 이름 칸과 등록 버튼이 나타남
-     * [없어요] · [잘 몰라요]는 묶음이 있으면 등록한 약을 지울지 묻는 팝업을 띄움
+     * [없어요]는 묶음이 있으면 등록한 약을 지울지 묻는 팝업을 띄움
      */
     fun selectPresence(presence: PresenceAnswer) {
-        if (presence != PresenceAnswer.YES && mutableUiState.value.bundles.isNotEmpty()) {
-            mutableUiState.update { it.copy(clearingPresence = presence) }
+        if (presence == PresenceAnswer.NO && mutableUiState.value.bundles.isNotEmpty()) {
+            mutableUiState.update { it.copy(isClearDialogOpen = true) }
         } else {
             mutableUiState.update { it.copy(presence = presence) }
         }
     }
 
     /**
-     * 등록한 약을 지울지 묻는 팝업의 [삭제], 묶음을 모두 지우고 바꾼 답도 바로 저장
+     * 등록한 약을 지울지 묻는 팝업의 [삭제], 묶음을 모두 지우고 [없어요] 답도 바로 저장
      * 답을 [다음으로]까지 미루면 그 전에 나갔을 때 약 없이 [있어요]만 남음
      */
     fun confirmClearBundles() {
-        val state = mutableUiState.value
-        val nextPresence = state.clearingPresence ?: return
-        mutableUiState.update { it.copy(clearingPresence = null, isSaving = true) }
+        val bundles = mutableUiState.value.bundles
+        mutableUiState.update { it.copy(isClearDialogOpen = false, isSaving = true) }
         viewModelScope.launch {
-            val failed = state.bundles.any { medicationBundleRepository.deleteBundle(it.id) !is ApiResult.Success }
+            val failed = bundles.any { medicationBundleRepository.deleteBundle(it.id) !is ApiResult.Success }
             if (failed) {
                 reloadBundlesAfterFailure()
             } else {
                 mutableUiState.update { it.copy(bundles = emptyList()) }
-                if (questionnaireRepository.saveCurrentMedicationAnswer(nextPresence) is ApiResult.Success) {
-                    mutableUiState.update { it.copy(presence = nextPresence, savedPresence = nextPresence) }
+                if (questionnaireRepository.saveCurrentMedicationAnswer(PresenceAnswer.NO) is ApiResult.Success) {
+                    mutableUiState.update { it.copy(presence = PresenceAnswer.NO, savedPresence = PresenceAnswer.NO) }
                 } else {
                     eventChannel.send(CurrentMedicationEvent.SaveFailed)
                 }
@@ -105,7 +104,7 @@ internal class CurrentMedicationViewModel(
 
     /** 등록한 약을 지울지 묻는 팝업의 [취소]나 바깥, [있어요]를 유지 */
     fun dismissClearBundles() {
-        mutableUiState.update { it.copy(clearingPresence = null) }
+        mutableUiState.update { it.copy(isClearDialogOpen = false) }
     }
 
     /** 묶음 이름 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
@@ -205,6 +204,3 @@ internal class CurrentMedicationViewModel(
         eventChannel.send(CurrentMedicationEvent.SaveFailed)
     }
 }
-
-/** 01-12에서 고를 수 있는 답 세 개 */
-internal val CurrentMedicationOptions = listOf(PresenceAnswer.YES, PresenceAnswer.NO, PresenceAnswer.NOT_SURE)

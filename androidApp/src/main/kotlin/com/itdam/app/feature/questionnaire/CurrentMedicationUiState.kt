@@ -10,7 +10,7 @@ internal data class CurrentMedicationUiState(
     val savedPresence: PresenceAnswer? = null,
     val bundles: List<MedicationBundle> = emptyList(),
     val bundleName: String = "",
-    val clearingPresence: PresenceAnswer? = null,
+    val isClearDialogOpen: Boolean = false,
     val isLeaveDialogOpen: Boolean = false,
     val isSaving: Boolean = false,
 ) {
@@ -25,14 +25,14 @@ internal data class CurrentMedicationUiState(
     val hasChanges: Boolean
         get() = presence != savedPresence || (presence == PresenceAnswer.YES && (bundles.isEmpty() || bundleName.isNotBlank()))
 
-    /** [있어요]는 등록한 묶음이 하나 이상일 때만, [없어요] · [잘 몰라요]는 바로 [다음으로]를 누를 수 있음 */
+    /** [있어요]는 등록한 묶음이 하나 이상일 때만, [없어요]는 바로 [다음으로]를 누를 수 있음 */
     val canGoNext: Boolean
         get() =
             loadState == LoadState.Loaded &&
                 !isSaving &&
                 when (presence) {
                     PresenceAnswer.YES -> bundles.isNotEmpty()
-                    PresenceAnswer.NO, PresenceAnswer.NOT_SURE -> true
+                    PresenceAnswer.NO -> true
                     else -> false
                 }
 
@@ -53,4 +53,4 @@ internal sealed interface CurrentMedicationEvent {
 }
 
 // 임시 - 화면정의서에 문구 없음, 문구 확정되면 교체
-private const val MEDICATION_REQUIRED_REASON = "약봉투를 하나 이상 등록하거나 [없어요]나 [잘 몰라요]를 골라 주세요"
+private const val MEDICATION_REQUIRED_REASON = "약봉투를 하나 이상 등록하거나 [없어요]를 골라 주세요"

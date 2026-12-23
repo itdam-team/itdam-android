@@ -85,7 +85,7 @@ internal fun CurrentMedicationScreen(
         modifier = modifier,
     )
 
-    if (uiState.clearingPresence != null) {
+    if (uiState.isClearDialogOpen) {
         DeleteConfirmDialog(
             title = CLEAR_BUNDLES_TITLE,
             onDismiss = viewModel::dismissClearBundles,
@@ -162,7 +162,7 @@ private fun CurrentMedicationContent(
     ) {
         QuestionHeader(question = QUESTION)
         Spacer(modifier = Modifier.height(spacing.xl))
-        PresenceChoice(selected = uiState.presence, onSelect = actions.onPresenceSelect, options = CurrentMedicationOptions)
+        PresenceChoice(selected = uiState.presence, onSelect = actions.onPresenceSelect)
         if (uiState.presence != PresenceAnswer.YES) return@Column
 
         Spacer(modifier = Modifier.height(spacing.xl))
