@@ -67,7 +67,11 @@ class CurrentMedicationViewModelTest {
             .forEach { bundles.deleteBundle(it.id) }
     }
 
-    private suspend fun registerBundle(name: String): MedicationBundle =
+    /** 12월 6일부터 먹는 약봉투 등록, [days]는 든 약마다의 투약일수이고 계속 먹는 약이면 null */
+    private suspend fun registerBundle(
+        name: String,
+        days: List<Int?> = listOf(null),
+    ): MedicationBundle =
         assertNotNull(
             bundles
                 .createBundle(
@@ -75,7 +79,10 @@ class CurrentMedicationViewModelTest {
                         name = name,
                         startDate = LocalDate(2026, 12, 6),
                         isNotificationEnabled = false,
-                        medications = listOf(MedicationInput(name = "가상약X정", dose = "1정", timeSlots = setOf(MedicationTimeSlot.MORNING))),
+                        medications =
+                            days.map {
+                                MedicationInput(name = "가상약X정", dose = "1정", timeSlots = setOf(MedicationTimeSlot.MORNING), days = it)
+                            },
                     ),
                 ).getOrNull(),
         )
@@ -253,6 +260,63 @@ class CurrentMedicationViewModelTest {
             assertEquals(emptyList(), bundles.getBundles().getOrNull())
             assertEquals(PresenceAnswer.NO, savedAnswer())
             assertFalse(viewModel.requestLeave())
+        }
+
+    @Test
+    fun whileClearing_ignoresLeaveAnswerAndSecondDelete() =
+        runTest {
+            val response = CompletableDeferred<Unit>()
+            val deletedIds = mutableListOf<String>()
+            // 삭제 요청의 응답이 늦는 저장소
+            val slowRepository =
+                object : MedicationBundleRepository by bundles {
+                    override suspend fun deleteBundle(bundleId: String): ApiResult<Unit> {
+                        deletedIds += bundleId
+                        response.await()
+                        return bundles.deleteBundle(bundleId)
+                    }
+                }
+            val sampleBundles = bundles.getBundles().getOrNull().orEmpty()
+            val viewModel = viewModel(bundleRepository = slowRepository)
+            viewModel.confirmClearBundles()
+            val saving = viewModel.uiState.value
+            assertTrue(saving.isSaving)
+
+            // 참이면 화면에 머묾
+            assertTrue(viewModel.requestLeave())
+            viewModel.selectPresence(PresenceAnswer.NO)
+            viewModel.confirmClearBundles()
+            viewModel.goNext()
+            viewModel.skip()
+            assertEquals(saving, viewModel.uiState.value)
+
+            response.complete(Unit)
+
+            assertEquals(sampleBundles.map { it.id }, deletedIds)
+            assertFalse(viewModel.uiState.value.isSaving)
+            assertEquals(PresenceAnswer.NO, viewModel.uiState.value.presence)
+            assertEquals(PresenceAnswer.NO, savedAnswer())
+            assertFalse(viewModel.requestLeave())
+        }
+
+    @Test
+    fun endedBundles_areOnlyThoseWhoseMedicationsAllEnded() =
+        runTest {
+            deleteAllBundles()
+            // 오늘은 12월 22일, 12월 6일부터 7일분은 12월 12일에 끝남
+            val ended = registerBundle("끝난 약봉투", listOf(7))
+            registerBundle("일부만 끝난 약봉투", listOf(7, null))
+            registerBundle("오늘 끝나는 약봉투", listOf(17))
+            questionnaire.saveCurrentMedicationAnswer(PresenceAnswer.NO)
+
+            val viewModel = viewModel()
+
+            assertEquals(setOf(ended.id), viewModel.uiState.value.endedBundleIds)
+            // 끝난 약만 남아도 등록한 약봉투가 있으면 [있어요]로 엶
+            viewModel.uiState.value.bundles
+                .filterNot { it.id == ended.id }
+                .forEach { bundles.deleteBundle(it.id) }
+            assertEquals(PresenceAnswer.YES, viewModel().uiState.value.presence)
         }
 
     @Test
