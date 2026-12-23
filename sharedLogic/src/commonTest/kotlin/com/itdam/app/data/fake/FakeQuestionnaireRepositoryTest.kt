@@ -4,12 +4,16 @@ import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.domain.model.DiseaseRecord
 import com.itdam.app.domain.model.DrugReactionRecord
+import com.itdam.app.domain.model.MedicationBundleInput
+import com.itdam.app.domain.model.MedicationInput
+import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.model.QuestionnaireItemStatus
 import com.itdam.app.domain.model.RecordAnswer
 import com.itdam.app.domain.model.RecordPeriod
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -90,6 +94,47 @@ class FakeQuestionnaireRepositoryTest {
             repository.saveMedicalDevices(RecordAnswer(PresenceAnswer.NO, emptyList()))
             assertEquals(QuestionnaireItemStatus.COMPLETED, statusOf(QuestionnaireItem.SURGERY_HOSPITALIZATION))
         }
+
+    @Test
+    fun registeringMedication_answersCurrentMedicationWithYes() =
+        runTest {
+            val bundles = FakeMedicationBundleRepository(store)
+            val item = QuestionnaireItem.CURRENT_MEDICATION
+            // 미응답, 건너뜀, 없어요 어느 답이었든 있어요로 바뀜
+            val changesBefore: List<suspend () -> Unit> =
+                listOf(
+                    {},
+                    { repository.skipItem(item) },
+                    { repository.saveCurrentMedicationAnswer(PresenceAnswer.NO) },
+                )
+
+            changesBefore.forEach { changeBefore ->
+                changeBefore()
+                bundles.createBundle(bundleInput())
+
+                assertEquals(PresenceAnswer.YES, repository.getCurrentMedicationAnswer().getOrNull())
+                assertEquals(QuestionnaireItemStatus.COMPLETED, statusOf(item))
+            }
+        }
+
+    @Test
+    fun currentMedication_followsSavedAnswer() =
+        runTest {
+            repository.skipItem(QuestionnaireItem.CURRENT_MEDICATION)
+            assertEquals(QuestionnaireItemStatus.SKIPPED, statusOf(QuestionnaireItem.CURRENT_MEDICATION))
+
+            repository.saveCurrentMedicationAnswer(PresenceAnswer.NO)
+            assertEquals(PresenceAnswer.NO, repository.getCurrentMedicationAnswer().getOrNull())
+            assertEquals(QuestionnaireItemStatus.COMPLETED, statusOf(QuestionnaireItem.CURRENT_MEDICATION))
+        }
+
+    private fun bundleInput() =
+        MedicationBundleInput(
+            name = "가상 묶음",
+            startDate = LocalDate(2026, 12, 22),
+            isNotificationEnabled = false,
+            medications = listOf(MedicationInput(name = "가상약X정", dose = "1정", timeSlots = setOf(MedicationTimeSlot.MORNING))),
+        )
 
     private suspend fun statusOf(item: QuestionnaireItem): QuestionnaireItemStatus? = repository.getItemStatuses().getOrNull()?.get(item)
 }
