@@ -25,7 +25,11 @@ public fun findNextUnansweredItem(
     findLaterUnansweredItem(statuses, item)
         ?: QuestionnaireItem.entries.take(item.ordinal).firstOrNull { statuses.isUnanswered(it) }
 
-/** 작성 완료이거나 건너뛴 항목 수, 01-13 "4개 항목 중 n개 입력 완료"의 n */
+/** 번호가 가장 앞인 미응답 항목, 없으면 null, 05-01 "건강 카드를 완성해 주세요"에서 갈 곳에 사용 */
+public fun findFirstUnansweredItem(statuses: Map<QuestionnaireItem, QuestionnaireItemStatus>): QuestionnaireItem? =
+    QuestionnaireItem.entries.firstOrNull { statuses.isUnanswered(it) }
+
+/** 작성 완료이거나 건너뛴 항목 수, 01-13과 05-01 "4개 항목 중 n개 입력 완료"의 n */
 public fun countAnsweredItems(statuses: Map<QuestionnaireItem, QuestionnaireItemStatus>): Int =
     QuestionnaireItem.entries.count { !statuses.isUnanswered(it) }
 

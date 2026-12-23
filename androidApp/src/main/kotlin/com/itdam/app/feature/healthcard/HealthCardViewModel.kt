@@ -6,6 +6,9 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.domain.model.HealthCardSharingItem
 import com.itdam.app.domain.repository.HealthCardRepository
 import com.itdam.app.domain.repository.HealthCardSharingRepository
+import com.itdam.app.domain.rule.QuestionnaireStatusLoader
+import com.itdam.app.domain.rule.countAnsweredItems
+import com.itdam.app.domain.rule.findFirstUnansweredItem
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,10 +17,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** 05-01 건강 카드, 시트를 펼칠 때마다 카드 내용과 공개 항목을 다시 조회 */
+/** 05-01 건강 카드, 시트를 펼칠 때마다 카드 내용과 공개 항목, 문진 항목 상태를 다시 조회 */
 internal class HealthCardViewModel(
     private val healthCardRepository: HealthCardRepository,
     private val sharingRepository: HealthCardSharingRepository,
+    private val statusLoader: QuestionnaireStatusLoader,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(HealthCardUiState())
     val uiState: StateFlow<HealthCardUiState> = mutableUiState.asStateFlow()
@@ -37,10 +41,17 @@ internal class HealthCardViewModel(
             viewModelScope.launch {
                 val card = healthCardRepository.getHealthCard()
                 val settings = sharingRepository.getSharingSettings()
+                val statuses = statusLoader.load()
                 mutableUiState.update {
                     when {
-                        card is ApiResult.Success && settings is ApiResult.Success -> {
-                            it.copy(loadState = LoadState.Loaded, card = card.data, visibleItems = settings.data.visibleItems)
+                        card is ApiResult.Success && settings is ApiResult.Success && statuses is ApiResult.Success -> {
+                            it.copy(
+                                loadState = LoadState.Loaded,
+                                card = card.data,
+                                visibleItems = settings.data.visibleItems,
+                                answeredCount = countAnsweredItems(statuses.data),
+                                firstUnansweredItem = findFirstUnansweredItem(statuses.data),
+                            )
                         }
 
                         it.card == null -> {

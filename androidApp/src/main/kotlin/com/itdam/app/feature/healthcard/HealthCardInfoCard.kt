@@ -36,6 +36,7 @@ import com.itdam.app.domain.model.HealthCardEntryState
 import com.itdam.app.domain.model.HealthCardSection
 import com.itdam.app.domain.model.HealthCardSharingItem
 import com.itdam.app.domain.model.MedicalHistoryItem
+import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.model.RecordPeriod
 import com.itdam.app.domain.model.RhType
 import com.itdam.app.feature.home.homeShadow
@@ -206,6 +207,8 @@ internal val PreviewHealthCardUiState =
         loadState = LoadState.Loaded,
         card = PreviewHealthCard,
         visibleItems = HealthCardSharingItem.entries.toSet() - HealthCardSharingItem.MEDICAL_HISTORY,
+        answeredCount = 3,
+        firstUnansweredItem = QuestionnaireItem.DRUG_REACTION,
     )
 
 @ComponentPreviews

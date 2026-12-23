@@ -48,6 +48,7 @@ import com.itdam.app.designsystem.component.ScrimColor
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.HealthCardSharingItem
+import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.feature.questionnaire.LoadState
 import com.itdam.app.feature.visit.QrShortcutUiState
 import com.itdam.app.feature.visit.QrShortcutViewModel
@@ -57,6 +58,7 @@ import kotlin.math.roundToInt
 /**
  * 02-01 홈 위에 펼쳐지는 05-01 건강 카드 시트 (High fi 건강 카드)
  * [건강카드 닫기] · 아래로 밀기 · 어두운 바깥 · 휴대폰의 뒤로 가기로 닫고, 완전히 접힌 뒤 [onCollapsed] 호출
+ * [현재 진료중이신가요?]는 [onAskInVisit]으로 03-03 팝업을 열고, 오늘 진료를 조회하는 동안([isAskingVisit])은 꺼짐
  * 내용만큼 올라오고 화면의 [MAX_HEIGHT_FRACTION]을 넘으면 시트 안에서 스크롤
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,6 +69,9 @@ internal fun HealthCardSheet(
     onCollapsed: () -> Unit,
     onEdit: () -> Unit,
     onOpenSharingSettings: () -> Unit,
+    onContinueQuestionnaire: (QuestionnaireItem) -> Unit,
+    onAskInVisit: () -> Unit,
+    isAskingVisit: Boolean,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val qrUiState by qrViewModel.uiState.collectAsState()
@@ -94,6 +99,7 @@ internal fun HealthCardSheet(
         HealthCardSheetBody(
             uiState = uiState,
             qrUiState = qrUiState,
+            isAskingVisit = isAskingVisit,
             actions =
                 HealthCardActions(
                     onClose = closeSheet,
@@ -103,6 +109,8 @@ internal fun HealthCardSheet(
                     onEnlargeQr = { isQrEnlarged = true },
                     onRetryQr = qrViewModel::retry,
                     onOpenSharingSettings = onOpenSharingSettings,
+                    onContinueQuestionnaire = onContinueQuestionnaire,
+                    onAskInVisit = onAskInVisit,
                 ),
         )
     }
@@ -128,12 +136,15 @@ internal class HealthCardActions(
     val onEnlargeQr: () -> Unit,
     val onRetryQr: () -> Unit,
     val onOpenSharingSettings: () -> Unit,
+    val onContinueQuestionnaire: (QuestionnaireItem) -> Unit,
+    val onAskInVisit: () -> Unit,
 )
 
 @Composable
 private fun HealthCardSheetBody(
     uiState: HealthCardUiState,
     qrUiState: QrShortcutUiState,
+    isAskingVisit: Boolean,
     actions: HealthCardActions,
 ) {
     val spacing = ItdamTheme.spacing
@@ -167,6 +178,12 @@ private fun HealthCardSheetBody(
                             .padding(start = spacing.xl, top = spacing.sm, end = spacing.xl, bottom = spacing.xl),
                     verticalArrangement = Arrangement.spacedBy(spacing.lg),
                 ) {
+                    uiState.firstUnansweredItem?.let { item ->
+                        CompleteCardGuide(
+                            answeredCount = uiState.answeredCount,
+                            onContinue = { actions.onContinueQuestionnaire(item) },
+                        )
+                    }
                     HealthCardInfoCard(
                         card = card,
                         uiState = uiState,
@@ -179,6 +196,7 @@ private fun HealthCardSheetBody(
                         onRetry = actions.onRetryQr,
                         onOpenSharingSettings = actions.onOpenSharingSettings,
                     )
+                    InVisitButton(onClick = actions.onAskInVisit, enabled = !isAskingVisit)
                 }
             }
         }
@@ -274,12 +292,21 @@ private val PreviewHealthCardActions =
         onEnlargeQr = {},
         onRetryQr = {},
         onOpenSharingSettings = {},
+        onContinueQuestionnaire = {},
+        onAskInVisit = {},
     )
 
 @Preview
 @Composable
 private fun HealthCardSheetBodyPreview() {
-    ItdamTheme { HealthCardSheetBody(uiState = PreviewHealthCardUiState, qrUiState = PreviewIssuedQr, actions = PreviewHealthCardActions) }
+    ItdamTheme {
+        HealthCardSheetBody(
+            uiState = PreviewHealthCardUiState,
+            qrUiState = PreviewIssuedQr,
+            isAskingVisit = false,
+            actions = PreviewHealthCardActions,
+        )
+    }
 }
 
 @Preview
@@ -289,6 +316,7 @@ private fun HealthCardSheetBodyFailedPreview() {
         HealthCardSheetBody(
             uiState = HealthCardUiState(loadState = LoadState.LoadFailed),
             qrUiState = PreviewIssuedQr,
+            isAskingVisit = false,
             actions = PreviewHealthCardActions,
         )
     }
@@ -297,5 +325,12 @@ private fun HealthCardSheetBodyFailedPreview() {
 @Preview(fontScale = LARGE_FONT_SCALE)
 @Composable
 private fun HealthCardSheetBodyLargeFontPreview() {
-    ItdamTheme { HealthCardSheetBody(uiState = PreviewHealthCardUiState, qrUiState = PreviewIssuedQr, actions = PreviewHealthCardActions) }
+    ItdamTheme {
+        HealthCardSheetBody(
+            uiState = PreviewHealthCardUiState,
+            qrUiState = PreviewIssuedQr,
+            isAskingVisit = false,
+            actions = PreviewHealthCardActions,
+        )
+    }
 }

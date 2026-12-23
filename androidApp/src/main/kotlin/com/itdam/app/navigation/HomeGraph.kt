@@ -118,6 +118,12 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
                     overlay = overlay.leaveFromHealthCard()
                     navController.navigateOrReturn(HealthCardSharingRoute)
                 },
+                onContinueQuestionnaire = { item ->
+                    overlay = overlay.leaveFromHealthCard()
+                    navController.navigateOrReturn(questionnaireItemRoute(item, editing = false))
+                },
+                onAskInVisit = { overlay = overlay.openPopupOnSheet() },
+                isAskingVisit = overlay.isPopupOnSheetOpen,
             )
         }
         // 화면정의서 05-01: 03-03 진료 확인 팝업은 시트 위에 겹쳐 뜨고, 물어볼 오늘 진료가 없으면 띄우지 않고 03-04
