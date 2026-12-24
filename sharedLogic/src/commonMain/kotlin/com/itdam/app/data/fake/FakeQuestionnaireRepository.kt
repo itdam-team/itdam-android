@@ -19,7 +19,8 @@ import com.itdam.app.domain.repository.QuestionnaireRepository
  */
 public class FakeQuestionnaireRepository(
     private val medicationStore: FakeMedicationStore,
-) : QuestionnaireRepository {
+) : QuestionnaireRepository,
+    ResettableFakeData {
     private val statuses =
         QuestionnaireItem.entries.associateWith { QuestionnaireItemStatus.UNANSWERED }.toMutableMap()
     private var diagnosedDiseases = RecordAnswer.unanswered<DiseaseRecord>()
@@ -118,6 +119,15 @@ public class FakeQuestionnaireRepository(
     override suspend fun saveCurrentMedicationAnswer(presence: PresenceAnswer): ApiResult<Unit> {
         medicationStore.currentMedicationAnswer = presence
         return ApiResult.Success(Unit)
+    }
+
+    override fun reset() {
+        QuestionnaireItem.entries.forEach { statuses[it] = QuestionnaireItemStatus.UNANSWERED }
+        diagnosedDiseases = RecordAnswer.unanswered()
+        drugReactions = RecordAnswer.unanswered()
+        surgeries = RecordAnswer.unanswered()
+        hospitalizations = RecordAnswer.unanswered()
+        medicalDevices = RecordAnswer.unanswered()
     }
 
     /** 지금 먹는 약은 답 하나로 끝나는 항목이라 답이 곧 상태 */

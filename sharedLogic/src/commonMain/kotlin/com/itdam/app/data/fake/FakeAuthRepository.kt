@@ -18,4 +18,14 @@ public class FakeAuthRepository(
         account.isLoggedIn = true
         return ApiResult.Success(account.accountStage)
     }
+
+    override suspend fun logout(): ApiResult<Unit> {
+        account.isLoggedIn = false
+        return ApiResult.Success(Unit)
+    }
+
+    override suspend fun withdraw(): ApiResult<Unit> {
+        account.withdraw()
+        return ApiResult.Success(Unit)
+    }
 }

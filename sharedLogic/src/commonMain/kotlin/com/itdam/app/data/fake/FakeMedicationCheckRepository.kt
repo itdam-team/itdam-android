@@ -23,7 +23,8 @@ import kotlinx.datetime.plus
  */
 public class FakeMedicationCheckRepository(
     private val store: FakeMedicationStore,
-) : MedicationCheckRepository {
+) : MedicationCheckRepository,
+    ResettableFakeData {
     private val checked: MutableSet<Pair<LocalDate, MedicationCheckKey>> by lazy { seedChecks() }
 
     override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> =
@@ -48,6 +49,12 @@ public class FakeMedicationCheckRepository(
         val entries = keys.map { date to storedKey(date, it) }
         if (checked) this.checked.addAll(entries) else this.checked.removeAll(entries.toSet())
         return ApiResult.Success(Unit)
+    }
+
+    // 가상 체크는 가상 묶음으로 만들어, 묶음을 되돌린 뒤에 불러야 함
+    override fun reset() {
+        checked.clear()
+        checked += seedChecks()
     }
 
     private fun timeSlotsOn(date: LocalDate): List<TimeSlotMedications> =

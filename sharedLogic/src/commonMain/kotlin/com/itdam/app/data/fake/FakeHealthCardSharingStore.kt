@@ -13,7 +13,7 @@ import kotlin.time.Duration.Companion.minutes
  */
 public class FakeHealthCardSharingStore(
     private val timeProvider: TimeProvider,
-) {
+) : ResettableFakeData {
     /** 의료진 열람에 동의한 날, 동의 전이면 null */
     public var consentedOn: LocalDate? = timeProvider.today()
         private set
@@ -29,6 +29,11 @@ public class FakeHealthCardSharingStore(
     /** 열람 동의 철회 */
     public fun withdraw() {
         consentedOn = null
+    }
+
+    override fun reset() {
+        agree()
+        visibleItems = HealthCardSharingItem.entries.toSet()
     }
 }
 

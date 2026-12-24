@@ -34,9 +34,15 @@ import kotlinx.datetime.plus
  */
 public class FakeVisitRepository(
     private val timeProvider: TimeProvider,
-) : VisitRepository {
+) : VisitRepository,
+    ResettableFakeData {
     private val visits: MutableList<FakeVisit> by lazy { sampleVisits(timeProvider.today()).toMutableList() }
     private var nextId = FIRST_CREATED_ID
+
+    override fun reset() {
+        visits.clear()
+        visits += sampleVisits(timeProvider.today())
+    }
 
     override suspend fun getUpcomingVisitCards(): ApiResult<List<VisitCard>> {
         val today = timeProvider.today()

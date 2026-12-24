@@ -14,6 +14,7 @@ import com.itdam.app.data.fake.FakeQuestionnaireRepository
 import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
+import com.itdam.app.data.fake.ResettableFakeData
 import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
 import com.itdam.app.domain.repository.HealthCardRepository
@@ -36,7 +37,7 @@ import org.koin.dsl.module
 public fun dataModule(config: AppConfig): Module =
     module {
         // mock 저장소들이 같은 가짜 계정을 보도록 하나만 생성
-        single { FakeAccount() }
+        single { FakeAccount().apply { onWithdrawn = { resetFakeData() } } }
         // 등록한 약이 홈 · 복약 기록 · 문진 답에도 반영되도록 mock 저장소들이 같은 약 묶음을 봄
         single { FakeMedicationStore(timeProvider = get()) }
         // 공개 설정에서 바꾼 동의와 항목이 QR 발급에도 반영되도록 두 mock 저장소가 같은 값을 봄
@@ -65,6 +66,18 @@ public fun dataModule(config: AppConfig): Module =
 
         single { QuestionnaireStatusLoader(questionnaireRepository = get(), medicationBundleRepository = get()) }
     }
+
+/** 탈퇴할 때 mock 데이터를 모두 처음 상태로 되돌림, 가상 체크는 가상 묶음으로 만들므로 묶음 뒤에 둠 */
+private fun Scope.resetFakeData() {
+    listOf(
+        get<FakeMedicationStore>(),
+        get<FakeHealthCardSharingStore>(),
+        get<QuestionnaireRepository>(),
+        get<VisitRepository>(),
+        get<MedicationCheckRepository>(),
+        get<HealthCardRepository>(),
+    ).forEach { (it as? ResettableFakeData)?.reset() }
+}
 
 /** 저장소 하나 등록, [remote]가 없으면 설정과 상관없이 [mock] 사용 */
 internal inline fun <reified T : Any> Module.repository(
