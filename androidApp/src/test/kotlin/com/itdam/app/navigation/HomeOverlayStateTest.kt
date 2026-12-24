@@ -10,7 +10,6 @@ class HomeOverlayStateTest {
     private val addMenuOpen = HomeOverlayState(isAddMenuOpen = true)
     private val sheetExpanded = HomeOverlayState(isHealthCardExpanded = true)
     private val popupOnSheet = HomeOverlayState(isHealthCardExpanded = true, isPopupOnSheetOpen = true)
-    private val leftFromSheet = HomeOverlayState(expandsHealthCardOnReturn = true)
 
     @Test
     fun startsAllClosed() {
@@ -97,32 +96,5 @@ class HomeOverlayStateTest {
     @Test
     fun arriveFromOtherScreen_closesEverything() {
         assertEquals(closed, popupOnSheet.arriveFromOtherScreen())
-    }
-
-    @Test
-    fun leaveFromHealthCard_hidesSheetAndPopup_andRemembersToExpand() {
-        assertEquals(leftFromSheet, sheetExpanded.leaveFromHealthCard())
-        assertEquals(leftFromSheet, popupOnSheet.leaveFromHealthCard())
-    }
-
-    @Test
-    fun leaveFromHealthCard_whenSheetCollapsed_staysSame() {
-        assertEquals(closed, closed.leaveFromHealthCard())
-    }
-
-    @Test
-    fun returnFromOtherScreen_afterLeavingSheet_expandsSheet() {
-        assertEquals(sheetExpanded, leftFromSheet.returnFromOtherScreen())
-    }
-
-    @Test
-    fun returnFromOtherScreen_withoutLeavingSheet_staysSame() {
-        assertEquals(closed, closed.returnFromOtherScreen())
-    }
-
-    @Test
-    fun arriveFromOtherScreen_afterLeavingSheet_forgetsToExpand() {
-        assertEquals(closed, leftFromSheet.arriveFromOtherScreen())
-        assertFalse(leftFromSheet.handlesBack)
     }
 }
