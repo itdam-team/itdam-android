@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.SignupStage
 
-/** debug 빌드이면서 mock 저장소일 때만 있는 값, 임시 화면 맨 아래 debug 버튼이 가입 단계 화면을 열 때 사용 */
+/** debug 빌드이면서 mock 저장소일 때만 있는 값, 06-01 맨 아래 debug 버튼이 가입 단계 화면을 열 때 사용 */
 internal val LocalOpenDebugSignupStage = compositionLocalOf<(() -> Unit)?> { null }
 
 /**
