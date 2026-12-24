@@ -21,7 +21,8 @@ internal fun NavGraphBuilder.settingsGraph(navController: NavController) {
     }
     composable<BasicInfoEditRoute> { entry ->
         BasicInfoEditScreen(
-            onSaved = { navController.navigateOrReturn(MoreRoute) },
+            // 06-01을 새로 열면 저장을 마친 이 화면이 아래에 남아, 닫고 들어온 06-01로 돌아감
+            onSaved = { navController.leave(entry) },
             onSignedOut = { navController.navigateClearingAll(LoginRoute) },
             onBack = { navController.leave(entry) },
         )
