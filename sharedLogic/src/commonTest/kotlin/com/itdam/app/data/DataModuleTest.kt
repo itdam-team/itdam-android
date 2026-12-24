@@ -9,6 +9,7 @@ import com.itdam.app.data.fake.FakeHealthCardRepository
 import com.itdam.app.data.fake.FakeHealthCardSharingRepository
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationCheckRepository
+import com.itdam.app.data.fake.FakeNotificationRepository
 import com.itdam.app.data.fake.FakeQuestionnaireRepository
 import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
@@ -22,6 +23,7 @@ import com.itdam.app.domain.repository.HealthCardRepository
 import com.itdam.app.domain.repository.HealthCardSharingRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.MedicationCheckRepository
+import com.itdam.app.domain.repository.NotificationRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.ShareLinkRepository
 import com.itdam.app.domain.repository.SignupRepository
@@ -87,6 +89,7 @@ class DataModuleTest {
         assertIs<FakeHealthCardRepository>(koin.get<HealthCardRepository>())
         assertIs<FakeHealthCardSharingRepository>(koin.get<HealthCardSharingRepository>())
         assertIs<FakeShareLinkRepository>(koin.get<ShareLinkRepository>())
+        assertIs<FakeNotificationRepository>(koin.get<NotificationRepository>())
     }
 
     private fun sampleModule(useMock: Boolean): Module =
