@@ -1,10 +1,14 @@
 package com.itdam.app.designsystem.component
 
 import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -126,6 +130,45 @@ class DragSheetStateTest {
             assertEquals(0, collapsedCount)
         }
 
+    @Test
+    fun moving_endsSoonAfterItLooksDone() =
+        runTest {
+            // 실제 휴대폰에서 시트가 움직이는 거리
+            val sheet = sheet()
+            sheet.updateExpandedHeight(PHONE_SHEET_HEIGHT)
+
+            sheet.expand()
+            advanceTimeBy(MAX_MOVE_MILLIS)
+            assertTrue(sheet.isExpanded)
+
+            sheet.collapse()
+            assertTrue(sheet.isCollapsing)
+            advanceTimeBy(MAX_MOVE_MILLIS)
+            assertFalse(sheet.isCollapsing)
+            assertEquals(1, collapsedCount)
+        }
+
+    @Test
+    fun leftoverScroll_movesSheetOnlyWhileTouching() =
+        runTest {
+            val sheet = sheet(startsExpanded = true)
+            val connection = DragSheetScrollConnection(sheet)
+            val leftover = Offset(x = 0f, y = 200f)
+
+            // 휠이나 화면 읽기의 스크롤
+            assertEquals(Offset.Zero, connection.onPostScroll(Offset.Zero, leftover, NestedScrollSource.UserInput))
+            assertTrue(sheet.isExpanded)
+
+            connection.isTouchScroll = true
+            assertEquals(leftover, connection.onPostScroll(Offset.Zero, leftover, NestedScrollSource.UserInput))
+            assertEquals(EXPANDED_HEIGHT - 200f, sheet.visibleHeight)
+
+            // 손을 떼면 제자리로 돌아가고 다음 스크롤은 다시 내용만 움직임
+            connection.onPreFling(Velocity.Zero)
+            assertTrue(sheet.isExpanded)
+            assertFalse(connection.isTouchScroll)
+        }
+
     /** 가상 시간으로 한 프레임씩 넘기는 시계 */
     private class TestFrameClock(
         private val testScope: TestScope,
@@ -140,6 +183,8 @@ class DragSheetStateTest {
         const val COLLAPSED_HEIGHT = 100f
         const val EXPANDED_HEIGHT = 1000f
         const val FLING_VELOCITY = 300f
+        const val PHONE_SHEET_HEIGHT = 2000f
+        const val MAX_MOVE_MILLIS = 600L
         const val FRAME_MILLIS = 16L
         const val NANOS_PER_MILLI = 1_000_000L
     }

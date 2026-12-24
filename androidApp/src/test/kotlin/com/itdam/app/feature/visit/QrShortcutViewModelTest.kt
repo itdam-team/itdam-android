@@ -136,20 +136,46 @@ class QrShortcutViewModelTest {
         }
 
     @Test
-    fun resume_issuesOnlyWhenClosedOrPaused() =
+    fun openIfNeeded_keepsIssuedQr() =
         runTest(dispatcher) {
-            viewModel.resume()
+            viewModel.openIfNeeded()
             val first = issuedUrl()
 
             // 살짝 내렸다 다시 펼치거나 화면을 돌린 경우
+            viewModel.openIfNeeded()
             viewModel.resume()
+
             assertEquals(first, issuedUrl())
             assertEquals(1, repository.issueCount)
+            viewModel.close()
+        }
 
+    @Test
+    fun whilePaused_issuesOnlyAfterResume() =
+        runTest(dispatcher) {
+            viewModel.open()
             viewModel.pause()
+            sharingStore.withdraw()
+
+            // 떠나는 화면에서 시트가 마저 펼쳐진 경우
+            viewModel.openIfNeeded()
+            assertEquals(1, repository.issueCount)
+
             viewModel.resume()
-            assertNotEquals(first, issuedUrl())
+            assertEquals(ShareLinkIssue.ConsentRequired, viewModel.uiState.value.issue)
             assertEquals(2, repository.issueCount)
+            viewModel.close()
+        }
+
+    @Test
+    fun pauseBeforeFirstIssue_issuesAfterResume() =
+        runTest(dispatcher) {
+            viewModel.pause()
+            viewModel.openIfNeeded()
+            assertEquals(0, repository.issueCount)
+
+            viewModel.resume()
+            assertEquals(1, repository.issueCount)
             viewModel.close()
         }
 
