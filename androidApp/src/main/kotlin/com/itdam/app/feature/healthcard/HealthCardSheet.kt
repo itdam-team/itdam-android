@@ -79,6 +79,8 @@ internal fun HealthCardSheet(
     var isQrEnlarged by rememberSaveable { mutableStateOf(false) }
     // 화면을 껐다 켜거나 다른 앱에서 돌아왔을 때 만료된 QR이 남지 않게 함
     LifecycleResumeEffect(qrViewModel) {
+        // 화면이 넘어가는 도중에 돌아오면 홈이 새로 그려지지 않아, 멈춘 발급을 여기서도 이어 감
+        if (sheetState.isExpanded) qrViewModel.resume()
         qrViewModel.reissueIfExpired()
         onPauseOrDispose {}
     }

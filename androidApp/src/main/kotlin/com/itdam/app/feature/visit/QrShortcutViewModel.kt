@@ -32,17 +32,37 @@ internal class QrShortcutViewModel(
     /** 지금 링크가 만료되는 휴대폰 시각, 발급된 링크가 없으면 null */
     private var linkExpiresAt: Instant? = null
 
+    /** 다른 화면으로 가 있어 다시 발급을 멈춘 상태 */
+    private var isPaused = false
+
     /** 『상세 레포트 QR』, 시트를 열고 링크 발급 */
     fun open() {
+        isPaused = false
         mutableUiState.value = QrShortcutUiState(isOpen = true)
         issue()
     }
 
     /** 시트를 닫고 다시 발급을 멈춤 */
     fun close() {
+        isPaused = false
         issueJob?.cancel()
         linkExpiresAt = null
         mutableUiState.value = QrShortcutUiState()
+    }
+
+    /** 시트를 펼친 채 다른 화면으로 갈 때, 보이던 QR은 그대로 두고 다시 발급만 멈춤 */
+    fun pause() {
+        issueJob?.cancel()
+        linkExpiresAt = null
+        isPaused = true
+    }
+
+    /**
+     * 시트가 다 펼쳐졌거나 다른 화면에서 돌아왔을 때, 아직 열지 않았거나 [pause]로 멈췄으면 새로 발급
+     * 새로 발급하면 앞 링크가 폐기되어, 그 밖에는 받은 QR을 그대로 씀
+     */
+    fun resume() {
+        if (!mutableUiState.value.isOpen || isPaused) open()
     }
 
     /**
