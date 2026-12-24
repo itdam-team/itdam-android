@@ -27,9 +27,15 @@ internal fun ItdamToastHost(
     }
 }
 
+/** [message]를 토스트로 표시, 떠 있던 토스트는 지우고 새로 띄워 여러 번 실패해도 줄지어 뜨지 않음 */
+internal suspend fun SnackbarHostState.showToast(message: String) {
+    currentSnackbarData?.dismiss()
+    showSnackbar(message = message)
+}
+
 /** 저장 실패 토스트 표시, 화면이나 시트는 닫지 않고 입력한 내용을 그대로 둔 채 사용 */
 internal suspend fun SnackbarHostState.showSaveFailedToast() {
-    showSnackbar(message = SAVE_FAILED_TEXT)
+    showToast(message = SAVE_FAILED_TEXT)
 }
 
 @Composable
