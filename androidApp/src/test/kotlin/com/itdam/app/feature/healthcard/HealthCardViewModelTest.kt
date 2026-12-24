@@ -149,7 +149,7 @@ class HealthCardViewModelTest {
     }
 
     @Test
-    fun expandedSection_togglesAloneAndResetsOnReload() {
+    fun expandedSection_togglesAloneAndResetsOnCollapse() {
         val viewModel = viewModel()
         viewModel.load()
 
@@ -158,7 +158,7 @@ class HealthCardViewModelTest {
         viewModel.toggleExpanded(HealthCardSharingItem.DRUG_REACTIONS)
         assertEquals(setOf(HealthCardSharingItem.MEDICATIONS), viewModel.uiState.value.expandedItems)
 
-        viewModel.load()
+        viewModel.collapseSections()
         assertEquals(emptySet(), viewModel.uiState.value.expandedItems)
     }
 }

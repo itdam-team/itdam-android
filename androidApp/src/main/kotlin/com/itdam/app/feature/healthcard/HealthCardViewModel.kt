@@ -29,14 +29,12 @@ internal class HealthCardViewModel(
     private var loadJob: Job? = null
 
     /**
-     * 시트를 펼칠 때와 [다시 시도], 펼친 구역은 접고 새로 조회
+     * 시트를 펼칠 때와 [다시 시도], 화면을 돌려 다시 그려질 때도 부르므로 펼친 구역은 그대로 둠
      * 앞서 불러온 내용이 있으면 조회하는 동안과 실패했을 때도 그대로 보여 줌
      */
     fun load() {
         loadJob?.cancel()
-        mutableUiState.update {
-            it.copy(loadState = if (it.card == null) LoadState.Loading else LoadState.Loaded, expandedItems = emptySet())
-        }
+        mutableUiState.update { it.copy(loadState = if (it.card == null) LoadState.Loading else LoadState.Loaded) }
         loadJob =
             viewModelScope.launch {
                 val card = healthCardRepository.getHealthCard()
@@ -64,6 +62,11 @@ internal class HealthCardViewModel(
                     }
                 }
             }
+    }
+
+    /** 시트를 접을 때, 다시 펼치면 모든 구역이 줄어든 모습으로 시작 */
+    fun collapseSections() {
+        mutableUiState.update { it.copy(expandedItems = emptySet()) }
     }
 
     /** "...더 보기" · "접기", 그 구역만 펼치거나 접음 */

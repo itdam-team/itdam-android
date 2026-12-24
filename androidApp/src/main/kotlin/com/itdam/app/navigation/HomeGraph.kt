@@ -56,6 +56,7 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
                 // 새로 발급하면 앞 링크가 폐기되어, 화면 회전처럼 펼친 채 다시 그려질 때는 받은 QR을 그대로 씀
                 if (!qrViewModel.uiState.value.isOpen) qrViewModel.open()
             } else {
+                healthCardViewModel.collapseSections()
                 qrViewModel.close()
             }
         }
