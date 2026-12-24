@@ -51,7 +51,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * 01-04 문진 체크리스트, 문진 항목 4개의 상태를 보여 주고 누른 항목 화면으로 이동
  * 작성 완료 항목은 수정으로, 건너뜀 · 미응답 항목은 처음 작성으로 엶
- * [isAfterSignup]이면 [뒤로]와 시스템 뒤로 가기도 [onFinish]와 같게 건강 카드가 펼쳐진 홈으로 돌아감
+ * [isAfterSignup]이면 지금 먹는 약을 보여 주지 않고, [뒤로]와 시스템 뒤로 가기도 [onFinish]와 같게 건강 카드가 펼쳐진 홈으로 돌아감
  */
 @Composable
 internal fun QuestionnaireChecklistScreen(
@@ -66,7 +66,7 @@ internal fun QuestionnaireChecklistScreen(
     val back = if (isAfterSignup) onFinish else onBack
 
     // 항목 화면에서 돌아와 이 화면이 다시 그려질 때마다 상태를 새로 불러옴
-    LaunchedEffect(viewModel) { viewModel.load() }
+    LaunchedEffect(viewModel) { viewModel.load(isAfterSignup) }
     BackHandler(onBack = back)
 
     QuestionnaireChecklistScreen(
@@ -75,7 +75,7 @@ internal fun QuestionnaireChecklistScreen(
             val status = (uiState as? QuestionnaireChecklistUiState.Loaded)?.statusOf(item)
             onItemClick(item, status == QuestionnaireItemStatus.COMPLETED)
         },
-        onRetry = viewModel::load,
+        onRetry = { viewModel.load(isAfterSignup) },
         onBack = back,
         onFinish = onFinish,
         modifier = modifier,
@@ -148,7 +148,7 @@ private fun ChecklistContent(
     }
 }
 
-/** 항목 네 줄을 구분선으로 나눠 담은 테두리 카드 (High fi 체크리스트 기준) */
+/** 항목들을 구분선으로 나눠 담은 테두리 카드 (High fi 체크리스트 기준) */
 @Composable
 private fun ChecklistCard(
     uiState: QuestionnaireChecklistUiState.Loaded,
@@ -163,7 +163,7 @@ private fun ChecklistCard(
                 .background(ItdamTheme.colors.bgSurface, shape)
                 .border(BorderWidth, ItdamTheme.colors.borderDefault, shape),
     ) {
-        QuestionnaireItem.entries.forEachIndexed { index, item ->
+        uiState.items.forEachIndexed { index, item ->
             if (index > 0) {
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = ItdamTheme.spacing.lg),

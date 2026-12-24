@@ -15,7 +15,9 @@ import kotlin.time.Instant
 
 class FakeShareLinkRepositoryTest {
     private val now = Instant.parse("2026-11-20T01:00:00Z")
-    private val repository = FakeShareLinkRepository(FixedTimeProvider(now))
+    private val timeProvider = FixedTimeProvider(now)
+    private val sharingStore = FakeHealthCardSharingStore(timeProvider)
+    private val repository = FakeShareLinkRepository(sharingStore, timeProvider)
 
     @Test
     fun issue_givesExampleUrlExpiringInTenMinutes() =
@@ -40,10 +42,10 @@ class FakeShareLinkRepositoryTest {
     @Test
     fun withoutConsentOrVisibleItems_givesNoLink() =
         runTest {
-            repository.hasVisibleItems = false
+            sharingStore.visibleItems = emptySet()
             assertEquals(ApiResult.Success(ShareLinkIssue.NoVisibleItems), repository.issueShareLink())
 
-            repository.hasDoctorViewConsent = false
+            sharingStore.withdraw()
             assertEquals(ApiResult.Success(ShareLinkIssue.ConsentRequired), repository.issueShareLink())
         }
 

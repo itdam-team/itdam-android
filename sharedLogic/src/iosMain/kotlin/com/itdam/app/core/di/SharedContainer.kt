@@ -6,6 +6,8 @@ import com.itdam.app.data.dataModule
 import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
+import com.itdam.app.domain.repository.HealthCardRepository
+import com.itdam.app.domain.repository.HealthCardSharingRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
@@ -50,6 +52,12 @@ public class SharedContainer(
 
     /** 약봉투 읽기 */
     public val envelopeReadRepository: EnvelopeReadRepository get() = koin.get()
+
+    /** 건강 카드 */
+    public val healthCardRepository: HealthCardRepository get() = koin.get()
+
+    /** 건강 카드 공개 설정 */
+    public val healthCardSharingRepository: HealthCardSharingRepository get() = koin.get()
 
     /** 현재 시각, 오늘 날짜가 필요한 화면은 기기 시계 대신 사용 */
     public val timeProvider: TimeProvider get() = koin.get()

@@ -140,7 +140,7 @@ private fun NavController.navigateAfterSkip(nextItem: QuestionnaireItem?) {
 }
 
 /** 문진 항목의 첫 화면 라우트, [editing]이면 작성 완료 항목을 수정으로 엶 */
-private fun questionnaireItemRoute(
+internal fun questionnaireItemRoute(
     item: QuestionnaireItem,
     editing: Boolean,
 ): ItdamRoute =

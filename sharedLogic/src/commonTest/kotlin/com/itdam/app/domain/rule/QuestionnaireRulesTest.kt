@@ -41,6 +41,12 @@ class QuestionnaireRulesTest {
     }
 
     @Test
+    fun firstUnanswered_isLowestNumberedItem() {
+        assertEquals(DRUG_REACTION, findFirstUnansweredItem(statusesOf(COMPLETED, UNANSWERED, SKIPPED, UNANSWERED)))
+        assertNull(findFirstUnansweredItem(statusesOf(COMPLETED, SKIPPED, COMPLETED, SKIPPED)))
+    }
+
+    @Test
     fun answeredCount_includesSkippedItems() {
         assertEquals(3, countAnsweredItems(statusesOf(COMPLETED, SKIPPED, UNANSWERED, COMPLETED)))
     }

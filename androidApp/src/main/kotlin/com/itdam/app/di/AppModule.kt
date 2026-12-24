@@ -1,5 +1,7 @@
 package com.itdam.app.di
 
+import com.itdam.app.feature.healthcard.HealthCardSharingViewModel
+import com.itdam.app.feature.healthcard.HealthCardViewModel
 import com.itdam.app.feature.home.HomeViewModel
 import com.itdam.app.feature.medication.EnvelopeCaptureViewModel
 import com.itdam.app.feature.medication.MedicationConfirmViewModel
@@ -46,6 +48,8 @@ internal val appModule: Module =
         viewModelOf(::HospitalizationViewModel)
         viewModelOf(::MedicalDeviceViewModel)
         viewModelOf(::CurrentMedicationViewModel)
+        viewModelOf(::HealthCardSharingViewModel)
+        viewModelOf(::HealthCardViewModel)
         viewModelOf(::HomeViewModel)
         viewModelOf(::MedicationRecordViewModel)
         viewModelOf(::MedicationListViewModel)

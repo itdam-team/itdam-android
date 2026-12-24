@@ -123,9 +123,9 @@ private fun PlaceholderSheetHost(
     }
 }
 
-/** 화면 번호 · 이름과 이동 버튼 목록, 02-01 홈의 건강 카드 시트 내용에도 사용 */
+/** 화면 번호 · 이름과 이동 버튼 목록 */
 @Composable
-internal fun PlaceholderBody(
+private fun PlaceholderBody(
     info: ScreenInfo,
     actions: List<PlaceholderAction>,
     onAction: (PlaceholderAction) -> Unit,
