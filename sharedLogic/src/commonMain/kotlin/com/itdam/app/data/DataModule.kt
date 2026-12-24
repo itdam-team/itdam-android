@@ -10,6 +10,7 @@ import com.itdam.app.data.fake.FakeHealthCardSharingStore
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationCheckRepository
 import com.itdam.app.data.fake.FakeMedicationStore
+import com.itdam.app.data.fake.FakeNotificationRepository
 import com.itdam.app.data.fake.FakeQuestionnaireRepository
 import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
@@ -21,6 +22,7 @@ import com.itdam.app.domain.repository.HealthCardRepository
 import com.itdam.app.domain.repository.HealthCardSharingRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.MedicationCheckRepository
+import com.itdam.app.domain.repository.NotificationRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.ShareLinkRepository
 import com.itdam.app.domain.repository.SignupRepository
@@ -63,6 +65,7 @@ public fun dataModule(config: AppConfig): Module =
         )
         repository<HealthCardSharingRepository>(config, mock = { FakeHealthCardSharingRepository(store = get()) })
         repository<ShareLinkRepository>(config, mock = { FakeShareLinkRepository(sharingStore = get(), timeProvider = get()) })
+        repository<NotificationRepository>(config, mock = { FakeNotificationRepository(timeProvider = get()) })
 
         single { QuestionnaireStatusLoader(questionnaireRepository = get(), medicationBundleRepository = get()) }
     }
@@ -76,6 +79,7 @@ private fun Scope.resetFakeData() {
         get<VisitRepository>(),
         get<MedicationCheckRepository>(),
         get<HealthCardRepository>(),
+        get<NotificationRepository>(),
     ).forEach { (it as? ResettableFakeData)?.reset() }
 }
 
