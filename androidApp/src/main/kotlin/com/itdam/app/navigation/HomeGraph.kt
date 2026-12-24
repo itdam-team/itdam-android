@@ -69,12 +69,15 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
         LaunchedEffect(overlay.isHealthCardExpanded) {
             if (overlay.isHealthCardExpanded) {
                 healthCardViewModel.load()
-                // 새로 발급하면 앞 링크가 폐기되어, 화면 회전처럼 펼친 채 다시 그려질 때는 받은 QR을 그대로 씀
-                if (!qrViewModel.uiState.value.isOpen) qrViewModel.open()
             } else {
                 healthCardViewModel.collapseSections()
                 qrViewModel.close()
             }
+        }
+        // 새로 발급하면 앞 링크가 폐기되므로 완전히 펼친 뒤에만 발급
+        // 살짝 내렸다 다시 펼치거나 화면을 돌려 다시 그려질 때는 받은 QR을 그대로 씀
+        LaunchedEffect(sheetState.isExpanded) {
+            if (sheetState.isExpanded && !qrViewModel.uiState.value.isOpen) qrViewModel.open()
         }
         BackHandler(enabled = overlay.handlesBack) {
             val next = overlay.back()
