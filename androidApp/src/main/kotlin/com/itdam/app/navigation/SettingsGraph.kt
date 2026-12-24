@@ -3,25 +3,17 @@ package com.itdam.app.navigation
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.itdam.app.feature.settings.MoreScreen
 
 /** 06 설정 묶음의 화면 이동 */
 internal fun NavGraphBuilder.settingsGraph(navController: NavController) {
-    composable<MoreRoute> {
-        // 06-01의 "동의 내역 · 철회"는 화면정의서에 갈 화면이 아직 없어 버튼 미표시
-        PlaceholderScreen(
-            info = ScreenInfo.MORE,
-            actions =
-                listOf(
-                    PlaceholderAction(EDIT_BASIC_INFO, ScreenInfo.BASIC_INFO_EDIT) {
-                        navController.navigateOrReturn(BasicInfoEditRoute)
-                    },
-                    PlaceholderAction(HEALTH_CARD_SHARING, ScreenInfo.HEALTH_CARD_SHARING) {
-                        navController.navigateOrReturn(HealthCardSharingRoute)
-                    },
-                    PlaceholderAction(NOTIFICATION_SETTINGS, ScreenInfo.NOTIFICATION_SETTINGS) {
-                        navController.navigateOrReturn(NotificationSettingsRoute)
-                    },
-                ),
+    composable<MoreRoute> { entry ->
+        MoreScreen(
+            onEditBasicInfo = { navController.navigateOrReturn(BasicInfoEditRoute) },
+            onOpenSharingSettings = { navController.navigateOrReturn(HealthCardSharingRoute) },
+            onOpenNotificationSettings = { navController.navigateOrReturn(NotificationSettingsRoute) },
+            onBack = { navController.leave(entry) },
+            footer = { DebugSignupStageButton() },
         )
     }
     composable<BasicInfoEditRoute> {
@@ -53,9 +45,6 @@ internal fun NavGraphBuilder.settingsGraph(navController: NavController) {
     }
 }
 
-private const val EDIT_BASIC_INFO = "기본 정보 수정"
-private const val HEALTH_CARD_SHARING = "건강 카드 공개 설정"
-private const val NOTIFICATION_SETTINGS = "알림 설정"
 private const val LOGOUT = "로그아웃"
 private const val WITHDRAW = "탈퇴하기"
 private const val SAVE = "저장하기"

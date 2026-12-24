@@ -92,7 +92,7 @@ internal fun DebugSignupStageScreen(
     }
 }
 
-/** 임시 화면 맨 아래 debug 버튼, debug 빌드이면서 mock 저장소일 때만 표시 */
+/** 06-01 맨 아래 debug 버튼, debug 빌드이면서 mock 저장소일 때만 표시 */
 @Composable
 internal fun DebugSignupStageButton(modifier: Modifier = Modifier) {
     val openDebugSignupStage = LocalOpenDebugSignupStage.current ?: return
