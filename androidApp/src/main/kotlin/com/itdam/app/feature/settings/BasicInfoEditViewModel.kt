@@ -52,9 +52,9 @@ internal class BasicInfoEditViewModel(
         }
     }
 
-    /** 이름 · 성별 · 혈액형 칸 입력 */
-    fun changeForm(form: BasicInfoForm) {
-        mutableUiState.update { it.copy(form = form) }
+    /** 이름 · 성별 · 혈액형 칸 입력, [change]를 최신 값에 적용 */
+    fun changeForm(change: (BasicInfoForm) -> BasicInfoForm) {
+        mutableUiState.update { it.copy(form = change(it.form)) }
     }
 
     /** 생년월일 칸을 눌러 달력을 엶 */

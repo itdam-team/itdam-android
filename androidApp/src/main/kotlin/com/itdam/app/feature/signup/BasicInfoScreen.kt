@@ -84,7 +84,7 @@ internal fun BasicInfoScreen(
 /** 01-03 화면에서 사용자가 누르는 일 묶음 */
 private class BasicInfoActions(
     val onBack: () -> Unit,
-    val onChange: (BasicInfoForm) -> Unit,
+    val onChange: (change: (BasicInfoForm) -> BasicInfoForm) -> Unit,
     val onOpenCalendar: () -> Unit,
     val onSubmit: () -> Unit,
 )

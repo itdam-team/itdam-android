@@ -146,7 +146,7 @@ internal fun BasicInfoEditScreen(
 private class BasicInfoEditActions(
     val onBack: () -> Unit,
     val onRetry: () -> Unit,
-    val onChange: (BasicInfoForm) -> Unit,
+    val onChange: (change: (BasicInfoForm) -> BasicInfoForm) -> Unit,
     val onOpenCalendar: () -> Unit,
     val onAccountAction: (AccountDialog) -> Unit,
     val onSave: () -> Unit,

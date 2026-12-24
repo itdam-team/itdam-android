@@ -49,11 +49,14 @@ internal data class BasicInfoForm(
 internal fun BasicInfo.toForm(): BasicInfoForm =
     BasicInfoForm(name = name, birthDate = birthDate, gender = gender, aboBloodType = aboBloodType, rhType = rhType)
 
-/** "환자 정보" 제목과 이름 · 생년월일 · 성별 · 혈액형 칸, 생년월일 칸을 누르면 [onOpenCalendar] */
+/**
+ * "환자 정보" 제목과 이름 · 생년월일 · 성별 · 혈액형 칸, 생년월일 칸을 누르면 [onOpenCalendar]
+ * 화면이 다시 그려지기 전에 입력이 잇달아 들어와도 앞 입력이 지워지지 않도록, [onChange]에는 최신 값에 적용할 변경만 넘김
+ */
 @Composable
 internal fun BasicInfoFields(
     form: BasicInfoForm,
-    onChange: (BasicInfoForm) -> Unit,
+    onChange: (change: (BasicInfoForm) -> BasicInfoForm) -> Unit,
     onOpenCalendar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -66,7 +69,7 @@ internal fun BasicInfoFields(
         )
         ItdamTextField(
             value = form.name,
-            onValueChange = { onChange(form.copy(name = it)) },
+            onValueChange = { name -> onChange { it.copy(name = name) } },
             label = NAME_LABEL,
             placeholder = NAME_PLACEHOLDER,
             modifier = Modifier.fillMaxWidth(),
@@ -85,7 +88,7 @@ internal fun BasicInfoFields(
                         text = gender.label,
                         selected = form.gender == gender,
                         role = Role.RadioButton,
-                        onClick = { onChange(form.copy(gender = gender)) },
+                        onClick = { onChange { it.copy(gender = gender) } },
                     )
                 }
             }
@@ -97,7 +100,7 @@ internal fun BasicInfoFields(
                         text = type.label,
                         selected = form.rhType == type,
                         role = Role.RadioButton,
-                        onClick = { onChange(form.withToggledRhType(type)) },
+                        onClick = { onChange { it.withToggledRhType(type) } },
                     )
                 }
             }
@@ -107,7 +110,7 @@ internal fun BasicInfoFields(
                         text = type.label,
                         selected = form.aboBloodType == type,
                         role = Role.RadioButton,
-                        onClick = { onChange(form.withToggledAboBloodType(type)) },
+                        onClick = { onChange { it.withToggledAboBloodType(type) } },
                     )
                 }
             }
