@@ -24,7 +24,7 @@ import kotlinx.datetime.minus
  */
 public class FakeMedicationStore(
     private val timeProvider: TimeProvider,
-) {
+) : ResettableFakeData {
     /** 가상 묶음과 가상 체크를 만드는 기준 날짜 */
     internal val seedDate: LocalDate by lazy { timeProvider.today() }
 
@@ -76,6 +76,12 @@ public class FakeMedicationStore(
     internal fun delete(bundleId: String) {
         val index = indexOfCurrent(bundleId)
         if (index >= 0) stored[index] = stored[index].closedOn(timeProvider.today())
+    }
+
+    override fun reset() {
+        stored.clear()
+        stored += sampleBundles(seedDate).map { StoredBundle(it) }
+        currentMedicationAnswer = PresenceAnswer.UNANSWERED
     }
 
     private fun replace(

@@ -109,7 +109,7 @@ internal fun ServiceConsentScreen(
             )
         }
     }
-    uiState.openedTerm?.let { term -> TermsFullTextSheet(term = term, onDismiss = viewModel::closeFullText) }
+    uiState.openedTerm?.let { term -> TermsFullTextSheet(title = term.label, onDismiss = viewModel::closeFullText) }
 }
 
 /** 01-02 동의 시트에서 사용자가 누르는 일 묶음 */

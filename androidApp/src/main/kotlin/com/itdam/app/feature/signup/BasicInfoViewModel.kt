@@ -5,10 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
-import com.itdam.app.domain.model.AboBloodType
-import com.itdam.app.domain.model.BasicInfo
-import com.itdam.app.domain.model.Gender
-import com.itdam.app.domain.model.RhType
 import com.itdam.app.domain.repository.SignupRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -31,9 +27,9 @@ internal class BasicInfoViewModel(
     private val eventChannel = Channel<BasicInfoEvent>(Channel.BUFFERED)
     val events: Flow<BasicInfoEvent> = eventChannel.receiveAsFlow()
 
-    /** 이름 칸 입력 */
-    fun changeName(name: String) {
-        mutableUiState.update { it.copy(name = name) }
+    /** 이름 · 성별 · 혈액형 칸 입력, [change]를 최신 값에 적용 */
+    fun changeForm(change: (BasicInfoForm) -> BasicInfoForm) {
+        mutableUiState.update { it.copy(form = change(it.form)) }
     }
 
     /** 생년월일 칸을 눌러 달력을 엶 */
@@ -49,23 +45,8 @@ internal class BasicInfoViewModel(
     /** 달력의 [선택 완료], 오늘 뒤 날짜는 넣지 않음 */
     fun selectBirthDate(date: LocalDate) {
         mutableUiState.update { state ->
-            if (date > state.today) state else state.copy(birthDate = date, isCalendarOpen = false)
+            if (date > state.today) state else state.copy(form = state.form.copy(birthDate = date), isCalendarOpen = false)
         }
-    }
-
-    /** 성별 칩, 남 · 여 중 하나 */
-    fun selectGender(gender: Gender) {
-        mutableUiState.update { it.copy(gender = gender) }
-    }
-
-    /** ABO 칩, 고른 칩을 다시 누르면 풀림 */
-    fun toggleAboBloodType(type: AboBloodType) {
-        mutableUiState.update { it.copy(aboBloodType = if (it.aboBloodType == type) null else type) }
-    }
-
-    /** Rh 칩, 고른 칩을 다시 누르면 풀림 (ABO 칩과 같게) */
-    fun toggleRhType(type: RhType) {
-        mutableUiState.update { it.copy(rhType = if (it.rhType == type) null else type) }
     }
 
     /** [뒤로], 입력이 있으면 나가기 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓 */
@@ -84,18 +65,9 @@ internal class BasicInfoViewModel(
     fun submit() {
         val state = mutableUiState.value
         if (!state.canSubmit) return
-        val birthDate = state.birthDate ?: return
-        val gender = state.gender ?: return
+        val info = state.form.toBasicInfo() ?: return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            val info =
-                BasicInfo(
-                    name = state.name.trim(),
-                    birthDate = birthDate,
-                    gender = gender,
-                    aboBloodType = state.aboBloodType,
-                    rhType = state.rhType,
-                )
             val event =
                 when (signupRepository.saveBasicInfo(info)) {
                     is ApiResult.Success -> BasicInfoEvent.Saved

@@ -28,8 +28,13 @@ public class FakeHealthCardRepository(
     private val questionnaireRepository: QuestionnaireRepository,
     private val medicationStore: FakeMedicationStore,
     private val timeProvider: TimeProvider,
-) : HealthCardRepository {
+) : HealthCardRepository,
+    ResettableFakeData {
     private var lastCard: HealthCard? = null
+
+    override fun reset() {
+        lastCard = null
+    }
 
     override suspend fun getHealthCard(): ApiResult<HealthCard> {
         val basicInfo = account.basicInfo ?: return loadFailed()

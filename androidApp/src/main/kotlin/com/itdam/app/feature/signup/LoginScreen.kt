@@ -81,7 +81,7 @@ internal fun LoginScreen(
         modifier = modifier,
     )
 
-    uiState.openedTerm?.let { term -> TermsFullTextSheet(term = term, onDismiss = viewModel::closeFullText) }
+    uiState.openedTerm?.let { term -> TermsFullTextSheet(title = term.label, onDismiss = viewModel::closeFullText) }
 }
 
 @Composable

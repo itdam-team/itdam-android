@@ -1,21 +1,16 @@
 package com.itdam.app.feature.healthcard
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -31,7 +26,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
-import com.itdam.app.designsystem.component.BorderWidth
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamBottomButton
 import com.itdam.app.designsystem.component.ItdamDialog
@@ -39,11 +33,12 @@ import com.itdam.app.designsystem.component.ItdamDialogButtons
 import com.itdam.app.designsystem.component.ItdamInfoTag
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
+import com.itdam.app.designsystem.component.ItdamSettingCard
+import com.itdam.app.designsystem.component.ItdamSettingDivider
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamToggle
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.showSaveFailedToast
-import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.HealthCardSharingItem
 import com.itdam.app.domain.model.HealthCardSharingSettings
@@ -173,9 +168,9 @@ private fun SharingContent(
             color = ItdamTheme.colors.textPrimary,
             modifier = Modifier.semantics { heading() },
         )
-        SettingCard {
+        ItdamSettingCard {
             HealthCardSharingItem.entries.forEachIndexed { index, item ->
-                if (index > 0) SettingDivider()
+                if (index > 0) ItdamSettingDivider()
                 SharingItemRow(
                     item = item,
                     isVisible = uiState.isVisible(item),
@@ -188,9 +183,9 @@ private fun SharingContent(
             Text(text = NO_VISIBLE_ITEM, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
         }
         // High fi에 그림이 없어 항목 토글과 같은 카드 모양으로 둠
-        SettingCard {
+        ItdamSettingCard {
             SharingTimeRow(label = LINK_VALID_TIME, minutes = settings.linkValidFor.inWholeMinutes)
-            SettingDivider()
+            ItdamSettingDivider()
             SharingTimeRow(label = VIEWABLE_TIME, minutes = settings.viewableFor.inWholeMinutes)
         }
         Text(text = MEMO_NOTICE, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
@@ -204,7 +199,7 @@ private fun ConsentCard(
     onWithdraw: () -> Unit,
 ) {
     val consentedOn = settings.consentedOn
-    SettingCard {
+    ItdamSettingCard {
         Column(
             modifier = Modifier.padding(vertical = ItdamTheme.spacing.lg),
             // High fi 10을 md로 맞춤
@@ -278,26 +273,6 @@ private fun SharingTimeRow(
     }
 }
 
-/** 테두리 카드, High fi 모서리 15 · 안쪽 여백 15를 md · lg로 맞추고 위아래 여백은 줄마다 둠 */
-@Composable
-private fun SettingCard(content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(ItdamTheme.radius.md)
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(ItdamTheme.colors.bgSurface, shape)
-                .border(BorderWidth, ItdamTheme.colors.borderDefault, shape)
-                .padding(horizontal = ItdamTheme.spacing.lg),
-        content = content,
-    )
-}
-
-@Composable
-private fun SettingDivider() {
-    HorizontalDivider(thickness = BorderWidth, color = DividerColor)
-}
-
 private fun minutesText(minutes: Long): String = "${minutes}분"
 
 // 임시 - 열람 동의 안내 문구 확정되면 교체
@@ -322,9 +297,6 @@ private const val WITHDRAW_CONFIRM = "철회"
 // 임시 - 철회 확인 팝업 문구 확정되면 교체
 private const val WITHDRAW_TITLE = "의료진 열람 동의를 철회할까요?"
 private const val WITHDRAW_MESSAGE = "보여 준 QR과 열려 있는 페이지가 바로 닫혀요."
-
-// High fi 구분선 #EEEEEE, 맞는 색 역할이 없어 원색을 씀
-private val DividerColor = ItdamPalette.gray200
 
 private const val LARGE_FONT_SCALE = 2f
 
