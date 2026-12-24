@@ -10,6 +10,7 @@ import com.itdam.app.domain.repository.HealthCardRepository
 import com.itdam.app.domain.repository.HealthCardSharingRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.MedicationCheckRepository
+import com.itdam.app.domain.repository.NotificationRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.ShareLinkRepository
 import com.itdam.app.domain.repository.SignupRepository
@@ -58,6 +59,9 @@ public class SharedContainer(
 
     /** 건강 카드 공개 설정 */
     public val healthCardSharingRepository: HealthCardSharingRepository get() = koin.get()
+
+    /** 알림 설정과 받은 알림 */
+    public val notificationRepository: NotificationRepository get() = koin.get()
 
     /** 현재 시각, 오늘 날짜가 필요한 화면은 기기 시계 대신 사용 */
     public val timeProvider: TimeProvider get() = koin.get()
