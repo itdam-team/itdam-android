@@ -56,7 +56,7 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
                 }
             },
             onUpdatedOrDeleted = { navController.navigateOrReturn(VisitListRoute) },
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
             editingVisitId = route.editingVisitId,
         )
     }
@@ -65,15 +65,15 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
         VisitScheduleDoneScreen(
             visitId = route.visitId,
             onGoHome = { navController.navigateToHome() },
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
         )
     }
-    composable<VisitSelectRoute> {
+    composable<VisitSelectRoute> { entry ->
         VisitSelectScreen(
             // 화면정의서 03-04: 오늘 진료는 진료 중 상태, 오늘이 아닌 진료는 미리 적는 상태
             onSelect = { visitId, isToday -> navController.navigateOrReturn(CheatSheetRoute(visitId, isWritingAhead = !isToday)) },
             onAddSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute(fromVisitSelect = true)) },
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
             // High fi 03-04 머리글 오른쪽 ×, 진료 흐름을 닫고 홈
             onClose = { navController.navigateToHome() },
         )
@@ -88,7 +88,7 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
             onSaved = { navController.navigateToHome() },
             // 화면정의서 03-05: [×]는 진료 흐름을 닫고 홈, [뒤로]는 들어온 화면
             onClose = { navController.navigateToHome() },
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
             // 화면정의서 03-06: 열람 동의 전 [공개 설정]은 05-03
             onOpenSharingSettings = { navController.navigateOrReturn(HealthCardSharingRoute) },
         )
@@ -103,7 +103,7 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
             onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
             // 화면정의서 03-09: [×]는 진료 흐름을 닫고 홈, [뒤로]는 들어온 화면
             onClose = { navController.navigateToHome() },
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
         )
     }
     composable<VisitDoneRoute> {

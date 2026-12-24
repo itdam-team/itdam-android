@@ -11,6 +11,7 @@
 // - 03-04 진료 선택에서 들어온 03-02의 [일정 저장]은 03-05로 바꿔 끼워, 03-05에서 뒤로 가면 03-04
 package com.itdam.app.navigation
 
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -45,6 +46,14 @@ internal fun NavController.navigateAfterLogin(stage: SignupStage) {
     } else {
         navigateOrReturn(startDestinationOf(stage).route)
     }
+}
+
+/**
+ * [entry] 화면을 닫고 들어온 화면으로 돌아감
+ * 화면이 넘어가는 동안에도 떠나는 화면의 버튼이 눌리므로, [entry]가 이미 맨 위가 아니면 앞 화면까지 닫히지 않게 무시
+ */
+internal fun NavController.leave(entry: NavBackStackEntry) {
+    if (currentBackStackEntry?.id == entry.id) popBackStack()
 }
 
 /** 01-01 로그인으로 돌아감, 시작 화면에서 바로 들어와 01-01이 쌓여 있지 않으면 쌓인 화면을 지우고 01-01을 엶 */
