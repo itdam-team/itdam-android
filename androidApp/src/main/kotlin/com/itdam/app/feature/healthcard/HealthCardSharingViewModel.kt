@@ -54,10 +54,16 @@ internal class HealthCardSharingViewModel(
         save(onFailed = { it.copy(settings = settings) }) { sharingRepository.saveVisibleItems(items) }
     }
 
-    /** [동의하고 계속], 저장하면 들어온 화면으로 돌아감 */
+    /**
+     * [동의하고 계속], 저장하면 들어온 화면으로 돌아감
+     * 화면이 넘어가는 동안 또 누르면 앞 화면까지 닫히므로, 저장한 뒤에도 이 화면을 떠날 때까지 저장 중으로 둠
+     */
     fun agree() {
         if (mutableUiState.value.isSaving) return
-        save(onSaved = { eventChannel.send(HealthCardSharingEvent.Agreed) }) { sharingRepository.agreeToDoctorView() }
+        save(
+            onSaved = { eventChannel.send(HealthCardSharingEvent.Agreed) },
+            leavesScreen = true,
+        ) { sharingRepository.agreeToDoctorView() }
     }
 
     /** [동의 철회], 확인 팝업을 띄움 */
@@ -80,20 +86,25 @@ internal class HealthCardSharingViewModel(
         ) { sharingRepository.withdrawDoctorViewConsent() }
     }
 
+    /** [뒤로], 저장 중에 나가면 저장이 취소되어 끈 항목이 계속 공개될 수 있어 참을 돌려주고 화면에 머묾 */
+    fun requestLeave(): Boolean = mutableUiState.value.isSaving
+
     private fun save(
         onSaved: suspend () -> Unit = {},
         onFailed: (HealthCardSharingUiState) -> HealthCardSharingUiState = { it },
+        leavesScreen: Boolean = false,
         request: suspend () -> ApiResult<Unit>,
     ) {
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            if (request() is ApiResult.Success) {
+            val isSaved = request() is ApiResult.Success
+            if (isSaved) {
                 onSaved()
             } else {
                 mutableUiState.update(onFailed)
                 eventChannel.send(HealthCardSharingEvent.SaveFailed)
             }
-            mutableUiState.update { it.copy(isSaving = false) }
+            if (!isSaved || !leavesScreen) mutableUiState.update { it.copy(isSaving = false) }
         }
     }
 }

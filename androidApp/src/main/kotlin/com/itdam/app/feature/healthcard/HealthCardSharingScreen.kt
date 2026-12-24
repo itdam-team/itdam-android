@@ -1,5 +1,6 @@
 package com.itdam.app.feature.healthcard
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,7 +56,7 @@ import kotlin.time.Duration.Companion.minutes
 /**
  * 05-03 건강 카드 공개 설정, 의료진 열람 동의와 QR로 보여 줄 항목을 정함 (High fi 공개 설정)
  * 05-01 건강 카드와 03-06 QR 시트, 06-01 더보기에서 들어오고 [동의하고 계속]을 저장하면 들어온 화면으로 돌아감
- * 토글은 누르는 대로 저장하고, 동의 전에는 누를 수 없음
+ * 토글은 누르는 대로 저장하고, 동의 전에는 누를 수 없음, 저장 중에는 [뒤로]와 시스템 뒤로 가기에 반응하지 않음
  */
 @Composable
 internal fun HealthCardSharingScreen(
@@ -65,6 +66,7 @@ internal fun HealthCardSharingScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val toastHostState = remember { SnackbarHostState() }
+    val requestBack: () -> Unit = { if (!viewModel.requestLeave()) onBack() }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -77,9 +79,11 @@ internal fun HealthCardSharingScreen(
         }
     }
 
+    BackHandler(onBack = requestBack)
+
     HealthCardSharingScreen(
         uiState = uiState,
-        onBack = onBack,
+        onBack = requestBack,
         onRetry = viewModel::load,
         onToggleItem = viewModel::toggleItem,
         onAgree = viewModel::agree,
