@@ -113,10 +113,12 @@ internal class HomeViewModel(
     }
 
     /** [오늘], 오늘이 든 주로 돌아가 약 구역도 오늘로 바꿈 */
-    fun goToToday() {
-        val today = mutableUiState.value.today
-        showWeek(weekStartOf(today))
-        selectDate(today)
+    fun goToToday() = openDate(mutableUiState.value.today)
+
+    /** [date]가 든 주를 보이고 약 구역도 그 날짜로 바꿈, 06-04의 알림에서 올 때도 사용 */
+    fun openDate(date: LocalDate) {
+        showWeek(weekStartOf(date))
+        selectDate(date)
     }
 
     /** 달력을 좌우로 밀어 앞뒤 주로 옮김, [weeks]가 음수면 앞 주 */

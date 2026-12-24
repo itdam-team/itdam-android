@@ -16,6 +16,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.itdam.app.domain.model.SignupStage
+import kotlinx.datetime.LocalDate
 import kotlin.reflect.KClass
 
 /** 쌓인 화면을 모두 지우고 [route]로 이동, 뒤로 가기로 돌아올 곳 없음 */
@@ -73,15 +74,20 @@ internal fun NavController.navigateOrReturn(route: ItdamRoute) {
 /**
  * 홈이 쌓여 있으면 홈까지 되돌아가고, 가입을 막 마쳐 홈이 없으면 쌓인 화면을 모두 지우고 홈으로 이동
  * 화면정의서 02-01: 다른 화면에서 홈으로 올 때는 건강 카드 시트가 접힌 상태, [healthCardExpanded]면 펼친 상태
+ * [selectedDate]가 있으면 홈의 달력과 약 구역을 그 날짜로 바꿈
  * [뒤로]로 홈에 돌아올 때는 이 함수를 거치지 않고, 시트에서 떠났으면 시트가 펼쳐진 그대로 보임
  */
-internal fun NavController.navigateToHome(healthCardExpanded: Boolean = false) {
+internal fun NavController.navigateToHome(
+    healthCardExpanded: Boolean = false,
+    selectedDate: LocalDate? = null,
+) {
     // popBackStack은 홈이 이미 맨 위면 꺼낸 화면이 없어 false를 돌려주므로 먼저 걸러 냄
     if (currentDestination?.hasRoute<HomeRoute>() == true) return
     if (!popBackStack(HomeRoute, inclusive = false)) {
         navigateClearingAll(HomeRoute)
     }
     currentBackStackEntry?.savedStateHandle?.set(HOME_ARRIVAL_KEY, healthCardExpanded)
+    currentBackStackEntry?.savedStateHandle?.set(HOME_DATE_KEY, selectedDate?.toString())
 }
 
 /** 홈이 쌓여 있는지, 01-04 문진 체크리스트를 가입을 마친 뒤 연 것인지 가르는 데 씀 */
@@ -89,6 +95,9 @@ internal fun NavController.isHomeInBackStack(): Boolean = runCatching { getBackS
 
 /** [navigateToHome]이 홈에 남기는 값, 건강 카드 시트를 펼친 채로 열지 여부 */
 internal const val HOME_ARRIVAL_KEY = "homeArrivalHealthCardExpanded"
+
+/** [navigateToHome]이 홈에 남기는 값, 홈에서 고를 날짜(ISO 형식) */
+internal const val HOME_DATE_KEY = "homeArrivalDate"
 
 /**
  * 01-04 문진 체크리스트로 이동

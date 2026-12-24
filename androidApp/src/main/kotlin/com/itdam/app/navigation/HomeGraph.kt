@@ -29,6 +29,7 @@ import com.itdam.app.feature.home.HomeViewModel
 import com.itdam.app.feature.visit.QrShortcutViewModel
 import com.itdam.app.feature.visit.VisitConfirmDialog
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -91,6 +92,12 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             }
         }
         val homeViewModel = koinViewModel<HomeViewModel>()
+        // 06-04 알림에서 왔으면 그 날짜를 고른 상태로 엶
+        val arrivalDate by entry.savedStateHandle.getStateFlow<String?>(HOME_DATE_KEY, null).collectAsState()
+        LaunchedEffect(arrivalDate) {
+            homeViewModel.openDate(LocalDate.parse(arrivalDate ?: return@LaunchedEffect))
+            entry.savedStateHandle[HOME_DATE_KEY] = null
+        }
         val userName by remember(homeViewModel) { homeViewModel.uiState.map { it.userName } }.collectAsState(initial = null)
 
         HomeScreen(

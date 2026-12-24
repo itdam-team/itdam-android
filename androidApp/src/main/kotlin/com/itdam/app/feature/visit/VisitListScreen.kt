@@ -1,7 +1,6 @@
 package com.itdam.app.feature.visit
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,13 +18,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -44,11 +41,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.R
-import com.itdam.app.designsystem.component.BorderWidth
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamFabButton
+import com.itdam.app.designsystem.component.ItdamFilterChip
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
+import com.itdam.app.designsystem.component.ItdamTabChip
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitCard
@@ -204,7 +202,7 @@ private fun FilterChips(
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
     ) {
-        FilterChip(selected = false, role = Role.Button, onClick = onOpenPeriodSheet, hasBorder = true) {
+        ItdamFilterChip(selected = false, role = Role.Button, onClick = onOpenPeriodSheet, hasBorder = true) {
             Text(text = period.chipLabel, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
             Icon(
                 painter = painterResource(R.drawable.ic_expand),
@@ -214,43 +212,12 @@ private fun FilterChips(
             )
         }
         VisitListTab.entries.forEach { chipTab ->
-            val selected = chipTab == tab
-            FilterChip(selected = selected, role = Role.RadioButton, onClick = { onTabSelect(chipTab) }) {
-                Text(
-                    text = chipTab.label(upcomingCount = upcomingCount, pastCount = pastCount),
-                    style = ItdamTheme.typography.medium14,
-                    color = if (selected) ItdamTheme.colors.textOnColor else ItdamTheme.colors.textSecondary,
-                )
-            }
+            ItdamTabChip(
+                text = chipTab.label(upcomingCount = upcomingCount, pastCount = pastCount),
+                selected = chipTab == tab,
+                onClick = { onTabSelect(chipTab) },
+            )
         }
-    }
-}
-
-/** 목록 위 칩 하나, 고른 칩은 파랑 바탕 · 안 고른 칩은 흰 바탕이고 [hasBorder]면 테두리도 둠 (High fi 03-01 칩 줄) */
-@Composable
-private fun FilterChip(
-    selected: Boolean,
-    role: Role,
-    onClick: () -> Unit,
-    hasBorder: Boolean = false,
-    content: @Composable () -> Unit,
-) {
-    val colors = ItdamTheme.colors
-    val shape = RoundedCornerShape(ItdamTheme.radius.full)
-    Row(
-        modifier =
-            Modifier
-                .minimumInteractiveComponentSize()
-                .clip(shape)
-                .selectable(selected = selected, role = role, onClick = onClick)
-                .background(if (selected) colors.bgBrand else colors.bgSurface, shape)
-                .then(if (hasBorder) Modifier.border(BorderWidth, colors.borderDefault, shape) else Modifier)
-                // High fi 위아래 7 · 좌우 15를 디자인 시스템 sm · lg로 맞춤
-                .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
-    ) {
-        content()
     }
 }
 
