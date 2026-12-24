@@ -4,7 +4,9 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,8 +25,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,7 +39,7 @@ import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -61,6 +61,13 @@ internal class AddMenuItem(
     val onClick: () -> Unit,
 )
 
+/** 건강 카드 바를 끄는 일 묶음, 거리와 속도는 아래쪽이 양수이고 [onBarMeasured]는 바의 높이를 알림 */
+internal class HealthCardBarDrag(
+    val onBarMeasured: (height: Float) -> Unit,
+    val onDrag: (delta: Float) -> Unit,
+    val onDragStopped: suspend (velocity: Float) -> Unit,
+)
+
 /**
  * 02-01 홈 아래 영역, 건강 카드 바와 바의 위 끝 가운데에 걸친 [+]
  * 02-02 추가 메뉴가 열린 동안 바를 어둡게 덮고 [+] 자리에 [×], 그 위에 [addMenuItems] 버튼을 나란히 띄움
@@ -73,6 +80,7 @@ internal fun HomeBottomBar(
     onAddClick: () -> Unit,
     onCloseAddMenu: () -> Unit,
     onOpenHealthCard: () -> Unit,
+    healthCardDrag: HealthCardBarDrag,
     modifier: Modifier = Modifier,
     addMenuItems: List<AddMenuItem> = emptyList(),
 ) {
@@ -94,6 +102,7 @@ internal fun HomeBottomBar(
                 userName = userName,
                 isDimmed = isAddMenuOpen,
                 onOpen = onOpenHealthCard,
+                drag = healthCardDrag,
                 modifier = Modifier.padding(top = AddButtonSize / 2),
             )
             when {
@@ -145,7 +154,7 @@ private fun AddMenuButton(
 }
 
 /**
- * 02-01 홈 아래에 고정된 건강 카드 바, 누르거나 위로 밀면 05-01 건강 카드 시트를 펼침
+ * 02-01 홈 아래에 고정된 건강 카드 바, 누르면 05-01 건강 카드 시트를 한 번에 펼치고 위로 끌면 시트가 손가락을 따라 올라옴
  * 02-02가 열린 동안 [isDimmed]로 어둡게 덮고, 누르면 메뉴만 닫힘
  * 왼쪽에 기본 정보의 이름, 이름을 불러오기 전이나 못 불러오면 이름 자리만 비움
  * 시스템 내비게이션 영역까지 바를 깔고 글은 그 위에 놓아 휴대폰의 제스처와 겹치지 않게 함
@@ -156,9 +165,9 @@ private fun HealthCardBar(
     userName: String?,
     isDimmed: Boolean,
     onOpen: () -> Unit,
+    drag: HealthCardBarDrag,
     modifier: Modifier = Modifier,
 ) {
-    val currentOnOpen by rememberUpdatedState(onOpen)
     val spacing = ItdamTheme.spacing
     val shape = RoundedCornerShape(topStart = ItdamTheme.radius.xxl, topEnd = ItdamTheme.radius.xxl)
     val scrimColor = BottomSheetDefaults.ScrimColor
@@ -173,14 +182,12 @@ private fun HealthCardBar(
                     // 02-02가 열린 동안 바도 뒤 화면과 같이 어둡게 덮음
                     if (isDimmed) drawOutline(shape.createOutline(size, layoutDirection, this), scrimColor)
                 }.clickable(role = Role.Button, onClick = onOpen)
-                .pointerInput(Unit) {
-                    // 밀기 거리는 화면정의서에 없어 시스템의 드래그 시작 거리를 넘겨 위로 끝나면 펼침
-                    var dragged = 0f
-                    detectVerticalDragGestures(
-                        onDragStart = { dragged = 0f },
-                        onDragEnd = { if (dragged < 0f) currentOnOpen() },
-                    ) { _, dragAmount -> dragged += dragAmount }
-                }.navigationBarsPadding()
+                .draggable(
+                    state = rememberDraggableState(drag.onDrag),
+                    orientation = Orientation.Vertical,
+                    onDragStopped = { velocity -> drag.onDragStopped(velocity) },
+                ).onSizeChanged { drag.onBarMeasured(it.height.toFloat()) }
+                .navigationBarsPadding()
                 .heightIn(min = BarVisibleHeight)
                 .padding(start = BarHorizontalPadding, top = spacing.xl, end = BarHorizontalPadding, bottom = spacing.lg),
         horizontalArrangement = Arrangement.spacedBy(spacing.md),
@@ -218,6 +225,7 @@ private const val CLOSE_ICON_ROTATION = 45f
 private const val PREVIEW_SCHEDULE_TEXT = "일정 등록"
 private const val PREVIEW_MEDICATION_TEXT = "먹는 약 추가"
 private const val PREVIEW_NAME = "홍길동"
+private val PreviewBarDrag = HealthCardBarDrag(onBarMeasured = {}, onDrag = {}, onDragStopped = {})
 
 // 바의 보이는 높이와 좌우 여백, High fi 값 (좌우 28은 간격 토큰 20 + 8)
 private val BarVisibleHeight = 73.dp
@@ -244,6 +252,7 @@ private fun HomeBottomBarPreview() {
             onAddClick = {},
             onCloseAddMenu = {},
             onOpenHealthCard = {},
+            healthCardDrag = PreviewBarDrag,
         )
     }
 }
@@ -259,6 +268,7 @@ private fun HomeBottomBarLargeFontPreview() {
             onAddClick = {},
             onCloseAddMenu = {},
             onOpenHealthCard = {},
+            healthCardDrag = PreviewBarDrag,
         )
     }
 }
@@ -274,6 +284,7 @@ private fun HomeBottomBarMenuOpenLargeFontPreview() {
             onAddClick = {},
             onCloseAddMenu = {},
             onOpenHealthCard = {},
+            healthCardDrag = PreviewBarDrag,
             addMenuItems =
                 listOf(
                     AddMenuItem(PREVIEW_SCHEDULE_TEXT, R.drawable.ic_calendar_menu) {},

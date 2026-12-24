@@ -11,19 +11,24 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.itdam.app.R
+import com.itdam.app.designsystem.component.rememberDragSheetState
 import com.itdam.app.feature.healthcard.HealthCardSheet
 import com.itdam.app.feature.healthcard.HealthCardViewModel
 import com.itdam.app.feature.home.HomeScreen
+import com.itdam.app.feature.home.HomeViewModel
 import com.itdam.app.feature.visit.QrShortcutViewModel
 import com.itdam.app.feature.visit.VisitConfirmDialog
+import kotlinx.coroutines.flow.map
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -36,15 +41,26 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
         // 시스템이 앱을 종료했다가 되살릴 때도 펼친 시트를 그대로 둠
         var overlay by rememberSaveable(stateSaver = HomeOverlayStateSaver) { mutableStateOf(HomeOverlayState()) }
         val arrival by entry.savedStateHandle.getStateFlow<Boolean?>(HOME_ARRIVAL_KEY, null).collectAsState()
+        val sheetState =
+            rememberDragSheetState(
+                startsExpanded = overlay.isHealthCardExpanded,
+                onCollapsed = { overlay = overlay.collapseHealthCard() },
+            )
         // 홈을 떠날 때 시트를 숨겨 두므로 첫 화면은 언제나 접힌 시트, 여기서 펼칠지 정함
         LaunchedEffect(arrival) {
             val healthCardExpanded = arrival
             if (healthCardExpanded == null) {
                 overlay = overlay.returnFromOtherScreen()
+                if (overlay.isHealthCardExpanded) sheetState.expand()
                 return@LaunchedEffect
             }
             overlay = overlay.arriveFromOtherScreen()
-            if (healthCardExpanded) overlay = overlay.expandHealthCard()
+            if (healthCardExpanded) {
+                overlay = overlay.expandHealthCard()
+                sheetState.expand()
+            } else {
+                sheetState.snapToCollapsed()
+            }
             entry.savedStateHandle[HOME_ARRIVAL_KEY] = null
         }
         // 펼칠 때마다 새로 불러와, 이 시트에서 간 화면에서 고친 내용을 돌아왔을 때 반영
@@ -60,9 +76,23 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
                 qrViewModel.close()
             }
         }
-        BackHandler(enabled = overlay.handlesBack) { overlay = overlay.back() }
+        BackHandler(enabled = overlay.handlesBack) {
+            val next = overlay.back()
+            // 시트를 닫을 차례면 내려가는 모습을 보여 주고, 완전히 접힌 뒤 상태를 바꿈
+            if (overlay.isHealthCardExpanded && !next.isHealthCardExpanded) sheetState.collapse() else overlay = next
+        }
+        // 다른 화면으로 가면 시트를 바로 숨기고, 돌아왔을 때 접힌 자리에서 다시 올라오게 함
+        val leaveSheet: () -> Unit = {
+            overlay = overlay.leaveFromHealthCard()
+            sheetState.snapToCollapsed()
+        }
+        val homeViewModel = koinViewModel<HomeViewModel>()
+        val userName by remember(homeViewModel) { homeViewModel.uiState.map { it.userName } }.collectAsState(initial = null)
 
         HomeScreen(
+            viewModel = homeViewModel,
+            // 시트가 올라와 있는 동안 화면 읽기가 뒤의 홈을 읽지 않게 함
+            modifier = if (overlay.isHealthCardExpanded) Modifier.clearAndSetSemantics {} else Modifier,
             onOpenMore = { navController.navigateOrReturn(MoreRoute) },
             onOpenNotifications = { navController.navigateOrReturn(NotificationsRoute) },
             onOpenVisitList = { navController.navigateOrReturn(VisitListRoute) },
@@ -72,17 +102,35 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             onOpenMedicationList = { navController.navigateToMedicationSchedule(MedicationListRoute) },
             // 화면정의서에 [약 등록]의 이동이 없어 다른 약 추가 버튼과 같은 04-04로 보냄
             onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
-            bottomBar = { userName ->
+            bottomBar = { barUserName ->
                 HomeBottomBar(
-                    userName = userName,
+                    userName = barUserName,
                     isAddButtonVisible = overlay.isAddButtonVisible,
                     isAddMenuOpen = overlay.isAddMenuOpen,
                     onAddClick = { overlay = overlay.openAddMenu() },
                     onCloseAddMenu = { overlay = overlay.closeAddMenu() },
                     // 화면정의서 02-02: 메뉴가 열린 동안 바깥(건강 카드 바 포함)을 누르면 메뉴만 닫힘
                     onOpenHealthCard = {
-                        overlay = if (overlay.isAddMenuOpen) overlay.closeAddMenu() else overlay.expandHealthCard()
+                        if (overlay.isAddMenuOpen) {
+                            overlay = overlay.closeAddMenu()
+                        } else {
+                            overlay = overlay.expandHealthCard()
+                            sheetState.expand()
+                        }
                     },
+                    healthCardDrag =
+                        HealthCardBarDrag(
+                            onBarMeasured = { sheetState.collapsedHeight = it },
+                            onDrag = { delta ->
+                                // 위로 끌기 시작할 때 시트를 띄우고, 메뉴가 열린 동안은 띄우지 않음
+                                if (delta < 0f) overlay = overlay.expandHealthCard()
+                                if (overlay.isHealthCardExpanded) sheetState.dragBy(delta)
+                            },
+                            onDragStopped = { velocity ->
+                                if (overlay.isAddMenuOpen) overlay = overlay.closeAddMenu()
+                                if (overlay.isHealthCardExpanded) sheetState.settle(velocity)
+                            },
+                        ),
                     addMenuItems =
                         addMenuItems(navController).map { item ->
                             AddMenuItem(item.text, item.iconRes) {
@@ -108,19 +156,20 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
 
         if (overlay.isHealthCardExpanded) {
             HealthCardSheet(
+                sheetState = sheetState,
+                userName = userName,
                 viewModel = healthCardViewModel,
                 qrViewModel = qrViewModel,
-                onCollapsed = { overlay = overlay.collapseHealthCard() },
                 onEdit = {
-                    overlay = overlay.leaveFromHealthCard()
+                    leaveSheet()
                     navController.navigateToQuestionnaireChecklist()
                 },
                 onOpenSharingSettings = {
-                    overlay = overlay.leaveFromHealthCard()
+                    leaveSheet()
                     navController.navigateOrReturn(HealthCardSharingRoute)
                 },
                 onContinueQuestionnaire = { item ->
-                    overlay = overlay.leaveFromHealthCard()
+                    leaveSheet()
                     navController.navigateOrReturn(questionnaireItemRoute(item, editing = false))
                 },
                 onAskInVisit = { overlay = overlay.openPopupOnSheet() },
@@ -131,11 +180,11 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
         if (overlay.isPopupOnSheetOpen) {
             VisitConfirmDialog(
                 onConfirm = { visitId ->
-                    overlay = overlay.leaveFromHealthCard()
+                    leaveSheet()
                     navController.navigateOrReturn(CheatSheetRoute(visitId, isWritingAhead = false))
                 },
                 onSelectOther = {
-                    overlay = overlay.leaveFromHealthCard()
+                    leaveSheet()
                     navController.navigateOrReturn(VisitSelectRoute)
                 },
                 onDismiss = { overlay = overlay.closePopupOnSheet() },

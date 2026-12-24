@@ -2,6 +2,7 @@ package com.itdam.app.navigation
 
 /**
  * 02-01 홈 위에 겹치는 상태, 02-02 추가 메뉴 · 05-01 건강 카드 시트 · 시트 위에 뜨는 팝업
+ * [isHealthCardExpanded]는 시트가 올라오기 시작할 때부터 완전히 접힐 때까지 참
  * 휴대폰의 뒤로 가기는 추가 메뉴 → 시트 위의 팝업 → 시트 순서로 닫고, 모두 닫혀 있으면 앱 나가기
  */
 internal data class HomeOverlayState(

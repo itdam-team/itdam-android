@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -15,23 +14,24 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -40,11 +40,12 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.itdam.app.designsystem.component.DragSheetState
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
+import com.itdam.app.designsystem.component.ItdamDragSheet
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.MinTouchSize
-import com.itdam.app.designsystem.component.ScrimColor
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.HealthCardSharingItem
@@ -52,21 +53,21 @@ import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.feature.questionnaire.LoadState
 import com.itdam.app.feature.visit.QrShortcutUiState
 import com.itdam.app.feature.visit.QrShortcutViewModel
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
  * 02-01 홈 위에 펼쳐지는 05-01 건강 카드 시트 (High fi 건강 카드)
- * [건강카드 닫기] · 아래로 밀기 · 어두운 바깥 · 휴대폰의 뒤로 가기로 닫고, 완전히 접힌 뒤 [onCollapsed] 호출
+ * 홈 아래 건강 카드 바에서 이어져 [sheetState]를 따라 올라오고, 불러오기 전에는 바에 있던 이름 [userName]을 그대로 보여 줌
+ * [건강카드 닫기] · 아래로 밀기 · 어두운 바깥으로 닫음, 휴대폰의 뒤로 가기는 홈에서 처리
  * [현재 진료중이신가요?]는 [onAskInVisit]으로 03-03 팝업을 열고, 오늘 진료를 조회하는 동안([isAskingVisit])은 꺼짐
  * 내용만큼 올라오고 화면의 [MAX_HEIGHT_FRACTION]을 넘으면 시트 안에서 스크롤
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HealthCardSheet(
+    sheetState: DragSheetState,
+    userName: String?,
     viewModel: HealthCardViewModel,
     qrViewModel: QrShortcutViewModel,
-    onCollapsed: () -> Unit,
     onEdit: () -> Unit,
     onOpenSharingSettings: () -> Unit,
     onContinueQuestionnaire: (QuestionnaireItem) -> Unit,
@@ -76,33 +77,21 @@ internal fun HealthCardSheet(
     val uiState by viewModel.uiState.collectAsState()
     val qrUiState by qrViewModel.uiState.collectAsState()
     var isQrEnlarged by rememberSaveable { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
-    val closeSheet: () -> Unit = {
-        scope.launch { sheetState.hide() }.invokeOnCompletion { if (!sheetState.isVisible) onCollapsed() }
-    }
     // 화면을 껐다 켜거나 다른 앱에서 돌아왔을 때 만료된 QR이 남지 않게 함
     LifecycleResumeEffect(qrViewModel) {
         qrViewModel.reissueIfExpired()
         onPauseOrDispose {}
     }
-    ModalBottomSheet(
-        onDismissRequest = onCollapsed,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = ItdamTheme.radius.xxl, topEnd = ItdamTheme.radius.xxl),
-        containerColor = Color.Transparent,
-        scrimColor = ScrimColor,
-        dragHandle = null,
-        // 그라데이션 바탕이 내비게이션 막대 뒤까지 깔리도록 아래 여백은 안쪽에서 둠
-        contentWindowInsets = { WindowInsets(0) },
-    ) {
+    ItdamDragSheet(state = sheetState, title = SHEET_TITLE) {
         HealthCardSheetBody(
             uiState = uiState,
             qrUiState = qrUiState,
             isAskingVisit = isAskingVisit,
+            userName = userName,
+            progress = { sheetState.progress },
             actions =
                 HealthCardActions(
-                    onClose = closeSheet,
+                    onClose = sheetState::collapse,
                     onRetry = viewModel::load,
                     onEdit = onEdit,
                     onToggleExpanded = viewModel::toggleExpanded,
@@ -146,8 +135,14 @@ private fun HealthCardSheetBody(
     qrUiState: QrShortcutUiState,
     isAskingVisit: Boolean,
     actions: HealthCardActions,
+    userName: String? = null,
+    progress: () -> Float = { 1f },
 ) {
     val spacing = ItdamTheme.spacing
+    // 바와 시트의 이름이 같은 자리에서 이어지도록, 접힌 쪽일수록 시트의 내용을 바의 이름 높이까지 올려 둠
+    var nameTop by remember { mutableFloatStateOf(0f) }
+    val barNameTop = with(LocalDensity.current) { spacing.xl.toPx() }
+    val liftToBar = Modifier.graphicsLayer { translationY = (barNameTop - nameTop) * (1f - progress()) }
     Column(
         modifier =
             Modifier
@@ -158,8 +153,13 @@ private fun HealthCardSheetBody(
                     drawRect(Brush.verticalGradient(listOf(SheetTopColor, SheetBottomColor), endY = size.height * GRADIENT_END_RATIO))
                 }.navigationBarsPadding(),
     ) {
-        SheetHandle(modifier = Modifier.align(Alignment.CenterHorizontally))
-        SheetHeader(name = uiState.card?.basicInfo?.name, onClose = actions.onClose)
+        SheetHandle(modifier = Modifier.align(Alignment.CenterHorizontally).graphicsLayer { alpha = progress() })
+        SheetHeader(
+            name = uiState.card?.basicInfo?.name ?: userName,
+            onClose = actions.onClose,
+            onNamePlaced = { nameTop = it },
+            modifier = liftToBar,
+        )
         val card = uiState.card
         when {
             uiState.loadState == LoadState.LoadFailed -> {
@@ -173,7 +173,7 @@ private fun HealthCardSheetBody(
             else -> {
                 Column(
                     modifier =
-                        Modifier
+                        liftToBar
                             .verticalScroll(rememberScrollState())
                             .padding(start = spacing.xl, top = spacing.sm, end = spacing.xl, bottom = spacing.xl),
                     verticalArrangement = Arrangement.spacedBy(spacing.lg),
@@ -215,19 +215,27 @@ private fun SheetHandle(modifier: Modifier = Modifier) {
     )
 }
 
-/** 왼쪽 이름과 오른쪽 [건강카드 닫기], 불러오기 전에는 이름 자리만 비움 */
+/** 왼쪽 이름과 오른쪽 [건강카드 닫기], 이름이 없으면 그 자리만 비움, 이름의 위치는 [onNamePlaced]로 알림 */
 @Composable
 private fun SheetHeader(
     name: String?,
     onClose: () -> Unit,
+    onNamePlaced: (top: Float) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val typography = ItdamTheme.typography
+    val verticalPadding = ItdamTheme.spacing.xs
+    val paddingTop = with(LocalDensity.current) { verticalPadding.toPx() }
+    var rowTop by remember { mutableFloatStateOf(0f) }
     Row(
         modifier =
             Modifier
+                // 올려 둔 거리가 섞이지 않도록 받은 modifier보다 바깥에서 잼
+                .onPlaced { rowTop = it.positionInParent().y }
+                .then(modifier)
                 .fillMaxWidth()
                 // High fi 좌우 28, 홈 아래 건강 카드 바의 이름과 같은 자리
-                .padding(horizontal = HeaderHorizontalPadding, vertical = ItdamTheme.spacing.xs),
+                .padding(horizontal = HeaderHorizontalPadding, vertical = verticalPadding),
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -241,7 +249,11 @@ private fun SheetHeader(
                 },
             style = typography.semiBold20,
             color = ItdamTheme.colors.textPrimary,
-            modifier = Modifier.weight(FILL_REMAINING_WEIGHT).semantics { heading() },
+            modifier =
+                Modifier
+                    .weight(FILL_REMAINING_WEIGHT)
+                    .semantics { heading() }
+                    .onPlaced { onNamePlaced(rowTop + paddingTop + it.positionInParent().y) },
         )
         Box(
             modifier = Modifier.heightIn(min = MinTouchSize).clickable(role = Role.Button, onClick = onClose),
@@ -259,6 +271,8 @@ private fun Modifier.maxHeightFraction(fraction: Float): Modifier =
         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
 
+/** 시트가 열릴 때 화면 읽기가 읽는 이름 */
+private const val SHEET_TITLE = "건강 카드"
 private const val CLOSE_TEXT = "건강카드 닫기"
 private const val NAME_SUFFIX = " 님"
 
