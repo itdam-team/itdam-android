@@ -17,6 +17,7 @@ import com.itdam.app.feature.questionnaire.MedicalDeviceViewModel
 import com.itdam.app.feature.questionnaire.QuestionnaireChecklistViewModel
 import com.itdam.app.feature.questionnaire.QuestionnaireStepDoneViewModel
 import com.itdam.app.feature.questionnaire.SurgeryViewModel
+import com.itdam.app.feature.settings.BasicInfoEditViewModel
 import com.itdam.app.feature.signup.BasicInfoViewModel
 import com.itdam.app.feature.signup.LoginViewModel
 import com.itdam.app.feature.signup.ServiceConsentViewModel
@@ -39,6 +40,7 @@ internal val appModule: Module =
         viewModelOf(::LoginViewModel)
         viewModelOf(::ServiceConsentViewModel)
         viewModelOf(::BasicInfoViewModel)
+        viewModelOf(::BasicInfoEditViewModel)
         viewModelOf(::QuestionnaireChecklistViewModel)
         viewModelOf(::QuestionnaireStepDoneViewModel)
         viewModelOf(::DiagnosedDiseaseViewModel)

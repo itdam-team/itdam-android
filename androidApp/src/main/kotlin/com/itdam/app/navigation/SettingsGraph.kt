@@ -3,6 +3,7 @@ package com.itdam.app.navigation
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.itdam.app.feature.settings.BasicInfoEditScreen
 import com.itdam.app.feature.settings.MoreScreen
 
 /** 06 설정 묶음의 화면 이동 */
@@ -16,15 +17,11 @@ internal fun NavGraphBuilder.settingsGraph(navController: NavController) {
             footer = { DebugSignupStageButton() },
         )
     }
-    composable<BasicInfoEditRoute> {
-        PlaceholderScreen(
-            info = ScreenInfo.BASIC_INFO_EDIT,
-            actions =
-                listOf(
-                    PlaceholderAction(LOGOUT, ScreenInfo.LOGIN) { navController.navigateClearingAll(LoginRoute) },
-                    PlaceholderAction(WITHDRAW, ScreenInfo.LOGIN) { navController.navigateClearingAll(LoginRoute) },
-                    PlaceholderAction(SAVE, ScreenInfo.MORE) { navController.navigateOrReturn(MoreRoute) },
-                ),
+    composable<BasicInfoEditRoute> { entry ->
+        BasicInfoEditScreen(
+            onSaved = { navController.navigateOrReturn(MoreRoute) },
+            onSignedOut = { navController.navigateClearingAll(LoginRoute) },
+            onBack = { navController.leave(entry) },
         )
     }
     composable<NotificationSettingsRoute> {
@@ -45,8 +42,5 @@ internal fun NavGraphBuilder.settingsGraph(navController: NavController) {
     }
 }
 
-private const val LOGOUT = "로그아웃"
-private const val WITHDRAW = "탈퇴하기"
-private const val SAVE = "저장하기"
 private const val NOTIFICATION_ITEM = "알림 항목"
 private const val REJECT_TO_SETTINGS = "[수신 거부 : 환경설정]"
