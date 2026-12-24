@@ -16,6 +16,8 @@ import com.itdam.app.domain.rule.VitalsInputProblem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -233,6 +235,37 @@ class VisitSummaryViewModelTest {
 
             assertEquals(VisitSummaryEvent.Deleted, viewModel.events.first())
             assertIs<ApiResult.UnknownError>(repository.getVisitSchedule(SUMMARIZED_VISIT_ID))
+        }
+
+    @Test
+    fun save_sendsSavedOnceAndCanBeTriedAgainAfterFailure() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = viewModel(UNSUMMARIZED_VISIT_ID)
+            val events = mutableListOf<VisitSummaryEvent>()
+            backgroundScope.launch { viewModel.events.toList(events) }
+
+            repository.isFailing = true
+            viewModel.requestSave()
+            repository.isFailing = false
+            viewModel.requestSave()
+            // 저장에 성공해 화면이 넘어가는 동안 또 누름
+            viewModel.requestSave()
+
+            assertEquals(listOf(VisitSummaryEvent.SaveFailed, VisitSummaryEvent.Saved), events)
+        }
+
+    @Test
+    fun delete_twice_sendsDeletedOnce() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = viewModel(SUMMARIZED_VISIT_ID)
+            val events = mutableListOf<VisitSummaryEvent>()
+            backgroundScope.launch { viewModel.events.toList(events) }
+
+            viewModel.requestDelete()
+            viewModel.delete()
+            viewModel.delete()
+
+            assertEquals(listOf<VisitSummaryEvent>(VisitSummaryEvent.Deleted), events)
         }
 
     @Test

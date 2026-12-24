@@ -1,14 +1,18 @@
 package com.itdam.app.feature.visit
 
+import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.model.VisitDisease
 import com.itdam.app.domain.model.VisitSchedule
+import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitScheduleLimits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -44,8 +48,10 @@ class VisitScheduleInputViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun newViewModel(editingVisitId: String? = null) =
-        VisitScheduleInputViewModel(editingVisitId = editingVisitId, visitRepository = repository, timeProvider = timeProvider)
+    private fun newViewModel(
+        editingVisitId: String? = null,
+        visitRepository: VisitRepository = repository,
+    ) = VisitScheduleInputViewModel(editingVisitId = editingVisitId, visitRepository = visitRepository, timeProvider = timeProvider)
 
     @Test
     fun canSave_afterHospitalTextAndDate() {
@@ -133,6 +139,45 @@ class VisitScheduleInputViewModelTest {
         }
 
     @Test
+    fun save_twice_createsOneSchedule() =
+        runTest(UnconfinedTestDispatcher()) {
+            val countBefore = upcomingCount()
+            val viewModel = newViewModel()
+            val events = mutableListOf<VisitScheduleInputEvent>()
+            backgroundScope.launch { viewModel.events.toList(events) }
+            viewModel.changeHospitalText("예시내과")
+            viewModel.selectDate(tomorrow)
+
+            viewModel.save()
+            // 저장에 성공해 화면이 넘어가는 동안 또 누름
+            viewModel.save()
+
+            assertEquals(countBefore + 1, upcomingCount())
+            assertIs<VisitScheduleInputEvent.Created>(events.single())
+        }
+
+    @Test
+    fun save_failureCanBeTriedAgain() =
+        runTest {
+            var isFailing = true
+            val flaky =
+                object : VisitRepository by repository {
+                    override suspend fun createVisitSchedule(schedule: VisitSchedule): ApiResult<String> =
+                        if (isFailing) ApiResult.NetworkError(IllegalStateException()) else repository.createVisitSchedule(schedule)
+                }
+            val viewModel = newViewModel(visitRepository = flaky)
+            viewModel.changeHospitalText("예시내과")
+            viewModel.selectDate(tomorrow)
+
+            viewModel.save()
+            assertEquals(VisitScheduleInputEvent.SaveFailed, viewModel.events.first())
+
+            isFailing = false
+            viewModel.save()
+            assertIs<VisitScheduleInputEvent.Created>(viewModel.events.first())
+        }
+
+    @Test
     fun requestLeave_opensDialogOnlyWithInput() {
         val viewModel = newViewModel()
         assertFalse(viewModel.requestLeave())
@@ -187,12 +232,33 @@ class VisitScheduleInputViewModelTest {
         }
 
     @Test
+    fun editing_deleteTwice_sendsDeletedOnce() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = newViewModel(editingVisitId = createSchedule())
+            val events = mutableListOf<VisitScheduleInputEvent>()
+            backgroundScope.launch { viewModel.events.toList(events) }
+
+            viewModel.requestDelete()
+            viewModel.delete()
+            viewModel.delete()
+
+            assertEquals(listOf<VisitScheduleInputEvent>(VisitScheduleInputEvent.Deleted), events)
+        }
+
+    @Test
     fun editing_unknownVisitShowsLoadFailed() {
         val viewModel = newViewModel(editingVisitId = "없는 id")
 
         assertTrue(viewModel.uiState.value.isLoadFailed)
         assertFalse(viewModel.uiState.value.canSave)
     }
+
+    private suspend fun upcomingCount(): Int =
+        repository
+            .getUpcomingVisitCards()
+            .getOrNull()
+            .orEmpty()
+            .size
 
     private suspend fun createSchedule(): String =
         repository.createVisitSchedule(VisitSchedule(hospitalText = "예시내과", date = tomorrow)).getOrNull()!!
