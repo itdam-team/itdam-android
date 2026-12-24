@@ -61,6 +61,7 @@ import kotlin.math.roundToInt
  * 홈 아래 건강 카드 바에서 이어져 [sheetState]를 따라 올라오고, 불러오기 전에는 바에 있던 이름 [userName]을 그대로 보여 줌
  * [건강카드 닫기] · 아래로 밀기 · 어두운 바깥으로 닫음, 휴대폰의 뒤로 가기는 홈에서 처리
  * [현재 진료중이신가요?]는 [onAskInVisit]으로 03-03 팝업을 열고, 오늘 진료를 조회하는 동안([isAskingVisit])은 꺼짐
+ * 안쪽 버튼은 시트가 다 펼쳐졌고 [acceptsInput]일 때만 받음, 끌기와 [건강카드 닫기]는 언제나 됨
  * 내용만큼 올라오고 화면의 [MAX_HEIGHT_FRACTION]을 넘으면 시트 안에서 스크롤
  */
 @Composable
@@ -74,10 +75,13 @@ internal fun HealthCardSheet(
     onContinueQuestionnaire: (QuestionnaireItem) -> Unit,
     onAskInVisit: () -> Unit,
     isAskingVisit: Boolean,
+    acceptsInput: () -> Boolean,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val qrUiState by qrViewModel.uiState.collectAsState()
     var isQrEnlarged by rememberSaveable { mutableStateOf(false) }
+    // 바를 두 번 누르면 올라오는 시트의 버튼이 눌리므로 다 펼쳐진 뒤에만 받음
+    val onReady: (action: () -> Unit) -> Unit = { action -> if (sheetState.isExpanded && acceptsInput()) action() }
     // 다른 화면에서 돌아와 다시 그려지면, 바뀐 동의와 공개 항목이 바로 반영되도록 QR을 새로 받음
     LaunchedEffect(qrViewModel) { qrViewModel.resume() }
     // 화면을 껐다 켜거나 다른 앱에서 돌아왔을 때 만료된 QR이 남지 않게 함
@@ -97,14 +101,14 @@ internal fun HealthCardSheet(
             actions =
                 HealthCardActions(
                     onClose = sheetState::collapse,
-                    onRetry = viewModel::load,
-                    onEdit = onEdit,
-                    onToggleExpanded = viewModel::toggleExpanded,
-                    onEnlargeQr = { isQrEnlarged = true },
-                    onRetryQr = qrViewModel::retry,
-                    onOpenSharingSettings = onOpenSharingSettings,
-                    onContinueQuestionnaire = onContinueQuestionnaire,
-                    onAskInVisit = onAskInVisit,
+                    onRetry = { onReady(viewModel::load) },
+                    onEdit = { onReady(onEdit) },
+                    onToggleExpanded = { item -> onReady { viewModel.toggleExpanded(item) } },
+                    onEnlargeQr = { onReady { isQrEnlarged = true } },
+                    onRetryQr = { onReady(qrViewModel::retry) },
+                    onOpenSharingSettings = { onReady(onOpenSharingSettings) },
+                    onContinueQuestionnaire = { item -> onReady { onContinueQuestionnaire(item) } },
+                    onAskInVisit = { onReady(onAskInVisit) },
                 ),
         )
     }

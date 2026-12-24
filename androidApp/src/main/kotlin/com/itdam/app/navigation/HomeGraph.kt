@@ -175,6 +175,8 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
                 },
                 onAskInVisit = { overlay = overlay.openPopupOnSheet() },
                 isAskingVisit = overlay.isPopupOnSheetOpen,
+                // 떠나는 동안 눌린 버튼으로 팝업이나 QR 크게 보기가 켜진 채 남지 않게 함
+                acceptsInput = { navController.isOnTop(entry) },
             )
         }
         // 화면정의서 05-01: 03-03 진료 확인 팝업은 시트 위에 겹쳐 뜨고, 물어볼 오늘 진료가 없으면 띄우지 않고 03-04
