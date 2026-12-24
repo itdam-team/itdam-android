@@ -149,13 +149,17 @@ class HealthCardViewModelTest {
     }
 
     @Test
-    fun expandedSection_togglesAloneAndResetsOnCollapse() {
+    fun expandedSection_survivesReloadAndResetsOnCollapse() {
         val viewModel = viewModel()
         viewModel.load()
 
         viewModel.toggleExpanded(HealthCardSharingItem.MEDICATIONS)
         viewModel.toggleExpanded(HealthCardSharingItem.DRUG_REACTIONS)
         viewModel.toggleExpanded(HealthCardSharingItem.DRUG_REACTIONS)
+        assertEquals(setOf(HealthCardSharingItem.MEDICATIONS), viewModel.uiState.value.expandedItems)
+
+        // 화면을 돌리면 시트를 펼친 채 다시 조회함
+        viewModel.load()
         assertEquals(setOf(HealthCardSharingItem.MEDICATIONS), viewModel.uiState.value.expandedItems)
 
         viewModel.collapseSections()

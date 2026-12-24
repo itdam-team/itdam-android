@@ -12,6 +12,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -104,10 +106,13 @@ class HealthCardSharingViewModelTest {
             viewModel.toggleItem(HealthCardSharingItem.DISEASES)
             viewModel.requestWithdraw()
             assertEquals(saving, viewModel.uiState.value)
+            // 참이면 화면에 머묾
+            assertTrue(viewModel.requestLeave())
 
             response.complete(Unit)
             assertEquals(1, savedItems.size)
             assertFalse(viewModel.uiState.value.isSaving)
+            assertFalse(viewModel.requestLeave())
         }
 
     @Test
@@ -125,6 +130,8 @@ class HealthCardSharingViewModelTest {
             assertFalse(viewModel.uiState.value.isWithdrawDialogOpen)
             assertFalse(viewModel.uiState.value.isConsented)
             assertNull(store.consentedOn)
+            // 이 화면에 머무는 일이라 저장이 끝나면 다시 나갈 수 있음
+            assertFalse(viewModel.requestLeave())
 
             viewModel.toggleItem(HealthCardSharingItem.MEDICATIONS)
             assertEquals(HealthCardSharingItem.entries.toSet(), savedItems())
@@ -145,6 +152,57 @@ class HealthCardSharingViewModelTest {
                 store.consentedOn
                     ?.year,
             )
+        }
+
+    @Test
+    fun agreeingTwice_leavesOnlyOnce() =
+        runTest(UnconfinedTestDispatcher()) {
+            store.withdraw()
+            val response = CompletableDeferred<Unit>()
+            var agreeCount = 0
+            // 동의 요청의 응답이 늦는 저장소
+            val slow =
+                object : HealthCardSharingRepository by repository {
+                    override suspend fun agreeToDoctorView(): ApiResult<Unit> {
+                        agreeCount++
+                        response.await()
+                        return repository.agreeToDoctorView()
+                    }
+                }
+            val viewModel = HealthCardSharingViewModel(slow)
+            val events = mutableListOf<HealthCardSharingEvent>()
+            backgroundScope.launch { viewModel.events.toList(events) }
+
+            viewModel.agree()
+            viewModel.agree()
+            response.complete(Unit)
+            // 저장에 성공해 화면이 넘어가는 동안 누른 것도 무시
+            viewModel.agree()
+
+            assertEquals(1, agreeCount)
+            assertEquals(listOf<HealthCardSharingEvent>(HealthCardSharingEvent.Agreed), events)
+            assertTrue(viewModel.requestLeave())
+        }
+
+    @Test
+    fun agreeFailure_canBeTriedAgain() =
+        runTest {
+            store.withdraw()
+            var fails = true
+            val flaky =
+                object : HealthCardSharingRepository by repository {
+                    override suspend fun agreeToDoctorView(): ApiResult<Unit> =
+                        if (fails) ApiResult.NetworkError(IllegalStateException()) else repository.agreeToDoctorView()
+                }
+            val viewModel = HealthCardSharingViewModel(flaky)
+
+            viewModel.agree()
+            assertEquals(HealthCardSharingEvent.SaveFailed, viewModel.events.first())
+            assertFalse(viewModel.requestLeave())
+
+            fails = false
+            viewModel.agree()
+            assertEquals(HealthCardSharingEvent.Agreed, viewModel.events.first())
         }
 
     @Test
