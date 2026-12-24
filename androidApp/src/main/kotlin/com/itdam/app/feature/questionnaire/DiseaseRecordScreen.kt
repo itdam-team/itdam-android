@@ -57,6 +57,7 @@ import com.itdam.app.domain.model.DiseaseRecord
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.model.RecordPeriod
 import com.itdam.app.domain.model.TreatmentStatus
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -78,7 +79,9 @@ internal fun DiseaseRecordScreen(
         viewModel.events.collect { event ->
             when (event) {
                 DiseaseRecordEvent.Saved -> onSaved()
-                DiseaseRecordEvent.SaveFailed -> toastHostState.showSaveFailedToast()
+
+                // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
+                DiseaseRecordEvent.SaveFailed -> launch { toastHostState.showSaveFailedToast() }
             }
         }
     }

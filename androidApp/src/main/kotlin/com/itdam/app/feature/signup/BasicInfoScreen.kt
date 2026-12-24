@@ -22,6 +22,7 @@ import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -44,7 +45,9 @@ internal fun BasicInfoScreen(
         viewModel.events.collect { event ->
             when (event) {
                 BasicInfoEvent.Saved -> onSaved()
-                BasicInfoEvent.SaveFailed -> toastHostState.showSaveFailedToast()
+
+                // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
+                BasicInfoEvent.SaveFailed -> launch { toastHostState.showSaveFailedToast() }
             }
         }
     }

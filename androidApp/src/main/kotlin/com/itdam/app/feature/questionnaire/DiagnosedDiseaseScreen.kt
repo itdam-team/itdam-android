@@ -39,6 +39,7 @@ import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -64,9 +65,13 @@ internal fun DiagnosedDiseaseScreen(
         viewModel.events.collect { event ->
             when (event) {
                 DiagnosedDiseaseEvent.GoToRecords -> onGoToRecords()
+
                 DiagnosedDiseaseEvent.Finished -> onFinished()
+
                 is DiagnosedDiseaseEvent.Skipped -> onSkipped(event.nextItem)
-                DiagnosedDiseaseEvent.SaveFailed -> toastHostState.showSaveFailedToast()
+
+                // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
+                DiagnosedDiseaseEvent.SaveFailed -> launch { toastHostState.showSaveFailedToast() }
             }
         }
     }

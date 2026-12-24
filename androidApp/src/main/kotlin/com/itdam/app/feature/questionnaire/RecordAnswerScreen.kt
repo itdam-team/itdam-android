@@ -48,6 +48,7 @@ import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
+import kotlinx.coroutines.launch
 
 /**
  * 01-07 ~ 01-10 화면마다 다른 글
@@ -96,8 +97,11 @@ internal fun RecordAnswerScreen(
         viewModel.events.collect { event ->
             when (event) {
                 RecordAnswerEvent.Saved -> onSaved()
+
                 is RecordAnswerEvent.Skipped -> onSkipped(event.nextItem)
-                RecordAnswerEvent.SaveFailed -> toastHostState.showSaveFailedToast()
+
+                // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
+                RecordAnswerEvent.SaveFailed -> launch { toastHostState.showSaveFailedToast() }
             }
         }
     }
