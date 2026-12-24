@@ -78,7 +78,8 @@ public class FakeHealthCardRepository(
                 drugReactions =
                     HealthCardSection(
                         state = drugReactions.toSection { it }.state,
-                        items = drugReactions.records.mapNotNull { it.drugName },
+                        // 카드에는 증상이 없어 같은 이름이 여러 개면 차이를 알 수 없으므로 하나로 합침
+                        items = drugReactions.records.mapNotNull { it.drugName }.distinct(),
                     ),
                 unnamedDrugReactionCount = drugReactions.records.count { it.drugName == null },
                 medicalHistory = medicalHistory,

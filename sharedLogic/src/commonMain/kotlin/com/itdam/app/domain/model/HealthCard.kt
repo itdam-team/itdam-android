@@ -6,7 +6,7 @@ import kotlinx.datetime.LocalDate
  * 05-01 건강 카드 내용
  *
  * @param diseases 진단받은 병 이름
- * @param drugReactions 반응이 있던 약 이름, 증상은 웹 레포트에만 있어 담지 않음
+ * @param drugReactions 반응이 있던 약 이름, 같은 이름은 하나로 합치고 증상은 웹 레포트에만 있어 담지 않음
  * @param unnamedDrugReactionCount 약 이름 없이 적은 약 반응 기록 수
  * @param medicalHistory 수술 · 입원 · 몸속 기구
  * @param medications 지금 먹는 약 이름, 끝난 약은 뺌
