@@ -49,10 +49,10 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
                     // 임시 - 화면정의서에 이 경로의 뒤로 규칙 나오면 교체
                     // 저장을 마친 03-02로 돌아가지 않도록 바꿔 끼워 03-05에서 뒤로 가면 03-04 진료 선택
                     // 화면정의서 03-04: 새로 저장한 진료가 오늘이면 진료 중 상태, 아니면 미리 적는 상태
-                    navController.replaceCurrent(CheatSheetRoute(visitId, isWritingAhead = !isToday))
+                    navController.replace(entry, CheatSheetRoute(visitId, isWritingAhead = !isToday))
                 } else {
                     // 완료 화면이 일정 입력을 바꿔 끼워, 뒤로 가면 일정 입력을 연 화면으로 이동
-                    navController.replaceCurrent(VisitScheduleDoneRoute(visitId))
+                    navController.replace(entry, VisitScheduleDoneRoute(visitId))
                 }
             },
             onUpdatedOrDeleted = { navController.navigateOrReturn(VisitListRoute) },
