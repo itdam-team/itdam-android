@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.itdam.app.feature.settings.BasicInfoEditScreen
 import com.itdam.app.feature.settings.MoreScreen
+import com.itdam.app.feature.settings.NotificationSettingsScreen
 
 /** 06 설정 묶음의 화면 이동 */
 internal fun NavGraphBuilder.settingsGraph(navController: NavController) {
@@ -24,9 +25,8 @@ internal fun NavGraphBuilder.settingsGraph(navController: NavController) {
             onBack = { navController.leave(entry) },
         )
     }
-    composable<NotificationSettingsRoute> {
-        // 화면정의서에 다른 화면으로 가는 버튼 없음, 뒤로 가기로만 나감
-        PlaceholderScreen(info = ScreenInfo.NOTIFICATION_SETTINGS, actions = emptyList())
+    composable<NotificationSettingsRoute> { entry ->
+        NotificationSettingsScreen(onBack = { navController.leave(entry) })
     }
     composable<NotificationsRoute> {
         PlaceholderScreen(

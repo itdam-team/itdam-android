@@ -9,6 +9,9 @@
         android:name="android.hardware.camera"
         android:required="false" />
 
+    <!-- 06-03 [설정 열기]로 간 휴대폰 설정에서 알림을 켤 수 있도록 선언 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".ItdamApplication"
         android:allowBackup="false"
