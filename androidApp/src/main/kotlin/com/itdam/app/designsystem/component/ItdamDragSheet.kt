@@ -63,6 +63,10 @@ internal class DragSheetState(
     var isExpanded by mutableStateOf(startsExpanded)
         private set
 
+    /** 접히는 중이라 곧 사라질 상태, 이때는 어두운 바깥이 뒤 화면의 누름을 막지 않음 */
+    var isCollapsing by mutableStateOf(false)
+        private set
+
     /** 접혔을 때 그 자리에 보이는 바의 높이 */
     var collapsedHeight by mutableFloatStateOf(0f)
 
@@ -140,6 +144,7 @@ internal class DragSheetState(
         position = start
         isExpanded = false
         isMovingUp = expands
+        isCollapsing = !expands
         upwardVelocity = initialVelocity
         // 처음 펼칠 때는 시트의 높이를 잰 뒤 updateExpandedHeight에서 시작
         if (expands && expandedHeight == 0f) return
@@ -155,6 +160,7 @@ internal class DragSheetState(
                     upwardVelocity = velocity
                 }
                 isMovingUp = false
+                isCollapsing = false
                 if (expands) isExpanded = true else onCollapsed()
             }
     }
@@ -163,6 +169,7 @@ internal class DragSheetState(
         movement?.cancel()
         movement = null
         isMovingUp = false
+        isCollapsing = false
     }
 }
 
@@ -211,7 +218,7 @@ internal fun ItdamDragSheet(
                 Modifier
                     .matchParentSize()
                     .drawBehind { drawRect(ScrimColor, alpha = state.progress) }
-                    .pointerInput(state) { detectTapGestures { state.collapse() } },
+                    .then(if (state.isCollapsing) Modifier else Modifier.pointerInput(state) { detectTapGestures { state.collapse() } }),
         )
         Box(
             modifier =
@@ -275,8 +282,16 @@ private const val EXPAND_THRESHOLD = 0.5f
 /** 빠르게 민 것으로 보는 초당 거리, Material 바텀시트와 같은 값 */
 private val FlingVelocity = 125.dp
 
+/** 움직임이 끝난 것으로 보는 남은 거리(px), 정하지 않으면 눈에 보이지 않는 거리까지 움직여 늦게 끝남 */
+private const val MOVE_END_DISTANCE = 1f
+
 /** 놓은 뒤 움직이는 모양, 끝에서 튀지 않음 */
-private val MoveSpec = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+private val MoveSpec =
+    spring(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = Spring.StiffnessMediumLow,
+        visibilityThreshold = MOVE_END_DISTANCE,
+    )
 
 private const val PREVIEW_TITLE = "시트"
 private const val PREVIEW_TEXT = "시트 내용"
