@@ -49,14 +49,14 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
                     // 임시 - 화면정의서에 이 경로의 뒤로 규칙 나오면 교체
                     // 저장을 마친 03-02로 돌아가지 않도록 바꿔 끼워 03-05에서 뒤로 가면 03-04 진료 선택
                     // 화면정의서 03-04: 새로 저장한 진료가 오늘이면 진료 중 상태, 아니면 미리 적는 상태
-                    navController.replaceCurrent(CheatSheetRoute(visitId, isWritingAhead = !isToday))
+                    navController.replace(entry, CheatSheetRoute(visitId, isWritingAhead = !isToday))
                 } else {
                     // 완료 화면이 일정 입력을 바꿔 끼워, 뒤로 가면 일정 입력을 연 화면으로 이동
-                    navController.replaceCurrent(VisitScheduleDoneRoute(visitId))
+                    navController.replace(entry, VisitScheduleDoneRoute(visitId))
                 }
             },
             onUpdatedOrDeleted = { navController.navigateOrReturn(VisitListRoute) },
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
             editingVisitId = route.editingVisitId,
         )
     }
@@ -65,15 +65,15 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
         VisitScheduleDoneScreen(
             visitId = route.visitId,
             onGoHome = { navController.navigateToHome() },
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
         )
     }
-    composable<VisitSelectRoute> {
+    composable<VisitSelectRoute> { entry ->
         VisitSelectScreen(
             // 화면정의서 03-04: 오늘 진료는 진료 중 상태, 오늘이 아닌 진료는 미리 적는 상태
             onSelect = { visitId, isToday -> navController.navigateOrReturn(CheatSheetRoute(visitId, isWritingAhead = !isToday)) },
             onAddSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute(fromVisitSelect = true)) },
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
             // High fi 03-04 머리글 오른쪽 ×, 진료 흐름을 닫고 홈
             onClose = { navController.navigateToHome() },
         )
@@ -88,7 +88,7 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
             onSaved = { navController.navigateToHome() },
             // 화면정의서 03-05: [×]는 진료 흐름을 닫고 홈, [뒤로]는 들어온 화면
             onClose = { navController.navigateToHome() },
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
             // 화면정의서 03-06: 열람 동의 전 [공개 설정]은 05-03
             onOpenSharingSettings = { navController.navigateOrReturn(HealthCardSharingRoute) },
         )
@@ -103,7 +103,7 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
             onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
             // 화면정의서 03-09: [×]는 진료 흐름을 닫고 홈, [뒤로]는 들어온 화면
             onClose = { navController.navigateToHome() },
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
         )
     }
     composable<VisitDoneRoute> {

@@ -24,28 +24,28 @@ import org.koin.core.parameter.parametersOf
 
 /** 04 복약 · 약 등록 묶음의 화면 이동, 04-01과 04-02는 한 페이지 안의 두 탭이라 상태를 남긴 채 서로 바꿔 끼움 */
 internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
-    composable<MedicationRecordRoute> {
+    composable<MedicationRecordRoute> { entry ->
         MedicationRecordScreen(
-            onBack = { navController.popBackStack() },
-            onOpenMedicationList = { navController.switchMedicationTab(MedicationListRoute) },
+            onBack = { navController.leave(entry) },
+            onOpenMedicationList = { navController.switchMedicationTab(entry, MedicationListRoute) },
             onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
         )
     }
-    composable<MedicationListRoute> {
+    composable<MedicationListRoute> { entry ->
         MedicationListScreen(
-            onBack = { navController.popBackStack() },
-            onOpenMedicationRecord = { navController.switchMedicationTab(MedicationRecordRoute) },
+            onBack = { navController.leave(entry) },
+            onOpenMedicationRecord = { navController.switchMedicationTab(entry, MedicationRecordRoute) },
             onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
             onEditBundle = { bundleId -> navController.navigateOrReturn(MedicationConfirmRoute(editingBundleId = bundleId)) },
         )
     }
-    composable<MedicationRegisterRoute> {
+    composable<MedicationRegisterRoute> { entry ->
         MedicationRegisterScreen(
             onCapture = { bundleName -> navController.navigateOrReturn(EnvelopeCaptureRoute(bundleName = bundleName)) },
             onEnterDirectly = { bundleName -> navController.navigateOrReturn(MedicationConfirmRoute(bundleName = bundleName)) },
             onEditBundle = { bundleId -> navController.navigateOrReturn(MedicationConfirmRoute(editingBundleId = bundleId)) },
-            onNext = { navController.finishMedicationRegister() },
-            onBack = { navController.popBackStack() },
+            onNext = { navController.finishMedicationRegister(entry) },
+            onBack = { navController.leave(entry) },
         )
     }
     composable<EnvelopeCaptureRoute> { entry ->
@@ -65,21 +65,21 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
             onRead = { envelope ->
                 if (route.isRetake) {
                     confirmViewModel?.applyEnvelope(envelope)
-                    navController.popBackStack()
+                    navController.leave(entry)
                 } else {
                     registerHost?.holdEnvelope(envelope)
-                    navController.replaceCurrent(MedicationConfirmRoute(bundleName = route.bundleName, fromPhoto = true))
+                    navController.replace(entry, MedicationConfirmRoute(bundleName = route.bundleName, fromPhoto = true))
                 }
             },
             // 다시 촬영하다 직접 입력을 고르면 고치던 04-05의 목록으로 돌아감
             onEnterDirectly = {
                 if (route.isRetake) {
-                    navController.popBackStack()
+                    navController.leave(entry)
                 } else {
-                    navController.replaceCurrent(MedicationConfirmRoute(bundleName = route.bundleName))
+                    navController.replace(entry, MedicationConfirmRoute(bundleName = route.bundleName))
                 }
             },
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
         )
     }
     composable<MedicationConfirmRoute> { entry ->
@@ -100,21 +100,21 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
             onSaved = { bundle ->
                 registerHost?.releaseEnvelope()
                 if (route.editingBundleId == null) registerHost?.onBundleSaved(bundle) else registerHost?.onBundleUpdated(bundle)
-                navController.popBackStack()
+                navController.leave(entry)
             },
             onDeleted = { bundleId ->
                 registerHost?.onBundleDeleted(bundleId)
-                navController.popBackStack()
+                navController.leave(entry)
             },
             onBack = {
                 registerHost?.releaseEnvelope()
-                navController.popBackStack()
+                navController.leave(entry)
             },
         )
     }
     composable<MedicationRegisterDoneRoute> { entry ->
         val returnsHome = entry.toRoute<MedicationRegisterDoneRoute>().returnsHome
-        val finish: () -> Unit = { if (returnsHome) navController.navigateToHome() else navController.popBackStack() }
+        val finish: () -> Unit = { if (returnsHome) navController.navigateToHome() else navController.leave(entry) }
         BackHandler(onBack = finish)
         MedicationRegisterDoneScreen(returnsHome = returnsHome, onFinish = finish)
     }
@@ -130,7 +130,7 @@ private fun medicationRegisterHostOf(entry: NavBackStackEntry): MedicationRegist
     }
 
 /** 04-04 [다음으로], 04-07 등록 완료가 04-04를 바꿔 끼워 뒤로 가면 약 등록을 연 화면 */
-private fun NavController.finishMedicationRegister() {
+private fun NavController.finishMedicationRegister(entry: NavBackStackEntry) {
     val opener = previousBackStackEntry?.destination
-    replaceCurrent(MedicationRegisterDoneRoute(returnsHome = opener == null || opener.hasRoute<HomeRoute>()))
+    replace(entry, MedicationRegisterDoneRoute(returnsHome = opener == null || opener.hasRoute<HomeRoute>()))
 }

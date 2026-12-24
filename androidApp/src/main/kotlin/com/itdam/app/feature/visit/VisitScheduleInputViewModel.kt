@@ -147,15 +147,16 @@ internal class VisitScheduleInputViewModel(
     /** 삭제 확인 팝업의 [삭제], 일정을 지움 */
     fun delete() {
         val visitId = editingVisitId ?: return
-        mutableUiState.update { it.copy(isDeleteDialogOpen = false, isSaving = true) }
+        dismissDeleteDialog()
+        if (mutableUiState.value.isSaving) return
+        mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val event =
                 when (visitRepository.deleteVisitSchedule(visitId)) {
                     is ApiResult.Success -> VisitScheduleInputEvent.Deleted
                     else -> VisitScheduleInputEvent.SaveFailed
                 }
-            mutableUiState.update { it.copy(isSaving = false) }
-            eventChannel.send(event)
+            finishSaving(event)
         }
     }
 
@@ -178,9 +179,14 @@ internal class VisitScheduleInputViewModel(
                         else -> VisitScheduleInputEvent.SaveFailed
                     }
                 }
-            mutableUiState.update { it.copy(isSaving = false) }
-            eventChannel.send(event)
+            finishSaving(event)
         }
+    }
+
+    // 성공하면 화면을 떠날 때까지 저장 중으로 두어 같은 일정이 두 번 저장되지 않게 하고, 실패하면 다시 누를 수 있게 켬
+    private suspend fun finishSaving(event: VisitScheduleInputEvent) {
+        if (event == VisitScheduleInputEvent.SaveFailed) mutableUiState.update { it.copy(isSaving = false) }
+        eventChannel.send(event)
     }
 }
 

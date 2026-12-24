@@ -30,19 +30,19 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             onBack = navController::navigateBackToLogin,
         )
     }
-    composable<BasicInfoInputRoute> {
+    composable<BasicInfoInputRoute> { entry ->
         BasicInfoScreen(
             onSaved = navController::navigateToQuestionnaireChecklist,
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
         )
     }
-    composable<QuestionnaireChecklistRoute> {
+    composable<QuestionnaireChecklistRoute> { entry ->
         // 홈이 쌓여 있으면 가입을 마친 뒤 05-01 건강 카드에서 들어온 것
         val isAfterSignup = remember { navController.isHomeInBackStack() }
         QuestionnaireChecklistScreen(
             isAfterSignup = isAfterSignup,
             onItemClick = { item, editing -> navController.navigateOrReturn(questionnaireItemRoute(item, editing)) },
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
             onFinish = { navController.navigateToHome(healthCardExpanded = isAfterSignup) },
         )
     }
@@ -52,14 +52,14 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             onGoToRecords = { navController.navigateOrReturn(DiseaseRecordRoute(editing = route.editing)) },
             onFinished = { navController.navigateAfterItemFinished(QuestionnaireItem.DIAGNOSED_DISEASE, route.editing) },
             onSkipped = navController::navigateAfterSkip,
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
         )
     }
     composable<DiseaseRecordRoute> { entry ->
         val route = entry.toRoute<DiseaseRecordRoute>()
         DiseaseRecordScreen(
             onSaved = { navController.navigateAfterItemFinished(QuestionnaireItem.DIAGNOSED_DISEASE, route.editing) },
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
         )
     }
     composable<DrugReactionRoute> { entry ->
@@ -67,7 +67,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
         DrugReactionScreen(
             onSaved = { navController.navigateAfterItemFinished(QuestionnaireItem.DRUG_REACTION, route.editing) },
             onSkipped = navController::navigateAfterSkip,
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
         )
     }
     composable<SurgeryRoute> { entry ->
@@ -75,7 +75,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
         SurgeryScreen(
             onSaved = { navController.navigateOrReturn(HospitalizationRoute(editing = route.editing)) },
             onSkipped = navController::navigateAfterSkip,
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
         )
     }
     composable<HospitalizationRoute> { entry ->
@@ -83,7 +83,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
         HospitalizationScreen(
             onSaved = { navController.navigateOrReturn(MedicalDeviceRoute(editing = route.editing)) },
             onSkipped = navController::navigateAfterSkip,
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
         )
     }
     composable<MedicalDeviceRoute> { entry ->
@@ -91,7 +91,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
         MedicalDeviceScreen(
             onSaved = { navController.navigateAfterItemFinished(QuestionnaireItem.SURGERY_HOSPITALIZATION, route.editing) },
             onSkipped = navController::navigateAfterSkip,
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
         )
     }
     composable<CurrentMedicationRoute> { entry ->
@@ -102,7 +102,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             onEditBundle = { bundleId -> navController.navigateOrReturn(MedicationConfirmRoute(editingBundleId = bundleId)) },
             onSaved = { navController.navigateAfterItemFinished(QuestionnaireItem.CURRENT_MEDICATION, route.editing) },
             onSkipped = navController::navigateToQuestionnaireChecklist,
-            onBack = { navController.popBackStack() },
+            onBack = { navController.leave(entry) },
         )
     }
     composable<QuestionnaireStepDoneRoute> { entry ->

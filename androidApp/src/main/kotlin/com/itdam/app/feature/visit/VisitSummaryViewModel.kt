@@ -181,7 +181,8 @@ internal class VisitSummaryViewModel(
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val event = if (request() is ApiResult.Success) success else VisitSummaryEvent.SaveFailed
-            mutableUiState.update { it.copy(isSaving = false) }
+            // 성공하면 화면을 떠날 때까지 저장 중으로 두어 두 번 저장되지 않게 함
+            if (event == VisitSummaryEvent.SaveFailed) mutableUiState.update { it.copy(isSaving = false) }
             eventChannel.send(event)
         }
     }

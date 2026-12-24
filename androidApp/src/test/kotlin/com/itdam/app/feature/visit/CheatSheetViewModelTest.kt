@@ -1,5 +1,6 @@
 package com.itdam.app.feature.visit
 
+import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeVisitRepository
@@ -9,11 +10,14 @@ import com.itdam.app.domain.model.VisitCardStatus
 import com.itdam.app.domain.model.VisitDisease
 import com.itdam.app.domain.model.VisitMemo
 import com.itdam.app.domain.model.VisitSchedule
+import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitMemoLimits
 import com.itdam.app.domain.rule.VitalsInputProblem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -178,6 +182,35 @@ class CheatSheetViewModelTest {
             viewModel.save()
 
             assertEquals(CheatSheetEvent.SaveFailed, viewModel.events.first())
+        }
+
+    @Test
+    fun save_sendsSavedOnceAndCanBeTriedAgainAfterFailure() =
+        runTest(UnconfinedTestDispatcher()) {
+            var saveCount = 0
+            var isFailing = true
+            val counting =
+                object : VisitRepository by repository {
+                    override suspend fun saveVisitMemo(
+                        visitId: String,
+                        memo: VisitMemo,
+                    ): ApiResult<Unit> {
+                        saveCount++
+                        return if (isFailing) ApiResult.NetworkError(IllegalStateException()) else repository.saveVisitMemo(visitId, memo)
+                    }
+                }
+            val viewModel = CheatSheetViewModel(visitId = SAMPLE_VISIT_ID, isWritingAhead = true, visitRepository = counting)
+            val events = mutableListOf<CheatSheetEvent>()
+            backgroundScope.launch { viewModel.events.toList(events) }
+
+            viewModel.save()
+            isFailing = false
+            viewModel.save()
+            // 저장에 성공해 화면이 넘어가는 동안 또 누름
+            viewModel.save()
+
+            assertEquals(2, saveCount)
+            assertEquals(listOf(CheatSheetEvent.SaveFailed, CheatSheetEvent.Saved), events)
         }
 
     @Test

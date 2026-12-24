@@ -11,6 +11,7 @@
 // - 03-04 진료 선택에서 들어온 03-02의 [일정 저장]은 03-05로 바꿔 끼워, 03-05에서 뒤로 가면 03-04
 package com.itdam.app.navigation
 
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -45,6 +46,14 @@ internal fun NavController.navigateAfterLogin(stage: SignupStage) {
     } else {
         navigateOrReturn(startDestinationOf(stage).route)
     }
+}
+
+/**
+ * [entry] 화면을 닫고 들어온 화면으로 돌아감
+ * 화면이 넘어가는 동안에도 떠나는 화면의 버튼이 눌리므로, [entry]가 이미 맨 위가 아니면 앞 화면까지 닫히지 않게 무시
+ */
+internal fun NavController.leave(entry: NavBackStackEntry) {
+    if (isOnTop(entry)) popBackStack()
 }
 
 /** 01-01 로그인으로 돌아감, 시작 화면에서 바로 들어와 01-01이 쌓여 있지 않으면 쌓인 화면을 지우고 01-01을 엶 */
@@ -100,11 +109,17 @@ internal fun NavController.navigateToQuestionnaireItemFromChecklist(route: Itdam
     navigate(route) { launchSingleTop = true }
 }
 
-/** 지금 화면을 [route]로 바꿔 끼움, 뒤로 가기는 지금 화면이 들어온 화면으로 이동 */
-internal fun NavController.replaceCurrent(route: ItdamRoute) {
-    val currentId = currentDestination?.id ?: return
+/**
+ * [entry] 화면을 [route]로 바꿔 끼움, 뒤로 가기는 [entry]가 들어온 화면으로 이동
+ * [entry]가 이미 맨 위가 아니면 앞 화면이 지워지지 않게 무시
+ */
+internal fun NavController.replace(
+    entry: NavBackStackEntry,
+    route: ItdamRoute,
+) {
+    if (!isOnTop(entry)) return
     navigate(route) {
-        popUpTo(currentId) { inclusive = true }
+        popUpTo(entry.destination.id) { inclusive = true }
         launchSingleTop = true
     }
 }
@@ -112,11 +127,15 @@ internal fun NavController.replaceCurrent(route: ItdamRoute) {
 /**
  * 04-01 복약 기록과 04-02 먹는 약 탭을 바꿈, 지금 탭을 바꿔 끼우면서 상태를 저장하고 바꿀 탭에 저장된 상태가 있으면 되살림
  * 두 탭을 오가는 동안 보던 날짜 · 펼친 달력 · 펼친 묶음이 그대로 남음
+ * 탭을 누른 [entry]가 이미 맨 위가 아니면 앞 화면이 지워지지 않게 무시
  */
-internal fun NavController.switchMedicationTab(route: ItdamRoute) {
-    val currentId = currentDestination?.id ?: return
+internal fun NavController.switchMedicationTab(
+    entry: NavBackStackEntry,
+    route: ItdamRoute,
+) {
+    if (!isOnTop(entry)) return
     navigate(route) {
-        popUpTo(currentId) {
+        popUpTo(entry.destination.id) {
             inclusive = true
             saveState = true
         }
@@ -135,6 +154,9 @@ internal fun NavController.navigateToMedicationSchedule(route: ItdamRoute) {
     clearBackStack(MedicationListRoute)
     navigate(route) { launchSingleTop = true }
 }
+
+/** [entry]가 아직 맨 위에 있는지, 거짓이면 이미 떠나고 있는 화면 */
+private fun NavController.isOnTop(entry: NavBackStackEntry): Boolean = currentBackStackEntry?.id == entry.id
 
 private fun NavDestination.isQuestionnaire(): Boolean = questionnaireRoutes.any { hasRoute(it) }
 
