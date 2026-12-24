@@ -6,7 +6,9 @@ import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.data.fake.FakeAuthRepository
 import com.itdam.app.data.fake.FakeSignupRepository
+import com.itdam.app.domain.model.AboBloodType
 import com.itdam.app.domain.model.BasicInfo
+import com.itdam.app.domain.model.Gender
 import com.itdam.app.domain.model.LoginProvider
 import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.repository.AuthRepository
@@ -79,10 +81,7 @@ class BasicInfoEditViewModelTest {
             val events = mutableListOf<BasicInfoEditEvent>()
             backgroundScope.launch { viewModel.events.toList(events) }
 
-            viewModel.changeForm(
-                viewModel.uiState.value.form
-                    .copy(name = "가상 이름"),
-            )
+            viewModel.changeForm { it.copy(name = "가상 이름") }
             viewModel.save()
             viewModel.save()
 
@@ -95,12 +94,25 @@ class BasicInfoEditViewModelTest {
     fun blankRequiredField_cannotSave() {
         val viewModel = viewModel()
 
-        viewModel.changeForm(
-            viewModel.uiState.value.form
-                .copy(name = " "),
-        )
+        viewModel.changeForm { it.copy(name = " ") }
 
         assertFalse(viewModel.uiState.value.canSave)
+    }
+
+    @Test
+    fun overlappingInputs_keepEveryChange() {
+        val viewModel = viewModel()
+        val saved = viewModel.uiState.value.form
+
+        // 화면이 다시 그려지기 전에 이름과 칩 입력이 잇달아 들어온 경우
+        viewModel.changeForm { it.copy(name = "가상 이름") }
+        viewModel.changeForm { it.copy(gender = Gender.FEMALE) }
+        viewModel.changeForm { it.withToggledAboBloodType(AboBloodType.O) }
+
+        assertEquals(
+            saved.copy(name = "가상 이름", gender = Gender.FEMALE, aboBloodType = AboBloodType.O),
+            viewModel.uiState.value.form,
+        )
     }
 
     @Test
@@ -129,10 +141,7 @@ class BasicInfoEditViewModelTest {
             val viewModel = viewModel(signupRepository = slow)
             assertFalse(viewModel.requestLeave())
 
-            viewModel.changeForm(
-                viewModel.uiState.value.form
-                    .copy(name = "가상 이름"),
-            )
+            viewModel.changeForm { it.copy(name = "가상 이름") }
             viewModel.save()
             assertTrue(viewModel.requestLeave())
             assertFalse(viewModel.uiState.value.isLeaveDialogOpen)
