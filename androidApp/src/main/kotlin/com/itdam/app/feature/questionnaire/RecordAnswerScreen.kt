@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -197,7 +198,8 @@ internal fun RecordAnswerScreen(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        modifier = modifier,
+        // 키보드가 떠도 머리글과 아래 버튼이 보이도록 키보드 위 자리만 씀
+        modifier = modifier.imePadding(),
         containerColor = ItdamTheme.colors.bgSurface,
         topBar = { ItdamTopBar(title = texts.stepTitle, onBack = actions.onBack) },
         bottomBar = {
