@@ -57,6 +57,18 @@ class HomeViewModelTest {
     )
 
     @Test
+    fun openDate_showsThatWeekAndMedications() {
+        val viewModel = viewModel()
+
+        viewModel.openDate(LocalDate(2026, 12, 9))
+
+        val state = viewModel.uiState.value
+        assertEquals(LocalDate(2026, 12, 6), state.weekStart)
+        assertEquals(LocalDate(2026, 12, 9), state.selectedDate)
+        assertEquals(LocalDate(2026, 12, 9), state.dailyChecks?.date)
+    }
+
+    @Test
     fun dateChange_movesTodayViewAndVisitCardsToNewToday() {
         val viewModel = viewModel()
         val nearestVisit =
