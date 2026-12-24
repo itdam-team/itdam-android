@@ -74,7 +74,7 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
         // 새로 발급하면 앞 링크가 폐기되므로 완전히 펼친 뒤에만 발급
         // 살짝 내렸다 다시 펼치거나 화면을 돌려 다시 그려질 때는 받은 QR을 그대로 씀
         LaunchedEffect(sheetState.isExpanded) {
-            if (sheetState.isExpanded) qrViewModel.resume()
+            if (sheetState.isExpanded) qrViewModel.openIfNeeded()
         }
         BackHandler(enabled = overlay.handlesBack) {
             val next = overlay.back()

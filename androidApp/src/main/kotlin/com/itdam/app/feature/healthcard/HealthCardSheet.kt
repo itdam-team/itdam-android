@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -77,10 +78,12 @@ internal fun HealthCardSheet(
     val uiState by viewModel.uiState.collectAsState()
     val qrUiState by qrViewModel.uiState.collectAsState()
     var isQrEnlarged by rememberSaveable { mutableStateOf(false) }
+    // 다른 화면에서 돌아와 다시 그려지면, 바뀐 동의와 공개 항목이 바로 반영되도록 QR을 새로 받음
+    LaunchedEffect(qrViewModel) { qrViewModel.resume() }
     // 화면을 껐다 켜거나 다른 앱에서 돌아왔을 때 만료된 QR이 남지 않게 함
     LifecycleResumeEffect(qrViewModel) {
         // 화면이 넘어가는 도중에 돌아오면 홈이 새로 그려지지 않아, 멈춘 발급을 여기서도 이어 감
-        if (sheetState.isExpanded) qrViewModel.resume()
+        qrViewModel.resume()
         qrViewModel.reissueIfExpired()
         onPauseOrDispose {}
     }

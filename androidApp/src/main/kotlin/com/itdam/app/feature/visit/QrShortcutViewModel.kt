@@ -58,11 +58,16 @@ internal class QrShortcutViewModel(
     }
 
     /**
-     * 시트가 다 펼쳐졌거나 다른 화면에서 돌아왔을 때, 아직 열지 않았거나 [pause]로 멈췄으면 새로 발급
-     * 새로 발급하면 앞 링크가 폐기되어, 그 밖에는 받은 QR을 그대로 씀
+     * 시트가 다 펼쳐졌을 때, 받은 QR이 있으면 그대로 쓰고 없을 때만 발급
+     * 떠나는 화면에서 시트가 마저 펼쳐질 수 있어 [pause]로 멈춘 동안에는 발급하지 않음
      */
+    fun openIfNeeded() {
+        if (!mutableUiState.value.isOpen && !isPaused) open()
+    }
+
+    /** 다른 화면에서 돌아왔을 때, 동의나 공개 항목이 바뀌었을 수 있어 [pause]로 멈췄으면 새로 발급 */
     fun resume() {
-        if (!mutableUiState.value.isOpen || isPaused) open()
+        if (isPaused) open()
     }
 
     /**
