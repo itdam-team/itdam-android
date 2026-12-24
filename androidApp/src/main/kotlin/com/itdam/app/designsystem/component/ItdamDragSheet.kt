@@ -32,6 +32,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -229,7 +231,8 @@ internal fun ItdamDragSheet(
                     .semantics {
                         paneTitle = title
                         isTraversalGroup = true
-                    }.nestedScroll(connection)
+                    }.trackTouch(connection)
+                    .nestedScroll(connection)
                     .draggable(
                         state = rememberDraggableState { state.dragBy(it) },
                         orientation = Orientation.Vertical,
@@ -251,29 +254,49 @@ private fun Modifier.placeByVisibleHeight(state: DragSheetState): Modifier =
         }
     }
 
-/** 시트 안의 스크롤과 시트 끌기를 나눔, 시트가 다 펼쳐지기 전에는 시트가 먼저 움직임 */
-private class DragSheetScrollConnection(
+/** 시트 안의 스크롤이 손가락으로 끈 것인지 [connection]에 알림, 휠도 끌기와 같은 종류의 스크롤로 전달되어 따로 가려냄 */
+private fun Modifier.trackTouch(connection: DragSheetScrollConnection): Modifier =
+    pointerInput(connection) {
+        awaitPointerEventScope {
+            while (true) {
+                when (awaitPointerEvent(PointerEventPass.Initial).type) {
+                    PointerEventType.Press -> connection.isTouchScroll = true
+                    PointerEventType.Scroll -> connection.isTouchScroll = false
+                }
+            }
+        }
+    }
+
+/**
+ * 시트 안의 스크롤과 시트 끌기를 나눔, 시트가 다 펼쳐지기 전에는 시트가 먼저 움직임
+ * 휠과 화면 읽기의 스크롤은 손을 떼는 때가 없어 시트가 중간에 멈추므로 [isTouchScroll]일 때만 시트를 움직임
+ */
+internal class DragSheetScrollConnection(
     private val state: DragSheetState,
 ) : NestedScrollConnection {
+    /** 손가락을 대고 끄는 스크롤인지, 손을 떼면 거짓 */
+    var isTouchScroll = false
+
     override fun onPreScroll(
         available: Offset,
         source: NestedScrollSource,
-    ): Offset =
-        if (source == NestedScrollSource.UserInput && !state.isExpanded) Offset(x = 0f, y = state.dragBy(available.y)) else Offset.Zero
+    ): Offset = if (movesSheet(source) && !state.isExpanded) Offset(x = 0f, y = state.dragBy(available.y)) else Offset.Zero
 
     // 안쪽 내용이 맨 위에 닿고 남은 거리만큼 시트가 내려감
     override fun onPostScroll(
         consumed: Offset,
         available: Offset,
         source: NestedScrollSource,
-    ): Offset =
-        if (source == NestedScrollSource.UserInput && available.y > 0f) Offset(x = 0f, y = state.dragBy(available.y)) else Offset.Zero
+    ): Offset = if (movesSheet(source) && available.y > 0f) Offset(x = 0f, y = state.dragBy(available.y)) else Offset.Zero
 
     override suspend fun onPreFling(available: Velocity): Velocity {
+        isTouchScroll = false
         if (state.isExpanded) return Velocity.Zero
         state.settle(available.y)
         return available
     }
+
+    private fun movesSheet(source: NestedScrollSource): Boolean = isTouchScroll && source == NestedScrollSource.UserInput
 }
 
 /** 손을 뗐을 때 펼치는 기준, 접힌 자리와 펼친 자리의 절반 */
