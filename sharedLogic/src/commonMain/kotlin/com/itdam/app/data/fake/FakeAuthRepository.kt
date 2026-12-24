@@ -6,7 +6,7 @@ import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.repository.AuthRepository
 
 /**
- * 가짜 로그인, Google · 카카오 어느 쪽이든 같은 가짜 계정으로 로그인
+ * 가짜 로그인, Google · 카카오 · Apple 어느 쪽이든 같은 가짜 계정으로 로그인
  * 임시 - 로그인 API 명세 확정되면 실제 저장소로 교체
  */
 public class FakeAuthRepository(
