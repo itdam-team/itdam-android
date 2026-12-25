@@ -16,6 +16,7 @@ import com.itdam.app.domain.rule.VitalsInputProblem
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -299,6 +300,54 @@ class CheatSheetViewModelTest {
             assertTrue(viewModel.requestLeave(CheatSheetLeaveTarget.BACK))
             assertEquals(CheatSheetLeaveTarget.BACK, viewModel.uiState.value.leaveTarget)
         }
+
+    @Test
+    fun inputWhileSaving_isIgnored() =
+        runTest {
+            val viewModel = savingNeverEndsViewModel()
+            viewModel.changeVitals { it.withSystolic("128").withDiastolic("78") }
+            viewModel.save()
+            val saving = viewModel.uiState.value
+            assertTrue(saving.isSaving)
+
+            val firstQuestion = MemoItemTarget(MemoSection.QUESTION, index = 0)
+            viewModel.changeItem(firstQuestion, "저장 중에 고친 질문")
+            viewModel.clearItem(firstQuestion)
+            MemoSection.entries.forEach(viewModel::addItem)
+            viewModel.changeVitals { it.withSystolic("140") }
+
+            assertEquals(saving, viewModel.uiState.value)
+        }
+
+    @Test
+    fun saveWithLeaveDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            val viewModel = savingNeverEndsViewModel()
+            viewModel.changeVitals { it.withSystolic("128").withDiastolic("78") }
+            viewModel.requestLeave(CheatSheetLeaveTarget.BACK)
+            val asking = viewModel.uiState.value
+            assertEquals(CheatSheetLeaveTarget.BACK, asking.leaveTarget)
+
+            viewModel.save()
+            assertEquals(asking, viewModel.uiState.value)
+
+            viewModel.dismissLeaveDialog()
+            viewModel.save()
+
+            assertTrue(viewModel.uiState.value.isSaving)
+        }
+
+    // 저장을 처리하는 동안에 머무는 화면
+    private fun savingNeverEndsViewModel(): CheatSheetViewModel {
+        val slowRepository =
+            object : VisitRepository by repository {
+                override suspend fun saveVisitMemo(
+                    visitId: String,
+                    memo: VisitMemo,
+                ): ApiResult<Unit> = awaitCancellation()
+            }
+        return CheatSheetViewModel(visitId = SAMPLE_VISIT_ID, isWritingAhead = true, visitRepository = slowRepository)
+    }
 
     private companion object {
         const val SAMPLE_VISIT_ID = "sample-visit-1"

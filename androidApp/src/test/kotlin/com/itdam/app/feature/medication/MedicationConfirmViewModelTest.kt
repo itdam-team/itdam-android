@@ -15,6 +15,7 @@ import com.itdam.app.domain.rule.MedicationDraft
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -445,5 +446,54 @@ class MedicationConfirmViewModelTest {
             assertEquals(3, form.medications.size)
             assertEquals(LocalDate(2026, 12, 1), form.startDate)
             assertEquals(true, form.isNotificationEnabled)
+        }
+
+    @Test
+    fun inputWhileSaving_isIgnored() =
+        runTest {
+            val viewModel = viewModel(neverRespondingRepository())
+            viewModel.add(daily)
+            viewModel.selectNotification(true)
+            viewModel.save()
+            val saving = viewModel.uiState.value
+            assertTrue(saving.isSaving)
+
+            viewModel.changeBundleName("저장 중에 고친 이름")
+            viewModel.selectStartDate(LocalDate(2026, 12, 1))
+            viewModel.selectNotification(false)
+            viewModel.add(asNeeded)
+            viewModel.editMedication(0)
+            viewModel.deleteMedication()
+            viewModel.openCalendar()
+            viewModel.requestDeleteBundle()
+            // 참이면 촬영 화면으로 가지 않고 머묾
+            assertTrue(viewModel.requestRetake())
+
+            assertEquals(saving, viewModel.uiState.value)
+        }
+
+    @Test
+    fun saveWithLeaveDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            val viewModel = viewModel(neverRespondingRepository())
+            viewModel.add(daily)
+            viewModel.selectNotification(true)
+            viewModel.requestLeave()
+            val asking = viewModel.uiState.value
+            assertTrue(asking.isLeaveDialogOpen)
+
+            viewModel.save()
+            assertEquals(asking, viewModel.uiState.value)
+
+            viewModel.dismissLeaveDialog()
+            viewModel.save()
+
+            assertTrue(viewModel.uiState.value.isSaving)
+        }
+
+    // 저장을 처리하는 동안에 머무는 저장소
+    private fun neverRespondingRepository() =
+        object : MedicationBundleRepository by repository {
+            override suspend fun createBundle(input: MedicationBundleInput): ApiResult<MedicationBundle> = awaitCancellation()
         }
 }

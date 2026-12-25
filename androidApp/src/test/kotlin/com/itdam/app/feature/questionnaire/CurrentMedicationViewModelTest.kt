@@ -20,6 +20,7 @@ import com.itdam.app.feature.medication.CapturedEnvelope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -438,5 +439,21 @@ class CurrentMedicationViewModelTest {
             viewModel.goNext()
 
             assertEquals(CurrentMedicationEvent.Saved, viewModel.events.first())
+        }
+
+    @Test
+    fun bundleNameWhileSaving_isIgnored() =
+        runTest {
+            val slowRepository =
+                object : QuestionnaireRepository by questionnaire {
+                    override suspend fun saveCurrentMedicationAnswer(presence: PresenceAnswer): ApiResult<Unit> = awaitCancellation()
+                }
+            val viewModel = viewModel(questionnaireRepository = slowRepository)
+            viewModel.goNext()
+            assertTrue(viewModel.uiState.value.isSaving)
+
+            viewModel.changeBundleName("저장 중에 적은 이름")
+
+            assertEquals("", viewModel.uiState.value.bundleName)
         }
 }
