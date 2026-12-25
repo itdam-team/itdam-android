@@ -68,7 +68,7 @@ internal class CheatSheetViewModel(
         text: String,
     ) {
         val limited = text.filterNot { it == LINE_BREAK }.take(VisitMemoLimits.ITEM_MAX_LENGTH)
-        mutableUiState.update { state ->
+        updateInput { state ->
             when (target.section) {
                 MemoSection.QUESTION -> state.copy(questions = state.questions.replaced(target.index) { limited })
                 MemoSection.NOTE -> state.copy(notes = state.notes.replaced(target.index) { it.copy(text = limited) })
@@ -78,15 +78,15 @@ internal class CheatSheetViewModel(
 
     /** [+ 추가하기], 구역 맨 아래에 빈 칸을 더하고 그 칸에 입력 커서를 둠 */
     fun addItem(section: MemoSection) {
-        mutableUiState.update { state ->
+        updateInput { state ->
             when (section) {
                 MemoSection.QUESTION -> {
-                    if (!state.canAddQuestion) return@update state
+                    if (!state.canAddQuestion) return@updateInput state
                     state.copy(questions = state.questions + "", focusTarget = MemoItemTarget(section, state.questions.size))
                 }
 
                 MemoSection.NOTE -> {
-                    if (!state.canAddNote) return@update state
+                    if (!state.canAddNote) return@updateInput state
                     state.copy(notes = state.notes + VisitMemoNote(""), focusTarget = MemoItemTarget(section, state.notes.size))
                 }
             }
@@ -100,7 +100,7 @@ internal class CheatSheetViewModel(
 
     /** 칸 안 ⓧ, 칸이 둘 이상이면 칸을 지우고 하나만 남았으면 글만 지움 */
     fun clearItem(target: MemoItemTarget) {
-        mutableUiState.update { state ->
+        updateInput { state ->
             when (target.section) {
                 MemoSection.QUESTION -> {
                     val questions =
@@ -127,7 +127,7 @@ internal class CheatSheetViewModel(
 
     /** 혈압 · 혈당 칸을 고침 */
     fun changeVitals(change: (VitalsInput) -> VitalsInput) {
-        mutableUiState.update { it.copy(vitals = change(it.vitals)) }
+        updateInput { it.copy(vitals = change(it.vitals)) }
     }
 
     /**
@@ -144,6 +144,11 @@ internal class CheatSheetViewModel(
 
     fun dismissLeaveDialog() {
         mutableUiState.update { it.copy(leaveTarget = null) }
+    }
+
+    // 저장 중에 고친 값은 저장되지 않으므로, 저장이 끝날 때까지 입력을 받지 않음
+    private fun updateInput(change: (CheatSheetUiState) -> CheatSheetUiState) {
+        mutableUiState.update { state -> if (state.isSaving) state else change(state) }
     }
 
     /** [저장하기], 화면에 남은 질문 · 메모 · 수치를 한 번에 저장 */

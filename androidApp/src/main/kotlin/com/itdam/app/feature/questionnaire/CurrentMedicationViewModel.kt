@@ -113,8 +113,9 @@ internal class CurrentMedicationViewModel(
         mutableUiState.update { it.copy(isClearDialogOpen = false) }
     }
 
-    /** 묶음 이름 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
+    /** 묶음 이름 칸 입력, 최대 글자 수를 넘는 글자는 받지 않고 저장 중에는 바꾸지 않음 */
     fun changeBundleName(name: String) {
+        if (mutableUiState.value.isSaving) return
         mutableUiState.update { it.copy(bundleName = name.take(MedicationLimits.BUNDLE_NAME_MAX_LENGTH)) }
     }
 

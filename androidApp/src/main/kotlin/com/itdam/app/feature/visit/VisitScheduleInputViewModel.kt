@@ -61,12 +61,12 @@ internal class VisitScheduleInputViewModel(
 
     /** 병원 또는 진료과 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeHospitalText(text: String) {
-        mutableUiState.update { it.copy(hospitalText = text.take(VisitScheduleLimits.HOSPITAL_TEXT_MAX_LENGTH)) }
+        updateInput { it.copy(hospitalText = text.take(VisitScheduleLimits.HOSPITAL_TEXT_MAX_LENGTH)) }
     }
 
     /** 방문일 칸을 눌러 달력을 엶 */
     fun openCalendar() {
-        mutableUiState.update { it.copy(isCalendarOpen = true) }
+        updateInput { it.copy(isCalendarOpen = true) }
     }
 
     /** [닫기]나 바깥을 눌러 달력을 닫음, 방문일은 그대로 */
@@ -76,38 +76,38 @@ internal class VisitScheduleInputViewModel(
 
     /** 달력의 [선택 완료], 오늘보다 과거 날짜는 넣지 않음 */
     fun selectDate(date: LocalDate) {
-        mutableUiState.update { state ->
+        updateInput { state ->
             if (isSelectableVisitDate(date, state.today)) state.copy(date = date, isCalendarOpen = false) else state
         }
     }
 
     /** 방문 시간 칸을 눌러 시간 칩을 펼치거나 접음 */
     fun toggleTimeChips() {
-        mutableUiState.update { it.copy(isTimeChipsOpen = !it.isTimeChipsOpen) }
+        updateInput { it.copy(isTimeChipsOpen = !it.isTimeChipsOpen) }
     }
 
     /** 시간 칩을 고르면 칩을 접음, 고른 칩을 다시 누르면 시각을 비움 */
     fun selectTime(time: LocalTime) {
-        mutableUiState.update { state ->
+        updateInput { state ->
             state.copy(time = if (state.time == time) null else time, isTimeChipsOpen = false)
         }
     }
 
     /** 병 칩, 고른 칩을 다시 누르면 풀림 */
     fun toggleDisease(disease: VisitDisease) {
-        mutableUiState.update { it.copy(disease = if (it.disease == disease) null else disease) }
+        updateInput { it.copy(disease = if (it.disease == disease) null else disease) }
     }
 
     /** 그 밖의 진료일 때 병명 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeCustomDiseaseName(name: String) {
-        mutableUiState.update {
+        updateInput {
             it.copy(customDiseaseName = name.take(VisitScheduleLimits.CUSTOM_DISEASE_NAME_MAX_LENGTH))
         }
     }
 
     /** 준비할 것 칸을 눌러 시트를 엶 */
     fun openPrepNoteSheet() {
-        mutableUiState.update { it.copy(isPrepNoteSheetOpen = true) }
+        updateInput { it.copy(isPrepNoteSheetOpen = true) }
     }
 
     /** [닫기]나 바깥을 눌러 시트를 닫음, 준비할 것은 그대로 */
@@ -117,7 +117,7 @@ internal class VisitScheduleInputViewModel(
 
     /** 시트의 [추가하기], 적은 글을 준비할 것 칸에 넣고 시트를 닫음, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun applyPrepNote(note: String) {
-        mutableUiState.update {
+        updateInput {
             it.copy(prepNote = note.take(VisitScheduleLimits.PREP_NOTE_MAX_LENGTH), isPrepNoteSheetOpen = false)
         }
     }
@@ -141,7 +141,7 @@ internal class VisitScheduleInputViewModel(
 
     /** [일정 삭제], 삭제 확인 팝업을 띄움 */
     fun requestDelete() {
-        mutableUiState.update { it.copy(isDeleteDialogOpen = true) }
+        updateInput { it.copy(isDeleteDialogOpen = true) }
     }
 
     /** 삭제 확인 팝업의 [취소]나 바깥, 팝업만 닫음 */
@@ -186,6 +186,11 @@ internal class VisitScheduleInputViewModel(
                 }
             finishSaving(event)
         }
+    }
+
+    // 저장 중에 고친 값은 저장되지 않으므로, 저장이나 삭제가 끝날 때까지 입력을 받지 않음
+    private fun updateInput(change: (VisitScheduleInputUiState) -> VisitScheduleInputUiState) {
+        mutableUiState.update { state -> if (state.isSaving) state else change(state) }
     }
 
     // 성공하면 화면을 떠날 때까지 저장 중으로 두어 같은 일정이 두 번 저장되지 않게 하고, 실패하면 다시 누를 수 있게 켬

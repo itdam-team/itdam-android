@@ -67,27 +67,27 @@ internal class VisitSummaryViewModel(
 
     /** 혈압 · 혈당 칸을 고침 */
     fun changeVitals(change: (VitalsInput) -> VitalsInput) {
-        mutableUiState.update { it.copy(vitals = change(it.vitals)) }
+        updateInput { it.copy(vitals = change(it.vitals)) }
     }
 
     /** 들은 설명 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeHeardExplanation(text: String) {
-        mutableUiState.update { it.copy(heardExplanation = text.take(VisitSummaryLimits.HEARD_EXPLANATION_MAX_LENGTH)) }
+        updateInput { it.copy(heardExplanation = text.take(VisitSummaryLimits.HEARD_EXPLANATION_MAX_LENGTH)) }
     }
 
     /** "약이 바뀌었나요?" 칩, 고른 칩을 다시 누르면 풀림 */
     fun toggleMedicationChange(change: MedicationChange) {
-        mutableUiState.update { it.copy(medicationChange = if (it.medicationChange == change) null else change) }
+        updateInput { it.copy(medicationChange = if (it.medicationChange == change) null else change) }
     }
 
     /** 다음 예약 칩, 고른 칩을 다시 누르면 풀림 */
     fun toggleNextVisit(answer: NextVisitAnswer) {
-        mutableUiState.update { it.copy(nextVisit = if (it.nextVisit == answer) null else answer, isTimeChipsOpen = false) }
+        updateInput { it.copy(nextVisit = if (it.nextVisit == answer) null else answer, isTimeChipsOpen = false) }
     }
 
     /** 다음 예약 날짜 칸을 눌러 달력을 엶 */
     fun openCalendar() {
-        mutableUiState.update { it.copy(isCalendarOpen = true) }
+        updateInput { it.copy(isCalendarOpen = true) }
     }
 
     /** [닫기]나 바깥을 눌러 달력을 닫음, 날짜는 그대로 */
@@ -97,24 +97,24 @@ internal class VisitSummaryViewModel(
 
     /** 달력의 [선택 완료], 오늘보다 과거 날짜는 넣지 않음 */
     fun selectNextVisitDate(date: LocalDate) {
-        mutableUiState.update { state ->
+        updateInput { state ->
             if (isSelectableVisitDate(date, state.today)) state.copy(nextVisitDate = date, isCalendarOpen = false) else state
         }
     }
 
     /** 다음 예약 시각 칸을 눌러 시간 칩을 펼치거나 접음 */
     fun toggleTimeChips() {
-        mutableUiState.update { it.copy(isTimeChipsOpen = !it.isTimeChipsOpen) }
+        updateInput { it.copy(isTimeChipsOpen = !it.isTimeChipsOpen) }
     }
 
     /** 시간 칩을 고르면 칩을 접음, 고른 칩을 다시 누르면 시각을 비움 */
     fun selectNextVisitTime(time: LocalTime) {
-        mutableUiState.update { it.copy(nextVisitTime = if (it.nextVisitTime == time) null else time, isTimeChipsOpen = false) }
+        updateInput { it.copy(nextVisitTime = if (it.nextVisitTime == time) null else time, isTimeChipsOpen = false) }
     }
 
     /** 검사 · 준비사항 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeNextVisitPrepNote(text: String) {
-        mutableUiState.update { it.copy(nextVisitPrepNote = text.take(VisitSummaryLimits.NEXT_VISIT_PREP_NOTE_MAX_LENGTH)) }
+        updateInput { it.copy(nextVisitPrepNote = text.take(VisitSummaryLimits.NEXT_VISIT_PREP_NOTE_MAX_LENGTH)) }
     }
 
     /** [저장하기], 오늘 진료의 요약을 처음 저장할 때는 "진료를 종료하시겠어요?"를 먼저 물음 */
@@ -164,7 +164,7 @@ internal class VisitSummaryViewModel(
 
     /** [이 진료 기록 삭제], 삭제 확인 팝업을 띄움 */
     fun requestDelete() {
-        mutableUiState.update { it.copy(isDeleteDialogOpen = true) }
+        updateInput { it.copy(isDeleteDialogOpen = true) }
     }
 
     /** 삭제 확인 팝업의 [취소]나 바깥, 팝업만 닫음 */
@@ -177,6 +177,11 @@ internal class VisitSummaryViewModel(
         dismissDeleteDialog()
         if (mutableUiState.value.isSaving) return
         submit(success = VisitSummaryEvent.Deleted) { visitRepository.deleteVisitSchedule(visitId) }
+    }
+
+    // 저장 중에 고친 값은 저장되지 않으므로, 저장이나 삭제가 끝날 때까지 입력을 받지 않음
+    private fun updateInput(change: (VisitSummaryUiState) -> VisitSummaryUiState) {
+        mutableUiState.update { state -> if (state.isSaving) state else change(state) }
     }
 
     private fun submit(

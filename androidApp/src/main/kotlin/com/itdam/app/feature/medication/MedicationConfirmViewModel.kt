@@ -69,9 +69,11 @@ internal class MedicationConfirmViewModel(
         }
     }
 
-    /** [다시 촬영하기], 고친 것이 있으면 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓 */
+    /** [다시 촬영하기], 고친 것이 있으면 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓, 저장 중에는 나가지 않음 */
     fun requestRetake(): Boolean {
-        if (!mutableUiState.value.hasMedicationChanges) return false
+        val state = mutableUiState.value
+        if (state.isSaving) return true
+        if (!state.hasMedicationChanges) return false
         mutableUiState.update { it.copy(isRetakeDialogOpen = true) }
         return true
     }
@@ -106,7 +108,7 @@ internal class MedicationConfirmViewModel(
 
     /** 먹기 시작한 날 칸을 눌러 달력을 엶 */
     fun openCalendar() {
-        mutableUiState.update { it.copy(isCalendarOpen = true) }
+        updateInput { it.copy(isCalendarOpen = true) }
     }
 
     /** 달력의 [닫기]나 바깥, 날짜는 그대로 */
@@ -116,7 +118,7 @@ internal class MedicationConfirmViewModel(
 
     /** 달력의 [선택 완료], 약마다 끝나는 날도 이 날부터 다시 셈 */
     fun selectStartDate(date: LocalDate) {
-        mutableUiState.update { it.copy(form = it.form.copy(startDate = date), isStartDatePicked = true, isCalendarOpen = false) }
+        updateInput { it.copy(form = it.form.copy(startDate = date), isStartDatePicked = true, isCalendarOpen = false) }
     }
 
     /** [받을게요] · [안 받을게요] */
@@ -126,20 +128,20 @@ internal class MedicationConfirmViewModel(
 
     /** [약 추가하기], 빈 04-06 시트를 엶 */
     fun addMedication() {
-        mutableUiState.update { it.copy(editing = EditingMedication(initial = MedicationDraft())) }
+        updateInput { it.copy(editing = EditingMedication(initial = MedicationDraft())) }
     }
 
     /** 약 줄의 연필, 그 약이 채워진 04-06 시트를 엶 */
     fun editMedication(index: Int) {
-        mutableUiState.update { state ->
-            val medication = state.form.medications.getOrNull(index) ?: return@update state
+        updateInput { state ->
+            val medication = state.form.medications.getOrNull(index) ?: return@updateInput state
             state.copy(editing = EditingMedication(initial = medication, index = index))
         }
     }
 
     /** 04-06 시트에 적은 값 */
     fun changeDraft(draft: MedicationDraft) {
-        mutableUiState.update { it.copy(editing = it.editing?.copy(draft = draft)) }
+        updateInput { it.copy(editing = it.editing?.copy(draft = draft)) }
     }
 
     /** 04-06의 [닫기]나 바깥, 적은 값을 버리고 목록은 그대로 */
@@ -149,8 +151,8 @@ internal class MedicationConfirmViewModel(
 
     /** 04-06의 [약 등록하기]는 목록 맨 아래에 쌓고, [약 수정하기]는 그 자리의 약을 바꿈 */
     fun confirmMedication() {
-        mutableUiState.update { state ->
-            val editing = state.editing?.takeIf { it.draft.isComplete } ?: return@update state
+        updateInput { state ->
+            val editing = state.editing?.takeIf { it.draft.isComplete } ?: return@updateInput state
             // 시트에서 확인하고 눌렀으므로 읽지 못한 칸 표시를 지움
             val input = editing.draft.copy(needsCheck = emptySet())
             val medications =
@@ -165,7 +167,7 @@ internal class MedicationConfirmViewModel(
 
     /** 04-06의 [이 약 삭제], 확인 팝업을 띄움 */
     fun requestDeleteMedication() {
-        mutableUiState.update { it.copy(isDeleteDialogOpen = true) }
+        updateInput { it.copy(isDeleteDialogOpen = true) }
     }
 
     /** 삭제 확인 팝업의 [취소]나 바깥, 시트로 돌아감 */
@@ -175,8 +177,8 @@ internal class MedicationConfirmViewModel(
 
     /** 삭제 확인 팝업의 [삭제], 시트를 닫고 목록에서 뺌 */
     fun deleteMedication() {
-        mutableUiState.update { state ->
-            val index = state.editing?.index ?: return@update state
+        updateInput { state ->
+            val index = state.editing?.index ?: return@updateInput state
             state.copy(
                 form = state.form.copy(medications = state.form.medications.filterIndexed { position, _ -> position != index }),
                 editing = null,
@@ -209,7 +211,7 @@ internal class MedicationConfirmViewModel(
 
     /** [약봉투 삭제], 확인 팝업을 띄움 */
     fun requestDeleteBundle() {
-        mutableUiState.update { it.copy(isDeleteBundleDialogOpen = true) }
+        updateInput { it.copy(isDeleteBundleDialogOpen = true) }
     }
 
     /** 약봉투 삭제 확인 팝업의 [취소]나 바깥 */
@@ -251,8 +253,13 @@ internal class MedicationConfirmViewModel(
         }
     }
 
+    // 저장 중에 고친 값은 저장되지 않으므로, 저장이나 삭제가 끝날 때까지 입력을 받지 않음
+    private fun updateInput(change: (MedicationConfirmUiState) -> MedicationConfirmUiState) {
+        mutableUiState.update { state -> if (state.isSaving) state else change(state) }
+    }
+
     private fun updateForm(change: (MedicationBundleForm) -> MedicationBundleForm) {
-        mutableUiState.update { it.copy(form = change(it.form)) }
+        updateInput { it.copy(form = change(it.form)) }
     }
 }
 
