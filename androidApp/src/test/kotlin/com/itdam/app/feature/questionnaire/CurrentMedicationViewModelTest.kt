@@ -411,4 +411,24 @@ class CurrentMedicationViewModelTest {
         viewModel.releaseEnvelope()
         assertNull(viewModel.capturedEnvelope)
     }
+
+    @Test
+    fun savingWithLeaveDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            deleteAllBundles()
+            val viewModel = viewModel()
+            viewModel.selectPresence(PresenceAnswer.NO)
+            viewModel.requestLeave()
+            val asking = viewModel.uiState.value
+            assertTrue(asking.isLeaveDialogOpen)
+
+            viewModel.goNext()
+            viewModel.skip()
+            assertEquals(asking, viewModel.uiState.value)
+
+            viewModel.dismissLeaveDialog()
+            viewModel.goNext()
+
+            assertEquals(CurrentMedicationEvent.Saved, viewModel.events.first())
+        }
 }

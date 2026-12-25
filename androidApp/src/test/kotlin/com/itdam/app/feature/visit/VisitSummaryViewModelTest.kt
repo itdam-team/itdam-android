@@ -13,6 +13,7 @@ import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.model.VisitSummary
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VitalsInputProblem
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -286,6 +287,49 @@ class VisitSummaryViewModelTest {
             assertEquals(VisitSummaryEvent.SaveFailed, viewModel.events.first())
             assertEquals("용량 그대로", viewModel.uiState.value.heardExplanation)
             assertFalse(viewModel.uiState.value.isSaving)
+        }
+
+    @Test
+    fun leavingWhileSavingOrDeleting_isIgnoredUntilItFails() =
+        runTest {
+            val response = CompletableDeferred<Unit>()
+            // 저장과 삭제의 응답이 늦고 실패하는 저장소
+            val slowRepository =
+                object : VisitRepository by repository {
+                    override suspend fun saveVisitSummary(
+                        visitId: String,
+                        summary: VisitSummary,
+                    ): ApiResult<Unit> = deleteVisitSchedule(visitId)
+
+                    override suspend fun deleteVisitSchedule(visitId: String): ApiResult<Unit> {
+                        response.await()
+                        return ApiResult.NetworkError(IllegalStateException())
+                    }
+                }
+
+            fun slowViewModel() =
+                VisitSummaryViewModel(visitId = SUMMARIZED_VISIT_ID, visitRepository = slowRepository, timeProvider = timeProvider)
+            val saving = slowViewModel()
+            saving.changeHeardExplanation("용량 그대로")
+            saving.requestSave()
+            val deleting = slowViewModel()
+            deleting.delete()
+
+            listOf(saving, deleting).forEach { viewModel ->
+                assertTrue(viewModel.uiState.value.isSaving)
+                VisitSummaryLeaveTarget.entries.forEach { target ->
+                    // 참이면 화면에 머묾
+                    assertTrue(viewModel.requestLeave(target))
+                    assertNull(viewModel.uiState.value.leaveTarget)
+                }
+            }
+
+            response.complete(Unit)
+
+            assertTrue(saving.requestLeave(VisitSummaryLeaveTarget.BACK))
+            assertEquals(VisitSummaryLeaveTarget.BACK, saving.uiState.value.leaveTarget)
+            // 고친 것이 없으면 묻지 않고 나감
+            assertFalse(deleting.requestLeave(VisitSummaryLeaveTarget.BACK))
         }
 
     private companion object {

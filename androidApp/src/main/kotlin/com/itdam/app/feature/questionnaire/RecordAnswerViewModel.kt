@@ -84,46 +84,46 @@ internal abstract class RecordAnswerViewModel<T>(
 
     /** [있어요] · [없어요], [없어요]면 기록을 숨기고 저장할 때 비움 */
     fun selectPresence(presence: PresenceAnswer) {
-        mutableUiState.update { it.copy(presence = presence) }
+        updateInput { it.copy(presence = presence) }
     }
 
     /** 아래 새 기록 칸 입력 */
     fun changeNewDraft(draft: RecordDraft) {
-        mutableUiState.update { it.copy(newDraft = draft) }
+        updateInput { it.copy(newDraft = draft) }
     }
 
     /** [기록 추가], 적은 값을 카드로 접고 빈 칸을 다시 보여 줌 */
     fun addRecord() {
-        mutableUiState.update { state ->
-            if (!state.newDraft.isFilled) return@update state
+        updateInput { state ->
+            if (!state.newDraft.isFilled) return@updateInput state
             state.copy(records = state.records + state.newDraft.trimmed(), newDraft = RecordDraft())
         }
     }
 
     /** 카드의 [수정하기], 펼친 카드가 없을 때만 적어 둔 값을 채워 펼침 */
     fun startEdit(index: Int) {
-        mutableUiState.update { state ->
+        updateInput { state ->
             val record = state.records.getOrNull(index)
-            if (!state.canStartEdit || record == null) return@update state
+            if (!state.canStartEdit || record == null) return@updateInput state
             state.copy(editingIndex = index, editingDraft = record)
         }
     }
 
     /** 펼친 카드 입력 */
     fun changeEditingDraft(draft: RecordDraft) {
-        mutableUiState.update { it.copy(editingDraft = draft) }
+        updateInput { it.copy(editingDraft = draft) }
     }
 
     /** 펼친 카드의 [취소], 고친 값을 버리고 접음 */
     fun cancelEdit() {
-        mutableUiState.update { it.copy(editingIndex = null, editingDraft = RecordDraft()) }
+        updateInput { it.copy(editingIndex = null, editingDraft = RecordDraft()) }
     }
 
     /** 펼친 카드의 [수정 완료], 고친 값을 카드에 반영하고 접음 */
     fun finishEdit() {
-        mutableUiState.update { state ->
-            val index = state.editingIndex ?: return@update state
-            if (!state.editingDraft.isFilled) return@update state
+        updateInput { state ->
+            val index = state.editingIndex ?: return@updateInput state
+            if (!state.editingDraft.isFilled) return@updateInput state
             val records = state.records.toMutableList().apply { set(index, state.editingDraft.trimmed()) }
             state.copy(records = records, editingIndex = null, editingDraft = RecordDraft())
         }
@@ -131,13 +131,13 @@ internal abstract class RecordAnswerViewModel<T>(
 
     /** 펼친 카드의 [삭제하기], 삭제 확인 팝업을 띄움 */
     fun requestDelete() {
-        mutableUiState.update { it.copy(deletingIndex = it.editingIndex) }
+        updateInput { it.copy(deletingIndex = it.editingIndex) }
     }
 
     /** 삭제 확인 팝업의 [삭제], 카드를 지우고 팝업을 닫음 */
     fun confirmDelete() {
-        mutableUiState.update { state ->
-            val index = state.deletingIndex ?: return@update state
+        updateInput { state ->
+            val index = state.deletingIndex ?: return@updateInput state
             state.copy(
                 records = state.records.filterIndexed { i, _ -> i != index },
                 deletingIndex = null,
@@ -154,7 +154,7 @@ internal abstract class RecordAnswerViewModel<T>(
 
     /** 연도 칸, 연도 고르기 시트를 엶 */
     fun openPeriodPicker(target: PeriodTarget) {
-        mutableUiState.update { it.copy(periodTarget = target) }
+        updateInput { it.copy(periodTarget = target) }
     }
 
     /** 연도 고르기 시트의 [닫기]나 바깥, 고르지 않고 닫음 */
@@ -164,7 +164,7 @@ internal abstract class RecordAnswerViewModel<T>(
 
     /** 연도 고르기 시트에서 고른 값을 연 칸에 넣고 닫음 */
     fun selectPeriod(period: RecordPeriod) {
-        mutableUiState.update { state ->
+        updateInput { state ->
             when (state.periodTarget) {
                 PeriodTarget.NEW -> state.copy(newDraft = state.newDraft.copy(period = period), periodTarget = null)
                 PeriodTarget.EDITING -> state.copy(editingDraft = state.editingDraft.copy(period = period), periodTarget = null)
@@ -176,10 +176,11 @@ internal abstract class RecordAnswerViewModel<T>(
     /**
      * [다음으로], 있나요 답과 카드의 기록 저장
      * 추가하지 않은 입력과 펼친 카드에서 고친 값은 저장하지 않음
+     * 나가기 확인 팝업이 열려 있으면 저장하지 않음
      */
     fun goNext() {
         val state = mutableUiState.value
-        if (!state.canGoNext) return
+        if (!state.canGoNext || state.isLeaveDialogOpen) return
         val presence = state.presence ?: return
         val records = if (presence == PresenceAnswer.YES) state.records.map { it.toRecord() } else emptyList()
         mutableUiState.update { it.copy(isSaving = true) }
@@ -208,9 +209,10 @@ internal abstract class RecordAnswerViewModel<T>(
         }
     }
 
-    /** [건너뛰기], 건너뜀으로 저장하고 뒤 번호의 미응답 항목을 찾음 */
+    /** [건너뛰기], 건너뜀으로 저장하고 뒤 번호의 미응답 항목을 찾음, 나가기 확인 팝업이 열려 있으면 저장하지 않음 */
     fun skip() {
-        if (mutableUiState.value.isSaving) return
+        val state = mutableUiState.value
+        if (state.isSaving || state.isLeaveDialogOpen) return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val event =
@@ -223,9 +225,14 @@ internal abstract class RecordAnswerViewModel<T>(
         }
     }
 
-    /** [뒤로], 바뀐 답이 있으면 나가기 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓 */
+    /**
+     * [뒤로], 바뀐 답이 있으면 나가기 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓
+     * 저장 중에 나가면 저장이 취소될 수 있어, 팝업 없이 참을 돌려주고 화면에 머묾
+     */
     fun requestLeave(): Boolean {
-        if (!mutableUiState.value.hasChanges) return false
+        val state = mutableUiState.value
+        if (state.isSaving) return true
+        if (!state.hasChanges) return false
         mutableUiState.update { it.copy(isLeaveDialogOpen = true) }
         return true
     }
@@ -233,5 +240,10 @@ internal abstract class RecordAnswerViewModel<T>(
     /** 나가기 확인 팝업의 [취소]나 바깥, 팝업만 닫고 입력 유지 */
     fun dismissLeaveDialog() {
         mutableUiState.update { it.copy(isLeaveDialogOpen = false) }
+    }
+
+    // 저장 중에 고친 값은 저장되지 않으므로, 저장이나 건너뛰기가 끝날 때까지 입력을 받지 않음
+    private fun updateInput(change: (RecordAnswerUiState) -> RecordAnswerUiState) {
+        mutableUiState.update { state -> if (state.isSaving) state else change(state) }
     }
 }

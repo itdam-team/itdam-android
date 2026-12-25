@@ -37,6 +37,7 @@ import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.showSaveFailedToast
+import com.itdam.app.designsystem.component.showToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.feature.questionnaire.LoadState
 import com.itdam.app.feature.signup.BasicInfoFields
@@ -75,9 +76,9 @@ internal fun BasicInfoEditScreen(
                 // 토스트가 사라지기를 기다리면 다시 눌러 성공했을 때 이동이 늦어져 따로 띄움
                 BasicInfoEditEvent.SaveFailed -> scope.launch { toastHostState.showSaveFailedToast() }
 
-                BasicInfoEditEvent.LogoutFailed -> scope.launch { toastHostState.showSnackbar(LOGOUT_FAILED) }
+                BasicInfoEditEvent.LogoutFailed -> scope.launch { toastHostState.showToast(LOGOUT_FAILED) }
 
-                BasicInfoEditEvent.WithdrawFailed -> scope.launch { toastHostState.showSnackbar(WITHDRAW_FAILED) }
+                BasicInfoEditEvent.WithdrawFailed -> scope.launch { toastHostState.showToast(WITHDRAW_FAILED) }
             }
         }
     }

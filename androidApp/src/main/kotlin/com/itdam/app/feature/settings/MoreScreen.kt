@@ -40,6 +40,7 @@ import com.itdam.app.designsystem.component.ItdamSettingCard
 import com.itdam.app.designsystem.component.ItdamSettingDivider
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
+import com.itdam.app.designsystem.component.showToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.feature.signup.TermsFullTextSheet
 import kotlinx.coroutines.launch
@@ -78,7 +79,7 @@ internal fun MoreScreen(
                 ),
                 MoreSection(
                     SUPPORT,
-                    listOf(MoreRow(CONTACT) { if (!context.openMailApp()) scope.launch { toastHostState.showSnackbar(NO_MAIL_APP) } }),
+                    listOf(MoreRow(CONTACT) { if (!context.openMailApp()) scope.launch { toastHostState.showToast(NO_MAIL_APP) } }),
                 ),
             ),
         onBack = onBack,

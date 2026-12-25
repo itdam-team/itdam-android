@@ -8,6 +8,7 @@ import com.itdam.app.domain.model.VisitDisease
 import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitScheduleLimits
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -252,6 +253,45 @@ class VisitScheduleInputViewModelTest {
         assertTrue(viewModel.uiState.value.isLoadFailed)
         assertFalse(viewModel.uiState.value.canSave)
     }
+
+    @Test
+    fun leavingWhileSavingOrDeleting_isIgnoredUntilItFails() =
+        runTest {
+            val response = CompletableDeferred<Unit>()
+            // 저장과 삭제의 응답이 늦고 실패하는 저장소
+            val slowRepository =
+                object : VisitRepository by repository {
+                    override suspend fun updateVisitSchedule(
+                        visitId: String,
+                        schedule: VisitSchedule,
+                    ): ApiResult<Unit> = deleteVisitSchedule(visitId)
+
+                    override suspend fun deleteVisitSchedule(visitId: String): ApiResult<Unit> {
+                        response.await()
+                        return ApiResult.NetworkError(IllegalStateException())
+                    }
+                }
+            val id = createSchedule()
+            val saving = newViewModel(editingVisitId = id, visitRepository = slowRepository)
+            saving.changeHospitalText("예시안과")
+            saving.save()
+            val deleting = newViewModel(editingVisitId = id, visitRepository = slowRepository)
+            deleting.delete()
+
+            listOf(saving, deleting).forEach { viewModel ->
+                assertTrue(viewModel.uiState.value.isSaving)
+                // 참이면 화면에 머묾
+                assertTrue(viewModel.requestLeave())
+                assertFalse(viewModel.uiState.value.isLeaveDialogOpen)
+            }
+
+            response.complete(Unit)
+
+            assertTrue(saving.requestLeave())
+            assertTrue(saving.uiState.value.isLeaveDialogOpen)
+            // 고친 것이 없으면 묻지 않고 나감
+            assertFalse(deleting.requestLeave())
+        }
 
     private suspend fun upcomingCount(): Int =
         repository

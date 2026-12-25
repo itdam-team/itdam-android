@@ -71,7 +71,7 @@ internal class DiseaseRecordViewModel(
 
     /** 진단 시기 칸, 01-11 연도 고르기 시트를 엶 */
     fun openPeriodPicker(diseaseName: String) {
-        mutableUiState.update { it.copy(periodPickingDisease = diseaseName) }
+        updateInput { it.copy(periodPickingDisease = diseaseName) }
     }
 
     /** 시트의 [닫기]나 바깥, 칸은 그대로 */
@@ -110,10 +110,13 @@ internal class DiseaseRecordViewModel(
         updateRecord(diseaseName) { it.copy(treatment = if (it.treatment == treatment) null else treatment) }
     }
 
-    /** [작성 내용 저장], 비워 둔 칸이 있어도 저장하고 병원 이름의 앞뒤 공백은 지움 */
+    /**
+     * [작성 내용 저장], 비워 둔 칸이 있어도 저장하고 병원 이름의 앞뒤 공백은 지움
+     * 나가기 확인 팝업이 열려 있으면 저장하지 않음
+     */
     fun save() {
         val state = mutableUiState.value
-        if (!state.canSave) return
+        if (!state.canSave || state.isLeaveDialogOpen) return
         val records = state.records.map { it.copy(hospitalName = it.hospitalName?.trim()?.ifEmpty { null }) }
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
@@ -133,9 +136,14 @@ internal class DiseaseRecordViewModel(
         }
     }
 
-    /** [뒤로], 바뀐 기록이 있으면 나가기 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓 */
+    /**
+     * [뒤로], 바뀐 기록이 있으면 나가기 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓
+     * 저장 중에 나가면 저장이 취소될 수 있어, 팝업 없이 참을 돌려주고 화면에 머묾
+     */
     fun requestLeave(): Boolean {
-        if (!mutableUiState.value.hasChanges) return false
+        val state = mutableUiState.value
+        if (state.isSaving) return true
+        if (!state.hasChanges) return false
         mutableUiState.update { it.copy(isLeaveDialogOpen = true) }
         return true
     }
@@ -149,8 +157,13 @@ internal class DiseaseRecordViewModel(
         diseaseName: String,
         transform: (DiseaseRecord) -> DiseaseRecord,
     ) {
-        mutableUiState.update { state ->
+        updateInput { state ->
             state.copy(records = state.records.map { if (it.diseaseName == diseaseName) transform(it) else it })
         }
+    }
+
+    // 저장 중에 고친 값은 저장되지 않으므로, 저장이 끝날 때까지 입력을 받지 않음
+    private fun updateInput(change: (DiseaseRecordUiState) -> DiseaseRecordUiState) {
+        mutableUiState.update { state -> if (state.isSaving) state else change(state) }
     }
 }

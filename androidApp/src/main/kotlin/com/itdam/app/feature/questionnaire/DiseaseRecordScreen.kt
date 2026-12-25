@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -56,6 +57,7 @@ import com.itdam.app.domain.model.DiseaseRecord
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.model.RecordPeriod
 import com.itdam.app.domain.model.TreatmentStatus
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -77,7 +79,9 @@ internal fun DiseaseRecordScreen(
         viewModel.events.collect { event ->
             when (event) {
                 DiseaseRecordEvent.Saved -> onSaved()
-                DiseaseRecordEvent.SaveFailed -> toastHostState.showSaveFailedToast()
+
+                // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
+                DiseaseRecordEvent.SaveFailed -> launch { toastHostState.showSaveFailedToast() }
             }
         }
     }
@@ -140,7 +144,8 @@ private fun DiseaseRecordScreen(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        modifier = modifier,
+        // 키보드가 떠도 머리글과 아래 버튼이 보이도록 키보드 위 자리만 씀
+        modifier = modifier.imePadding(),
         containerColor = ItdamTheme.colors.bgSurface,
         topBar = { ItdamTopBar(title = QuestionnaireItem.DIAGNOSED_DISEASE.stepTitle, onBack = actions.onBack) },
         bottomBar = { ItdamBottomButton(text = SAVE, onClick = actions.onSave, enabled = uiState.canSave) },

@@ -61,6 +61,7 @@ import com.itdam.app.feature.medication.MedicationWeekCalendar
 import com.itdam.app.feature.medication.PreviewMedicationCheckActions
 import com.itdam.app.feature.questionnaire.LoadState
 import com.itdam.app.feature.visit.opensCheatSheetWritingAhead
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -89,7 +90,8 @@ internal fun HomeScreen(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                HomeEvent.SaveFailed -> toastHostState.showSaveFailedToast()
+                // 토스트가 떠 있는 동안에도 다음 실패를 받아 새 토스트로 바꾸도록 따로 띄움
+                HomeEvent.SaveFailed -> launch { toastHostState.showSaveFailedToast() }
             }
         }
     }

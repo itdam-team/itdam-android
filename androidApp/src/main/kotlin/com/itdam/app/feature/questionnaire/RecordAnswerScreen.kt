@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,6 +48,7 @@ import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
+import kotlinx.coroutines.launch
 
 /**
  * 01-07 ~ 01-10 화면마다 다른 글
@@ -95,8 +97,11 @@ internal fun RecordAnswerScreen(
         viewModel.events.collect { event ->
             when (event) {
                 RecordAnswerEvent.Saved -> onSaved()
+
                 is RecordAnswerEvent.Skipped -> onSkipped(event.nextItem)
-                RecordAnswerEvent.SaveFailed -> toastHostState.showSaveFailedToast()
+
+                // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
+                RecordAnswerEvent.SaveFailed -> launch { toastHostState.showSaveFailedToast() }
             }
         }
     }
@@ -197,7 +202,8 @@ internal fun RecordAnswerScreen(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        modifier = modifier,
+        // 키보드가 떠도 머리글과 아래 버튼이 보이도록 키보드 위 자리만 씀
+        modifier = modifier.imePadding(),
         containerColor = ItdamTheme.colors.bgSurface,
         topBar = { ItdamTopBar(title = texts.stepTitle, onBack = actions.onBack) },
         bottomBar = {

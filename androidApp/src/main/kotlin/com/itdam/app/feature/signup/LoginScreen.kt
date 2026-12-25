@@ -46,6 +46,7 @@ import com.itdam.app.R
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.showToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.LoginProvider
 import com.itdam.app.domain.model.SignupStage
@@ -67,8 +68,8 @@ internal fun LoginScreen(
         viewModel.events.collect { event ->
             when (event) {
                 is LoginEvent.LoggedIn -> onLoggedIn(event.stage)
-                LoginEvent.LoginFailed -> scope.launch { toastHostState.showSnackbar(LOGIN_FAILED_TOAST) }
-                LoginEvent.NoConnection -> scope.launch { toastHostState.showSnackbar(NO_CONNECTION_TOAST) }
+                LoginEvent.LoginFailed -> scope.launch { toastHostState.showToast(LOGIN_FAILED_TOAST) }
+                LoginEvent.NoConnection -> scope.launch { toastHostState.showToast(NO_CONNECTION_TOAST) }
             }
         }
     }

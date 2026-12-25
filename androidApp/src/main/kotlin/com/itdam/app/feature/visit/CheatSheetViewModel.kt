@@ -130,9 +130,14 @@ internal class CheatSheetViewModel(
         mutableUiState.update { it.copy(vitals = change(it.vitals)) }
     }
 
-    /** [뒤로] · [×], 저장하지 않은 입력이 있으면 팝업을 띄우고 참을 돌려줌 */
+    /**
+     * [뒤로] · [×], 저장하지 않은 입력이 있으면 팝업을 띄우고 참을 돌려줌
+     * 저장 중에 나가면 저장이 취소될 수 있어, 팝업 없이 참을 돌려주고 화면에 머묾
+     */
     fun requestLeave(target: CheatSheetLeaveTarget): Boolean {
-        if (!mutableUiState.value.hasUnsavedChanges) return false
+        val state = mutableUiState.value
+        if (state.isSaving) return true
+        if (!state.hasUnsavedChanges) return false
         mutableUiState.update { it.copy(leaveTarget = target) }
         return true
     }
