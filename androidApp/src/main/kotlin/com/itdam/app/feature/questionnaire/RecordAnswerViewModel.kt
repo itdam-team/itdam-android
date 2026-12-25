@@ -84,46 +84,46 @@ internal abstract class RecordAnswerViewModel<T>(
 
     /** [있어요] · [없어요], [없어요]면 기록을 숨기고 저장할 때 비움 */
     fun selectPresence(presence: PresenceAnswer) {
-        mutableUiState.update { it.copy(presence = presence) }
+        updateInput { it.copy(presence = presence) }
     }
 
     /** 아래 새 기록 칸 입력 */
     fun changeNewDraft(draft: RecordDraft) {
-        mutableUiState.update { it.copy(newDraft = draft) }
+        updateInput { it.copy(newDraft = draft) }
     }
 
     /** [기록 추가], 적은 값을 카드로 접고 빈 칸을 다시 보여 줌 */
     fun addRecord() {
-        mutableUiState.update { state ->
-            if (!state.newDraft.isFilled) return@update state
+        updateInput { state ->
+            if (!state.newDraft.isFilled) return@updateInput state
             state.copy(records = state.records + state.newDraft.trimmed(), newDraft = RecordDraft())
         }
     }
 
     /** 카드의 [수정하기], 펼친 카드가 없을 때만 적어 둔 값을 채워 펼침 */
     fun startEdit(index: Int) {
-        mutableUiState.update { state ->
+        updateInput { state ->
             val record = state.records.getOrNull(index)
-            if (!state.canStartEdit || record == null) return@update state
+            if (!state.canStartEdit || record == null) return@updateInput state
             state.copy(editingIndex = index, editingDraft = record)
         }
     }
 
     /** 펼친 카드 입력 */
     fun changeEditingDraft(draft: RecordDraft) {
-        mutableUiState.update { it.copy(editingDraft = draft) }
+        updateInput { it.copy(editingDraft = draft) }
     }
 
     /** 펼친 카드의 [취소], 고친 값을 버리고 접음 */
     fun cancelEdit() {
-        mutableUiState.update { it.copy(editingIndex = null, editingDraft = RecordDraft()) }
+        updateInput { it.copy(editingIndex = null, editingDraft = RecordDraft()) }
     }
 
     /** 펼친 카드의 [수정 완료], 고친 값을 카드에 반영하고 접음 */
     fun finishEdit() {
-        mutableUiState.update { state ->
-            val index = state.editingIndex ?: return@update state
-            if (!state.editingDraft.isFilled) return@update state
+        updateInput { state ->
+            val index = state.editingIndex ?: return@updateInput state
+            if (!state.editingDraft.isFilled) return@updateInput state
             val records = state.records.toMutableList().apply { set(index, state.editingDraft.trimmed()) }
             state.copy(records = records, editingIndex = null, editingDraft = RecordDraft())
         }
@@ -131,13 +131,13 @@ internal abstract class RecordAnswerViewModel<T>(
 
     /** 펼친 카드의 [삭제하기], 삭제 확인 팝업을 띄움 */
     fun requestDelete() {
-        mutableUiState.update { it.copy(deletingIndex = it.editingIndex) }
+        updateInput { it.copy(deletingIndex = it.editingIndex) }
     }
 
     /** 삭제 확인 팝업의 [삭제], 카드를 지우고 팝업을 닫음 */
     fun confirmDelete() {
-        mutableUiState.update { state ->
-            val index = state.deletingIndex ?: return@update state
+        updateInput { state ->
+            val index = state.deletingIndex ?: return@updateInput state
             state.copy(
                 records = state.records.filterIndexed { i, _ -> i != index },
                 deletingIndex = null,
@@ -154,7 +154,7 @@ internal abstract class RecordAnswerViewModel<T>(
 
     /** 연도 칸, 연도 고르기 시트를 엶 */
     fun openPeriodPicker(target: PeriodTarget) {
-        mutableUiState.update { it.copy(periodTarget = target) }
+        updateInput { it.copy(periodTarget = target) }
     }
 
     /** 연도 고르기 시트의 [닫기]나 바깥, 고르지 않고 닫음 */
@@ -164,7 +164,7 @@ internal abstract class RecordAnswerViewModel<T>(
 
     /** 연도 고르기 시트에서 고른 값을 연 칸에 넣고 닫음 */
     fun selectPeriod(period: RecordPeriod) {
-        mutableUiState.update { state ->
+        updateInput { state ->
             when (state.periodTarget) {
                 PeriodTarget.NEW -> state.copy(newDraft = state.newDraft.copy(period = period), periodTarget = null)
                 PeriodTarget.EDITING -> state.copy(editingDraft = state.editingDraft.copy(period = period), periodTarget = null)
@@ -238,5 +238,10 @@ internal abstract class RecordAnswerViewModel<T>(
     /** 나가기 확인 팝업의 [취소]나 바깥, 팝업만 닫고 입력 유지 */
     fun dismissLeaveDialog() {
         mutableUiState.update { it.copy(isLeaveDialogOpen = false) }
+    }
+
+    // 저장 중에 고친 값은 저장되지 않으므로, 저장이나 건너뛰기가 끝날 때까지 입력을 받지 않음
+    private fun updateInput(change: (RecordAnswerUiState) -> RecordAnswerUiState) {
+        mutableUiState.update { state -> if (state.isSaving) state else change(state) }
     }
 }

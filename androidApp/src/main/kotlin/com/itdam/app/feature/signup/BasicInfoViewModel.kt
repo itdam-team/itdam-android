@@ -29,12 +29,12 @@ internal class BasicInfoViewModel(
 
     /** 이름 · 성별 · 혈액형 칸 입력, [change]를 최신 값에 적용 */
     fun changeForm(change: (BasicInfoForm) -> BasicInfoForm) {
-        mutableUiState.update { it.copy(form = change(it.form)) }
+        updateInput { it.copy(form = change(it.form)) }
     }
 
     /** 생년월일 칸을 눌러 달력을 엶 */
     fun openCalendar() {
-        mutableUiState.update { it.copy(isCalendarOpen = true) }
+        updateInput { it.copy(isCalendarOpen = true) }
     }
 
     /** [닫기]나 바깥을 눌러 달력을 닫음, 생년월일은 그대로 */
@@ -44,7 +44,7 @@ internal class BasicInfoViewModel(
 
     /** 달력의 [선택 완료], 오늘 뒤 날짜는 넣지 않음 */
     fun selectBirthDate(date: LocalDate) {
-        mutableUiState.update { state ->
+        updateInput { state ->
             if (date > state.today) state else state.copy(form = state.form.copy(birthDate = date), isCalendarOpen = false)
         }
     }
@@ -81,5 +81,10 @@ internal class BasicInfoViewModel(
             mutableUiState.update { it.copy(isSaving = false) }
             eventChannel.send(event)
         }
+    }
+
+    // 저장 중에 고친 값은 저장되지 않으므로, 저장이 끝날 때까지 입력을 받지 않음
+    private fun updateInput(change: (BasicInfoUiState) -> BasicInfoUiState) {
+        mutableUiState.update { state -> if (state.isSaving) state else change(state) }
     }
 }

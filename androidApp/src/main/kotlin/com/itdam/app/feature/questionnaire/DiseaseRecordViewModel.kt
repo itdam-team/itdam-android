@@ -71,7 +71,7 @@ internal class DiseaseRecordViewModel(
 
     /** 진단 시기 칸, 01-11 연도 고르기 시트를 엶 */
     fun openPeriodPicker(diseaseName: String) {
-        mutableUiState.update { it.copy(periodPickingDisease = diseaseName) }
+        updateInput { it.copy(periodPickingDisease = diseaseName) }
     }
 
     /** 시트의 [닫기]나 바깥, 칸은 그대로 */
@@ -154,8 +154,13 @@ internal class DiseaseRecordViewModel(
         diseaseName: String,
         transform: (DiseaseRecord) -> DiseaseRecord,
     ) {
-        mutableUiState.update { state ->
+        updateInput { state ->
             state.copy(records = state.records.map { if (it.diseaseName == diseaseName) transform(it) else it })
         }
+    }
+
+    // 저장 중에 고친 값은 저장되지 않으므로, 저장이 끝날 때까지 입력을 받지 않음
+    private fun updateInput(change: (DiseaseRecordUiState) -> DiseaseRecordUiState) {
+        mutableUiState.update { state -> if (state.isSaving) state else change(state) }
     }
 }

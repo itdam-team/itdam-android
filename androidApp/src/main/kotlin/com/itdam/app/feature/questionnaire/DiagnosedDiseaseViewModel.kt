@@ -61,12 +61,12 @@ internal class DiagnosedDiseaseViewModel(
 
     /** [있어요] · [없어요], [없어요]면 병 목록을 숨기고 고른 병은 저장할 때 비움 */
     fun selectPresence(presence: PresenceAnswer) {
-        mutableUiState.update { it.copy(answer = it.answer.copy(presence = presence)) }
+        updateInput { it.copy(answer = it.answer.copy(presence = presence)) }
     }
 
     /** 병 칩, 누를 때마다 선택과 해제가 바뀜 */
     fun toggleDisease(name: String) {
-        mutableUiState.update { state ->
+        updateInput { state ->
             val selected = state.answer.selectedDiseases
             val next = if (name in selected) selected - name else selected + name
             state.copy(answer = state.answer.copy(selectedDiseases = next))
@@ -75,12 +75,12 @@ internal class DiagnosedDiseaseViewModel(
 
     /** 칩 목록 끝의 [+], 병명 직접 입력 시트를 엶 */
     fun openAddSheet() {
-        mutableUiState.update { it.copy(isAddSheetOpen = true, newDiseaseName = "") }
+        updateInput { it.copy(isAddSheetOpen = true, newDiseaseName = "") }
     }
 
     /** 직접 입력 시트의 병명 칸 입력 */
     fun changeNewDiseaseName(name: String) {
-        mutableUiState.update { it.copy(newDiseaseName = name) }
+        updateInput { it.copy(newDiseaseName = name) }
     }
 
     /** [닫기]나 바깥, 추가하지 않고 닫음 */
@@ -93,9 +93,9 @@ internal class DiagnosedDiseaseViewModel(
      * 이미 있는 이름이면 새 칩을 만들지 않고 그 칩을 고름
      */
     fun addDisease() {
-        mutableUiState.update { state ->
+        updateInput { state ->
             val name = state.newDiseaseName.trim()
-            if (name.isEmpty()) return@update state
+            if (name.isEmpty()) return@updateInput state
             val custom = if (name in state.diseaseOptions) state.answer.customDiseases else state.answer.customDiseases + name
             state.copy(
                 answer = state.answer.copy(customDiseases = custom, selectedDiseases = state.answer.selectedDiseases + name),
@@ -160,5 +160,10 @@ internal class DiagnosedDiseaseViewModel(
     /** 나가기 확인 팝업의 [취소]나 바깥, 팝업만 닫고 입력 유지 */
     fun dismissLeaveDialog() {
         mutableUiState.update { it.copy(isLeaveDialogOpen = false) }
+    }
+
+    // 저장 중에 고친 값은 저장되지 않으므로, 저장이나 건너뛰기가 끝날 때까지 입력을 받지 않음
+    private fun updateInput(change: (DiagnosedDiseaseUiState) -> DiagnosedDiseaseUiState) {
+        mutableUiState.update { state -> if (state.isSaving) state else change(state) }
     }
 }
