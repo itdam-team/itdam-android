@@ -81,4 +81,54 @@ class RecordAnswerViewModelTest {
                 assertTrue(viewModel.uiState.value.isLeaveDialogOpen)
             }
         }
+
+    @Test
+    fun inputWhileSaving_isIgnored() =
+        runTest {
+            val viewModel = changedViewModel()
+            viewModel.selectPresence(PresenceAnswer.YES)
+            listOf("가상 증상 1", "가상 증상 2").forEach {
+                viewModel.changeNewDraft(RecordDraft(primary = it))
+                viewModel.addRecord()
+            }
+            viewModel.startEdit(0)
+            viewModel.goNext()
+            val saving = viewModel.uiState.value
+            assertTrue(saving.isSaving)
+
+            viewModel.changeEditingDraft(RecordDraft(primary = "저장 중에 고친 증상"))
+            viewModel.finishEdit()
+            viewModel.requestDelete()
+            viewModel.confirmDelete()
+            viewModel.cancelEdit()
+            viewModel.startEdit(1)
+            viewModel.changeNewDraft(RecordDraft(primary = "저장 중에 적은 증상"))
+            viewModel.addRecord()
+            viewModel.openPeriodPicker(PeriodTarget.NEW)
+            viewModel.selectPresence(PresenceAnswer.NO)
+            assertEquals(saving, viewModel.uiState.value)
+
+            response.complete(ApiResult.Success(Unit))
+
+            assertEquals(RecordAnswerEvent.Saved, viewModel.events.first())
+            assertFalse(viewModel.uiState.value.hasChanges)
+        }
+
+    @Test
+    fun savingWithLeaveDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            val viewModel = changedViewModel()
+            viewModel.requestLeave()
+            val asking = viewModel.uiState.value
+            assertTrue(asking.isLeaveDialogOpen)
+
+            viewModel.goNext()
+            viewModel.skip()
+            assertEquals(asking, viewModel.uiState.value)
+
+            viewModel.dismissLeaveDialog()
+            viewModel.goNext()
+
+            assertTrue(viewModel.uiState.value.isSaving)
+        }
 }

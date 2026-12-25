@@ -18,12 +18,15 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -72,9 +75,7 @@ class BasicInfoViewModelTest {
                 object : SignupRepository by repository {
                     override suspend fun saveBasicInfo(info: BasicInfo): ApiResult<Unit> = response.await()
                 }
-            val viewModel = BasicInfoViewModel(slowRepository, timeProvider)
-            viewModel.changeForm { it.copy(name = "가상 이름", gender = Gender.FEMALE) }
-            viewModel.selectBirthDate(birthDate)
+            val viewModel = filledViewModel(slowRepository)
             viewModel.submit()
             assertTrue(viewModel.uiState.value.isSaving)
 
@@ -87,5 +88,53 @@ class BasicInfoViewModelTest {
             assertEquals(BasicInfoEvent.SaveFailed, viewModel.events.first())
             assertTrue(viewModel.requestLeave())
             assertTrue(viewModel.uiState.value.isLeaveDialogOpen)
+        }
+
+    @Test
+    fun inputWhileSaving_isIgnored() =
+        runTest {
+            val response = CompletableDeferred<ApiResult<Unit>>()
+            // 저장 응답이 늦는 저장소
+            val slowRepository =
+                object : SignupRepository by repository {
+                    override suspend fun saveBasicInfo(info: BasicInfo): ApiResult<Unit> = response.await()
+                }
+            val viewModel = filledViewModel(slowRepository)
+            viewModel.submit()
+            val saving = viewModel.uiState.value
+            assertTrue(saving.isSaving)
+
+            viewModel.changeForm { it.copy(name = "저장 중에 고친 이름") }
+            viewModel.selectBirthDate(birthDate.plus(1, DateTimeUnit.DAY))
+            viewModel.openCalendar()
+            assertEquals(saving, viewModel.uiState.value)
+
+            response.complete(ApiResult.NetworkError(IllegalStateException()))
+            viewModel.changeForm { it.copy(name = "다시 고친 이름") }
+
+            assertEquals("다시 고친 이름", viewModel.uiState.value.form.name)
+        }
+
+    @Test
+    fun submitWithLeaveDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            val viewModel = filledViewModel(repository)
+            viewModel.requestLeave()
+
+            viewModel.submit()
+
+            assertTrue(viewModel.uiState.value.isLeaveDialogOpen)
+            assertNull(repository.getBasicInfo().getOrNull())
+
+            viewModel.dismissLeaveDialog()
+            viewModel.submit()
+
+            assertEquals(BasicInfoEvent.Saved, viewModel.events.first())
+        }
+
+    private fun filledViewModel(signupRepository: SignupRepository) =
+        BasicInfoViewModel(signupRepository, timeProvider).apply {
+            changeForm { it.copy(name = "가상 이름", gender = Gender.FEMALE) }
+            selectBirthDate(birthDate)
         }
 }

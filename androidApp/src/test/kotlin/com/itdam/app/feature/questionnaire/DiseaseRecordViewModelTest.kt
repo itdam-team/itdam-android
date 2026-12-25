@@ -8,6 +8,7 @@ import com.itdam.app.data.fake.FakeQuestionnaireRepository
 import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.domain.model.DiseaseRecord
 import com.itdam.app.domain.model.PresenceAnswer
+import com.itdam.app.domain.model.TreatmentStatus
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -51,9 +52,7 @@ class DiseaseRecordViewModelTest {
     @Test
     fun leavingWhileSaving_isIgnoredUntilItFails() =
         runTest {
-            questionnaire.saveDiagnosedDiseases(PresenceAnswer.YES, listOf(DISEASE_NAME))
-            val viewModel = DiseaseRecordViewModel(slowRepository, FakeSignupRepository(FakeAccount()), timeProvider)
-            viewModel.toggleHospitalUnknown(DISEASE_NAME)
+            val viewModel = changedViewModel()
             viewModel.save()
             assertTrue(viewModel.uiState.value.isSaving)
 
@@ -67,6 +66,49 @@ class DiseaseRecordViewModelTest {
             assertTrue(viewModel.requestLeave())
             assertTrue(viewModel.uiState.value.isLeaveDialogOpen)
         }
+
+    @Test
+    fun inputWhileSaving_isIgnored() =
+        runTest {
+            val viewModel = changedViewModel()
+            viewModel.save()
+            val saving = viewModel.uiState.value
+            assertTrue(saving.isSaving)
+
+            viewModel.toggleHospitalUnknown(DISEASE_NAME)
+            viewModel.changeHospitalName(DISEASE_NAME, "가상내과")
+            viewModel.toggleTreatment(DISEASE_NAME, TreatmentStatus.entries.first())
+            viewModel.openPeriodPicker(DISEASE_NAME)
+            assertEquals(saving, viewModel.uiState.value)
+
+            response.complete(ApiResult.Success(Unit))
+
+            assertEquals(DiseaseRecordEvent.Saved, viewModel.events.first())
+            assertFalse(viewModel.uiState.value.hasChanges)
+        }
+
+    @Test
+    fun savingWithLeaveDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            val viewModel = changedViewModel()
+            viewModel.requestLeave()
+            val asking = viewModel.uiState.value
+            assertTrue(asking.isLeaveDialogOpen)
+
+            viewModel.save()
+            assertEquals(asking, viewModel.uiState.value)
+
+            viewModel.dismissLeaveDialog()
+            viewModel.save()
+
+            assertTrue(viewModel.uiState.value.isSaving)
+        }
+
+    private suspend fun changedViewModel(): DiseaseRecordViewModel {
+        questionnaire.saveDiagnosedDiseases(PresenceAnswer.YES, listOf(DISEASE_NAME))
+        return DiseaseRecordViewModel(slowRepository, FakeSignupRepository(FakeAccount()), timeProvider)
+            .apply { toggleHospitalUnknown(DISEASE_NAME) }
+    }
 
     private companion object {
         const val DISEASE_NAME = "고혈압"

@@ -13,6 +13,7 @@ import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitMemoLimits
 import com.itdam.app.domain.rule.VitalsInputProblem
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -268,6 +269,35 @@ class CheatSheetViewModelTest {
             repository.updateVisitSchedule(id, VisitSchedule(hospitalText = "예시내과", date = later, disease = VisitDisease.OTHER))
 
             assertFalse(viewModel(visitId = id).uiState.value.hasUnsavedChanges)
+        }
+
+    @Test
+    fun leavingWhileSaving_isIgnoredUntilItFails() =
+        runTest {
+            val response = CompletableDeferred<ApiResult<Unit>>()
+            // 저장 응답이 늦는 저장소
+            val slowRepository =
+                object : VisitRepository by repository {
+                    override suspend fun saveVisitMemo(
+                        visitId: String,
+                        memo: VisitMemo,
+                    ): ApiResult<Unit> = response.await()
+                }
+            val viewModel = CheatSheetViewModel(visitId = SAMPLE_VISIT_ID, isWritingAhead = true, visitRepository = slowRepository)
+            viewModel.changeVitals { it.withSystolic("128").withDiastolic("78") }
+            viewModel.save()
+            assertTrue(viewModel.uiState.value.isSaving)
+
+            CheatSheetLeaveTarget.entries.forEach { target ->
+                // 참이면 화면에 머묾
+                assertTrue(viewModel.requestLeave(target))
+                assertNull(viewModel.uiState.value.leaveTarget)
+            }
+
+            response.complete(ApiResult.NetworkError(IllegalStateException()))
+
+            assertTrue(viewModel.requestLeave(CheatSheetLeaveTarget.BACK))
+            assertEquals(CheatSheetLeaveTarget.BACK, viewModel.uiState.value.leaveTarget)
         }
 
     private companion object {

@@ -81,4 +81,49 @@ class DiagnosedDiseaseViewModelTest {
                 assertTrue(viewModel.uiState.value.isLeaveDialogOpen)
             }
         }
+
+    @Test
+    fun inputWhileSaving_isIgnored() =
+        runTest {
+            val viewModel = changedViewModel()
+            viewModel.selectPresence(PresenceAnswer.YES)
+            viewModel.toggleDisease(DISEASE_NAME)
+            viewModel.goNext()
+            val saving = viewModel.uiState.value
+            assertTrue(saving.isSaving)
+
+            viewModel.selectPresence(PresenceAnswer.NO)
+            viewModel.toggleDisease(DISEASE_NAME)
+            viewModel.openAddSheet()
+            viewModel.changeNewDiseaseName("가상 병명")
+            viewModel.addDisease()
+            assertEquals(saving, viewModel.uiState.value)
+
+            response.complete(ApiResult.Success(Unit))
+
+            assertEquals(DiagnosedDiseaseEvent.GoToRecords, viewModel.events.first())
+            assertFalse(viewModel.uiState.value.hasChanges)
+        }
+
+    @Test
+    fun savingWithLeaveDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            val viewModel = changedViewModel()
+            viewModel.requestLeave()
+            val asking = viewModel.uiState.value
+            assertTrue(asking.isLeaveDialogOpen)
+
+            viewModel.goNext()
+            viewModel.skip()
+            assertEquals(asking, viewModel.uiState.value)
+
+            viewModel.dismissLeaveDialog()
+            viewModel.goNext()
+
+            assertTrue(viewModel.uiState.value.isSaving)
+        }
+
+    private companion object {
+        const val DISEASE_NAME = "고혈압"
+    }
 }
