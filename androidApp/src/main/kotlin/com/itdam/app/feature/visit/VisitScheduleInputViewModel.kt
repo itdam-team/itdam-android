@@ -165,10 +165,13 @@ internal class VisitScheduleInputViewModel(
         }
     }
 
-    /** [일정 저장], 병원 또는 진료과와 방문일을 채웠을 때만 저장, 수정 상태면 고친 값으로 바꿈 */
+    /**
+     * [일정 저장], 병원 또는 진료과와 방문일을 채웠을 때만 저장, 수정 상태면 고친 값으로 바꿈
+     * 나가기 확인 팝업이 열려 있으면 저장하지 않음
+     */
     fun save() {
         val state = mutableUiState.value
-        if (!state.canSave) return
+        if (!state.canSave || state.isLeaveDialogOpen) return
         val schedule = state.toSchedule() ?: return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {

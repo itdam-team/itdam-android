@@ -151,10 +151,10 @@ internal class CheatSheetViewModel(
         mutableUiState.update { state -> if (state.isSaving) state else change(state) }
     }
 
-    /** [저장하기], 화면에 남은 질문 · 메모 · 수치를 한 번에 저장 */
+    /** [저장하기], 화면에 남은 질문 · 메모 · 수치를 한 번에 저장, 나가기 확인 팝업이 열려 있으면 저장하지 않음 */
     fun save() {
         val state = mutableUiState.value
-        if (!state.canSave) return
+        if (!state.canSave || state.leaveTarget != null) return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val event =
