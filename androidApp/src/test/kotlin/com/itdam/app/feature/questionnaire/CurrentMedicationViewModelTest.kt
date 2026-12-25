@@ -106,14 +106,22 @@ class CurrentMedicationViewModelTest {
         }
 
     @Test
-    fun open_withoutBundles_showsOnlyAnswersThatStillHold() =
+    fun open_withoutBundles_selectsYesUnlessNoIsSaved() =
         runTest {
             deleteAllBundles()
-            assertNull(viewModel().uiState.value.presence)
-
-            // 약을 모두 지워 [있어요]만 남은 답은 풀어서 보여 줌
+            val unanswered = viewModel()
+            questionnaire.skipItem(QuestionnaireItem.CURRENT_MEDICATION)
+            val skipped = viewModel()
+            // 약을 모두 지워 [있어요] 답만 남은 경우
             questionnaire.saveCurrentMedicationAnswer(PresenceAnswer.YES)
-            assertNull(viewModel().uiState.value.presence)
+            val yesOnly = viewModel()
+
+            listOf(unanswered, skipped, yesOnly).forEach { viewModel ->
+                assertEquals(PresenceAnswer.YES, viewModel.uiState.value.presence)
+                assertFalse(viewModel.uiState.value.canGoNext)
+                // 고친 것이 없으면 묻지 않고 나감
+                assertFalse(viewModel.requestLeave())
+            }
 
             questionnaire.saveCurrentMedicationAnswer(PresenceAnswer.NO)
             assertEquals(PresenceAnswer.NO, viewModel().uiState.value.presence)

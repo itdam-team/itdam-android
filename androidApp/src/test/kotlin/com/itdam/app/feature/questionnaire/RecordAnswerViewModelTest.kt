@@ -60,6 +60,43 @@ class RecordAnswerViewModelTest {
                 selectPresence(PresenceAnswer.NO)
             }
 
+    private fun openedViewModel() =
+        DrugReactionViewModel(
+            questionnaire,
+            QuestionnaireStatusLoader(questionnaire, FakeMedicationBundleRepository(store)),
+        ).apply { start() }
+
+    @Test
+    fun open_selectsYesUnlessNoIsSaved() =
+        runTest {
+            val unanswered = openedViewModel()
+            questionnaire.skipItem(QuestionnaireItem.DRUG_REACTION)
+            val skipped = openedViewModel()
+
+            listOf(unanswered, skipped).forEach { viewModel ->
+                assertEquals(PresenceAnswer.YES, viewModel.uiState.value.presence)
+                assertFalse(viewModel.uiState.value.canGoNext)
+                // 고친 것이 없으면 묻지 않고 나감
+                assertFalse(viewModel.requestLeave())
+            }
+
+            questionnaire.saveDrugReactions(RecordAnswer(PresenceAnswer.NO, emptyList()))
+            assertEquals(PresenceAnswer.NO, openedViewModel().uiState.value.presence)
+        }
+
+    @Test
+    fun choosingNo_asksOnLeaveUntilYesIsChosenAgain() =
+        runTest {
+            val viewModel = openedViewModel()
+
+            viewModel.selectPresence(PresenceAnswer.NO)
+            assertTrue(viewModel.requestLeave())
+            viewModel.dismissLeaveDialog()
+
+            viewModel.selectPresence(PresenceAnswer.YES)
+            assertFalse(viewModel.requestLeave())
+        }
+
     @Test
     fun leavingWhileSavingOrSkipping_isIgnoredUntilItFails() =
         runTest {
