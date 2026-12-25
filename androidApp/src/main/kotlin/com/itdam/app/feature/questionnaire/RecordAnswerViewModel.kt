@@ -176,10 +176,11 @@ internal abstract class RecordAnswerViewModel<T>(
     /**
      * [다음으로], 있나요 답과 카드의 기록 저장
      * 추가하지 않은 입력과 펼친 카드에서 고친 값은 저장하지 않음
+     * 나가기 확인 팝업이 열려 있으면 저장하지 않음
      */
     fun goNext() {
         val state = mutableUiState.value
-        if (!state.canGoNext) return
+        if (!state.canGoNext || state.isLeaveDialogOpen) return
         val presence = state.presence ?: return
         val records = if (presence == PresenceAnswer.YES) state.records.map { it.toRecord() } else emptyList()
         mutableUiState.update { it.copy(isSaving = true) }
@@ -208,9 +209,10 @@ internal abstract class RecordAnswerViewModel<T>(
         }
     }
 
-    /** [건너뛰기], 건너뜀으로 저장하고 뒤 번호의 미응답 항목을 찾음 */
+    /** [건너뛰기], 건너뜀으로 저장하고 뒤 번호의 미응답 항목을 찾음, 나가기 확인 팝업이 열려 있으면 저장하지 않음 */
     fun skip() {
-        if (mutableUiState.value.isSaving) return
+        val state = mutableUiState.value
+        if (state.isSaving || state.isLeaveDialogOpen) return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val event =

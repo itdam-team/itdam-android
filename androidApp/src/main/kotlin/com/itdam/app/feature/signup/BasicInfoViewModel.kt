@@ -66,10 +66,10 @@ internal class BasicInfoViewModel(
         mutableUiState.update { it.copy(isLeaveDialogOpen = false) }
     }
 
-    /** [다음으로], 필수 칸을 채웠을 때만 저장 */
+    /** [다음으로], 필수 칸을 채웠을 때만 저장, 나가기 확인 팝업이 열려 있으면 저장하지 않음 */
     fun submit() {
         val state = mutableUiState.value
-        if (!state.canSubmit) return
+        if (!state.canSubmit || state.isLeaveDialogOpen) return
         val info = state.form.toBasicInfo() ?: return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {

@@ -153,10 +153,10 @@ internal class CurrentMedicationViewModel(
         updateLoaded { state -> state.copy(bundles = state.bundles.filterNot { it.id == bundleId }) }
     }
 
-    /** [다음으로], 고른 답 저장 */
+    /** [다음으로], 고른 답 저장, 나가기 확인 팝업이 열려 있으면 저장하지 않음 */
     fun goNext() {
         val state = mutableUiState.value
-        if (!state.canGoNext) return
+        if (!state.canGoNext || state.isLeaveDialogOpen) return
         val presence = state.presence ?: return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
@@ -176,9 +176,10 @@ internal class CurrentMedicationViewModel(
         }
     }
 
-    /** [건너뛰기], 건너뜀으로 저장 */
+    /** [건너뛰기], 건너뜀으로 저장, 나가기 확인 팝업이 열려 있으면 저장하지 않음 */
     fun skip() {
-        if (mutableUiState.value.isSaving) return
+        val state = mutableUiState.value
+        if (state.isSaving || state.isLeaveDialogOpen) return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val event =

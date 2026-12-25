@@ -110,10 +110,13 @@ internal class DiseaseRecordViewModel(
         updateRecord(diseaseName) { it.copy(treatment = if (it.treatment == treatment) null else treatment) }
     }
 
-    /** [작성 내용 저장], 비워 둔 칸이 있어도 저장하고 병원 이름의 앞뒤 공백은 지움 */
+    /**
+     * [작성 내용 저장], 비워 둔 칸이 있어도 저장하고 병원 이름의 앞뒤 공백은 지움
+     * 나가기 확인 팝업이 열려 있으면 저장하지 않음
+     */
     fun save() {
         val state = mutableUiState.value
-        if (!state.canSave) return
+        if (!state.canSave || state.isLeaveDialogOpen) return
         val records = state.records.map { it.copy(hospitalName = it.hospitalName?.trim()?.ifEmpty { null }) }
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
