@@ -67,7 +67,7 @@ internal abstract class RecordAnswerViewModel<T>(
                 mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
                 return@launch
             }
-            val presence = answer.data.presence.takeIf { it == PresenceAnswer.YES || it == PresenceAnswer.NO }
+            val presence = answer.data.presence.toInitialPresence()
             val records = answer.data.records.map { it.toDraft() }
             mutableUiState.update {
                 it.copy(

@@ -11,7 +11,6 @@ import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.rule.MedicationLimits
-import com.itdam.app.domain.rule.currentMedicationAnswer
 import com.itdam.app.feature.medication.CapturedEnvelope
 import com.itdam.app.feature.medication.MedicationRegisterHost
 import kotlinx.coroutines.Job
@@ -58,18 +57,14 @@ internal class CurrentMedicationViewModel(
                     mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
                     return@launch
                 }
-                val presence =
-                    if (bundles.data.isNotEmpty()) {
-                        PresenceAnswer.YES
-                    } else {
-                        currentMedicationAnswer(answer.data, bundles.data).takeIf { it == PresenceAnswer.YES || it == PresenceAnswer.NO }
-                    }
+                val presence = if (bundles.data.isNotEmpty()) PresenceAnswer.YES else answer.data.toInitialPresence()
                 mutableUiState.update {
                     it.copy(
                         loadState = LoadState.Loaded,
                         presence = presence,
                         savedPresence = presence,
                         bundles = bundles.data,
+                        hadBundles = bundles.data.isNotEmpty(),
                         today = timeProvider.today(),
                     )
                 }
@@ -137,6 +132,7 @@ internal class CurrentMedicationViewModel(
             it.copy(
                 bundleName = "",
                 bundles = it.bundles + bundle,
+                hadBundles = true,
                 presence = PresenceAnswer.YES,
                 savedPresence = PresenceAnswer.YES,
             )
