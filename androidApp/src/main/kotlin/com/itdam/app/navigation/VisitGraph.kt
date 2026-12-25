@@ -55,7 +55,8 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
                     navController.replace(entry, VisitScheduleDoneRoute(visitId))
                 }
             },
-            onUpdatedOrDeleted = { navController.navigateOrReturn(VisitListRoute) },
+            // 03-01을 새로 열면 03-01의 [뒤로] 직후 들어온 경우 저장을 마친 화면이 아래에 남아, 닫고 들어온 화면으로 돌아감
+            onUpdatedOrDeleted = { navController.leave(entry) },
             onBack = { navController.leave(entry) },
             editingVisitId = route.editingVisitId,
         )
@@ -99,7 +100,8 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
             visitId = route.visitId,
             showsDelete = route.fromPastVisit,
             onSaved = { navController.navigateOrReturn(VisitDoneRoute) },
-            onDeleted = { navController.navigateOrReturn(VisitListRoute) },
+            // 일정 입력의 수정 · 삭제와 같게, 삭제를 마친 화면이 아래에 남지 않도록 닫고 들어온 화면으로 돌아감
+            onDeleted = { navController.leave(entry) },
             onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
             // 화면정의서 03-09: [×]는 진료 흐름을 닫고 홈, [뒤로]는 들어온 화면
             onClose = { navController.navigateToHome() },
