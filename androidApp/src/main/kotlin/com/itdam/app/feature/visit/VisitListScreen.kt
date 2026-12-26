@@ -1,7 +1,8 @@
 package com.itdam.app.feature.visit
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,9 +27,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -48,6 +49,7 @@ import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamTabChip
 import com.itdam.app.designsystem.component.ItdamTopBar
+import com.itdam.app.designsystem.component.pressColorClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.model.VisitCardStatus
@@ -308,14 +310,20 @@ private fun CompletedTag() {
 /** 다가오는 진료 카드 오른쪽 위 [일정 변경], 달력 아이콘과 회색 바탕 */
 @Composable
 private fun EditScheduleButton(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(ItdamTheme.radius.sm)
+    val colors = ItdamTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
     // 보이는 크기는 High fi대로 두고 누르는 영역은 Compose가 최소 크기까지 넓혀 받음 (ComponentDefaults와 같은 방식)
     Row(
         modifier =
             Modifier
-                .clip(shape)
-                .background(ItdamTheme.colors.bgCanvas, shape)
-                .clickable(role = Role.Button, onClick = onClick)
+                .pressColorClickable(
+                    shape = RoundedCornerShape(ItdamTheme.radius.sm),
+                    color = colors.bgCanvas,
+                    pressedColor = colors.bgSurfaceSubtle,
+                    onClick = onClick,
+                    interactionSource = interactionSource,
+                )
                 // High fi 위아래 7 · 좌우 15를 디자인 시스템 sm · lg로 맞춤
                 .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -324,10 +332,14 @@ private fun EditScheduleButton(onClick: () -> Unit) {
         Icon(
             painter = painterResource(R.drawable.ic_calendar),
             contentDescription = null,
-            tint = ItdamTheme.colors.iconSecondary,
+            tint = if (isPressed) colors.textSecondary else colors.iconSecondary,
             modifier = Modifier.size(EditIconSize),
         )
-        Text(text = EDIT_SCHEDULE_TEXT, style = ItdamTheme.typography.semiBold12, color = ItdamTheme.colors.textTertiary)
+        Text(
+            text = EDIT_SCHEDULE_TEXT,
+            style = ItdamTheme.typography.semiBold12,
+            color = if (isPressed) colors.textSecondary else colors.textTertiary,
+        )
     }
 }
 

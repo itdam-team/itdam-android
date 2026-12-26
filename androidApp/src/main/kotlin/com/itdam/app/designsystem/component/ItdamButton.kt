@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,8 +45,7 @@ private val PrimaryDisabledContainer = ItdamPalette.primary100
 
 /**
  * 디자인 시스템 버튼, [type]별 기본 · 눌림 · 비활성 모양 표시
- * Secondary · Text의 눌림 모양은 디자인 시스템 색으로 그리고 물결 효과를 쓰지 않음
- * Primary는 피그마의 눌림 색이 기본과 같고 Inverse는 눌림 색이 없어 물결 효과로 눌림 표시
+ * 눌림 모양은 디자인 시스템 색으로 그리고 물결 효과를 쓰지 않음
  * [size]가 Small이면 보이는 크기만 작아지고 누르는 영역은 48dp 유지
  */
 @Composable
@@ -63,8 +61,6 @@ internal fun ItdamButton(
     val isPressed by interactionSource.collectIsPressedAsState()
     val colors = buttonColors(type = type, enabled = enabled, isPressed = isPressed, theme = ItdamTheme.colors)
     val shape = RoundedCornerShape(if (size == ItdamButtonSize.Small) ItdamTheme.radius.sm else ItdamTheme.radius.md)
-    val hasRipple = type == ItdamButtonType.Primary || type == ItdamButtonType.Inverse
-    val indication = if (hasRipple) ripple(color = colors.content) else null
 
     Box(
         modifier =
@@ -81,7 +77,7 @@ internal fun ItdamButton(
                     if (colors.border == null) Modifier else Modifier.border(SecondaryBorderWidth, colors.border, shape),
                 ).clickable(
                     interactionSource = interactionSource,
-                    indication = indication,
+                    indication = null,
                     enabled = enabled,
                     role = Role.Button,
                     onClick = onClick,
@@ -111,7 +107,8 @@ private data class ButtonColors(
 
 // 피그마 디자인 시스템 프레임의 버튼 9개(종류 3 × 상태 3) 색을 그대로 옮김
 // Primary의 꺼진 바탕만 High fi 화면을 따라 옅은 브랜드 색
-// Inverse는 디자인 시스템 프레임에 없어 High fi 팝업의 색을 쓰고, 꺼진 색은 검정 추가 버튼과 같게 둠
+// Primary · Inverse의 눌림 색은 피그마 Component의 파랑 · 검정 버튼 Pressed 값
+// Inverse의 기본 색은 High fi 팝업의 색을 쓰고, 꺼진 색은 검정 추가 버튼과 같게 둠
 private fun buttonColors(
     type: ItdamButtonType,
     enabled: Boolean,
@@ -121,7 +118,12 @@ private fun buttonColors(
     when (type) {
         ItdamButtonType.Primary -> {
             ButtonColors(
-                container = if (enabled) theme.bgBrand else PrimaryDisabledContainer,
+                container =
+                    when {
+                        !enabled -> PrimaryDisabledContainer
+                        isPressed -> theme.bgBrandPressed
+                        else -> theme.bgBrand
+                    },
                 content = theme.textOnColor,
             )
         }
@@ -144,7 +146,12 @@ private fun buttonColors(
 
         ItdamButtonType.Inverse -> {
             ButtonColors(
-                container = if (enabled) theme.bgInverse else theme.bgCanvas,
+                container =
+                    when {
+                        !enabled -> theme.bgCanvas
+                        isPressed -> InversePressedColor
+                        else -> theme.bgInverse
+                    },
                 content = if (enabled) theme.textOnColor else theme.textTertiary,
             )
         }

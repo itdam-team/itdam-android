@@ -1,9 +1,7 @@
 package com.itdam.app.feature.visit
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,9 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +53,7 @@ import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.pressColorClickable
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.MedicationChange
@@ -328,9 +325,7 @@ private fun RegisterMedicationButton(onClick: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = MinTouchSize)
-                .clip(shape)
-                .clickable(role = Role.Button, onClick = onClick)
-                .background(colors.bgSurface, shape)
+                .pressColorClickable(shape = shape, color = colors.bgSurface, pressedColor = colors.bgBrandSubtle, onClick = onClick)
                 .border(BorderWidth, colors.borderBrand, shape)
                 .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically,

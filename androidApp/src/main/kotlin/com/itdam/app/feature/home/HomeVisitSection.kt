@@ -2,7 +2,6 @@ package com.itdam.app.feature.home
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,16 +23,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.itdam.app.R
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
+import com.itdam.app.designsystem.component.InversePressedColor
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.pressColorClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.model.VisitCardStatus
@@ -133,23 +132,25 @@ private fun VisitCardItem(
     }
 }
 
-/** 홈 카드 안의 꽉 찬 버튼, 흰 글자와 왼쪽 아이콘(있으면) */
+/** 홈 카드 안의 꽉 찬 버튼, [isPrimary]면 파랑 · 아니면 검정 바탕에 흰 글자와 왼쪽 아이콘(있으면) */
 @Composable
 internal fun HomeCardButton(
     text: String,
-    containerColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isPrimary: Boolean = false,
     iconRes: Int? = null,
 ) {
-    val shape = RoundedCornerShape(ItdamTheme.radius.md)
     Row(
         modifier =
             modifier
                 .heightIn(min = MinTouchSize)
-                .background(containerColor, shape)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.sm),
+                .pressColorClickable(
+                    shape = RoundedCornerShape(ItdamTheme.radius.md),
+                    color = if (isPrimary) ItdamTheme.colors.bgBrand else ItdamTheme.colors.bgInverse,
+                    pressedColor = if (isPrimary) ItdamTheme.colors.bgBrandPressed else InversePressedColor,
+                    onClick = onClick,
+                ).padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -187,7 +188,6 @@ private fun NoVisitCard(
     ) {
         HomeCardButton(
             text = ADD_VISIT_TEXT,
-            containerColor = ItdamTheme.colors.bgInverse,
             onClick = onAddVisit,
             iconRes = R.drawable.ic_calendar_outline,
             modifier = Modifier.fillMaxWidth(),

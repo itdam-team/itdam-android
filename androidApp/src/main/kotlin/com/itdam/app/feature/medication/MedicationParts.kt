@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -37,6 +36,7 @@ import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamInfoTag
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.pressColorClickable
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.MedicationInput
@@ -172,10 +172,13 @@ internal fun MedicationAddButton(
             modifier
                 .fillMaxWidth()
                 .heightIn(min = MinTouchSize)
-                .clip(shape)
-                .background(colors.bgSurface, shape)
-                .border(BorderWidth, if (enabled) colors.borderBrand else colors.borderDefault, shape)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .pressColorClickable(
+                    shape = shape,
+                    color = colors.bgSurface,
+                    pressedColor = colors.bgBrandSubtle,
+                    onClick = onClick,
+                    enabled = enabled,
+                ).border(BorderWidth, if (enabled) colors.borderBrand else colors.borderDefault, shape)
                 .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,

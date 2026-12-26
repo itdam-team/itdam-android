@@ -289,7 +289,6 @@ private fun NoVisitContent(
             Spacer(modifier = Modifier.height(spacing.xl))
             HomeCardButton(
                 text = ADD_SCHEDULE_TEXT,
-                containerColor = ItdamTheme.colors.bgInverse,
                 onClick = onAddSchedule,
                 iconRes = R.drawable.ic_calendar_outline,
                 // High fi 좌우 39.5를 화면 여백 xl에 xl을 더해 맞춤

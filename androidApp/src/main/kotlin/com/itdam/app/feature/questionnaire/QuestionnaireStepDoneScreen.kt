@@ -2,8 +2,8 @@ package com.itdam.app.feature.questionnaire
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,11 +26,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -41,6 +40,7 @@ import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.pressColorClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.QuestionnaireItem
 import org.koin.compose.viewmodel.koinViewModel
@@ -177,19 +177,28 @@ private fun StepDoneButtons(
 /** [체크리스트로 돌아가기], 버튼 줄의 [건너뛰기]와 같은 옅은 회색 바탕 · 회색 글자 (High fi 단계 완료 기준) */
 @Composable
 private fun BackToChecklistButton(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(ItdamTheme.radius.md)
+    val colors = ItdamTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
     Box(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = MinTouchSize)
-                .clip(shape)
-                .background(ItdamTheme.colors.bgCanvas, shape)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(ItdamTheme.spacing.lg),
+                .pressColorClickable(
+                    shape = RoundedCornerShape(ItdamTheme.radius.md),
+                    color = colors.bgCanvas,
+                    pressedColor = colors.bgSurfaceSubtle,
+                    onClick = onClick,
+                    interactionSource = interactionSource,
+                ).padding(ItdamTheme.spacing.lg),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = BACK_TO_CHECKLIST, style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textTertiary)
+        Text(
+            text = BACK_TO_CHECKLIST,
+            style = ItdamTheme.typography.semiBold16,
+            color = if (isPressed) colors.textSecondary else colors.textTertiary,
+        )
     }
 }
 

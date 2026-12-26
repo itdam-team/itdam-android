@@ -370,7 +370,6 @@ internal fun NoMedicationContent(onRegister: () -> Unit) {
         Spacer(modifier = Modifier.height(ItdamTheme.spacing.lg))
         HomeCardButton(
             text = REGISTER_TEXT,
-            containerColor = ItdamTheme.colors.bgInverse,
             onClick = onRegister,
             modifier = Modifier.fillMaxWidth(),
         )

@@ -1,7 +1,7 @@
 package com.itdam.app.designsystem.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -17,10 +17,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
@@ -62,7 +62,7 @@ internal fun ItdamBottomButtonRow(
     }
 }
 
-/** 버튼 줄 왼쪽의 작은 [건너뛰기] 버튼, 옅은 회색 바탕에 회색 글자, 꺼지면 흐린 글자 */
+/** 버튼 줄 왼쪽의 작은 [건너뛰기] 버튼, 옅은 회색 바탕에 회색 글자, 누르면 둘 다 한 단계 진해지고 꺼지면 흐린 글자 */
 @Composable
 private fun SkipButton(
     text: String,
@@ -70,14 +70,21 @@ private fun SkipButton(
     enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(ItdamTheme.radius.md)
+    val colors = ItdamTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
     Box(
         modifier =
             modifier
                 .heightIn(min = MinTouchSize)
-                .clip(shape)
-                .background(ItdamTheme.colors.bgCanvas, shape)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .pressColorClickable(
+                    shape = RoundedCornerShape(ItdamTheme.radius.md),
+                    color = colors.bgCanvas,
+                    pressedColor = colors.bgSurfaceSubtle,
+                    onClick = onClick,
+                    enabled = enabled,
+                    interactionSource = interactionSource,
+                )
                 // 높이를 Large 버튼과 같게 하려고 같은 안쪽 여백 lg를 씀
                 .padding(ItdamTheme.spacing.lg),
         contentAlignment = Alignment.Center,
@@ -85,7 +92,12 @@ private fun SkipButton(
         Text(
             text = text,
             style = ItdamTheme.typography.semiBold16,
-            color = if (enabled) ItdamTheme.colors.textTertiary else ItdamTheme.colors.textDisabled,
+            color =
+                when {
+                    !enabled -> colors.textDisabled
+                    isPressed -> colors.textSecondary
+                    else -> colors.textTertiary
+                },
         )
     }
 }
