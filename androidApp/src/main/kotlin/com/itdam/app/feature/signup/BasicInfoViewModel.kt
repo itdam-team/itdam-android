@@ -50,13 +50,13 @@ internal class BasicInfoViewModel(
     }
 
     /**
-     * [뒤로], 입력이 있으면 나가기 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓
+     * [뒤로], 저장하지 않은 입력이 있으면 나가기 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓
      * 저장 중에 나가면 저장이 취소될 수 있어, 팝업 없이 참을 돌려주고 화면에 머묾
      */
     fun requestLeave(): Boolean {
         val state = mutableUiState.value
         if (state.isSaving) return true
-        if (!state.hasInput) return false
+        if (!state.hasUnsavedChanges) return false
         mutableUiState.update { it.copy(isLeaveDialogOpen = true) }
         return true
     }
@@ -75,8 +75,14 @@ internal class BasicInfoViewModel(
         viewModelScope.launch {
             val event =
                 when (signupRepository.saveBasicInfo(info)) {
-                    is ApiResult.Success -> BasicInfoEvent.Saved
-                    else -> BasicInfoEvent.SaveFailed
+                    is ApiResult.Success -> {
+                        mutableUiState.update { it.copy(savedForm = it.form) }
+                        BasicInfoEvent.Saved
+                    }
+
+                    else -> {
+                        BasicInfoEvent.SaveFailed
+                    }
                 }
             mutableUiState.update { it.copy(isSaving = false) }
             eventChannel.send(event)

@@ -20,6 +20,7 @@ import com.itdam.app.feature.medication.CapturedEnvelope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -106,14 +107,22 @@ class CurrentMedicationViewModelTest {
         }
 
     @Test
-    fun open_withoutBundles_showsOnlyAnswersThatStillHold() =
+    fun open_withoutBundles_selectsYesUnlessNoIsSaved() =
         runTest {
             deleteAllBundles()
-            assertNull(viewModel().uiState.value.presence)
-
-            // 약을 모두 지워 [있어요]만 남은 답은 풀어서 보여 줌
+            val unanswered = viewModel()
+            questionnaire.skipItem(QuestionnaireItem.CURRENT_MEDICATION)
+            val skipped = viewModel()
+            // 약을 모두 지워 [있어요] 답만 남은 경우
             questionnaire.saveCurrentMedicationAnswer(PresenceAnswer.YES)
-            assertNull(viewModel().uiState.value.presence)
+            val yesOnly = viewModel()
+
+            listOf(unanswered, skipped, yesOnly).forEach { viewModel ->
+                assertEquals(PresenceAnswer.YES, viewModel.uiState.value.presence)
+                assertFalse(viewModel.uiState.value.canGoNext)
+                // 고친 것이 없으면 묻지 않고 나감
+                assertFalse(viewModel.requestLeave())
+            }
 
             questionnaire.saveCurrentMedicationAnswer(PresenceAnswer.NO)
             assertEquals(PresenceAnswer.NO, viewModel().uiState.value.presence)
@@ -430,5 +439,46 @@ class CurrentMedicationViewModelTest {
             viewModel.goNext()
 
             assertEquals(CurrentMedicationEvent.Saved, viewModel.events.first())
+        }
+
+    @Test
+    fun savingWithClearDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            // 저장과 건너뛰기를 처리하는 동안에 머무는 저장소
+            val slowRepository =
+                object : QuestionnaireRepository by questionnaire {
+                    override suspend fun saveCurrentMedicationAnswer(presence: PresenceAnswer): ApiResult<Unit> = awaitCancellation()
+
+                    override suspend fun skipItem(item: QuestionnaireItem): ApiResult<Unit> = awaitCancellation()
+                }
+            val viewModel = viewModel(questionnaireRepository = slowRepository)
+            viewModel.selectPresence(PresenceAnswer.NO)
+            val asking = viewModel.uiState.value
+            assertTrue(asking.isClearDialogOpen)
+
+            viewModel.goNext()
+            viewModel.skip()
+            assertEquals(asking, viewModel.uiState.value)
+
+            viewModel.dismissClearBundles()
+            viewModel.goNext()
+
+            assertTrue(viewModel.uiState.value.isSaving)
+        }
+
+    @Test
+    fun bundleNameWhileSaving_isIgnored() =
+        runTest {
+            val slowRepository =
+                object : QuestionnaireRepository by questionnaire {
+                    override suspend fun saveCurrentMedicationAnswer(presence: PresenceAnswer): ApiResult<Unit> = awaitCancellation()
+                }
+            val viewModel = viewModel(questionnaireRepository = slowRepository)
+            viewModel.goNext()
+            assertTrue(viewModel.uiState.value.isSaving)
+
+            viewModel.changeBundleName("저장 중에 적은 이름")
+
+            assertEquals("", viewModel.uiState.value.bundleName)
         }
 }

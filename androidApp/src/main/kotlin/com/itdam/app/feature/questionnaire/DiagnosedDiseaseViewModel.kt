@@ -45,7 +45,7 @@ internal class DiagnosedDiseaseViewModel(
                     val names = result.data.records.map { it.diseaseName }
                     val answer =
                         DiagnosedDiseaseAnswer(
-                            presence = result.data.presence.takeIf { it == PresenceAnswer.YES || it == PresenceAnswer.NO },
+                            presence = result.data.presence.toInitialPresence(),
                             customDiseases = names.filterNot { it in PresetDiseases },
                             selectedDiseases = names.toSet(),
                         )

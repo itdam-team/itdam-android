@@ -132,6 +132,21 @@ class BasicInfoViewModelTest {
             assertEquals(BasicInfoEvent.Saved, viewModel.events.first())
         }
 
+    @Test
+    fun leavingAfterSaving_asksOnlyWhenChangedAgain() =
+        runTest {
+            val viewModel = filledViewModel(repository)
+            viewModel.submit()
+            assertEquals(BasicInfoEvent.Saved, viewModel.events.first())
+
+            // 다음 화면에서 돌아와 고치지 않고 나감
+            assertFalse(viewModel.requestLeave())
+
+            viewModel.changeForm { it.copy(name = "다시 고친 이름") }
+            assertTrue(viewModel.requestLeave())
+            assertTrue(viewModel.uiState.value.isLeaveDialogOpen)
+        }
+
     private fun filledViewModel(signupRepository: SignupRepository) =
         BasicInfoViewModel(signupRepository, timeProvider).apply {
             changeForm { it.copy(name = "가상 이름", gender = Gender.FEMALE) }

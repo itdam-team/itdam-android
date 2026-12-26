@@ -54,12 +54,12 @@ internal class BasicInfoEditViewModel(
 
     /** 이름 · 성별 · 혈액형 칸 입력, [change]를 최신 값에 적용 */
     fun changeForm(change: (BasicInfoForm) -> BasicInfoForm) {
-        mutableUiState.update { it.copy(form = change(it.form)) }
+        updateInput { it.copy(form = change(it.form)) }
     }
 
     /** 생년월일 칸을 눌러 달력을 엶 */
     fun openCalendar() {
-        mutableUiState.update { it.copy(isCalendarOpen = true) }
+        updateInput { it.copy(isCalendarOpen = true) }
     }
 
     /** [닫기]나 바깥을 눌러 달력을 닫음, 생년월일은 그대로 */
@@ -69,7 +69,7 @@ internal class BasicInfoEditViewModel(
 
     /** 달력의 [선택 완료], 오늘 뒤 날짜는 넣지 않음 */
     fun selectBirthDate(date: LocalDate) {
-        mutableUiState.update { state ->
+        updateInput { state ->
             if (date > state.today) state else state.copy(form = state.form.copy(birthDate = date), isCalendarOpen = false)
         }
     }
@@ -111,13 +111,17 @@ internal class BasicInfoEditViewModel(
         submit(success = BasicInfoEditEvent.SignedOut, failure = BasicInfoEditEvent.WithdrawFailed) { authRepository.withdraw() }
     }
 
-    /** [저장하기], 필수 칸이 채워졌을 때만 저장 */
+    /** [저장하기], 필수 칸이 채워졌을 때만 저장, 확인 팝업이 열려 있으면 저장하지 않음 */
     fun save() {
-        if (!mutableUiState.value.canSave) return
-        val info =
-            mutableUiState.value.form
-                .toBasicInfo() ?: return
+        val state = mutableUiState.value
+        if (!state.canSave || state.isAnyDialogOpen) return
+        val info = state.form.toBasicInfo() ?: return
         submit(success = BasicInfoEditEvent.Saved, failure = BasicInfoEditEvent.SaveFailed) { signupRepository.saveBasicInfo(info) }
+    }
+
+    // 저장 중에 고친 값은 저장되지 않으므로, 저장이나 로그아웃 · 탈퇴가 끝날 때까지 입력을 받지 않음
+    private fun updateInput(change: (BasicInfoEditUiState) -> BasicInfoEditUiState) {
+        mutableUiState.update { state -> if (state.isSaving) state else change(state) }
     }
 
     // 성공하면 화면을 떠날 때까지 저장 중으로 두어 두 번 처리되지 않게 하고, 실패하면 다시 누를 수 있게 켬

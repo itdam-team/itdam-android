@@ -16,6 +16,7 @@ import com.itdam.app.domain.rule.VitalsInputProblem
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -331,6 +332,77 @@ class VisitSummaryViewModelTest {
             // 고친 것이 없으면 묻지 않고 나감
             assertFalse(deleting.requestLeave(VisitSummaryLeaveTarget.BACK))
         }
+
+    @Test
+    fun inputWhileSaving_isIgnored() =
+        runTest {
+            val viewModel = savingNeverEndsViewModel()
+            viewModel.changeHeardExplanation("용량 그대로")
+            viewModel.requestSave()
+            val saving = viewModel.uiState.value
+            assertTrue(saving.isSaving)
+
+            viewModel.changeHeardExplanation("저장 중에 고친 설명")
+            viewModel.changeVitals { it.withSystolic("140") }
+            MedicationChange.entries.forEach(viewModel::toggleMedicationChange)
+            viewModel.toggleNextVisit(NextVisitAnswer.entries.first())
+            viewModel.selectNextVisitDate(nextDate)
+            viewModel.selectNextVisitTime(LocalTime(hour = 10, minute = 0))
+            viewModel.toggleTimeChips()
+            viewModel.changeNextVisitPrepNote("저장 중에 적은 준비물")
+            viewModel.openCalendar()
+            viewModel.requestDelete()
+
+            assertEquals(saving, viewModel.uiState.value)
+        }
+
+    @Test
+    fun saveWithLeaveDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            val viewModel = savingNeverEndsViewModel()
+            viewModel.changeHeardExplanation("용량 그대로")
+            viewModel.requestLeave(VisitSummaryLeaveTarget.BACK)
+            val asking = viewModel.uiState.value
+            assertEquals(VisitSummaryLeaveTarget.BACK, asking.leaveTarget)
+
+            viewModel.requestSave()
+            viewModel.confirmEnd()
+            assertEquals(asking, viewModel.uiState.value)
+
+            viewModel.dismissLeaveDialog()
+            viewModel.requestSave()
+
+            assertTrue(viewModel.uiState.value.isSaving)
+        }
+
+    @Test
+    fun saveWithDeleteDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            val viewModel = savingNeverEndsViewModel()
+            viewModel.requestDelete()
+            val asking = viewModel.uiState.value
+            assertTrue(asking.isDeleteDialogOpen)
+
+            viewModel.requestSave()
+            assertEquals(asking, viewModel.uiState.value)
+
+            viewModel.dismissDeleteDialog()
+            viewModel.requestSave()
+
+            assertTrue(viewModel.uiState.value.isSaving)
+        }
+
+    // 저장을 처리하는 동안에 머무는 화면
+    private fun savingNeverEndsViewModel(): VisitSummaryViewModel {
+        val slowRepository =
+            object : VisitRepository by repository {
+                override suspend fun saveVisitSummary(
+                    visitId: String,
+                    summary: VisitSummary,
+                ): ApiResult<Unit> = awaitCancellation()
+            }
+        return VisitSummaryViewModel(visitId = SUMMARIZED_VISIT_ID, visitRepository = slowRepository, timeProvider = timeProvider)
+    }
 
     private companion object {
         const val SUMMARIZED_VISIT_ID = "sample-visit-past-1"

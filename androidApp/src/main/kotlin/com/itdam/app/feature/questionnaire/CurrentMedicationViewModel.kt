@@ -11,7 +11,6 @@ import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.rule.MedicationLimits
-import com.itdam.app.domain.rule.currentMedicationAnswer
 import com.itdam.app.feature.medication.CapturedEnvelope
 import com.itdam.app.feature.medication.MedicationRegisterHost
 import kotlinx.coroutines.Job
@@ -58,18 +57,14 @@ internal class CurrentMedicationViewModel(
                     mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
                     return@launch
                 }
-                val presence =
-                    if (bundles.data.isNotEmpty()) {
-                        PresenceAnswer.YES
-                    } else {
-                        currentMedicationAnswer(answer.data, bundles.data).takeIf { it == PresenceAnswer.YES || it == PresenceAnswer.NO }
-                    }
+                val presence = if (bundles.data.isNotEmpty()) PresenceAnswer.YES else answer.data.toInitialPresence()
                 mutableUiState.update {
                     it.copy(
                         loadState = LoadState.Loaded,
                         presence = presence,
                         savedPresence = presence,
                         bundles = bundles.data,
+                        hadBundles = bundles.data.isNotEmpty(),
                         today = timeProvider.today(),
                     )
                 }
@@ -118,8 +113,9 @@ internal class CurrentMedicationViewModel(
         mutableUiState.update { it.copy(isClearDialogOpen = false) }
     }
 
-    /** 묶음 이름 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
+    /** 묶음 이름 칸 입력, 최대 글자 수를 넘는 글자는 받지 않고 저장 중에는 바꾸지 않음 */
     fun changeBundleName(name: String) {
+        if (mutableUiState.value.isSaving) return
         mutableUiState.update { it.copy(bundleName = name.take(MedicationLimits.BUNDLE_NAME_MAX_LENGTH)) }
     }
 
@@ -137,6 +133,7 @@ internal class CurrentMedicationViewModel(
             it.copy(
                 bundleName = "",
                 bundles = it.bundles + bundle,
+                hadBundles = true,
                 presence = PresenceAnswer.YES,
                 savedPresence = PresenceAnswer.YES,
             )
@@ -153,10 +150,10 @@ internal class CurrentMedicationViewModel(
         updateLoaded { state -> state.copy(bundles = state.bundles.filterNot { it.id == bundleId }) }
     }
 
-    /** [다음으로], 고른 답 저장, 나가기 확인 팝업이 열려 있으면 저장하지 않음 */
+    /** [다음으로], 고른 답 저장, 확인 팝업이 열려 있으면 저장하지 않음 */
     fun goNext() {
         val state = mutableUiState.value
-        if (!state.canGoNext || state.isLeaveDialogOpen) return
+        if (!state.canGoNext || state.isAnyDialogOpen) return
         val presence = state.presence ?: return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
@@ -176,10 +173,10 @@ internal class CurrentMedicationViewModel(
         }
     }
 
-    /** [건너뛰기], 건너뜀으로 저장, 나가기 확인 팝업이 열려 있으면 저장하지 않음 */
+    /** [건너뛰기], 건너뜀으로 저장, 확인 팝업이 열려 있으면 저장하지 않음 */
     fun skip() {
         val state = mutableUiState.value
-        if (state.isSaving || state.isLeaveDialogOpen) return
+        if (state.isSaving || state.isAnyDialogOpen) return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val event =

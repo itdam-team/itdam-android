@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -38,10 +39,13 @@ import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -50,9 +54,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.itdam.app.R
+import com.itdam.app.designsystem.component.DragSheetState
 import com.itdam.app.designsystem.component.ItdamFabButton
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
+import kotlin.math.roundToInt
 
 /** 02-02 추가 메뉴의 버튼 하나, 아이콘과 이름 */
 internal class AddMenuItem(
@@ -122,6 +128,39 @@ internal fun HomeBottomBar(
         }
     }
 }
+
+/**
+ * 건강 카드 시트가 올라오는 동안 시트의 위 끝에 걸쳐 함께 올라가며 흐려지는 [+], 시트가 내려오면 반대로 나타남
+ * 시트보다 위에 그려야 가려지지 않아 [HomeBottomBar]의 [+]와 따로 두고, 누르거나 화면 읽기로 고를 수 없음
+ */
+@Composable
+internal fun FadingAddButton(
+    sheetState: DragSheetState,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.fillMaxSize().clearAndSetSemantics {}, contentAlignment = Alignment.TopCenter) {
+        ItdamFabButton(
+            description = null,
+            onClick = null,
+            size = AddButtonSize,
+            modifier =
+                Modifier
+                    .centerOnSheetTop(sheetState)
+                    .graphicsLayer { alpha = 1f - (sheetState.progress / ADD_BUTTON_FADE_END).coerceAtMost(1f) }
+                    // 흐려지는 동안 버튼 밖의 그림자가 잘리지 않도록 그리는 자리를 넓힘
+                    .padding(AddButtonShadowSpace),
+        )
+    }
+}
+
+/** 버튼의 가운데가 시트의 위 끝에 오도록 둠 */
+private fun Modifier.centerOnSheetTop(sheetState: DragSheetState): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        layout(placeable.width, constraints.maxHeight) {
+            placeable.place(x = 0, y = (constraints.maxHeight - sheetState.visibleHeight - placeable.height / 2f).roundToInt())
+        }
+    }
 
 /** 02-02 추가 메뉴의 흰 버튼, 위에 아이콘 · 아래에 이름 */
 @Composable
@@ -233,6 +272,12 @@ private val BarHorizontalPadding = 28.dp
 
 // [+]의 크기, 홈 High fi 값
 private val AddButtonSize = 51.dp
+
+// 시트가 올라오는 거리 가운데 [+]가 완전히 사라지는 지점, 접힘 0 · 펼침 1
+private const val ADD_BUTTON_FADE_END = 0.25f
+
+// [+]의 그림자가 번지는 거리(흐림 13 + 아래로 5)보다 넓은 여백
+private val AddButtonShadowSpace = 24.dp
 
 // 02-02 메뉴 버튼, High fi 값 (좌우 36은 간격 토큰 20 + 16, 위 32는 20 + 12, 아래 24는 20 + 4)
 private val MenuRowHorizontalPadding = 36.dp

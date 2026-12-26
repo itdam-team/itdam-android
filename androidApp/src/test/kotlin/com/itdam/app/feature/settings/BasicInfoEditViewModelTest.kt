@@ -17,6 +17,7 @@ import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -211,4 +212,63 @@ class BasicInfoEditViewModelTest {
 
         assertEquals(LoadState.Loaded, viewModel.uiState.value.loadState)
     }
+
+    @Test
+    fun inputWhileSaving_isIgnored() =
+        runTest {
+            val viewModel = viewModel(signupRepository = neverRespondingRepository())
+            viewModel.changeForm { it.copy(name = "가상 이름") }
+            viewModel.save()
+            val saving = viewModel.uiState.value
+            assertTrue(saving.isSaving)
+
+            viewModel.changeForm { it.copy(name = "저장 중에 고친 이름") }
+            viewModel.selectBirthDate(LocalDate(year = 1990, month = 2, day = 3))
+            viewModel.openCalendar()
+
+            assertEquals(saving, viewModel.uiState.value)
+        }
+
+    @Test
+    fun saveWithLeaveDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            val viewModel = viewModel(signupRepository = neverRespondingRepository())
+            viewModel.changeForm { it.copy(name = "가상 이름") }
+            viewModel.requestLeave()
+            val asking = viewModel.uiState.value
+            assertTrue(asking.isLeaveDialogOpen)
+
+            viewModel.save()
+            assertEquals(asking, viewModel.uiState.value)
+
+            viewModel.dismissLeaveDialog()
+            viewModel.save()
+
+            assertTrue(viewModel.uiState.value.isSaving)
+        }
+
+    @Test
+    fun saveWithAccountDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            AccountDialog.entries.forEach { dialog ->
+                val viewModel = viewModel(signupRepository = neverRespondingRepository())
+                viewModel.requestAccountAction(dialog)
+                val asking = viewModel.uiState.value
+                assertEquals(dialog, asking.accountDialog)
+
+                viewModel.save()
+                assertEquals(asking, viewModel.uiState.value)
+
+                viewModel.dismissAccountDialog()
+                viewModel.save()
+
+                assertTrue(viewModel.uiState.value.isSaving)
+            }
+        }
+
+    // 저장을 처리하는 동안에 머무는 저장소
+    private fun neverRespondingRepository() =
+        object : SignupRepository by signup {
+            override suspend fun saveBasicInfo(info: BasicInfo): ApiResult<Unit> = awaitCancellation()
+        }
 }
