@@ -9,6 +9,7 @@ import com.itdam.app.domain.model.NotificationKind
 import com.itdam.app.domain.model.NotificationSettings
 import com.itdam.app.domain.model.ReceivedNotification
 import com.itdam.app.domain.repository.NotificationRepository
+import com.itdam.app.domain.rule.MedicationReminderTimes
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -47,7 +48,7 @@ public class FakeNotificationRepository(
         val medications =
             medicationSampleDays.flatMap { daysAgo ->
                 val date = today.minus(daysAgo, DateTimeUnit.DAY)
-                medicationTimes.map { (slot, time) -> medicationNotification(date, slot, time) }
+                MedicationReminderTimes.map { (slot, time) -> medicationNotification(date, slot, time) }
             }
         val visits = visitSampleDays.map { daysAgo -> visitNotification(today.minus(daysAgo, DateTimeUnit.DAY)) }
         return ApiResult.Success((medications + visits).filter { it.sentAt <= timeProvider.now() }.sortedByDescending { it.sentAt })
@@ -78,17 +79,10 @@ public class FakeNotificationRepository(
         )
 }
 
-private val medicationTimes =
-    mapOf(
-        MedicationTimeSlot.MORNING to LocalTime(hour = 8, minute = 0),
-        MedicationTimeSlot.LUNCH to LocalTime(hour = 12, minute = 30),
-        MedicationTimeSlot.DINNER to LocalTime(hour = 18, minute = 30),
-        MedicationTimeSlot.BEDTIME to LocalTime(hour = 22, minute = 0),
-    )
 private val visitTime = LocalTime(hour = 8, minute = 0)
 
 private val initialSettings =
-    NotificationSettings(isMedicationEnabled = true, isVisitEnabled = true, medicationTimes = medicationTimes)
+    NotificationSettings(isMedicationEnabled = true, isVisitEnabled = true, medicationTimes = MedicationReminderTimes)
 
 private val slotLabels =
     mapOf(
