@@ -1,7 +1,6 @@
 package com.itdam.app.designsystem.component
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -85,7 +83,7 @@ private fun BarButton(
         modifier =
             modifier
                 .size(MinTouchSize)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+                .iconPressClickable(onClick = onClick, enabled = enabled),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

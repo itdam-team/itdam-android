@@ -2,6 +2,7 @@ package com.itdam.app.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -145,6 +147,7 @@ private fun SheetHeader(
     title: String?,
     onClose: () -> Unit,
 ) {
+    val closeInteractionSource = remember { MutableInteractionSource() }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = title.orEmpty(),
@@ -156,8 +159,12 @@ private fun SheetHeader(
             modifier =
                 Modifier
                     .size(MinTouchSize)
-                    .clickable(role = Role.Button, onClick = onClose)
-                    .semantics { contentDescription = CLOSE_TEXT },
+                    .clickable(
+                        interactionSource = closeInteractionSource,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onClose,
+                    ).semantics { contentDescription = CLOSE_TEXT },
             // 누르는 영역은 48dp로 두고 아이콘은 High fi처럼 시트 오른쪽 여백에 붙임
             contentAlignment = Alignment.CenterEnd,
         ) {
@@ -165,7 +172,7 @@ private fun SheetHeader(
                 painter = painterResource(R.drawable.ic_close),
                 contentDescription = null,
                 tint = ItdamTheme.colors.iconDefault,
-                modifier = Modifier.size(CloseIconSize),
+                modifier = Modifier.iconPressIndication(closeInteractionSource).size(CloseIconSize),
             )
         }
     }
