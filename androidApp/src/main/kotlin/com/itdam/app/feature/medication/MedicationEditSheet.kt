@@ -1,19 +1,20 @@
 package com.itdam.app.feature.medication
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,7 +39,8 @@ import com.itdam.app.designsystem.component.ItdamChip
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.MinTouchSize
-import com.itdam.app.designsystem.component.contentPressToggleable
+import com.itdam.app.designsystem.component.checkPressToggleable
+import com.itdam.app.designsystem.component.iconPressIndication
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.MedicationField
 import com.itdam.app.domain.model.MedicationStorage
@@ -202,6 +205,7 @@ private fun DaysSection(
     startDate: LocalDate,
     onDraftChange: (MedicationDraft) -> Unit,
 ) {
+    val continuousInteractionSource = remember { MutableInteractionSource() }
     Column {
         SectionLabel(text = DAYS_LABEL, needsCheck = draft.isUnread(MedicationField.DAYS))
         Spacer(modifier = Modifier.height(ItdamTheme.spacing.sm))
@@ -225,17 +229,20 @@ private fun DaysSection(
             modifier =
                 Modifier
                     .heightIn(min = MinTouchSize)
-                    .contentPressToggleable(
+                    .checkPressToggleable(
                         value = draft.isContinuous && draft.isContinuousEnabled,
+                        interactionSource = continuousInteractionSource,
                         enabled = draft.isContinuousEnabled,
-                        role = Role.Checkbox,
                         onValueChange = { onDraftChange(draft.copy(isContinuous = it)) },
-                        touchPadding = PaddingValues(end = ItdamTheme.spacing.sm),
-                    ),
+                    ).padding(end = ItdamTheme.spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         ) {
-            ItdamCheckbox(checked = draft.isContinuous && draft.isContinuousEnabled, onCheckedChange = null)
+            ItdamCheckbox(
+                checked = draft.isContinuous && draft.isContinuousEnabled,
+                onCheckedChange = null,
+                modifier = Modifier.iconPressIndication(continuousInteractionSource),
+            )
             Text(
                 text = CONTINUOUS_TEXT,
                 style = ItdamTheme.typography.medium14,

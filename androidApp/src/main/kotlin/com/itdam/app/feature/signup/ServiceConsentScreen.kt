@@ -4,11 +4,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -48,8 +47,9 @@ import com.itdam.app.designsystem.component.ItdamBottomSheet
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamCheckbox
 import com.itdam.app.designsystem.component.MinTouchSize
-import com.itdam.app.designsystem.component.contentPressToggleable
+import com.itdam.app.designsystem.component.checkPressToggleable
 import com.itdam.app.designsystem.component.iconPressClickable
+import com.itdam.app.designsystem.component.iconPressIndication
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -254,6 +254,7 @@ private fun ConsentRow(
 ) {
     val colors = ItdamTheme.colors
     val shape = RoundedCornerShape(ItdamTheme.radius.md)
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier =
             Modifier
@@ -269,16 +270,12 @@ private fun ConsentRow(
                 Modifier
                     .weight(FILL_REMAINING_WEIGHT)
                     .heightIn(min = MinTouchSize)
-                    .contentPressToggleable(
-                        value = checked,
-                        role = Role.Checkbox,
-                        onValueChange = { onToggle() },
-                        touchPadding = PaddingValues(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.md),
-                    ),
+                    .checkPressToggleable(value = checked, interactionSource = interactionSource, onValueChange = { onToggle() })
+                    .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         ) {
-            ItdamCheckbox(checked = checked, onCheckedChange = null)
+            ItdamCheckbox(checked = checked, onCheckedChange = null, modifier = Modifier.iconPressIndication(interactionSource))
             Text(text = text, style = ItdamTheme.typography.medium14, color = colors.textSecondary)
         }
         onOpenFullText?.let { FullTextButton(contentDescription = text + FULL_TEXT_DESCRIPTION_SUFFIX, onClick = it) }
@@ -312,21 +309,18 @@ private fun AgreeAllRow(
     checked: Boolean,
     onToggle: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = MinTouchSize)
-                .contentPressToggleable(
-                    value = checked,
-                    role = Role.Checkbox,
-                    onValueChange = { onToggle() },
-                    touchPadding = PaddingValues(horizontal = ItdamTheme.spacing.lg),
-                ),
+                .checkPressToggleable(value = checked, interactionSource = interactionSource, onValueChange = { onToggle() })
+                .padding(horizontal = ItdamTheme.spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
     ) {
-        ItdamCheckbox(checked = checked, onCheckedChange = null)
+        ItdamCheckbox(checked = checked, onCheckedChange = null, modifier = Modifier.iconPressIndication(interactionSource))
         Text(text = AGREE_ALL, style = ItdamTheme.typography.regular12, color = ItdamTheme.colors.textSecondary)
     }
 }

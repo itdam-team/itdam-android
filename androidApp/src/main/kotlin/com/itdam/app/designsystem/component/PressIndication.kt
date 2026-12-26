@@ -43,7 +43,7 @@ internal fun Modifier.iconPressClickable(
         onClick = onClick,
     )
 
-/** 아이콘이 누르는 칸의 가운데에 있지 않을 때 아이콘에 붙이는 눌림 원, 누르기는 [interactionSource]를 함께 쓰는 바깥 칸이 받음 */
+/** 누르는 칸 안의 아이콘이나 체크박스에만 붙이는 눌림 원, 누르기는 [interactionSource]를 함께 쓰는 바깥 칸이 받음 */
 internal fun Modifier.iconPressIndication(interactionSource: InteractionSource): Modifier =
     indication(interactionSource = interactionSource, indication = IconPressIndication)
 
@@ -71,7 +71,23 @@ internal fun Modifier.contentPressClickable(
         .contentPressIndication(interactionSource)
 }
 
-/** 체크박스 줄처럼 켜고 끄는 줄의 누르기, 눌림 모양과 [touchPadding]은 [contentPressClickable]과 같음 */
+/** 체크박스 줄의 누르기, 줄 전체가 눌리고 눌림은 [interactionSource]를 넘긴 [iconPressIndication]을 붙인 체크박스에만 표시 */
+internal fun Modifier.checkPressToggleable(
+    value: Boolean,
+    interactionSource: MutableInteractionSource,
+    onValueChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+): Modifier =
+    toggleable(
+        value = value,
+        interactionSource = interactionSource,
+        indication = null,
+        enabled = enabled,
+        role = Role.Checkbox,
+        onValueChange = onValueChange,
+    )
+
+/** 토글이 있는 설정 줄처럼 켜고 끄는 줄의 누르기, 눌림 모양과 [touchPadding]은 [contentPressClickable]과 같음 */
 @Composable
 internal fun Modifier.contentPressToggleable(
     value: Boolean,
