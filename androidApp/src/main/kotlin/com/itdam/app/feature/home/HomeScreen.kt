@@ -51,6 +51,7 @@ import com.itdam.app.designsystem.component.PreviewWindowInsets
 import com.itdam.app.designsystem.component.iconPressClickable
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.rule.VisitCardAction
 import com.itdam.app.domain.rule.weekStartOf
@@ -361,6 +362,7 @@ private val PreviewUiState =
         today = PreviewToday,
         weekStart = weekStartOf(PreviewToday),
         selectedDate = PreviewToday,
+        currentTimeSlot = MedicationTimeSlot.MORNING,
         loadState = LoadState.Loaded,
     )
 

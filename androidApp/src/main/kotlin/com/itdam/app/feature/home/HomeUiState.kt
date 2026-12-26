@@ -21,6 +21,8 @@ internal data class HomeUiState(
     val today: LocalDate,
     val weekStart: LocalDate,
     val selectedDate: LocalDate,
+    /** 지금 시각에 챙길 시간대, 오늘을 볼 때 이 시간대만 표시 */
+    val currentTimeSlot: MedicationTimeSlot,
     /** 진료 카드 조회 상태, 실패하면 홈 전체에 다시 시도 */
     val loadState: LoadState = LoadState.Loading,
     val visitCards: List<VisitCard> = emptyList(),
@@ -55,9 +57,17 @@ internal data class HomeUiState(
     val canEditChecks: Boolean
         get() = isCheckEditable(selectedDate, today) && !isSaving
 
-    /** 시간대 제목이 있는 구역, 아침 · 점심 · 저녁 · 취침 전 순서 */
+    /** 시간대 제목이 있는 구역, 오늘은 지금 시간대 하나만 · 다른 날짜는 아침 · 점심 · 저녁 · 취침 전 모두 */
     val timeSlotSections: List<TimeSlotMedications>
-        get() = dailyChecks?.timeSlots?.filter { it.timeSlot != MedicationTimeSlot.AS_NEEDED }.orEmpty()
+        get() =
+            dailyChecks
+                ?.timeSlots
+                ?.filter { it.timeSlot != MedicationTimeSlot.AS_NEEDED && (isViewingOtherDate || it.timeSlot == currentTimeSlot) }
+                .orEmpty()
+
+    /** 오늘 먹는 약은 있지만 지금 시간대에는 없을 때 그 시간대, 안내 문구에 사용 */
+    val emptyTimeSlot: MedicationTimeSlot?
+        get() = currentTimeSlot.takeIf { !isViewingOtherDate && !hasNoMedication && timeSlotSections.isEmpty() }
 
     /** 필요할 때 먹는 약만 든 묶음, 시간대 구역들 맨 아래에 묶음만 표시 */
     val asNeededOnlySection: TimeSlotMedications?

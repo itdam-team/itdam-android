@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
@@ -27,7 +29,9 @@ import com.itdam.app.feature.medication.NoMedicationContent
 import com.itdam.app.feature.medication.PreviewDailyChecks
 import com.itdam.app.feature.medication.PreviewMedicationCheckActions
 import com.itdam.app.feature.medication.PreviewMedicationDate
+import com.itdam.app.feature.medication.TimeSlotSpacing
 import com.itdam.app.feature.medication.expandedKey
+import com.itdam.app.feature.medication.text
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.datetime.LocalDate
 
@@ -41,7 +45,8 @@ internal class HomeMedicationActions(
 )
 
 /**
- * 02-01 약 구역, 고른 날짜의 시간대별 묶음과 약마다 체크
+ * 02-01 약 구역, 고른 날짜의 시간대별 묶음과 약마다 체크, 오늘은 지금 시각의 시간대만 표시
+ * 지금 시간대에 먹을 약이 없으면 시간대 자리에 안내 문구, 필요할 때 먹는 약만 든 묶음은 그 아래에 그대로 표시
  * 오늘이 아닌 날짜를 보면 제목 자리에 그 날짜와 [오늘], 앞으로의 날짜는 보기만 됨
  */
 @Composable
@@ -93,6 +98,10 @@ internal fun HomeMedicationSection(
                 }
 
                 else -> {
+                    uiState.emptyTimeSlot?.let { slot ->
+                        EmptyTimeSlotText(timeSlot = slot)
+                        if (uiState.asNeededOnlySection != null) Spacer(modifier = Modifier.height(TimeSlotSpacing))
+                    }
                     MedicationCheckList(
                         timeSlots = uiState.timeSlotSections,
                         asNeededOnly = uiState.asNeededOnlySection,
@@ -106,7 +115,20 @@ internal fun HomeMedicationSection(
     }
 }
 
+/** 지금 시간대에 먹을 약이 없을 때의 문구, 예: "점심에 먹을 약이 없어요" */
+@Composable
+private fun EmptyTimeSlotText(timeSlot: MedicationTimeSlot) {
+    Text(
+        text = "${timeSlot.text()}$EMPTY_TIME_SLOT_SUFFIX",
+        style = ItdamTheme.typography.regular16,
+        color = ItdamTheme.colors.textSecondary,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
 private const val TODAY_TITLE = "오늘 챙길 약"
+private const val EMPTY_TIME_SLOT_SUFFIX = "에 먹을 약이 없어요"
 private const val TODAY_BUTTON_TEXT = "오늘"
 private const val VIEW_ALL_MEDICATIONS_TEXT = "먹는 약 전체 보기"
 
@@ -127,6 +149,7 @@ private val PreviewUiState =
         today = PreviewMedicationDate,
         weekStart = weekStartOf(PreviewMedicationDate),
         selectedDate = PreviewMedicationDate,
+        currentTimeSlot = MedicationTimeSlot.MORNING,
         medicationLoadState = LoadState.Loaded,
         dailyChecks = PreviewDailyChecks,
         expandedBundleKeys =
@@ -146,6 +169,14 @@ private val PreviewUiState =
 private fun HomeMedicationSectionPreview() {
     ComponentPreviewSurface {
         HomeMedicationSection(uiState = PreviewUiState, actions = PreviewActions)
+    }
+}
+
+@ComponentPreviews
+@Composable
+private fun HomeMedicationSectionEmptyTimeSlotPreview() {
+    ComponentPreviewSurface {
+        HomeMedicationSection(uiState = PreviewUiState.copy(currentTimeSlot = MedicationTimeSlot.BEDTIME), actions = PreviewActions)
     }
 }
 

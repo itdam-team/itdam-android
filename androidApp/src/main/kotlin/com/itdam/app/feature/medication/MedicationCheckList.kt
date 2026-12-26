@@ -419,7 +419,7 @@ private const val AS_NEEDED_CHIP_TEXT = "필요할 때만"
 private const val HALF_TURN = 180f
 
 // 시간대 사이는 High fi에 값이 없어 홈 구역 사이와 같은 24
-private val TimeSlotSpacing = 24.dp
+internal val TimeSlotSpacing = 24.dp
 
 // High fi 23.6 · 19.31 · 17.16을 가까운 값으로 맞춤
 private val BundleCircleSize = 24.dp
