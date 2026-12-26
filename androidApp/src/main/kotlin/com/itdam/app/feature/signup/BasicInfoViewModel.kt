@@ -6,6 +6,7 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
 import com.itdam.app.domain.repository.SignupRepository
+import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
-/** 01-03 기본 정보 입력, 이름 · 생년월일 · 성별 · 혈액형 입력과 [다음으로] 저장 처리 */
+/** 01-03 기본 정보 입력, 저장한 값 불러오기와 이름 · 생년월일 · 성별 · 혈액형 입력, [다음으로] 저장 처리 */
 internal class BasicInfoViewModel(
     private val signupRepository: SignupRepository,
     timeProvider: TimeProvider,
@@ -26,6 +27,29 @@ internal class BasicInfoViewModel(
 
     private val eventChannel = Channel<BasicInfoEvent>(Channel.BUFFERED)
     val events: Flow<BasicInfoEvent> = eventChannel.receiveAsFlow()
+
+    init {
+        load()
+    }
+
+    /**
+     * 저장한 기본 정보 조회, 처음 가입이면 빈 칸으로 엶
+     * 불러오지 못했을 때 빈 칸으로 열면 저장한 값을 덮어쓸 수 있어 다시 시도 화면을 보여 줌
+     */
+    fun load() {
+        mutableUiState.update { it.copy(loadState = LoadState.Loading) }
+        viewModelScope.launch {
+            val result = signupRepository.getBasicInfo()
+            mutableUiState.update {
+                if (result is ApiResult.Success) {
+                    val form = result.data?.toForm() ?: BasicInfoForm()
+                    it.copy(loadState = LoadState.Loaded, savedForm = form, form = form)
+                } else {
+                    it.copy(loadState = LoadState.LoadFailed)
+                }
+            }
+        }
+    }
 
     /** 이름 · 성별 · 혈액형 칸 입력, [change]를 최신 값에 적용 */
     fun changeForm(change: (BasicInfoForm) -> BasicInfoForm) {

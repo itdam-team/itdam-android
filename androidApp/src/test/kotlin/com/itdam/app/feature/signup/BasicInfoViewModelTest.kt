@@ -10,6 +10,7 @@ import com.itdam.app.domain.model.BasicInfo
 import com.itdam.app.domain.model.Gender
 import com.itdam.app.domain.model.RhType
 import com.itdam.app.domain.repository.SignupRepository
+import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,6 +46,74 @@ class BasicInfoViewModelTest {
     fun tearDown() {
         Dispatchers.resetMain()
     }
+
+    @Test
+    fun open_withoutSavedInfo_startsEmpty() {
+        val state = BasicInfoViewModel(repository, timeProvider).uiState.value
+
+        assertEquals(LoadState.Loaded, state.loadState)
+        assertEquals(BasicInfoForm(), state.form)
+        assertFalse(state.canSubmit)
+        assertFalse(state.hasUnsavedChanges)
+    }
+
+    @Test
+    fun reopen_fillsSavedInfoAndKeepsBloodTypeWhenSavedAgain() =
+        runTest {
+            val saved = BasicInfo("가상 이름", birthDate, Gender.FEMALE, AboBloodType.A, RhType.POSITIVE)
+            repository.saveBasicInfo(saved)
+
+            val viewModel = BasicInfoViewModel(repository, timeProvider)
+
+            assertEquals(
+                saved,
+                viewModel.uiState.value.form
+                    .toBasicInfo(),
+            )
+            // 고친 것이 없으면 묻지 않고 나감
+            assertFalse(viewModel.requestLeave())
+
+            viewModel.changeForm { it.copy(name = "고친 이름") }
+            viewModel.submit()
+
+            assertEquals(BasicInfoEvent.Saved, viewModel.events.first())
+            assertEquals(saved.copy(name = "고친 이름"), repository.getBasicInfo().getOrNull())
+        }
+
+    @Test
+    fun loadFailure_blocksSubmitUntilRetried() =
+        runTest {
+            val saved = BasicInfo("가상 이름", birthDate, Gender.FEMALE, AboBloodType.A, RhType.POSITIVE)
+            repository.saveBasicInfo(saved)
+            val response = CompletableDeferred<Unit>()
+            var isFailing = true
+            // 첫 조회의 응답이 늦고 실패하는 저장소
+            val slowRepository =
+                object : SignupRepository by repository {
+                    override suspend fun getBasicInfo(): ApiResult<BasicInfo?> {
+                        response.await()
+                        return if (isFailing) ApiResult.NetworkError(IllegalStateException()) else repository.getBasicInfo()
+                    }
+                }
+            val viewModel = BasicInfoViewModel(slowRepository, timeProvider)
+            assertEquals(LoadState.Loading, viewModel.uiState.value.loadState)
+            assertFalse(viewModel.uiState.value.canSubmit)
+
+            response.complete(Unit)
+            assertEquals(LoadState.LoadFailed, viewModel.uiState.value.loadState)
+            assertFalse(viewModel.uiState.value.canSubmit)
+            assertFalse(viewModel.requestLeave())
+
+            isFailing = false
+            viewModel.load()
+
+            assertEquals(
+                saved,
+                viewModel.uiState.value.form
+                    .toBasicInfo(),
+            )
+            assertTrue(viewModel.uiState.value.canSubmit)
+        }
 
     @Test
     fun overlappingInputs_keepEveryChangeAndAreSaved() =
