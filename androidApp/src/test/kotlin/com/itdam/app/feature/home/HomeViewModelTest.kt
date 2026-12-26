@@ -9,6 +9,7 @@ import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.model.DailyMedicationChecks
 import com.itdam.app.domain.model.DailyMedicationProgress
+import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.VisitRepository
@@ -26,6 +27,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -35,6 +38,10 @@ class HomeViewModelTest {
     private val timeProvider = FixedTimeProvider(Instant.parse("2026-12-21T01:00:00Z"))
     private val nextMorning = Instant.parse("2026-12-21T23:00:00Z")
     private val newToday = LocalDate(2026, 12, 22)
+
+    // 앱 기준 시간대로 같은 날 12:30 · 22:00, 가상 데이터에는 취침 전에 먹는 약이 없음
+    private val lunchReminder = Instant.parse("2026-12-21T03:30:00Z")
+    private val bedtimeReminder = Instant.parse("2026-12-21T13:00:00Z")
 
     @BeforeTest
     fun setUp() {
@@ -264,5 +271,64 @@ class HomeViewModelTest {
 
         assertEquals(LoadState.Loaded, viewModel.uiState.value.loadState)
         assertEquals(LoadState.Loaded, viewModel.uiState.value.medicationLoadState)
+    }
+
+    @Test
+    fun today_showsOnlyCurrentTimeSlot() {
+        val state = viewModel().uiState.value
+
+        assertEquals(listOf(MedicationTimeSlot.MORNING), state.timeSlotSections.map { it.timeSlot })
+        assertNull(state.emptyTimeSlot)
+    }
+
+    @Test
+    fun refreshAfterReminderTime_movesToNextTimeSlot() {
+        val viewModel = viewModel()
+
+        timeProvider.instant = lunchReminder
+        viewModel.refresh()
+
+        val sections = viewModel.uiState.value.timeSlotSections
+        assertEquals(listOf(MedicationTimeSlot.LUNCH), sections.map { it.timeSlot })
+    }
+
+    @Test
+    fun timeSlotWithoutMedication_showsGuideAndKeepsAsNeeded() {
+        timeProvider.instant = bedtimeReminder
+
+        val state = viewModel().uiState.value
+
+        assertTrue(state.timeSlotSections.isEmpty())
+        assertEquals(MedicationTimeSlot.BEDTIME, state.emptyTimeSlot)
+        assertNotNull(state.asNeededOnlySection)
+    }
+
+    @Test
+    fun otherDate_showsAllTimeSlotsWithoutGuide() {
+        timeProvider.instant = bedtimeReminder
+        val viewModel = viewModel()
+
+        viewModel.selectDate(LocalDate(2026, 12, 20))
+
+        val state = viewModel.uiState.value
+        assertEquals(
+            listOf(MedicationTimeSlot.MORNING, MedicationTimeSlot.LUNCH, MedicationTimeSlot.DINNER),
+            state.timeSlotSections.map { it.timeSlot },
+        )
+        assertNull(state.emptyTimeSlot)
+    }
+
+    @Test
+    fun noMedicationAtAll_doesNotShowTimeSlotGuide() {
+        val repository =
+            object : MedicationCheckRepository by FakeMedicationCheckRepository(FakeMedicationStore(timeProvider)) {
+                override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> =
+                    ApiResult.Success(DailyMedicationChecks(date = date, timeSlots = emptyList()))
+            }
+
+        val state = viewModel(repository).uiState.value
+
+        assertTrue(state.hasNoMedication)
+        assertNull(state.emptyTimeSlot)
     }
 }
