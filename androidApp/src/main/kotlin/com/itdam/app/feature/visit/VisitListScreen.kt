@@ -2,7 +2,6 @@ package com.itdam.app.feature.visit
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +48,7 @@ import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamTabChip
 import com.itdam.app.designsystem.component.ItdamTopBar
+import com.itdam.app.designsystem.component.collectPressColorAsState
 import com.itdam.app.designsystem.component.pressColorClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitCard
@@ -312,7 +312,7 @@ private fun CompletedTag() {
 private fun EditScheduleButton(onClick: () -> Unit) {
     val colors = ItdamTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
+    val isPressed by interactionSource.collectPressColorAsState()
     // 보이는 크기는 High fi대로 두고 누르는 영역은 Compose가 최소 크기까지 넓혀 받음 (ComponentDefaults와 같은 방식)
     Row(
         modifier =

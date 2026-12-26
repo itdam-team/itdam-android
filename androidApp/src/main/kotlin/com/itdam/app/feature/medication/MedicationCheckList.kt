@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +34,7 @@ import com.itdam.app.R
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.collectPressColorAsState
 import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.component.contentPressToggleable
 import com.itdam.app.designsystem.theme.ItdamPalette
@@ -286,7 +286,7 @@ private fun ExpandButton(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
+    val isPressed by interactionSource.collectPressColorAsState()
     val touchModifier = Modifier.heightIn(min = MinTouchSize)
     Box(
         modifier =

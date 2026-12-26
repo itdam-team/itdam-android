@@ -2,7 +2,6 @@ package com.itdam.app.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -39,7 +38,7 @@ internal fun ItdamChip(
     val colors = ItdamTheme.colors
     val shape = RoundedCornerShape(ItdamTheme.radius.full)
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
+    val isPressed by interactionSource.collectPressColorAsState()
     val clickModifier =
         if (onClick == null) {
             Modifier

@@ -3,7 +3,6 @@ package com.itdam.app.feature.questionnaire
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,6 +39,7 @@ import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.collectPressColorAsState
 import com.itdam.app.designsystem.component.pressColorClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.QuestionnaireItem
@@ -179,7 +179,7 @@ private fun StepDoneButtons(
 private fun BackToChecklistButton(onClick: () -> Unit) {
     val colors = ItdamTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
+    val isPressed by interactionSource.collectPressColorAsState()
     Box(
         modifier =
             Modifier

@@ -3,7 +3,6 @@ package com.itdam.app.designsystem.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -39,7 +38,7 @@ internal fun ItdamFilterChip(
     val colors = ItdamTheme.colors
     val shape = RoundedCornerShape(ItdamTheme.radius.full)
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
+    val isPressed by interactionSource.collectPressColorAsState()
     val background =
         when {
             selected -> if (isPressed) colors.bgBrandPressed else colors.bgBrand
