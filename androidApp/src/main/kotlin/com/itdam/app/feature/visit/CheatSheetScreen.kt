@@ -5,12 +5,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -60,6 +59,7 @@ import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
+import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.BloodSugarTiming
@@ -399,9 +399,10 @@ private fun QrShortcutRow(
     val colors = ItdamTheme.colors
     Column(
         modifier =
-            modifier
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(vertical = ItdamTheme.spacing.xs),
+            modifier.contentPressClickable(
+                onClick = onClick,
+                touchPadding = PaddingValues(vertical = ItdamTheme.spacing.xs),
+            ),
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

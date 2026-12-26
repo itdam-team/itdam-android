@@ -1,15 +1,14 @@
 package com.itdam.app.feature.healthcard
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -38,6 +37,8 @@ import com.itdam.app.designsystem.component.ItdamSettingDivider
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamToggle
 import com.itdam.app.designsystem.component.ItdamTopBar
+import com.itdam.app.designsystem.component.contentPressClickable
+import com.itdam.app.designsystem.component.contentPressToggleable
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.HealthCardSharingItem
@@ -219,7 +220,7 @@ private fun ConsentCard(
                     style = ItdamTheme.typography.medium12,
                     color = ItdamTheme.colors.textSecondary,
                     textDecoration = TextDecoration.Underline,
-                    modifier = Modifier.clickable(role = Role.Button, onClick = onWithdraw).padding(ItdamTheme.spacing.xs),
+                    modifier = Modifier.contentPressClickable(onClick = onWithdraw, touchPadding = PaddingValues(ItdamTheme.spacing.xs)),
                 )
             }
         }
@@ -238,8 +239,13 @@ private fun SharingItemRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .toggleable(value = isVisible, enabled = enabled, role = Role.Switch, onValueChange = { onToggle() })
-                .padding(vertical = ItdamTheme.spacing.lg),
+                .contentPressToggleable(
+                    value = isVisible,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = { onToggle() },
+                    touchPadding = PaddingValues(vertical = ItdamTheme.spacing.lg),
+                ),
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {

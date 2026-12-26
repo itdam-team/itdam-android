@@ -1,7 +1,6 @@
 package com.itdam.app.feature.healthcard
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -26,6 +24,7 @@ import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamStatusTag
+import com.itdam.app.designsystem.component.iconPressClickable
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.AboBloodType
@@ -115,7 +114,7 @@ private fun BasicInfoRow(
         TitleWithPrivateTag(text = basicInfo.summary, isPrivate = isBloodTypePrivate, modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
         Box(
             // 보이는 칸은 High fi 20, 누르는 영역은 Compose가 터치를 최소 48까지 넓혀 받음
-            modifier = Modifier.size(EditIconSize).clickable(role = Role.Button, onClick = onEdit),
+            modifier = Modifier.size(EditIconSize).iconPressClickable(onClick = onEdit),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +40,7 @@ import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamQrCode
 import com.itdam.app.designsystem.component.ItdamTopBar
+import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.ShareLink
 import com.itdam.app.domain.model.ShareLinkIssue
@@ -113,9 +115,10 @@ private fun IssuedQrRow(
                 style = ItdamTheme.typography.medium14,
                 arrowSize = LinkArrowSize,
                 modifier =
-                    Modifier
-                        .clickable(role = Role.Button, onClick = onOpenSharingSettings)
-                        .padding(vertical = ItdamTheme.spacing.xs),
+                    Modifier.contentPressClickable(
+                        onClick = onOpenSharingSettings,
+                        touchPadding = PaddingValues(vertical = ItdamTheme.spacing.xs),
+                    ),
             )
         }
     }

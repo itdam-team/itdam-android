@@ -2,9 +2,9 @@ package com.itdam.app.feature.healthcard
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -16,11 +16,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import com.itdam.app.designsystem.component.BorderWidth
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
+import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
 
 /** 건강 카드의 칩, 적은 내용은 테두리 칩이고 "없음" · "입력 안 함"은 [filled] 회색 칩 (High fi 건강 카드) */
@@ -73,8 +73,7 @@ internal fun HealthCardChips(
                 color = ItdamTheme.colors.textBrand,
                 modifier =
                     Modifier
-                        .clickable(role = Role.Button, onClick = onToggleExpanded)
-                        .padding(vertical = ItdamTheme.spacing.xs),
+                        .contentPressClickable(onClick = onToggleExpanded, touchPadding = PaddingValues(vertical = ItdamTheme.spacing.xs)),
             )
         }
     }
