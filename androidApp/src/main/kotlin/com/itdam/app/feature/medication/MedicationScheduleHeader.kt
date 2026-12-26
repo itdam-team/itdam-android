@@ -1,7 +1,6 @@
 package com.itdam.app.feature.medication
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,6 +27,7 @@ import com.itdam.app.R
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.iconPressClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
 
 /** 복약 일정 한 페이지 안의 두 탭 */
@@ -92,7 +92,7 @@ internal fun MedicationScheduleHeader(
 @Composable
 private fun BackButton(onClick: () -> Unit) {
     Box(
-        modifier = Modifier.size(MinTouchSize).clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.size(MinTouchSize).iconPressClickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

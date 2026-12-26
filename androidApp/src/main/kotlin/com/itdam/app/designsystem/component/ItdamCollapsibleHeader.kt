@@ -1,6 +1,5 @@
 package com.itdam.app.designsystem.component
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.itdam.app.R
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -56,8 +54,7 @@ internal fun ItdamCollapsibleHeader(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = MinTouchSize)
-                    .clickable(
-                        role = Role.Button,
+                    .contentPressClickable(
                         onClickLabel = if (expanded) COLLAPSE_LABEL else EXPAND_LABEL,
                         onClick = { onExpandedChange(!expanded) },
                     ),

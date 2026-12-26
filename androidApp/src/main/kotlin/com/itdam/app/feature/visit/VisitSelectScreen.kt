@@ -44,6 +44,7 @@ import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.model.VisitCardStatus
@@ -231,10 +232,8 @@ private fun AddIfNotInListButton(onClick: () -> Unit) {
         Box(
             modifier =
                 Modifier
-                    .clip(RoundedCornerShape(ItdamTheme.radius.md))
-                    .clickable(role = Role.Button, onClick = onClick)
                     .heightIn(min = MinTouchSize)
-                    .padding(horizontal = ItdamTheme.spacing.sm),
+                    .contentPressClickable(onClick = onClick, touchPadding = PaddingValues(horizontal = ItdamTheme.spacing.sm)),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -289,7 +288,6 @@ private fun NoVisitContent(
             Spacer(modifier = Modifier.height(spacing.xl))
             HomeCardButton(
                 text = ADD_SCHEDULE_TEXT,
-                containerColor = ItdamTheme.colors.bgInverse,
                 onClick = onAddSchedule,
                 iconRes = R.drawable.ic_calendar_outline,
                 // High fi 좌우 39.5를 화면 여백 xl에 xl을 더해 맞춤

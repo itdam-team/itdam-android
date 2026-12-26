@@ -214,9 +214,9 @@ private fun ChecklistRow(
 /** 연필 아이콘 크기, 기록 카드와 같게 High fi 18 × 19를 20으로 맞춤 */
 private val EditIconSize = 20.dp
 
-// High fi 구분선 #EEEEEE · 연필 #D3D4DA, 맞는 색 역할이 없어 원색을 씀
+// High fi 구분선 #EEEEEE · 연필 #A3A3A3, 맞는 색 역할이 없어 원색을 씀
 private val DividerColor = ItdamPalette.gray200
-private val EditIconColor = ItdamPalette.gray300
+private val EditIconColor = ItdamPalette.gray400
 
 private const val TITLE = "체크리스트"
 private const val GUIDE = "건강 관리를 위해 알려 주세요.\n나중에 다시 입력할 수 있어요."

@@ -1,11 +1,11 @@
 package com.itdam.app.feature.settings
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.itdam.app.designsystem.component.ItdamBottomButton
@@ -36,6 +35,7 @@ import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.component.showToast
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -217,10 +217,9 @@ private fun AccountActionText(
     Box(
         modifier =
             Modifier
-                .clickable(role = Role.Button, onClick = onClick)
                 .heightIn(min = MinTouchSize)
                 // High fi 막대와 글자 사이 9를 sm으로 맞춤
-                .padding(horizontal = ItdamTheme.spacing.sm),
+                .contentPressClickable(onClick = onClick, touchPadding = PaddingValues(horizontal = ItdamTheme.spacing.sm)),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = text, style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textTertiary)

@@ -1,6 +1,5 @@
 package com.itdam.app.feature.medication
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -23,6 +21,7 @@ import com.itdam.app.R
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.iconPressClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.DailyMedicationProgress
 import com.itdam.app.domain.rule.monthWeeksOf
@@ -112,7 +111,7 @@ private fun MoveButton(
     onClick: () -> Unit,
 ) {
     Box(
-        modifier = Modifier.size(MinTouchSize).clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.size(MinTouchSize).iconPressClickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

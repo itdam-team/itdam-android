@@ -159,7 +159,7 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
                             Modifier
                                 .fillMaxSize()
                                 .background(BottomSheetDefaults.ScrimColor)
-                                .clickable { overlay = overlay.closeAddMenu() },
+                                .clickable(interactionSource = null, indication = null) { overlay = overlay.closeAddMenu() },
                     )
                 }
             },

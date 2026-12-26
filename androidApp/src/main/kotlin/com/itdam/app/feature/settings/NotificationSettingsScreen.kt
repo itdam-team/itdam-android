@@ -6,12 +6,12 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -40,6 +40,7 @@ import com.itdam.app.designsystem.component.ItdamSettingDivider
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamToggle
 import com.itdam.app.designsystem.component.ItdamTopBar
+import com.itdam.app.designsystem.component.contentPressToggleable
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.MedicationTimeSlot
@@ -184,8 +185,12 @@ private fun NotificationToggleRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .toggleable(value = checked, role = Role.Switch, onValueChange = { onToggle() })
-                .padding(vertical = ItdamTheme.spacing.lg),
+                .contentPressToggleable(
+                    value = checked,
+                    role = Role.Switch,
+                    onValueChange = { onToggle() },
+                    touchPadding = PaddingValues(vertical = ItdamTheme.spacing.lg),
+                ),
         // High fi 제목 줄과 설명 사이 10을 md로 맞춤
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
     ) {

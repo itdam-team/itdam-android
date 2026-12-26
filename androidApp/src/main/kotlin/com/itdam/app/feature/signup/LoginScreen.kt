@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,7 +35,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -46,6 +46,7 @@ import com.itdam.app.R
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.component.showToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.LoginProvider
@@ -94,26 +95,19 @@ private fun LoginScreen(
     modifier: Modifier = Modifier,
 ) {
     // 배경은 상태 표시줄 뒤까지 채우고 내용만 안쪽 여백을 둠
-    Box(modifier = modifier.fillMaxSize().drawBehind { drawRect(loginBackgroundBrush(size.width, size.height)) }) {
-        Image(
-            painter = painterResource(R.drawable.bg_login_wave),
-            contentDescription = null,
-            contentScale = ContentScale.FillWidth,
-            modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
-        )
-        Scaffold(
-            containerColor = Color.Transparent,
-            snackbarHost = { ItdamToastHost(hostState = toastHostState) },
-        ) { innerPadding ->
-            // 로고 묶음이 남는 높이의 가운데에 오되, 글자가 커서 넘치면 화면 전체를 스크롤
-            BoxWithConstraints(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-                LoginContent(
-                    uiState = uiState,
-                    onLogin = onLogin,
-                    onOpenFullText = onOpenFullText,
-                    modifier = Modifier.heightIn(min = maxHeight),
-                )
-            }
+    Scaffold(
+        modifier = modifier.fillMaxSize().drawBehind { drawRect(loginBackgroundBrush(size.width, size.height)) },
+        containerColor = Color.Transparent,
+        snackbarHost = { ItdamToastHost(hostState = toastHostState) },
+    ) { innerPadding ->
+        // 로고 묶음이 남는 높이의 가운데에 오되, 글자가 커서 넘치면 화면 전체를 스크롤
+        BoxWithConstraints(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+            LoginContent(
+                uiState = uiState,
+                onLogin = onLogin,
+                onOpenFullText = onOpenFullText,
+                modifier = Modifier.heightIn(min = maxHeight),
+            )
         }
     }
 }
@@ -237,8 +231,7 @@ private fun TermsLink(
         modifier =
             Modifier
                 .heightIn(min = MinTouchSize)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = ItdamTheme.spacing.xs),
+                .contentPressClickable(onClick = onClick, touchPadding = PaddingValues(horizontal = ItdamTheme.spacing.xs)),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = text, style = ItdamTheme.typography.medium12, color = ItdamTheme.colors.textOnColor)

@@ -1,7 +1,6 @@
 package com.itdam.app.feature.healthcard
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +32,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.buildAnnotatedString
@@ -47,6 +45,7 @@ import com.itdam.app.designsystem.component.ItdamDragSheet
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.HealthCardSharingItem
@@ -265,7 +264,7 @@ private fun SheetHeader(
                     .onPlaced { onNamePlaced(rowTop + paddingTop + it.positionInParent().y) },
         )
         Box(
-            modifier = Modifier.heightIn(min = MinTouchSize).clickable(role = Role.Button, onClick = onClose),
+            modifier = Modifier.heightIn(min = MinTouchSize).contentPressClickable(onClick = onClose),
             contentAlignment = Alignment.Center,
         ) {
             Text(text = CLOSE_TEXT, style = typography.regular16, color = ItdamTheme.colors.textPrimary)

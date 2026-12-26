@@ -39,6 +39,7 @@ import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamTabChip
 import com.itdam.app.designsystem.component.ItdamTopBar
+import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.NotificationKind
 import com.itdam.app.domain.model.ReceivedNotification
@@ -183,8 +184,8 @@ private fun NotificationCard(
     val spacing = ItdamTheme.spacing
     val typography = ItdamTheme.typography
     val colors = ItdamTheme.colors
-    // High fi 모서리 16 · 안쪽 여백 18을 md · xl로 맞춤, 그림자는 홈 카드와 같은 값
-    val shape = RoundedCornerShape(ItdamTheme.radius.md)
+    // High fi 안쪽 여백 18을 xl로 맞춤, 그림자는 홈 카드와 같은 값
+    val shape = RoundedCornerShape(ItdamTheme.radius.lg)
     Row(
         modifier =
             Modifier
@@ -215,9 +216,10 @@ private fun NotificationCard(
                     style = typography.medium12,
                     color = colors.textSecondary,
                     modifier =
-                        Modifier
-                            .clickable(role = Role.Button, onClick = onOpenNotificationSettings)
-                            .padding(vertical = spacing.xs),
+                        Modifier.contentPressClickable(
+                            onClick = onOpenNotificationSettings,
+                            touchPadding = PaddingValues(vertical = spacing.xs),
+                        ),
                 )
             }
         }

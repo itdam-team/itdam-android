@@ -3,6 +3,8 @@ package com.itdam.app.feature.medication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,12 +16,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -32,6 +35,10 @@ import com.itdam.app.R
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.checkPressToggleable
+import com.itdam.app.designsystem.component.collectPressColorAsState
+import com.itdam.app.designsystem.component.contentPressClickable
+import com.itdam.app.designsystem.component.iconPressIndication
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.DailyMedicationChecks
@@ -113,6 +120,7 @@ private fun TimeSlotGroup(
         }
     // 테두리 상자에서는 제목 줄의 누르는 영역 48이 High fi 글자 줄 26보다 커서, 그만큼 위아래 여백을 줄임
     val titleSpacing = if (layout == MedicationCheckLayout.OutlinedCards) ItdamTheme.spacing.xxs else ItdamTheme.spacing.md
+    val interactionSource = remember { MutableInteractionSource() }
     Column(modifier = container) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -126,17 +134,17 @@ private fun TimeSlotGroup(
                 modifier =
                     Modifier
                         .heightIn(min = MinTouchSize)
-                        .toggleable(
+                        .checkPressToggleable(
                             value = slot.isChecked,
+                            interactionSource = interactionSource,
                             enabled = canEdit,
-                            role = Role.Checkbox,
                             onValueChange = { actions.onTimeSlotTap(slot) },
                         ),
                 horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(text = ALL_TAKEN_TEXT, style = ItdamTheme.typography.medium16, color = ItdamTheme.colors.textPrimary)
-                CheckCircle(checked = slot.isChecked, size = BundleCircleSize)
+                CheckCircle(checked = slot.isChecked, size = BundleCircleSize, pressInteractionSource = interactionSource)
             }
         }
         Spacer(modifier = Modifier.height(titleSpacing))
@@ -179,6 +187,7 @@ private fun BundleItem(
     val colors = ItdamTheme.colors
     val spacing = ItdamTheme.spacing
     val shape = RoundedCornerShape(ItdamTheme.radius.xl)
+    val interactionSource = remember { MutableInteractionSource() }
     val container =
         if (isExpanded && layout == MedicationCheckLayout.Plain) {
             Modifier.background(colors.bgCanvas, shape)
@@ -200,16 +209,16 @@ private fun BundleItem(
                     Modifier
                         .weight(1f)
                         .heightIn(min = MinTouchSize)
-                        .toggleable(
+                        .checkPressToggleable(
                             value = bundle.isChecked,
+                            interactionSource = interactionSource,
                             enabled = canEdit,
-                            role = Role.Checkbox,
                             onValueChange = { actions.onBundleTap(timeSlot, bundle) },
                         ),
                 horizontalArrangement = Arrangement.spacedBy(spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CheckCircle(checked = bundle.isChecked, size = BundleCircleSize)
+                CheckCircle(checked = bundle.isChecked, size = BundleCircleSize, pressInteractionSource = interactionSource)
                 // 이름과 용법 칩이 한 줄에 다 들어가지 않으면 칩을 이름 아래로 내림
                 FlowRow(
                     modifier = Modifier.weight(1f),
@@ -248,16 +257,22 @@ private fun MedicationRow(
     canEdit: Boolean,
     onTap: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = MinTouchSize)
-                .toggleable(value = medication.isChecked, enabled = canEdit, role = Role.Checkbox, onValueChange = { onTap() }),
+                .checkPressToggleable(
+                    value = medication.isChecked,
+                    interactionSource = interactionSource,
+                    enabled = canEdit,
+                    onValueChange = { onTap() },
+                ),
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CheckCircle(checked = medication.isChecked, size = MedicationCircleSize)
+        CheckCircle(checked = medication.isChecked, size = MedicationCircleSize, pressInteractionSource = interactionSource)
         Text(
             text = "${medication.name} ${medication.dose}",
             style = ItdamTheme.typography.medium14,
@@ -275,18 +290,28 @@ private fun ExpandButton(
     isOutlined: Boolean,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectPressColorAsState()
+    val touchModifier = Modifier.heightIn(min = MinTouchSize)
     Box(
         modifier =
-            Modifier
-                .heightIn(min = MinTouchSize)
-                .clickable(role = Role.Button, onClick = onClick),
+            if (isOutlined) {
+                touchModifier.contentPressClickable(onClick = onClick)
+            } else {
+                // 바탕이 있는 홈의 버튼은 물결 효과 대신 바탕색으로 눌림 표시
+                touchModifier.clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
+            },
         contentAlignment = Alignment.Center,
     ) {
         Row(
             modifier =
                 Modifier
                     .background(
-                        if (isOutlined) ItdamTheme.colors.bgSurface else ItdamTheme.colors.bgCanvas,
+                        when {
+                            isOutlined -> ItdamTheme.colors.bgSurface
+                            isPressed -> ItdamTheme.colors.bgSurfaceSubtle
+                            else -> ItdamTheme.colors.bgCanvas
+                        },
                         RoundedCornerShape(ItdamTheme.radius.xs),
                     ).padding(horizontal = ItdamTheme.spacing.sm, vertical = ItdamTheme.spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
@@ -331,16 +356,18 @@ internal fun SmallChip(
     }
 }
 
-/** 체크 동그라미, 체크면 파랑 바탕에 흰 체크 · 아니면 회색 테두리 빈 동그라미 */
+/** 체크 동그라미, 체크면 파랑 바탕에 흰 체크 · 아니면 회색 테두리 빈 동그라미, 줄을 누르는 동안의 눌림은 [pressInteractionSource]로 여기에만 표시 */
 @Composable
 private fun CheckCircle(
     checked: Boolean,
     size: Dp,
+    pressInteractionSource: InteractionSource,
 ) {
     val colors = ItdamTheme.colors
     Box(
         modifier =
             Modifier
+                .iconPressIndication(pressInteractionSource)
                 .size(size)
                 .background(if (checked) colors.bgBrand else colors.bgCanvas, CircleShape)
                 .border(BorderWidth, if (checked) colors.bgBrand else colors.borderDefault, CircleShape),
@@ -370,7 +397,6 @@ internal fun NoMedicationContent(onRegister: () -> Unit) {
         Spacer(modifier = Modifier.height(ItdamTheme.spacing.lg))
         HomeCardButton(
             text = REGISTER_TEXT,
-            containerColor = ItdamTheme.colors.bgInverse,
             onClick = onRegister,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -393,7 +419,7 @@ private const val AS_NEEDED_CHIP_TEXT = "필요할 때만"
 private const val HALF_TURN = 180f
 
 // 시간대 사이는 High fi에 값이 없어 홈 구역 사이와 같은 24
-private val TimeSlotSpacing = 24.dp
+internal val TimeSlotSpacing = 24.dp
 
 // High fi 23.6 · 19.31 · 17.16을 가까운 값으로 맞춤
 private val BundleCircleSize = 24.dp

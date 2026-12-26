@@ -1,6 +1,5 @@
 package com.itdam.app.feature.home
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,12 +12,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.itdam.app.R
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
@@ -54,7 +53,7 @@ internal fun HomeSectionHeader(
                 modifier =
                     Modifier
                         .heightIn(min = MinTouchSize)
-                        .clickable(role = Role.Button, onClick = onLinkClick),
+                        .contentPressClickable(onClick = onLinkClick),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(text = linkText, style = ItdamTheme.typography.medium12, color = ItdamTheme.colors.textTertiary)

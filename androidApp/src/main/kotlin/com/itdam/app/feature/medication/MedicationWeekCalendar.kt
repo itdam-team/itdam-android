@@ -2,6 +2,9 @@ package com.itdam.app.feature.medication
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +32,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -161,6 +166,7 @@ private fun DayCell(
     modifier: Modifier = Modifier,
 ) {
     val dividerColor = ItdamTheme.colors.borderDefault
+    val interactionSource = remember { MutableInteractionSource() }
 
     Column(
         modifier =
@@ -168,7 +174,7 @@ private fun DayCell(
                 .drawBehind {
                     if (showDividers) drawDashedVerticalLine(dividerColor, x = 0f)
                     if (showDividers && isLast) drawDashedVerticalLine(dividerColor, x = size.width - DividerWidth.toPx())
-                }.clickable(role = Role.Button, onClick = onClick)
+                }.clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
                 .daySemantics(date = date, hasVisit = hasVisit, isSelected = isSelected)
                 .padding(vertical = ItdamTheme.spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -180,7 +186,13 @@ private fun DayCell(
             maxLines = 1,
         )
         Spacer(modifier = Modifier.height(ItdamTheme.spacing.sm))
-        DayRing(date = date, today = today, isSelected = isSelected, progress = progress)
+        DayRing(
+            date = date,
+            today = today,
+            isSelected = isSelected,
+            progress = progress,
+            pressInteractionSource = interactionSource,
+        )
         Spacer(modifier = Modifier.height(ItdamTheme.spacing.sm))
         if (hasVisit) VisitBand() else Spacer(modifier = Modifier.height(VisitBandHeight))
     }
@@ -198,10 +210,12 @@ internal fun MonthDayCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+
     Column(
         modifier =
             modifier
-                .clickable(role = Role.Button, onClick = onClick)
+                .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
                 .daySemantics(date = date, hasVisit = hasVisit, isSelected = isSelected)
                 .alpha(if (isOtherMonth) OTHER_MONTH_ALPHA else 1f)
                 .heightIn(min = MonthCellMinHeight)
@@ -209,7 +223,13 @@ internal fun MonthDayCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
     ) {
-        DayRing(date = date, today = today, isSelected = isSelected, progress = progress)
+        DayRing(
+            date = date,
+            today = today,
+            isSelected = isSelected,
+            progress = progress,
+            pressInteractionSource = interactionSource,
+        )
         if (hasVisit) VisitBand()
     }
 }
@@ -228,7 +248,7 @@ private fun Modifier.daySemantics(
 /**
  * 날짜 숫자와 복용 진행도 고리, 04-01 High fi 고리 모양
  * 지난 날은 실선 고리, 오늘은 파란 고리 · 숫자, 앞으로의 날짜는 점선 고리, 먹을 약이 없는 날은 고리 없이 숫자만
- * 고른 날짜는 옅은 파랑 동그라미를 뒤에 깖
+ * 고른 날짜는 옅은 파랑 동그라미를 뒤에 깖, 날짜 칸 어디를 눌러도 눌림은 [pressInteractionSource]로 이 동그라미 자리에만 표시
  * 글자가 커지면 고리도 칸 폭까지 커지고, 그래도 넘치면 숫자를 고리 안에 맞게 줄임
  */
 @Composable
@@ -237,6 +257,7 @@ private fun DayRing(
     today: LocalDate,
     isSelected: Boolean,
     progress: DailyMedicationProgress?,
+    pressInteractionSource: InteractionSource,
 ) {
     val colors = ItdamTheme.colors
     val isToday = date == today
@@ -258,6 +279,8 @@ private fun DayRing(
             modifier =
                 Modifier
                     .size(backgroundSize)
+                    .clip(CircleShape)
+                    .indication(interactionSource = pressInteractionSource, indication = ripple())
                     .then(if (isSelected) Modifier.background(colors.bgBrandSubtle, CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
         ) {

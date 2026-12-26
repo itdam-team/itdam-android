@@ -2,7 +2,6 @@ package com.itdam.app.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -35,8 +33,8 @@ private val EditTouchBoxSize = 24.dp
 /** 연필 아이콘 크기, High fi 18 × 19를 20으로 맞춤 */
 private val EditIconSize = 20.dp
 
-// High fi 연필 #D3D4DA, 정보 태그 글자 #2C2C2C는 맞는 색 역할이 없어 원색을 씀
-private val EditIconColor = ItdamPalette.gray300
+// High fi 연필 #A3A3A3, 정보 태그 글자 #2C2C2C는 맞는 색 역할이 없어 원색을 씀
+private val EditIconColor = ItdamPalette.gray400
 private val InfoTagTextColor = ItdamPalette.gray800
 
 /**
@@ -93,7 +91,7 @@ private fun EditButton(onClick: () -> Unit) {
         modifier =
             Modifier
                 .size(EditTouchBoxSize)
-                .clickable(role = Role.Button, onClick = onClick)
+                .iconPressClickable(onClick = onClick)
                 .semantics { contentDescription = EDIT_DESCRIPTION },
         contentAlignment = Alignment.Center,
     ) {

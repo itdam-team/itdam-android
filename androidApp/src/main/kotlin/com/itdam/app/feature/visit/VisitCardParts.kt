@@ -51,8 +51,8 @@ internal fun VisitCardButtons(
             val isPrimary = (actions.size > 1 && index == actions.lastIndex) || action == VisitCardAction.WRITE_SUMMARY
             HomeCardButton(
                 text = action.text(),
-                containerColor = if (isPrimary) ItdamTheme.colors.bgBrand else ItdamTheme.colors.bgInverse,
                 onClick = { onAction(action) },
+                isPrimary = isPrimary,
                 modifier =
                     Modifier.weight(
                         when {

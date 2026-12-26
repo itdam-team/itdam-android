@@ -24,6 +24,7 @@ import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonSize
+import com.itdam.app.designsystem.component.pressColorClickable
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.QuestionnaireItem
@@ -68,10 +69,13 @@ internal fun InVisitButton(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .background(if (enabled) ItdamTheme.colors.bgBrand else DisabledContainerColor, shape)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(horizontal = ItdamTheme.spacing.xl, vertical = ItdamTheme.spacing.lg),
+                .pressColorClickable(
+                    shape = shape,
+                    color = if (enabled) ItdamTheme.colors.bgBrand else DisabledContainerColor,
+                    pressedColor = ItdamTheme.colors.bgBrandPressed,
+                    onClick = onClick,
+                    enabled = enabled,
+                ).padding(horizontal = ItdamTheme.spacing.xl, vertical = ItdamTheme.spacing.lg),
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {

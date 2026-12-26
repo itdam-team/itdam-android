@@ -1,7 +1,6 @@
 package com.itdam.app.feature.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -39,7 +38,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -50,8 +48,10 @@ import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.PreviewWindowInsets
+import com.itdam.app.designsystem.component.iconPressClickable
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.rule.VisitCardAction
 import com.itdam.app.domain.rule.weekStartOf
@@ -319,7 +319,7 @@ private fun HeaderIconButton(
         modifier =
             modifier
                 .size(MinTouchSize)
-                .clickable(role = Role.Button, onClick = onClick),
+                .iconPressClickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -362,6 +362,7 @@ private val PreviewUiState =
         today = PreviewToday,
         weekStart = weekStartOf(PreviewToday),
         selectedDate = PreviewToday,
+        currentTimeSlot = MedicationTimeSlot.MORNING,
         loadState = LoadState.Loaded,
     )
 

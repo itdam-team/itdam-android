@@ -3,7 +3,7 @@ package com.itdam.app.feature.questionnaire
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -33,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.itdam.app.R
@@ -50,6 +48,9 @@ import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.checkPressToggleable
+import com.itdam.app.designsystem.component.contentPressClickable
+import com.itdam.app.designsystem.component.iconPressIndication
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -229,7 +230,7 @@ private fun DiseaseCardHeader(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = MinTouchSize)
-                .clickable(role = Role.Button, onClickLabel = if (expanded) COLLAPSE else EXPAND, onClick = onClick),
+                .contentPressClickable(onClickLabel = if (expanded) COLLAPSE else EXPAND, onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
     ) {
         Column(
@@ -267,6 +268,7 @@ private fun DiseaseFields(
     actions: DiseaseRecordActions,
 ) {
     val name = record.diseaseName
+    val hospitalUnknownInteractionSource = remember { MutableInteractionSource() }
     Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
         PeriodField(
             period = record.period,
@@ -287,15 +289,19 @@ private fun DiseaseFields(
             modifier =
                 Modifier
                     .heightIn(min = MinTouchSize)
-                    .toggleable(
+                    .checkPressToggleable(
                         value = record.isHospitalUnknown,
-                        role = Role.Checkbox,
+                        interactionSource = hospitalUnknownInteractionSource,
                         onValueChange = { actions.onToggleHospitalUnknown(name) },
                     ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         ) {
-            ItdamCheckbox(checked = record.isHospitalUnknown, onCheckedChange = null)
+            ItdamCheckbox(
+                checked = record.isHospitalUnknown,
+                onCheckedChange = null,
+                modifier = Modifier.iconPressIndication(hospitalUnknownInteractionSource),
+            )
             Text(text = HOSPITAL_UNKNOWN, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
         }
         Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md)) {

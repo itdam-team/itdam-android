@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.TimeProvider
-import com.itdam.app.core.time.today
+import com.itdam.app.core.time.nowLocal
 import com.itdam.app.domain.model.MedicationCheckKey
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.ScheduledBundle
@@ -17,6 +17,7 @@ import com.itdam.app.domain.rule.AsNeededAnswer
 import com.itdam.app.domain.rule.CheckPlan
 import com.itdam.app.domain.rule.DAYS_IN_WEEK
 import com.itdam.app.domain.rule.checkKey
+import com.itdam.app.domain.rule.medicationTimeSlotAt
 import com.itdam.app.domain.rule.planBundleTap
 import com.itdam.app.domain.rule.planTimeSlotTap
 import com.itdam.app.domain.rule.weekStartOf
@@ -43,7 +44,14 @@ internal class HomeViewModel(
 ) : ViewModel() {
     private val mutableUiState =
         MutableStateFlow(
-            timeProvider.today().let { today -> HomeUiState(today = today, weekStart = weekStartOf(today), selectedDate = today) },
+            timeProvider.nowLocal().let { now ->
+                HomeUiState(
+                    today = now.date,
+                    weekStart = weekStartOf(now.date),
+                    selectedDate = now.date,
+                    currentTimeSlot = medicationTimeSlotAt(now.time),
+                )
+            },
         )
     val uiState: StateFlow<HomeUiState> = mutableUiState.asStateFlow()
 
@@ -59,7 +67,7 @@ internal class HomeViewModel(
      * 진료 카드를 불러오지 못하면 홈 전체에, 달력이나 약만 불러오지 못하면 그 자리에 다시 시도 표시
      */
     fun load() {
-        syncToday()
+        syncNow()
         mutableUiState.update {
             it.copy(
                 loadState = LoadState.Loading,
@@ -77,11 +85,12 @@ internal class HomeViewModel(
     /**
      * 다른 화면에서 돌아올 때 불러오는 표시 없이 다시 조회, 처음 불러오기 전이면 하지 않음
      * 그사이 날짜가 바뀌었으면 오늘을 다시 읽어 머리글과 진료 카드를 새 오늘로 맞추고, 오늘을 보고 있었으면 약 구역도 새 오늘로 옮김
+     * 복약 알림 시각이 지났으면 약 구역도 지금 시간대로 바꿈
      * 실패하면 마지막으로 불러온 내용을 유지하고, 새 오늘로 옮겨 보여 줄 약이 없으면 약 구역에 다시 시도 표시
      */
     fun refresh() {
         if (mutableUiState.value.loadState != LoadState.Loaded) return
-        syncToday()
+        syncNow()
         viewModelScope.launch { fetchVisitCards() }
         fetchCalendarAndMedication()
         viewModelScope.launch { fetchUserName() }
@@ -167,9 +176,9 @@ internal class HomeViewModel(
         save(confirmation.keysToCheck(answer), checked = true)
     }
 
-    private fun syncToday() {
-        val today = timeProvider.today()
-        mutableUiState.update { it.movedToToday(today) }
+    private fun syncNow() {
+        val now = timeProvider.nowLocal()
+        mutableUiState.update { it.movedToToday(now.date).copy(currentTimeSlot = medicationTimeSlotAt(now.time)) }
     }
 
     private fun runPlan(plan: CheckPlan) {

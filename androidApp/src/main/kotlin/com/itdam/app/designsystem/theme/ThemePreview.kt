@@ -40,6 +40,7 @@ private fun colorSamples(): List<Pair<String, Color>> =
             "bg/accent" to bgAccent,
             "bg/accent-subtle" to bgAccentSubtle,
             "bg/brand" to bgBrand,
+            "bg/brand-pressed" to bgBrandPressed,
             "bg/brand-subtle" to bgBrandSubtle,
             "bg/canvas" to bgCanvas,
             "bg/disabled" to bgDisabled,
@@ -48,6 +49,7 @@ private fun colorSamples(): List<Pair<String, Color>> =
             "bg/surface-subtle" to bgSurfaceSubtle,
             "border/brand" to borderBrand,
             "border/default" to borderDefault,
+            "border/error" to borderError,
             "border/strong" to borderStrong,
             "icon/brand" to iconBrand,
             "icon/default" to iconDefault,
@@ -87,7 +89,15 @@ private fun textSamples(): List<Pair<String, TextStyle>> =
 @Composable
 private fun radiusSamples(): List<Pair<String, Dp>> =
     with(ItdamTheme.radius) {
-        listOf("radius/xs" to xs, "radius/sm" to sm, "radius/md" to md, "radius/xl" to xl, "radius/2xl" to xxl, "radius/full" to full)
+        listOf(
+            "radius/xs" to xs,
+            "radius/sm" to sm,
+            "radius/md" to md,
+            "radius/lg" to lg,
+            "radius/xl" to xl,
+            "radius/2xl" to xxl,
+            "radius/full" to full,
+        )
     }
 
 @Composable

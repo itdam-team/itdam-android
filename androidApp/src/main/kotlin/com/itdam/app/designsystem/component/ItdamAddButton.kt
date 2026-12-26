@@ -1,7 +1,5 @@
 package com.itdam.app.designsystem.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
@@ -13,10 +11,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.itdam.app.R
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -54,10 +50,13 @@ internal fun ItdamAddButton(
         modifier =
             modifier
                 .heightIn(min = MinTouchSize)
-                .clip(shape)
-                .background(if (enabled) color.background() else colors.bgCanvas, shape)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .padding(horizontal = ItdamTheme.spacing.lg),
+                .pressColorClickable(
+                    shape = shape,
+                    color = if (enabled) color.background() else colors.bgCanvas,
+                    pressedColor = color.pressedBackground(),
+                    onClick = onClick,
+                    enabled = enabled,
+                ).padding(horizontal = ItdamTheme.spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
         // High fi 아이콘과 글자 사이 6을 sm으로 맞춤
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
@@ -77,6 +76,13 @@ private fun ItdamAddButtonColor.background(): Color =
     when (this) {
         ItdamAddButtonColor.Brand -> ItdamTheme.colors.bgBrand
         ItdamAddButtonColor.Inverse -> ItdamTheme.colors.bgInverse
+    }
+
+@Composable
+private fun ItdamAddButtonColor.pressedBackground(): Color =
+    when (this) {
+        ItdamAddButtonColor.Brand -> ItdamTheme.colors.bgBrandPressed
+        ItdamAddButtonColor.Inverse -> InversePressedColor
     }
 
 private const val PREVIEW_TEXT = "추가하기"

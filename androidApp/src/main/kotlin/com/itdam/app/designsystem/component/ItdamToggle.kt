@@ -2,6 +2,8 @@ package com.itdam.app.designsystem.component
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -9,8 +11,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -51,6 +55,8 @@ internal fun ItdamToggle(
         label = THUMB_OFFSET_LABEL,
     )
 
+    val interactionSource = remember { MutableInteractionSource() }
+
     Box(
         modifier =
             modifier
@@ -60,11 +66,20 @@ internal fun ItdamToggle(
                     } else {
                         Modifier
                             .minimumInteractiveComponentSize()
-                            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+                            .toggleable(
+                                value = checked,
+                                interactionSource = interactionSource,
+                                indication = null,
+                                enabled = enabled,
+                                role = Role.Switch,
+                                onValueChange = onCheckedChange,
+                            )
                     },
                 ).alpha(if (enabled) ENABLED_ALPHA else DISABLED_ALPHA)
                 .size(TrackWidth, TrackHeight)
                 .clip(trackShape)
+                // 눌림은 누르는 영역이 아니라 보이는 바탕 안에만 표시
+                .indication(interactionSource = interactionSource, indication = ripple())
                 .background(if (checked) CheckedTrackColor else colors.bgDisabled, trackShape)
                 .padding(ThumbPadding),
     ) {

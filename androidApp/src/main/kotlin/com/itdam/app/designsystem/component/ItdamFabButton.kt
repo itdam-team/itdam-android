@@ -10,6 +10,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
@@ -49,6 +50,7 @@ internal fun ItdamFabButton(
                     CircleShape,
                     Shadow(radius = ShadowBlur, color = ShadowColor, offset = DpOffset(x = 0.dp, y = ShadowY)),
                 ).background(Gradient, CircleShape)
+                .clip(CircleShape)
                 .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
