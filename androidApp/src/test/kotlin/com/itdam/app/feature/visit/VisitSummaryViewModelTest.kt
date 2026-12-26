@@ -375,6 +375,23 @@ class VisitSummaryViewModelTest {
             assertTrue(viewModel.uiState.value.isSaving)
         }
 
+    @Test
+    fun saveWithDeleteDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            val viewModel = savingNeverEndsViewModel()
+            viewModel.requestDelete()
+            val asking = viewModel.uiState.value
+            assertTrue(asking.isDeleteDialogOpen)
+
+            viewModel.requestSave()
+            assertEquals(asking, viewModel.uiState.value)
+
+            viewModel.dismissDeleteDialog()
+            viewModel.requestSave()
+
+            assertTrue(viewModel.uiState.value.isSaving)
+        }
+
     // 저장을 처리하는 동안에 머무는 화면
     private fun savingNeverEndsViewModel(): VisitSummaryViewModel {
         val slowRepository =

@@ -491,6 +491,41 @@ class MedicationConfirmViewModelTest {
             assertTrue(viewModel.uiState.value.isSaving)
         }
 
+    @Test
+    fun saveWithDeleteOrRetakeDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            // 확인 팝업마다 여는 동작과 닫는 동작
+            val dialogs =
+                listOf<Pair<(MedicationConfirmViewModel) -> Unit, (MedicationConfirmViewModel) -> Unit>>(
+                    Pair({ it.requestDeleteMedication() }, { it.dismissDeleteDialog() }),
+                    Pair({ it.requestDeleteBundle() }, { it.dismissDeleteBundleDialog() }),
+                    Pair({ it.requestRetake() }, { it.dismissRetakeDialog() }),
+                )
+
+            dialogs.forEach { (open, dismiss) ->
+                val viewModel = viewModel(neverRespondingRepository())
+                // 사진에서 읽은 약을 모두 빼고 다시 적어, 다시 촬영할 때 확인 팝업이 뜨게 함
+                viewModel.applyEnvelope(capturedEnvelope())
+                repeat(viewModel.uiState.value.form.medications.size) {
+                    viewModel.editMedication(0)
+                    viewModel.deleteMedication()
+                }
+                viewModel.add(daily)
+                viewModel.selectNotification(true)
+                open(viewModel)
+                val asking = viewModel.uiState.value
+                assertTrue(asking.isAnyDialogOpen)
+
+                viewModel.save()
+                assertEquals(asking, viewModel.uiState.value)
+
+                dismiss(viewModel)
+                viewModel.save()
+
+                assertTrue(viewModel.uiState.value.isSaving)
+            }
+        }
+
     // 저장을 처리하는 동안에 머무는 저장소
     private fun neverRespondingRepository() =
         object : MedicationBundleRepository by repository {

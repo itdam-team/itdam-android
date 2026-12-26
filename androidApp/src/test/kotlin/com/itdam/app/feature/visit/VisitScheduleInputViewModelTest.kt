@@ -337,6 +337,25 @@ class VisitScheduleInputViewModelTest {
             assertTrue(viewModel.uiState.value.isSaving)
         }
 
+    @Test
+    fun saveWithDeleteDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            val viewModel = newViewModel(visitRepository = neverRespondingRepository())
+            viewModel.changeHospitalText("예시안과")
+            viewModel.selectDate(tomorrow)
+            viewModel.requestDelete()
+            val asking = viewModel.uiState.value
+            assertTrue(asking.isDeleteDialogOpen)
+
+            viewModel.save()
+            assertEquals(asking, viewModel.uiState.value)
+
+            viewModel.dismissDeleteDialog()
+            viewModel.save()
+
+            assertTrue(viewModel.uiState.value.isSaving)
+        }
+
     // 저장을 처리하는 동안에 머무는 저장소
     private fun neverRespondingRepository() =
         object : VisitRepository by repository {

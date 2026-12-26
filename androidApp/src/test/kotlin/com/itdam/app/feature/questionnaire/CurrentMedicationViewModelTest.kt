@@ -442,6 +442,31 @@ class CurrentMedicationViewModelTest {
         }
 
     @Test
+    fun savingWithClearDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            // 저장과 건너뛰기를 처리하는 동안에 머무는 저장소
+            val slowRepository =
+                object : QuestionnaireRepository by questionnaire {
+                    override suspend fun saveCurrentMedicationAnswer(presence: PresenceAnswer): ApiResult<Unit> = awaitCancellation()
+
+                    override suspend fun skipItem(item: QuestionnaireItem): ApiResult<Unit> = awaitCancellation()
+                }
+            val viewModel = viewModel(questionnaireRepository = slowRepository)
+            viewModel.selectPresence(PresenceAnswer.NO)
+            val asking = viewModel.uiState.value
+            assertTrue(asking.isClearDialogOpen)
+
+            viewModel.goNext()
+            viewModel.skip()
+            assertEquals(asking, viewModel.uiState.value)
+
+            viewModel.dismissClearBundles()
+            viewModel.goNext()
+
+            assertTrue(viewModel.uiState.value.isSaving)
+        }
+
+    @Test
     fun bundleNameWhileSaving_isIgnored() =
         runTest {
             val slowRepository =

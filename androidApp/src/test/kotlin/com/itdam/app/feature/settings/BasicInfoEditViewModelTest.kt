@@ -247,6 +247,25 @@ class BasicInfoEditViewModelTest {
             assertTrue(viewModel.uiState.value.isSaving)
         }
 
+    @Test
+    fun saveWithAccountDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            AccountDialog.entries.forEach { dialog ->
+                val viewModel = viewModel(signupRepository = neverRespondingRepository())
+                viewModel.requestAccountAction(dialog)
+                val asking = viewModel.uiState.value
+                assertEquals(dialog, asking.accountDialog)
+
+                viewModel.save()
+                assertEquals(asking, viewModel.uiState.value)
+
+                viewModel.dismissAccountDialog()
+                viewModel.save()
+
+                assertTrue(viewModel.uiState.value.isSaving)
+            }
+        }
+
     // 저장을 처리하는 동안에 머무는 저장소
     private fun neverRespondingRepository() =
         object : SignupRepository by signup {

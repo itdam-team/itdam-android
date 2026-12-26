@@ -168,4 +168,26 @@ class RecordAnswerViewModelTest {
 
             assertTrue(viewModel.uiState.value.isSaving)
         }
+
+    @Test
+    fun savingWithDeleteDialogOpen_isIgnoredUntilDismissed() =
+        runTest {
+            val viewModel = changedViewModel()
+            viewModel.selectPresence(PresenceAnswer.YES)
+            viewModel.changeNewDraft(RecordDraft(primary = "가상 증상"))
+            viewModel.addRecord()
+            viewModel.startEdit(0)
+            viewModel.requestDelete()
+            val asking = viewModel.uiState.value
+            assertEquals(0, asking.deletingIndex)
+
+            viewModel.goNext()
+            viewModel.skip()
+            assertEquals(asking, viewModel.uiState.value)
+
+            viewModel.dismissDelete()
+            viewModel.goNext()
+
+            assertTrue(viewModel.uiState.value.isSaving)
+        }
 }
