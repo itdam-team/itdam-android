@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +46,7 @@ import com.itdam.app.R
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.component.showToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.LoginProvider
@@ -229,8 +231,7 @@ private fun TermsLink(
         modifier =
             Modifier
                 .heightIn(min = MinTouchSize)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = ItdamTheme.spacing.xs),
+                .contentPressClickable(onClick = onClick, touchPadding = PaddingValues(horizontal = ItdamTheme.spacing.xs)),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = text, style = ItdamTheme.typography.medium12, color = ItdamTheme.colors.textOnColor)

@@ -3,7 +3,6 @@ package com.itdam.app.feature.questionnaire
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +48,8 @@ import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.contentPressClickable
+import com.itdam.app.designsystem.component.contentPressToggleable
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -229,7 +229,7 @@ private fun DiseaseCardHeader(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = MinTouchSize)
-                .clickable(role = Role.Button, onClickLabel = if (expanded) COLLAPSE else EXPAND, onClick = onClick),
+                .contentPressClickable(onClickLabel = if (expanded) COLLAPSE else EXPAND, onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
     ) {
         Column(
@@ -287,7 +287,7 @@ private fun DiseaseFields(
             modifier =
                 Modifier
                     .heightIn(min = MinTouchSize)
-                    .toggleable(
+                    .contentPressToggleable(
                         value = record.isHospitalUnknown,
                         role = Role.Checkbox,
                         onValueChange = { actions.onToggleHospitalUnknown(name) },

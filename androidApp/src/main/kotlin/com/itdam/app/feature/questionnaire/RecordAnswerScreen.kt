@@ -3,7 +3,6 @@ package com.itdam.app.feature.questionnaire
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.itdam.app.designsystem.component.BorderWidth
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
@@ -43,6 +41,7 @@ import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
+import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -357,7 +356,7 @@ private fun EditingRecordCard(
                 modifier =
                     Modifier
                         .minimumInteractiveComponentSize()
-                        .clickable(role = Role.Button, onClick = onCancelEdit),
+                        .contentPressClickable(onClick = onCancelEdit),
             )
         }
         editContent()

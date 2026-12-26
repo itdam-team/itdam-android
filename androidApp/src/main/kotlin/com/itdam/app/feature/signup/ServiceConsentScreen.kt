@@ -4,11 +4,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -49,6 +48,8 @@ import com.itdam.app.designsystem.component.ItdamBottomSheet
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamCheckbox
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.contentPressToggleable
+import com.itdam.app.designsystem.component.iconPressClickable
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -268,8 +269,12 @@ private fun ConsentRow(
                 Modifier
                     .weight(FILL_REMAINING_WEIGHT)
                     .heightIn(min = MinTouchSize)
-                    .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
-                    .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.md),
+                    .contentPressToggleable(
+                        value = checked,
+                        role = Role.Checkbox,
+                        onValueChange = { onToggle() },
+                        touchPadding = PaddingValues(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.md),
+                    ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         ) {
@@ -289,7 +294,7 @@ private fun FullTextButton(
         modifier =
             Modifier
                 .size(MinTouchSize)
-                .clickable(role = Role.Button, onClick = onClick),
+                .iconPressClickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -312,8 +317,12 @@ private fun AgreeAllRow(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = MinTouchSize)
-                .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
-                .padding(horizontal = ItdamTheme.spacing.lg),
+                .contentPressToggleable(
+                    value = checked,
+                    role = Role.Checkbox,
+                    onValueChange = { onToggle() },
+                    touchPadding = PaddingValues(horizontal = ItdamTheme.spacing.lg),
+                ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
     ) {
