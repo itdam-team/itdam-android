@@ -35,8 +35,8 @@ private val EditTouchBoxSize = 24.dp
 /** 연필 아이콘 크기, High fi 18 × 19를 20으로 맞춤 */
 private val EditIconSize = 20.dp
 
-// High fi 연필 #D3D4DA, 정보 태그 글자 #2C2C2C는 맞는 색 역할이 없어 원색을 씀
-private val EditIconColor = ItdamPalette.gray300
+// High fi 연필 #A3A3A3, 정보 태그 글자 #2C2C2C는 맞는 색 역할이 없어 원색을 씀
+private val EditIconColor = ItdamPalette.gray400
 private val InfoTagTextColor = ItdamPalette.gray800
 
 /**

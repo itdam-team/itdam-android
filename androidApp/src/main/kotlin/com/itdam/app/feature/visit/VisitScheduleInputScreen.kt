@@ -59,6 +59,7 @@ import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.showSaveFailedToast
+import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitDisease
 import kotlinx.coroutines.launch
@@ -311,7 +312,7 @@ private fun PrepNoteField(
             Icon(
                 painter = painterResource(R.drawable.ic_edit),
                 contentDescription = null,
-                tint = colors.borderDefault,
+                tint = EditIconColor,
                 modifier = Modifier.size(EditIconSize),
             )
         }
@@ -381,6 +382,9 @@ private const val DELETE = "삭제"
 
 /** 준비할 것 칸의 연필 아이콘 크기, High fi 18 */
 private val EditIconSize = 18.dp
+
+// High fi 연필 #A3A3A3, 맞는 색 역할이 없어 원색을 씀
+private val EditIconColor = ItdamPalette.gray400
 
 private const val LARGE_FONT_SCALE = 2f
 private val previewToday = LocalDate(year = 2026, month = 11, day = 20)
