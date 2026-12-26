@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SelectableDates
@@ -18,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.itdam.app.designsystem.component.ItdamBottomSheet
 import com.itdam.app.designsystem.component.ItdamButton
+import com.itdam.app.designsystem.component.ItdamDatePicker
 import com.itdam.app.designsystem.theme.ItdamTheme
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -26,7 +26,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * 01-03 생년월일 달력 시트, Material3 달력에 디자인 시스템 색을 입힘
+ * 01-03 생년월일 달력 시트
  * 오늘 뒤 날짜는 고를 수 없고, [선택 완료]로 넣으며 [닫기]나 바깥을 누르면 칸은 그대로
  */
 @Composable
@@ -65,29 +65,13 @@ private fun BirthDateContent(
             yearRange = DatePickerDefaults.YearRange.first..today.year,
             selectableDates = selectableDates,
         )
-    val colors = ItdamTheme.colors
 
     // 글자가 커지면 달력이 시트보다 길어져 시트 안을 스크롤
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
     ) {
-        DatePicker(
-            state = pickerState,
-            title = null,
-            headline = null,
-            showModeToggle = false,
-            colors =
-                DatePickerDefaults.colors(
-                    containerColor = colors.bgSurface,
-                    selectedDayContainerColor = colors.bgBrand,
-                    selectedDayContentColor = colors.textOnColor,
-                    selectedYearContainerColor = colors.bgBrand,
-                    selectedYearContentColor = colors.textOnColor,
-                    todayDateBorderColor = colors.borderBrand,
-                    todayContentColor = colors.textBrand,
-                ),
-        )
+        ItdamDatePicker(state = pickerState)
         ItdamButton(
             text = SELECT_DONE,
             onClick = { pickerState.selectedDateMillis?.let { onSelect(it.toUtcDate()) } },
