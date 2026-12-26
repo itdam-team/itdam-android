@@ -5,14 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.rule.QuestionnaireStatusLoader
-import com.itdam.app.domain.rule.countAnsweredItems
 import com.itdam.app.domain.rule.findNextUnansweredItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** 01-13 단계 완료, 항목 상태를 불러와 입력 완료 수와 다음 미응답 항목을 정함 */
+/** 01-13 단계 완료, 항목 상태를 불러와 다음 미응답 항목을 정함 */
 internal class QuestionnaireStepDoneViewModel(
     private val statusLoader: QuestionnaireStatusLoader,
 ) : ViewModel() {
@@ -27,7 +26,6 @@ internal class QuestionnaireStepDoneViewModel(
                 when (val result = statusLoader.load()) {
                     is ApiResult.Success -> {
                         QuestionnaireStepDoneUiState.Loaded(
-                            answeredCount = countAnsweredItems(result.data),
                             nextItem = findNextUnansweredItem(result.data, finishedItem),
                         )
                     }

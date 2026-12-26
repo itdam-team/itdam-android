@@ -12,10 +12,9 @@ internal sealed interface QuestionnaireStepDoneUiState {
 
     /**
      * 항목 상태를 불러옴
-     * [answeredCount]는 건너뛴 항목도 셈, [nextItem]이 없으면 [이어서 작성] 없이 마지막 상태
+     * [nextItem]이 없으면 [이어서 작성] 없이 마지막 상태
      */
     data class Loaded(
-        val answeredCount: Int,
         val nextItem: QuestionnaireItem?,
     ) : QuestionnaireStepDoneUiState
 }
