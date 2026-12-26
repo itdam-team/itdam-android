@@ -34,7 +34,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -94,26 +93,19 @@ private fun LoginScreen(
     modifier: Modifier = Modifier,
 ) {
     // 배경은 상태 표시줄 뒤까지 채우고 내용만 안쪽 여백을 둠
-    Box(modifier = modifier.fillMaxSize().drawBehind { drawRect(loginBackgroundBrush(size.width, size.height)) }) {
-        Image(
-            painter = painterResource(R.drawable.bg_login_wave),
-            contentDescription = null,
-            contentScale = ContentScale.FillWidth,
-            modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
-        )
-        Scaffold(
-            containerColor = Color.Transparent,
-            snackbarHost = { ItdamToastHost(hostState = toastHostState) },
-        ) { innerPadding ->
-            // 로고 묶음이 남는 높이의 가운데에 오되, 글자가 커서 넘치면 화면 전체를 스크롤
-            BoxWithConstraints(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-                LoginContent(
-                    uiState = uiState,
-                    onLogin = onLogin,
-                    onOpenFullText = onOpenFullText,
-                    modifier = Modifier.heightIn(min = maxHeight),
-                )
-            }
+    Scaffold(
+        modifier = modifier.fillMaxSize().drawBehind { drawRect(loginBackgroundBrush(size.width, size.height)) },
+        containerColor = Color.Transparent,
+        snackbarHost = { ItdamToastHost(hostState = toastHostState) },
+    ) { innerPadding ->
+        // 로고 묶음이 남는 높이의 가운데에 오되, 글자가 커서 넘치면 화면 전체를 스크롤
+        BoxWithConstraints(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+            LoginContent(
+                uiState = uiState,
+                onLogin = onLogin,
+                onOpenFullText = onOpenFullText,
+                modifier = Modifier.heightIn(min = maxHeight),
+            )
         }
     }
 }
