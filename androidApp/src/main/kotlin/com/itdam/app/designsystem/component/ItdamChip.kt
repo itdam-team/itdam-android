@@ -1,6 +1,8 @@
 package com.itdam.app.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -10,6 +12,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,6 +23,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 /**
  * 둥근 칩, [onClick]이 있으면 눌러서 고르는 칩이고 없으면 표시만 하는 칩 (High fi 칩 md 기준)
  * 고르지 않은 칩은 옅은 회색 바탕, 고른 칩은 bg/brand 바탕에 흰 글자로 채우고 테두리는 두지 않음
+ * 누르는 동안 고르지 않은 칩은 한 단계 진한 회색, 고른 칩은 파란 버튼과 같은 눌림 색 바탕
  * [enabled]가 거짓이면 흐린 글자로 바꾸고 고른 칩은 회색 바탕, 입력 칸의 비활성 색과 같음 (High fi에 값 없음)
  * [role]은 여러 개를 고르는 칩이면 Checkbox, 하나만 고르는 묶음이면 RadioButton
  */
@@ -33,6 +38,8 @@ internal fun ItdamChip(
 ) {
     val colors = ItdamTheme.colors
     val shape = RoundedCornerShape(ItdamTheme.radius.full)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
     val clickModifier =
         if (onClick == null) {
             Modifier
@@ -40,7 +47,14 @@ internal fun ItdamChip(
             // 칩은 작게 보이되 누르는 영역은 최소 크기를 지킴
             Modifier
                 .minimumInteractiveComponentSize()
-                .selectable(selected = selected, enabled = enabled, role = role, onClick = onClick)
+                .selectable(
+                    selected = selected,
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    role = role,
+                    onClick = onClick,
+                )
         }
     Box(
         modifier =
@@ -49,9 +63,9 @@ internal fun ItdamChip(
                 .clip(shape)
                 .background(
                     when {
-                        !selected -> colors.bgCanvas
-                        enabled -> colors.bgBrand
-                        else -> colors.bgSurfaceSubtle
+                        !enabled -> if (selected) colors.bgSurfaceSubtle else colors.bgCanvas
+                        selected -> if (isPressed) colors.bgBrandPressed else colors.bgBrand
+                        else -> if (isPressed) colors.bgSurfaceSubtle else colors.bgCanvas
                     },
                     shape,
                 )
