@@ -302,8 +302,8 @@ private fun MemoBox(
 ) {
     val colors = ItdamTheme.colors
     val spacing = ItdamTheme.spacing
-    // High fi 모서리 16을 디자인 시스템 md로, 안쪽 여백 15를 lg로, 줄 사이 10을 md로 맞춤
-    val shape = RoundedCornerShape(ItdamTheme.radius.md)
+    // High fi 안쪽 여백 15를 디자인 시스템 lg로, 줄 사이 10을 md로 맞춤
+    val shape = RoundedCornerShape(ItdamTheme.radius.lg)
     Column(
         modifier =
             Modifier
