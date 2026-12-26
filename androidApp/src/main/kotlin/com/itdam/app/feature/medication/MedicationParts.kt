@@ -2,7 +2,6 @@ package com.itdam.app.feature.medication
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.itdam.app.R
@@ -36,6 +34,7 @@ import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamInfoTag
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.iconPressClickable
 import com.itdam.app.designsystem.component.pressColorClickable
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -116,7 +115,7 @@ internal fun MedicationTitleRow(
         if (onEdit != null) {
             Box(
                 // 보이는 칸은 High fi 24, 누르는 영역은 Compose가 터치를 최소 48까지 넓혀 받음
-                modifier = Modifier.size(EditTouchBoxSize).clickable(role = Role.Button, onClick = onEdit),
+                modifier = Modifier.size(EditTouchBoxSize).iconPressClickable(onClick = onEdit),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

@@ -7,15 +7,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
@@ -38,6 +37,7 @@ import com.itdam.app.designsystem.component.ItdamChip
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.contentPressToggleable
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.MedicationField
 import com.itdam.app.domain.model.MedicationStorage
@@ -225,12 +225,13 @@ private fun DaysSection(
             modifier =
                 Modifier
                     .heightIn(min = MinTouchSize)
-                    .toggleable(
+                    .contentPressToggleable(
                         value = draft.isContinuous && draft.isContinuousEnabled,
                         enabled = draft.isContinuousEnabled,
                         role = Role.Checkbox,
                         onValueChange = { onDraftChange(draft.copy(isContinuous = it)) },
-                    ).padding(end = ItdamTheme.spacing.sm),
+                        touchPadding = PaddingValues(end = ItdamTheme.spacing.sm),
+                    ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         ) {

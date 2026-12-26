@@ -49,6 +49,7 @@ import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.iconPressClickable
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -387,7 +388,7 @@ private fun BundleRow(
             Text(text = bundle.startText(), style = ItdamTheme.typography.medium12, color = colors.textSecondary)
         }
         Box(
-            modifier = Modifier.size(MinTouchSize).clickable(role = Role.Button, onClick = onEdit),
+            modifier = Modifier.size(MinTouchSize).iconPressClickable(onClick = onEdit),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

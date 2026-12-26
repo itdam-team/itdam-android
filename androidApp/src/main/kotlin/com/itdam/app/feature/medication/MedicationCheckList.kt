@@ -3,6 +3,8 @@ package com.itdam.app.feature.medication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,12 +16,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -32,6 +35,8 @@ import com.itdam.app.R
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.contentPressClickable
+import com.itdam.app.designsystem.component.contentPressToggleable
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.DailyMedicationChecks
@@ -126,7 +131,7 @@ private fun TimeSlotGroup(
                 modifier =
                     Modifier
                         .heightIn(min = MinTouchSize)
-                        .toggleable(
+                        .contentPressToggleable(
                             value = slot.isChecked,
                             enabled = canEdit,
                             role = Role.Checkbox,
@@ -200,7 +205,7 @@ private fun BundleItem(
                     Modifier
                         .weight(1f)
                         .heightIn(min = MinTouchSize)
-                        .toggleable(
+                        .contentPressToggleable(
                             value = bundle.isChecked,
                             enabled = canEdit,
                             role = Role.Checkbox,
@@ -253,7 +258,12 @@ private fun MedicationRow(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = MinTouchSize)
-                .toggleable(value = medication.isChecked, enabled = canEdit, role = Role.Checkbox, onValueChange = { onTap() }),
+                .contentPressToggleable(
+                    value = medication.isChecked,
+                    enabled = canEdit,
+                    role = Role.Checkbox,
+                    onValueChange = { onTap() },
+                ),
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -275,18 +285,28 @@ private fun ExpandButton(
     isOutlined: Boolean,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val touchModifier = Modifier.heightIn(min = MinTouchSize)
     Box(
         modifier =
-            Modifier
-                .heightIn(min = MinTouchSize)
-                .clickable(role = Role.Button, onClick = onClick),
+            if (isOutlined) {
+                touchModifier.contentPressClickable(onClick = onClick)
+            } else {
+                // 바탕이 있는 홈의 버튼은 물결 효과 대신 바탕색으로 눌림 표시
+                touchModifier.clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
+            },
         contentAlignment = Alignment.Center,
     ) {
         Row(
             modifier =
                 Modifier
                     .background(
-                        if (isOutlined) ItdamTheme.colors.bgSurface else ItdamTheme.colors.bgCanvas,
+                        when {
+                            isOutlined -> ItdamTheme.colors.bgSurface
+                            isPressed -> ItdamTheme.colors.bgSurfaceSubtle
+                            else -> ItdamTheme.colors.bgCanvas
+                        },
                         RoundedCornerShape(ItdamTheme.radius.xs),
                     ).padding(horizontal = ItdamTheme.spacing.sm, vertical = ItdamTheme.spacing.xs),
             verticalAlignment = Alignment.CenterVertically,

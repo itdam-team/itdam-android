@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -38,8 +39,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -85,6 +88,8 @@ import com.itdam.app.R
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.contentPressClickable
+import com.itdam.app.designsystem.component.iconPressClickable
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import kotlinx.coroutines.Dispatchers
@@ -369,16 +374,21 @@ private fun CaptureControls(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            Box(
-                modifier =
-                    Modifier
-                        .heightIn(min = MinTouchSize)
-                        .widthIn(min = MinTouchSize)
-                        .clickable(enabled = isEnabled, role = Role.Button, onClick = onOpenAlbum)
-                        .padding(horizontal = ItdamTheme.spacing.md),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text = ALBUM, style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textOnColor)
+            WhitePressContent {
+                Box(
+                    modifier =
+                        Modifier
+                            .heightIn(min = MinTouchSize)
+                            .widthIn(min = MinTouchSize)
+                            .contentPressClickable(
+                                onClick = onOpenAlbum,
+                                enabled = isEnabled,
+                                touchPadding = PaddingValues(horizontal = ItdamTheme.spacing.md),
+                            ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(text = ALBUM, style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textOnColor)
+                }
             }
         }
         if (showsShutter) {
@@ -457,17 +467,25 @@ private fun GuideText(
 
 @Composable
 private fun WhiteBackButton(onClick: () -> Unit) {
-    Box(
-        modifier = Modifier.padding(horizontal = ItdamTheme.spacing.xs).size(MinTouchSize).clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_back),
-            contentDescription = BACK_DESCRIPTION,
-            tint = ItdamTheme.colors.iconOnColor,
-            modifier = Modifier.size(BackIconSize),
-        )
+    WhitePressContent {
+        Box(
+            modifier = Modifier.padding(horizontal = ItdamTheme.spacing.xs).size(MinTouchSize).iconPressClickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_back),
+                contentDescription = BACK_DESCRIPTION,
+                tint = ItdamTheme.colors.iconOnColor,
+                modifier = Modifier.size(BackIconSize),
+            )
+        }
     }
+}
+
+/** 어두운 카메라 화면 위의 버튼, 눌림의 기본색인 검정이 보이지 않아 글자 · 아이콘과 같은 흰색으로 표시 */
+@Composable
+private fun WhitePressContent(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalContentColor provides ItdamTheme.colors.iconOnColor, content = content)
 }
 
 private fun DrawScope.drawScrimOutside(frame: Rect) {

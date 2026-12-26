@@ -215,6 +215,7 @@ private fun HealthCardBar(
         modifier =
             modifier
                 .fillMaxWidth()
+                .clip(shape)
                 .background(ItdamPalette.primary100, shape)
                 .drawWithContent {
                     drawContent()
