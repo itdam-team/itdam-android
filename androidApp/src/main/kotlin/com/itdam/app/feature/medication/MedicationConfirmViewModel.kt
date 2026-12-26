@@ -189,11 +189,11 @@ internal class MedicationConfirmViewModel(
 
     /**
      * [저장하기], 묶음 · 약 · 알림 여부를 한 번에 저장, 고치는 상태면 그 약봉투를 고쳐 저장
-     * 나가기 확인 팝업이 열려 있으면 저장하지 않음
+     * 확인 팝업이 열려 있으면 저장하지 않음
      */
     fun save() {
         val state = mutableUiState.value
-        if (!state.canSave || state.isLeaveDialogOpen) return
+        if (!state.canSave || state.isAnyDialogOpen) return
         val input =
             MedicationBundleInput(
                 name = state.form.name.trim(),

@@ -46,6 +46,10 @@ internal data class CurrentMedicationUiState(
             return presence != savedPresence || (presence == PresenceAnswer.YES && (isEveryBundleDeleted || bundleName.isNotBlank()))
         }
 
+    /** 확인 팝업이 하나라도 열려 있는지, 버튼을 거의 동시에 눌러도 팝업이 뜬 채 저장되지 않게 하는 데 씀 */
+    val isAnyDialogOpen: Boolean
+        get() = isLeaveDialogOpen || isClearDialogOpen
+
     /** [있어요]는 등록한 묶음이 하나 이상일 때만, [없어요]는 바로 [다음으로]를 누를 수 있음 */
     val canGoNext: Boolean
         get() =

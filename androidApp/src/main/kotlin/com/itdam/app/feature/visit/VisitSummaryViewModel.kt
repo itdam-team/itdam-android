@@ -119,12 +119,12 @@ internal class VisitSummaryViewModel(
 
     /**
      * [저장하기], 오늘 진료의 요약을 처음 저장할 때는 "진료를 종료하시겠어요?"를 먼저 물음
-     * 나가기 확인 팝업이 열려 있으면 저장하지 않음
+     * 확인 팝업이 열려 있으면 저장하지 않음
      */
     fun requestSave() {
         val state = mutableUiState.value
         val visitDate = schedule?.date ?: return
-        if (!state.canSave || state.leaveTarget != null) return
+        if (!state.canSave || state.isAnyDialogOpen) return
         if (asksToEndVisit(visitDate = visitDate, today = timeProvider.today(), isSummarySaved = state.saved.savedAt != null)) {
             mutableUiState.update { it.copy(isEndDialogOpen = true) }
         } else {
@@ -145,7 +145,7 @@ internal class VisitSummaryViewModel(
 
     private fun save() {
         val state = mutableUiState.value
-        if (!state.canSave || state.leaveTarget != null) return
+        if (!state.canSave || state.isAnyDialogOpen) return
         submit(success = VisitSummaryEvent.Saved) { visitRepository.saveVisitSummary(visitId, state.editedSummary) }
     }
 

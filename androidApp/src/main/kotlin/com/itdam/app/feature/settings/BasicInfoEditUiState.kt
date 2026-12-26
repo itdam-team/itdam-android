@@ -23,6 +23,10 @@ internal data class BasicInfoEditUiState(
     val hasUnsavedChanges: Boolean
         get() = form != savedForm
 
+    /** 확인 팝업이 하나라도 열려 있는지, 버튼을 거의 동시에 눌러도 팝업이 뜬 채 저장되지 않게 하는 데 씀 */
+    val isAnyDialogOpen: Boolean
+        get() = isLeaveDialogOpen || accountDialog != null
+
     /** [저장하기] 활성 여부, 이름 · 생년월일 · 성별이 채워졌고 저장 중이 아닐 때 */
     val canSave: Boolean
         get() = loadState == LoadState.Loaded && form.toBasicInfo() != null && !isSaving

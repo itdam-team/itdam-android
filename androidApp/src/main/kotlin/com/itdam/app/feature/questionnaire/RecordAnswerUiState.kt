@@ -47,6 +47,10 @@ internal data class RecordAnswerUiState(
             return presence != savedPresence || records != savedRecords || newDraft != RecordDraft() || isEditChanged
         }
 
+    /** 확인 팝업이 하나라도 열려 있는지, 버튼을 거의 동시에 눌러도 팝업이 뜬 채 저장되지 않게 하는 데 씀 */
+    val isAnyDialogOpen: Boolean
+        get() = isLeaveDialogOpen || deletingIndex != null
+
     /** [있어요]면 기록이 하나 이상 있어야 하고, [없어요]면 바로 [다음으로]를 누를 수 있음 */
     val canGoNext: Boolean
         get() =

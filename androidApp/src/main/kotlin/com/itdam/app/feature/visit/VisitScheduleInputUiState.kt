@@ -47,6 +47,10 @@ internal data class VisitScheduleInputUiState(
     val showsCustomDiseaseName: Boolean
         get() = disease == VisitDisease.OTHER
 
+    /** 확인 팝업이 하나라도 열려 있는지, 버튼을 거의 동시에 눌러도 팝업이 뜬 채 저장되지 않게 하는 데 씀 */
+    val isAnyDialogOpen: Boolean
+        get() = isLeaveDialogOpen || isDeleteDialogOpen
+
     /** [일정 저장] 활성 여부, 병원 또는 진료과와 방문일을 채웠고 불러오는 중 · 저장 중이 아닐 때 */
     val canSave: Boolean
         get() = canSaveVisitSchedule(hospitalText = hospitalText, date = date, today = today) && !isLoading && !isSaving

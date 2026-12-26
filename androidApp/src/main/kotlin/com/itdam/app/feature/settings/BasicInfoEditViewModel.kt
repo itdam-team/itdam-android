@@ -111,10 +111,10 @@ internal class BasicInfoEditViewModel(
         submit(success = BasicInfoEditEvent.SignedOut, failure = BasicInfoEditEvent.WithdrawFailed) { authRepository.withdraw() }
     }
 
-    /** [저장하기], 필수 칸이 채워졌을 때만 저장, 나가기 확인 팝업이 열려 있으면 저장하지 않음 */
+    /** [저장하기], 필수 칸이 채워졌을 때만 저장, 확인 팝업이 열려 있으면 저장하지 않음 */
     fun save() {
         val state = mutableUiState.value
-        if (!state.canSave || state.isLeaveDialogOpen) return
+        if (!state.canSave || state.isAnyDialogOpen) return
         val info = state.form.toBasicInfo() ?: return
         submit(success = BasicInfoEditEvent.Saved, failure = BasicInfoEditEvent.SaveFailed) { signupRepository.saveBasicInfo(info) }
     }

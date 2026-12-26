@@ -51,6 +51,10 @@ internal data class VisitSummaryUiState(
     /** 수치 칸 때문에 [저장하기]를 누를 수 없는 이유, 버튼 위에 한 줄로 표시 */
     val vitalsProblem: VitalsInputProblem? get() = vitals.problem(disease)
 
+    /** 확인 팝업이 하나라도 열려 있는지, 버튼을 거의 동시에 눌러도 팝업이 뜬 채 저장되지 않게 하는 데 씀 */
+    val isAnyDialogOpen: Boolean
+        get() = leaveTarget != null || isDeleteDialogOpen || isEndDialogOpen
+
     val canSave: Boolean get() = vitalsProblem == null && !isSaving
 
     /** 화면에 남은 칸으로 만든 저장할 값 */

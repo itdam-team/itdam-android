@@ -57,6 +57,10 @@ internal data class MedicationConfirmUiState(
                 hasUnchecked = form.medications.any { it.needsCheck.isNotEmpty() },
             )
 
+    /** 확인 팝업이 하나라도 열려 있는지, 버튼을 거의 동시에 눌러도 팝업이 뜬 채 저장되지 않게 하는 데 씀 */
+    val isAnyDialogOpen: Boolean
+        get() = isLeaveDialogOpen || isDeleteDialogOpen || isDeleteBundleDialogOpen || isRetakeDialogOpen
+
     /** [저장하기]를 누를 수 있는지 */
     val canSave: Boolean
         get() = loadState == LoadState.Loaded && saveBlock == null && !isSaving
