@@ -3,6 +3,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- 계정 인증이 실패했을 때 인터넷 연결이 끊긴 것인지 확인 -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- 약봉투 촬영, 카메라가 없는 기기에서도 앨범에서 고르거나 직접 입력할 수 있어 필수로 두지 않음 -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature
@@ -29,6 +32,22 @@
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 브라우저에서 카카오 계정 인증을 마치면 앱으로 돌아오는 주소 -->
+        <activity
+            android:exported="true"
+            android:name="com.kakao.sdk.auth.AuthCodeHandlerActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="oauth"
+                    android:scheme="kakao${kakaoNativeAppKey}" />
             </intent-filter>
         </activity>
     </application>

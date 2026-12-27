@@ -53,6 +53,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * 01-01 로그인, 카카오 · Google 계정으로 시작하고 가입 단계에 맞는 화면으로 이동
  * [isLoginExpired]면 앱을 쓰는 중에 로그인이 풀려 온 것이라 토스트로 한 번 안내
+ * [acceptsInput]이 false면 다음 화면으로 넘어가는 중이라 로그인 버튼을 눌러도 무시
  */
 @Composable
 internal fun LoginScreen(
@@ -60,6 +61,7 @@ internal fun LoginScreen(
     modifier: Modifier = Modifier,
     isLoginExpired: Boolean = false,
     onLoginExpiredShown: () -> Unit = {},
+    acceptsInput: () -> Boolean = { true },
     viewModel: LoginViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -69,9 +71,19 @@ internal fun LoginScreen(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is LoginEvent.LoggedIn -> onLoggedIn(event.stage)
-                LoginEvent.LoginFailed -> scope.launch { toastHostState.showToast(LOGIN_FAILED_TOAST) }
-                LoginEvent.NoConnection -> scope.launch { toastHostState.showToast(NO_CONNECTION_TOAST) }
+                is LoginEvent.LoggedIn -> {
+                    onLoggedIn(event.stage)
+                    // 뒤로 돌아오면 다시 로그인할 수 있도록 이동한 뒤에 버튼을 풂
+                    viewModel.finishLogin()
+                }
+
+                LoginEvent.LoginFailed -> {
+                    scope.launch { toastHostState.showToast(LOGIN_FAILED_TOAST) }
+                }
+
+                LoginEvent.NoConnection -> {
+                    scope.launch { toastHostState.showToast(NO_CONNECTION_TOAST) }
+                }
             }
         }
     }
@@ -85,7 +97,7 @@ internal fun LoginScreen(
 
     LoginScreen(
         uiState = uiState,
-        onLogin = viewModel::login,
+        onLogin = { provider -> if (acceptsInput()) viewModel.login(provider) },
         onOpenFullText = viewModel::openFullText,
         toastHostState = toastHostState,
         modifier = modifier,

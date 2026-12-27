@@ -58,6 +58,20 @@ itdam.useMock=false
 
 debug 앱의 가입 단계 바꾸기 화면은 mock 저장소일 때만 표시
 
+**카카오 · Google 로그인 값**
+
+서버 저장소를 쓰는 앱의 로그인에 필요, 루트 `local.properties`(커밋 제외)에 적고 다시 빌드 <br>
+값이 없으면 debug 앱은 로그인만 실패하고, release 앱은 빌드 중단
+
+```properties
+itdam.kakaoNativeAppKey.debug=
+itdam.kakaoNativeAppKey.release=
+itdam.googleWebClientId=
+```
+
+- 카카오 네이티브 앱 키: 카카오 디벨로퍼스에서 debug · release 앱에 각각 등록한 키
+- Google 웹 클라이언트 ID: Google Cloud의 OAuth 클라이언트 중 웹 애플리케이션 유형의 ID
+
 ---
 
 ### 🔄 공유 로직 작업 · 배포

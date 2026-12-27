@@ -49,20 +49,32 @@ internal class LoginViewModel(
                 when (val result = socialTokenProvider.requestToken(provider)) {
                     is SocialTokenResult.Success -> loginToServer(provider, result.token)
                     SocialTokenResult.Cancelled -> null
+                    SocialTokenResult.NetworkError -> LoginEvent.NoConnection
                     SocialTokenResult.Failed -> LoginEvent.LoginFailed
                 }
-            mutableUiState.update { it.copy(isLoggingIn = false) }
+            // 성공했을 때 먼저 풀면 이동하기 전에 버튼이 다시 눌려 다음 화면 위에 인증 창이 열림
+            if (event !is LoginEvent.LoggedIn) finishLogin()
             if (event != null) eventChannel.send(event)
         }
+    }
+
+    /** 로그인 처리를 끝내고 버튼을 다시 누를 수 있게 함, 로그인에 성공했으면 다음 화면으로 이동한 뒤에 부름 */
+    fun finishLogin() {
+        mutableUiState.update { it.copy(isLoggingIn = false) }
     }
 
     private suspend fun loginToServer(
         provider: LoginProvider,
         token: String,
     ): LoginEvent =
-        when (val result = authRepository.login(provider, token)) {
-            is ApiResult.Success -> LoginEvent.LoggedIn(result.data)
-            is ApiResult.NetworkError -> LoginEvent.NoConnection
-            is ApiResult.ServerError, is ApiResult.UnknownError -> LoginEvent.LoginFailed
+        try {
+            when (val result = authRepository.login(provider, token)) {
+                is ApiResult.Success -> LoginEvent.LoggedIn(result.data)
+                is ApiResult.NetworkError -> LoginEvent.NoConnection
+                is ApiResult.ServerError, is ApiResult.UnknownError -> LoginEvent.LoginFailed
+            }
+        } finally {
+            // 서버 로그인에 한 번만 쓰므로 성공하든 실패하든, 기다리다 화면을 떠나든 남기지 않음
+            socialTokenProvider.discardToken(provider)
         }
 }

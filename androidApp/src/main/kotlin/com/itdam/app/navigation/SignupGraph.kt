@@ -29,6 +29,7 @@ internal fun NavGraphBuilder.signupGraph(navController: NavController) {
             onLoggedIn = navController::navigateAfterLogin,
             isLoginExpired = isLoginExpired,
             onLoginExpiredShown = { entry.savedStateHandle[LOGIN_EXPIRED_KEY] = false },
+            acceptsInput = { navController.isOnTop(entry) },
         )
     }
     composable<ServiceConsentRoute> {
