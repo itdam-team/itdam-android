@@ -9,6 +9,7 @@ import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.SignupRepository
 import com.itdam.app.domain.rule.QuestionnaireLimits
 import com.itdam.app.domain.rule.QuestionnaireStatusLoader
+import com.itdam.app.domain.rule.limitedInput
 
 /** 01-08 수술, 수술 이름은 꼭 적고 연도는 비워 둘 수 있는 기록 처리 */
 internal class SurgeryViewModel(
@@ -28,5 +29,6 @@ internal class SurgeryViewModel(
 
     override fun RecordDraft.toRecord(): SurgeryRecord = SurgeryRecord(name = primary, period = period, id = id)
 
-    override fun RecordDraft.limited(): RecordDraft = copy(primary = primary.take(QuestionnaireLimits.SURGERY_NAME_MAX_LENGTH))
+    override fun RecordDraft.limited(previous: RecordDraft): RecordDraft =
+        copy(primary = limitedInput(previous.primary, primary, QuestionnaireLimits.SURGERY_NAME_MAX_LENGTH))
 }

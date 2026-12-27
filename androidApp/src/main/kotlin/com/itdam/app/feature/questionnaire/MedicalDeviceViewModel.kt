@@ -9,6 +9,7 @@ import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.SignupRepository
 import com.itdam.app.domain.rule.QuestionnaireLimits
 import com.itdam.app.domain.rule.QuestionnaireStatusLoader
+import com.itdam.app.domain.rule.limitedInput
 
 /** 01-10 의료기구, 종류는 꼭 적고 연도와 비고는 비워 둘 수 있는 기록 처리 */
 internal class MedicalDeviceViewModel(
@@ -30,9 +31,9 @@ internal class MedicalDeviceViewModel(
     override fun RecordDraft.toRecord(): MedicalDeviceRecord =
         MedicalDeviceRecord(type = primary, period = period, note = secondary.ifEmpty { null }, id = id)
 
-    override fun RecordDraft.limited(): RecordDraft =
+    override fun RecordDraft.limited(previous: RecordDraft): RecordDraft =
         copy(
-            primary = primary.take(QuestionnaireLimits.DEVICE_TYPE_MAX_LENGTH),
-            secondary = secondary.take(QuestionnaireLimits.DEVICE_NOTE_MAX_LENGTH),
+            primary = limitedInput(previous.primary, primary, QuestionnaireLimits.DEVICE_TYPE_MAX_LENGTH),
+            secondary = limitedInput(previous.secondary, secondary, QuestionnaireLimits.DEVICE_NOTE_MAX_LENGTH),
         )
 }

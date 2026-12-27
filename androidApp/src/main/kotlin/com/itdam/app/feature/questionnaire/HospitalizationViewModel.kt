@@ -9,6 +9,7 @@ import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.SignupRepository
 import com.itdam.app.domain.rule.QuestionnaireLimits
 import com.itdam.app.domain.rule.QuestionnaireStatusLoader
+import com.itdam.app.domain.rule.limitedInput
 
 /** 01-09 입원, 입원 이유는 꼭 적고 연도와 병원은 비워 둘 수 있는 기록 처리 */
 internal class HospitalizationViewModel(
@@ -30,9 +31,9 @@ internal class HospitalizationViewModel(
     override fun RecordDraft.toRecord(): HospitalizationRecord =
         HospitalizationRecord(reason = primary, period = period, hospitalName = secondary.ifEmpty { null }, id = id)
 
-    override fun RecordDraft.limited(): RecordDraft =
+    override fun RecordDraft.limited(previous: RecordDraft): RecordDraft =
         copy(
-            primary = primary.take(QuestionnaireLimits.HOSPITALIZATION_REASON_MAX_LENGTH),
-            secondary = secondary.take(QuestionnaireLimits.HOSPITAL_NAME_MAX_LENGTH),
+            primary = limitedInput(previous.primary, primary, QuestionnaireLimits.HOSPITALIZATION_REASON_MAX_LENGTH),
+            secondary = limitedInput(previous.secondary, secondary, QuestionnaireLimits.HOSPITAL_NAME_MAX_LENGTH),
         )
 }

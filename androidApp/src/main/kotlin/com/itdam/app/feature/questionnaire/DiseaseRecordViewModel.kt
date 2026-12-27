@@ -10,6 +10,7 @@ import com.itdam.app.domain.model.TreatmentStatus
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.SignupRepository
 import com.itdam.app.domain.rule.QuestionnaireLimits
+import com.itdam.app.domain.rule.limitedInput
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,7 +93,9 @@ internal class DiseaseRecordViewModel(
         diseaseName: String,
         name: String,
     ) {
-        updateRecord(diseaseName) { it.copy(hospitalName = name.take(QuestionnaireLimits.HOSPITAL_NAME_MAX_LENGTH)) }
+        updateRecord(diseaseName) {
+            it.copy(hospitalName = limitedInput(it.hospitalName.orEmpty(), name, QuestionnaireLimits.HOSPITAL_NAME_MAX_LENGTH))
+        }
     }
 
     /** [병원을 몰라요], 체크하면 병원 이름을 비우고 칸을 막음 */
