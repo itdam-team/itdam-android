@@ -16,22 +16,28 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.component.ItdamSkeleton
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.SkeletonAppearance
 import com.itdam.app.designsystem.component.SkeletonButton
 import com.itdam.app.designsystem.component.SkeletonCard
 import com.itdam.app.designsystem.component.SkeletonTags
 import com.itdam.app.designsystem.component.SkeletonText
+import com.itdam.app.designsystem.component.rememberSkeletonAppearance
 import com.itdam.app.designsystem.component.skeletonBoxHeight
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.feature.medication.TimeSlotSkeleton
 
-/** 02-01 홈의 달력 아래를 불러오는 동안 두는 뼈대, 진료 구역과 약 구역 */
+/** 02-01 홈의 달력 아래를 불러오는 동안 두는 뼈대, 진료 구역과 약 구역, [appearance]는 뒤이어 나오는 약 구역의 뼈대와 함께 씀 */
 @Composable
-internal fun HomeSkeleton(modifier: Modifier = Modifier) {
+internal fun HomeSkeleton(
+    modifier: Modifier = Modifier,
+    appearance: SkeletonAppearance = rememberSkeletonAppearance(),
+) {
     val spacing = ItdamTheme.spacing
     ItdamSkeleton(
         modifier = modifier,
         isOnTintedSurface = true,
         contentPadding = PaddingValues(start = spacing.xl, top = PanelToSectionSpacing, end = spacing.xl),
+        appearance = appearance,
     ) {
         SectionTitleSkeleton()
         Spacer(modifier = Modifier.height(spacing.lg))

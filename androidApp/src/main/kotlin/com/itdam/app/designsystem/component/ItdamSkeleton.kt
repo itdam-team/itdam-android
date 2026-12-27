@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,11 +49,28 @@ import kotlinx.coroutines.delay
 /** 뼈대 조각의 색, 흰 바탕이 기본이고 [ItdamSkeleton]과 [SkeletonCard]가 바탕에 맞게 바꿈 */
 private val LocalSkeletonColor = compositionLocalOf { OnWhiteColor }
 
+/** 뼈대가 이미 나타났는지, 전체 뼈대에서 구역 뼈대로 바뀌어도 끊기지 않도록 두 뼈대가 함께 씀 */
+@Stable
+internal class SkeletonAppearance(
+    isShown: Boolean,
+) {
+    var isShown by mutableStateOf(isShown)
+}
+
+/** [SkeletonAppearance]를 기억함, [isLoading]이 바뀌면 새로 만들어 다음 로딩은 다시 잠시 기다린 뒤에 나타남 */
+@Composable
+internal fun rememberSkeletonAppearance(isLoading: Boolean = true): SkeletonAppearance {
+    // Preview는 첫 순간만 그리므로 기다리지 않고 바로 보여 줌
+    val isPreview = LocalInspectionMode.current
+    return remember(isLoading) { SkeletonAppearance(isShown = isPreview) }
+}
+
 /**
  * 불러오는 중에 내용 자리에 두는 화면 모양의 뼈대, [content]에 [SkeletonText] 같은 조각을 실제 배치대로 놓음
  * 금방 끝나는 로딩에서 번쩍이지 않도록 잠시 뒤에 서서히 나타나고, 자리는 처음부터 차지함
  * 화면보다 긴 내용은 아래를 자르고, 화면 읽기는 조각 대신 불러오는 중이라고 한 번만 읽음
  * [isOnTintedSurface]는 바탕이 흰색이 아닌 화면에서 참, 조각을 한 단계 진하게 그림
+ * 앞에 보이던 뼈대를 이어받는 자리에서는 같은 [appearance]를 넘겨 기다리지 않고 바로 보여 줌
  */
 @Composable
 internal fun ItdamSkeleton(
@@ -61,14 +79,13 @@ internal fun ItdamSkeleton(
     contentPadding: PaddingValues = PaddingValues(),
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    appearance: SkeletonAppearance = rememberSkeletonAppearance(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // Preview는 첫 순간만 그리므로 기다리지 않고 바로 보여 줌
-    val isPreview = LocalInspectionMode.current
-    var isShown by remember { mutableStateOf(isPreview) }
-    LaunchedEffect(Unit) {
+    val isShown = appearance.isShown
+    LaunchedEffect(appearance) {
         delay(APPEAR_DELAY_MS)
-        isShown = true
+        appearance.isShown = true
     }
     val alpha by animateFloatAsState(targetValue = if (isShown) 1f else 0f, animationSpec = tween(FADE_IN_MS), label = FADE_LABEL)
     Box(

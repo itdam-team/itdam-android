@@ -45,6 +45,7 @@ import com.itdam.app.designsystem.component.ItdamDragSheet
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.contentPressClickable
+import com.itdam.app.designsystem.component.rememberSkeletonAppearance
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.HealthCardSharingItem
@@ -146,6 +147,9 @@ private fun HealthCardSheetBody(
     progress: () -> Float = { 1f },
 ) {
     val spacing = ItdamTheme.spacing
+    val isWaitingCard = uiState.card == null && uiState.loadState != LoadState.LoadFailed
+    val isWaitingQr = qrUiState.issue == null && !qrUiState.isLoadFailed
+    val skeletonAppearance = rememberSkeletonAppearance(isLoading = isWaitingCard || isWaitingQr)
     // 바와 시트의 이름이 같은 자리에서 이어지도록, 접힌 쪽일수록 시트의 내용을 바의 이름 높이까지 올려 둠
     var nameTop by remember { mutableFloatStateOf(0f) }
     val barNameTop = with(LocalDensity.current) { spacing.xl.toPx() }
@@ -174,7 +178,7 @@ private fun HealthCardSheetBody(
             }
 
             card == null -> {
-                HealthCardSkeleton()
+                HealthCardSkeleton(appearance = skeletonAppearance)
             }
 
             else -> {
@@ -202,6 +206,7 @@ private fun HealthCardSheetBody(
                         onEnlarge = actions.onEnlargeQr,
                         onRetry = actions.onRetryQr,
                         onOpenSharingSettings = actions.onOpenSharingSettings,
+                        skeletonAppearance = skeletonAppearance,
                     )
                     InVisitButton(onClick = actions.onAskInVisit, enabled = !isAskingVisit)
                 }

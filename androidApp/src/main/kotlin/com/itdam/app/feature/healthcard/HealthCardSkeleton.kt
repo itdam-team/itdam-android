@@ -15,17 +15,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamSkeleton
+import com.itdam.app.designsystem.component.SkeletonAppearance
 import com.itdam.app.designsystem.component.SkeletonBlock
 import com.itdam.app.designsystem.component.SkeletonCard
 import com.itdam.app.designsystem.component.SkeletonTags
 import com.itdam.app.designsystem.component.SkeletonText
+import com.itdam.app.designsystem.component.rememberSkeletonAppearance
 import com.itdam.app.designsystem.component.skeletonBoxHeight
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 
-/** 05-01 건강 카드 시트를 불러오는 동안 두는 뼈대, 기본 정보 · 문진 요약 카드와 QR 카드 */
+/** 05-01 건강 카드 시트를 불러오는 동안 두는 뼈대, 기본 정보 · 문진 요약 카드와 QR 카드, [appearance]는 뒤이어 나오는 QR 자리의 뼈대와 함께 씀 */
 @Composable
-internal fun HealthCardSkeleton(modifier: Modifier = Modifier) {
+internal fun HealthCardSkeleton(
+    modifier: Modifier = Modifier,
+    appearance: SkeletonAppearance = rememberSkeletonAppearance(),
+) {
     val spacing = ItdamTheme.spacing
     val cardShape = RoundedCornerShape(ItdamTheme.radius.xxl)
     ItdamSkeleton(
@@ -33,6 +38,7 @@ internal fun HealthCardSkeleton(modifier: Modifier = Modifier) {
         isOnTintedSurface = true,
         contentPadding = PaddingValues(start = spacing.xl, top = spacing.sm, end = spacing.xl, bottom = spacing.xl),
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
+        appearance = appearance,
     ) {
         SkeletonCard(shape = cardShape, verticalArrangement = Arrangement.spacedBy(spacing.md)) {
             SkeletonText(style = ItdamTheme.typography.medium12, modifier = Modifier.fillMaxWidth(BASIC_INFO_WIDTH_FRACTION))
