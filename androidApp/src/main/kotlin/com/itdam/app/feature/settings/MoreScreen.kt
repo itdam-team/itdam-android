@@ -66,23 +66,12 @@ internal fun MoreScreen(
 
     MoreScreen(
         sections =
-            listOf(
-                MoreSection(
-                    MY_INFO,
-                    listOf(MoreRow(EDIT_BASIC_INFO, onEditBasicInfo), MoreRow(HEALTH_CARD_SHARING, onOpenSharingSettings)),
-                ),
-                MoreSection(NOTIFICATION, listOf(MoreRow(NOTIFICATION_SETTINGS, onOpenNotificationSettings))),
-                MoreSection(
-                    PERSONAL_INFO,
-                    listOf(
-                        MoreRow(TERMS_OF_SERVICE) { termsViewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, TERMS_OF_SERVICE) },
-                        MoreRow(HEALTH_INFORMATION) { termsViewModel.open(ConsentDocumentType.HEALTH_INFORMATION, HEALTH_INFORMATION) },
-                    ),
-                ),
-                MoreSection(
-                    SUPPORT,
-                    listOf(MoreRow(CONTACT) { if (!context.openMailApp()) scope.launch { toastHostState.showToast(NO_MAIL_APP) } }),
-                ),
+            moreSections(
+                onEditBasicInfo = onEditBasicInfo,
+                onOpenSharingSettings = onOpenSharingSettings,
+                onOpenNotificationSettings = onOpenNotificationSettings,
+                onOpenFullText = termsViewModel::open,
+                onContact = { if (!context.openMailApp()) scope.launch { toastHostState.showToast(NO_MAIL_APP) } },
             ),
         onBack = onBack,
         toastHostState = toastHostState,
@@ -92,6 +81,29 @@ internal fun MoreScreen(
 
     TermsFullTextHost(viewModel = termsViewModel, toastHostState = toastHostState)
 }
+
+private fun moreSections(
+    onEditBasicInfo: () -> Unit,
+    onOpenSharingSettings: () -> Unit,
+    onOpenNotificationSettings: () -> Unit,
+    onOpenFullText: (document: ConsentDocumentType, title: String) -> Unit,
+    onContact: () -> Unit,
+): List<MoreSection> =
+    listOf(
+        MoreSection(
+            MY_INFO,
+            listOf(MoreRow(EDIT_BASIC_INFO, onEditBasicInfo), MoreRow(HEALTH_CARD_SHARING, onOpenSharingSettings)),
+        ),
+        MoreSection(NOTIFICATION, listOf(MoreRow(NOTIFICATION_SETTINGS, onOpenNotificationSettings))),
+        MoreSection(
+            PERSONAL_INFO,
+            listOf(
+                MoreRow(TERMS_OF_SERVICE) { onOpenFullText(ConsentDocumentType.TERMS_OF_SERVICE, TERMS_OF_SERVICE) },
+                MoreRow(HEALTH_INFORMATION) { onOpenFullText(ConsentDocumentType.HEALTH_INFORMATION, HEALTH_INFORMATION) },
+            ),
+        ),
+        MoreSection(SUPPORT, listOf(MoreRow(CONTACT, onContact))),
+    )
 
 /** 제목이 붙은 줄 묶음 */
 private class MoreSection(
@@ -214,14 +226,26 @@ private val ArrowSize = 24.dp
 
 private const val LARGE_FONT_SCALE = 2f
 
+// ViewModel 없이 그려야 Preview에서도 보여, 줄만 넘겨 그림
+@Composable
+private fun MoreScreenPreviewContent() {
+    ItdamTheme {
+        MoreScreen(
+            sections = moreSections({}, {}, {}, { _, _ -> }, {}),
+            onBack = {},
+            toastHostState = remember { SnackbarHostState() },
+        )
+    }
+}
+
 @Preview
 @Composable
 private fun MoreScreenPreview() {
-    ItdamTheme { MoreScreen(onEditBasicInfo = {}, onOpenSharingSettings = {}, onOpenNotificationSettings = {}, onBack = {}) }
+    MoreScreenPreviewContent()
 }
 
 @Preview(fontScale = LARGE_FONT_SCALE)
 @Composable
 private fun MoreScreenLargeFontPreview() {
-    ItdamTheme { MoreScreen(onEditBasicInfo = {}, onOpenSharingSettings = {}, onOpenNotificationSettings = {}, onBack = {}) }
+    MoreScreenPreviewContent()
 }
