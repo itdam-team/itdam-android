@@ -146,7 +146,7 @@ private fun DiagnosedDiseaseScreen(
     ) { innerPadding ->
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
         when (uiState.loadState) {
-            LoadState.Loading -> QuestionSkeleton(modifier = contentModifier)
+            LoadState.Loading -> QuestionSkeleton(modifier = contentModifier, hasGuide = true)
             LoadState.LoadFailed -> ItdamLoadError(onRetry = actions.onRetry, modifier = contentModifier)
             LoadState.Loaded -> DiagnosedDiseaseContent(uiState = uiState, actions = actions, modifier = contentModifier)
         }

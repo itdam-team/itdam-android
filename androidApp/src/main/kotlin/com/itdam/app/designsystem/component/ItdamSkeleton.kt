@@ -162,14 +162,14 @@ internal fun SkeletonText(
     }
 }
 
-/** 여러 줄로 된 글 자리, 마지막 줄은 짧게 둠 */
+/** 여러 줄로 이어지는 글 자리, 줄 사이는 실제 글처럼 줄 높이로만 띄우고 마지막 줄은 짧게 둠 */
 @Composable
 internal fun SkeletonParagraph(
     lineCount: Int,
     modifier: Modifier = Modifier,
     style: TextStyle = ItdamTheme.typography.regular16,
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs)) {
+    Column(modifier = modifier.fillMaxWidth()) {
         repeat(lineCount) { index ->
             SkeletonText(style = style, modifier = Modifier.fillMaxWidth(if (index == lineCount - 1) LAST_LINE_WIDTH_FRACTION else 1f))
         }

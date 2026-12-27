@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.component.ItdamSkeleton
+import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.SkeletonBlock
 import com.itdam.app.designsystem.component.SkeletonCard
 import com.itdam.app.designsystem.component.SkeletonChips
@@ -87,16 +88,23 @@ internal fun VisitScheduleSkeleton(modifier: Modifier = Modifier) {
     }
 }
 
-/** 03-05 미리 적기를 불러오는 동안 두는 뼈대, 제목과 질문 · 메모 칸 */
+/** 03-05 미리 적기를 불러오는 동안 두는 뼈대, 제목과 질문 · 메모 칸마다 오른쪽 아래 추가 버튼 */
 @Composable
 internal fun MemoWritingSkeleton(modifier: Modifier = Modifier) {
     ItdamSkeleton(
         modifier = modifier,
         contentPadding = PaddingValues(ItdamTheme.spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
     ) {
-        SkeletonHeader(hasGuide = false)
-        repeat(MEMO_SECTION_COUNT) { SkeletonField() }
+        // 제목 아래만 구역 사이보다 넓음
+        SkeletonHeader(modifier = Modifier.padding(bottom = ItdamTheme.spacing.xs), hasGuide = false)
+        repeat(MEMO_SECTION_COUNT) {
+            SkeletonField()
+            SkeletonBlock(
+                modifier = Modifier.align(Alignment.End).size(AddButtonWidth, MinTouchSize),
+                shape = RoundedCornerShape(ItdamTheme.radius.md),
+            )
+        }
     }
 }
 
@@ -152,11 +160,11 @@ internal fun VisitSummarySkeleton(modifier: Modifier = Modifier) {
     }
 }
 
-/** 03-02 일정 등록 완료를 불러오는 동안 두는 뼈대, 가운데 그림 · 제목 · 안내와 일정 카드 */
+/** 03-02 일정 등록 완료를 불러오는 동안 두는 뼈대, 가운데 말풍선 · 그림 · 제목 · 안내와 일정 카드 */
 @Composable
 internal fun VisitScheduleDoneSkeleton(modifier: Modifier = Modifier) {
     val spacing = ItdamTheme.spacing
-    DoneSkeleton(modifier = modifier) {
+    DoneSkeleton(modifier = modifier, hasBubble = true) {
         Spacer(modifier = Modifier.height(spacing.xl * 2))
         SkeletonCard(
             shape = RoundedCornerShape(ItdamTheme.radius.xxl),
@@ -164,6 +172,10 @@ internal fun VisitScheduleDoneSkeleton(modifier: Modifier = Modifier) {
             isTinted = true,
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
+            SkeletonTags(
+                widths = listOf(DoneTagWidth),
+                height = skeletonBoxHeight(ItdamTheme.typography.medium12, verticalPadding = spacing.xxs),
+            )
             repeat(DONE_CARD_ROW_COUNT) {
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg)) {
                     SkeletonText(style = ItdamTheme.typography.medium16, modifier = Modifier.width(LabelWidth))
@@ -174,10 +186,11 @@ internal fun VisitScheduleDoneSkeleton(modifier: Modifier = Modifier) {
     }
 }
 
-/** 흐름을 마친 화면의 뼈대, 화면 가운데에 그림 · 제목 · 안내를 두고 [below]는 그 아래에 더 둘 내용 */
+/** 흐름을 마친 화면의 뼈대, 화면 가운데에 그림 · 제목 · 안내를 두고 [below]는 그 아래에 더 둘 내용, 그림 위에 말풍선이 있으면 [hasBubble]이 참 */
 @Composable
 internal fun DoneSkeleton(
     modifier: Modifier = Modifier,
+    hasBubble: Boolean = false,
     below: @Composable ColumnScope.() -> Unit = {},
 ) {
     val spacing = ItdamTheme.spacing
@@ -188,6 +201,16 @@ internal fun DoneSkeleton(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                if (hasBubble) {
+                    SkeletonBlock(
+                        modifier =
+                            Modifier
+                                .width(BubbleWidth)
+                                .height(skeletonBoxHeight(ItdamTheme.typography.semiBold16, verticalPadding = spacing.sm)),
+                        shape = RoundedCornerShape(ItdamTheme.radius.xl),
+                    )
+                    Spacer(modifier = Modifier.height(DoneBubbleTailHeight + spacing.lg))
+                }
                 SkeletonBlock(modifier = Modifier.size(PictureWidth, PictureHeight), shape = RoundedCornerShape(ItdamTheme.radius.xl))
                 Spacer(modifier = Modifier.height(spacing.xl + spacing.xs))
                 SkeletonText(style = ItdamTheme.typography.semiBold20, modifier = Modifier.fillMaxWidth(DONE_TITLE_WIDTH_FRACTION))
@@ -222,6 +245,9 @@ private val FilterChipWidths = listOf(72.dp, 56.dp, 68.dp, 92.dp)
 private val ChoiceChipWidths = listOf(84.dp, 96.dp, 72.dp)
 private val DaysLeftChipWidth = 40.dp
 private val LabelWidth = 64.dp
+private val AddButtonWidth = 108.dp
+private val BubbleWidth = 112.dp
+private val DoneTagWidth = 60.dp
 
 // 완료 화면 의사 그림의 크기
 private val PictureWidth = 148.dp

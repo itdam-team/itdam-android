@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.component.BorderWidth
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
@@ -27,19 +28,20 @@ import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.SkeletonBlock
 import com.itdam.app.designsystem.component.SkeletonButton
 import com.itdam.app.designsystem.component.SkeletonCard
+import com.itdam.app.designsystem.component.SkeletonChips
 import com.itdam.app.designsystem.component.SkeletonField
 import com.itdam.app.designsystem.component.SkeletonText
 import com.itdam.app.designsystem.theme.ItdamTheme
 
-/** 복약 체크의 시간대 하나 자리, 시간대 제목 · 동그라미와 묶음 한 줄, 02-01 홈과 04-01 복약 기록의 뼈대 안에서 씀 */
+/** 복약 체크의 시간대 하나 자리, 시간대 제목 · 동그라미와 묶음 한 줄, 02-01 홈과 04-01 복약 기록의 뼈대 안에서 쓰고 [titleSpacing]은 제목 아래 간격 */
 @Composable
-internal fun TimeSlotSkeleton() {
+internal fun TimeSlotSkeleton(titleSpacing: Dp = ItdamTheme.spacing.md) {
     Row(modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchSize), verticalAlignment = Alignment.CenterVertically) {
         SkeletonText(style = ItdamTheme.typography.medium16, modifier = Modifier.width(TimeSlotNameWidth))
         Spacer(modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
         SkeletonBlock(modifier = Modifier.size(BundleCircleSize), shape = CircleShape)
     }
-    Spacer(modifier = Modifier.height(ItdamTheme.spacing.md))
+    Spacer(modifier = Modifier.height(titleSpacing))
     SkeletonBlock(
         modifier = Modifier.fillMaxWidth().height(MinTouchSize + ItdamTheme.spacing.xs * 2),
         shape = RoundedCornerShape(ItdamTheme.radius.xl),
@@ -58,7 +60,7 @@ internal fun MedicationRecordSkeleton(modifier: Modifier = Modifier) {
                         .fillMaxWidth()
                         .border(BorderWidth, ItdamTheme.colors.borderDefault, RoundedCornerShape(ItdamTheme.radius.xxl))
                         .padding(start = spacing.xl, top = spacing.sm, end = spacing.xl, bottom = spacing.xl),
-            ) { TimeSlotSkeleton() }
+            ) { TimeSlotSkeleton(titleSpacing = spacing.xxs) }
         }
     }
 }
@@ -95,7 +97,7 @@ internal fun MedicationListSkeleton(modifier: Modifier = Modifier) {
     }
 }
 
-/** 04-05 약봉투 내용 확인을 불러오는 동안 두는 뼈대, 묶음 이름 · 시작한 날 칸과 약 목록 */
+/** 04-05 약봉투 내용 확인을 불러오는 동안 두는 뼈대, 묶음 이름 · 시작한 날 칸, 복약 알림 질문과 약 목록 */
 @Composable
 internal fun MedicationConfirmSkeleton(modifier: Modifier = Modifier) {
     val spacing = ItdamTheme.spacing
@@ -105,6 +107,10 @@ internal fun MedicationConfirmSkeleton(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(spacing.xl),
     ) {
         repeat(CONFIRM_FIELD_COUNT) { SkeletonField() }
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            SkeletonText(style = ItdamTheme.typography.medium14, modifier = Modifier.fillMaxWidth(QUESTION_WIDTH_FRACTION))
+            SkeletonChips(widths = NotificationChipWidths)
+        }
         Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
             SkeletonText(style = ItdamTheme.typography.medium14, modifier = Modifier.width(TimeSlotNameWidth * 2))
             SkeletonCard(
@@ -129,7 +135,9 @@ private const val MEDICATION_COUNT = 3
 private const val LIST_TITLE_WIDTH_FRACTION = 0.5f
 private const val BUNDLE_NAME_WIDTH_FRACTION = 0.6f
 private const val BUNDLE_DATE_WIDTH_FRACTION = 0.4f
+private const val QUESTION_WIDTH_FRACTION = 0.5f
 private val TimeSlotNameWidth = 48.dp
+private val NotificationChipWidths = listOf(80.dp, 96.dp)
 
 private const val LARGE_FONT_SCALE = 2f
 

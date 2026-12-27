@@ -105,7 +105,7 @@ private fun SpeechBubble(text: String) {
                     .padding(horizontal = ItdamTheme.spacing.xl, vertical = ItdamTheme.spacing.sm),
         )
         // 꼬리를 테두리 한 줄만큼 위로 올려 말풍선 테두리와 이어지게 함
-        Canvas(modifier = Modifier.size(width = BubbleTailWidth, height = BubbleTailHeight).offset(y = -BorderWidth)) {
+        Canvas(modifier = Modifier.size(width = BubbleTailWidth, height = DoneBubbleTailHeight).offset(y = -BorderWidth)) {
             val tail =
                 Path().apply {
                     moveTo(0f, 0f)
@@ -123,4 +123,4 @@ internal const val VISIT_DONE_GO_HOME = "홈으로"
 
 /** 말풍선 꼬리 크기, High fi 말풍선 높이 50.19에서 몸통 41.09를 뺀 9 */
 private val BubbleTailWidth = 12.dp
-private val BubbleTailHeight = 9.dp
+internal val DoneBubbleTailHeight = 9.dp

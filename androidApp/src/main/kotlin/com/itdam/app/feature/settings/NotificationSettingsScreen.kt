@@ -127,16 +127,16 @@ private fun NotificationSettingsScreen(
                 ItdamLoadError(onRetry = actions.onRetry, modifier = contentModifier)
             }
 
-            uiState.loadState == LoadState.Loading || settings == null -> {
-                NotificationSettingsSkeleton(modifier = contentModifier)
-            }
-
             else -> {
                 Column(
                     modifier = contentModifier.verticalScroll(rememberScrollState()).padding(ItdamTheme.spacing.xl),
                     verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xl),
                 ) {
                     if (!isAllowedOnPhone) PhoneSettingsGuide(onOpen = actions.onOpenPhoneSettings)
+                    if (uiState.loadState == LoadState.Loading || settings == null) {
+                        NotificationSettingsSkeleton()
+                        return@Column
+                    }
                     ItdamSettingCard {
                         NotificationToggleRow(
                             title = MEDICATION_TITLE,

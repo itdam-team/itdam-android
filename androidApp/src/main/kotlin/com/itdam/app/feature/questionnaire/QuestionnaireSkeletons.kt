@@ -49,15 +49,22 @@ internal fun ChecklistSkeleton(modifier: Modifier = Modifier) {
     }
 }
 
-/** 01-05 · 01-07 ~ 01-12 문진 항목을 불러오는 동안 두는 뼈대, 질문과 [있어요] · [없어요] */
+/** 01-05 · 01-07 ~ 01-12 문진 항목을 불러오는 동안 두는 뼈대, 질문과 [있어요] · [없어요], 질문 아래에 안내 글이 있는 항목은 [hasGuide]가 참 */
 @Composable
-internal fun QuestionSkeleton(modifier: Modifier = Modifier) {
-    ItdamSkeleton(
-        modifier = modifier,
-        contentPadding = PaddingValues(ItdamTheme.spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xl),
-    ) {
+internal fun QuestionSkeleton(
+    modifier: Modifier = Modifier,
+    hasGuide: Boolean = false,
+) {
+    val spacing = ItdamTheme.spacing
+    ItdamSkeleton(modifier = modifier, contentPadding = PaddingValues(spacing.xl)) {
         SkeletonHeader(hasGuide = false)
+        if (hasGuide) {
+            Spacer(modifier = Modifier.height(spacing.xl + spacing.md))
+            SkeletonText(style = ItdamTheme.typography.medium14, modifier = Modifier.fillMaxWidth(GUIDE_WIDTH_FRACTION))
+            Spacer(modifier = Modifier.height(spacing.md))
+        } else {
+            Spacer(modifier = Modifier.height(spacing.xl))
+        }
         SkeletonChips(widths = PresenceChipWidths)
     }
 }
@@ -87,12 +94,13 @@ private fun TaggedItemSkeleton(modifier: Modifier = Modifier) {
     val typography = ItdamTheme.typography
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md)) {
         SkeletonText(style = typography.medium16, modifier = Modifier.fillMaxWidth(ITEM_NAME_WIDTH_FRACTION))
-        SkeletonTags(widths = listOf(TagWidth), height = skeletonBoxHeight(typography.medium12, verticalPadding = ItdamTheme.spacing.xxs))
+        SkeletonTags(widths = listOf(TagWidth), height = skeletonBoxHeight(typography.medium10, verticalPadding = ItdamTheme.spacing.xxs))
     }
 }
 
 private const val GUIDE_LINE_COUNT = 2
 private const val DISEASE_CARD_COUNT = 2
+private const val GUIDE_WIDTH_FRACTION = 0.7f
 private const val ITEM_NAME_WIDTH_FRACTION = 0.45f
 private val TagWidth = 56.dp
 private val PresenceChipWidths = listOf(72.dp, 72.dp)
@@ -108,6 +116,7 @@ private fun QuestionnaireSkeletonsPreviewContent() {
         Column(modifier = Modifier.background(ItdamTheme.colors.bgSurface)) {
             ChecklistSkeleton()
             QuestionSkeleton()
+            QuestionSkeleton(hasGuide = true)
             DiseaseRecordSkeleton()
         }
     }

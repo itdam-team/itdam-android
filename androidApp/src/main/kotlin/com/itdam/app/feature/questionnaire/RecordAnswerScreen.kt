@@ -218,7 +218,7 @@ internal fun RecordAnswerScreen(
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
         when (uiState.loadState) {
             LoadState.Loading -> {
-                QuestionSkeleton(modifier = contentModifier)
+                QuestionSkeleton(modifier = contentModifier, hasGuide = texts.guide != null)
             }
 
             LoadState.LoadFailed -> {

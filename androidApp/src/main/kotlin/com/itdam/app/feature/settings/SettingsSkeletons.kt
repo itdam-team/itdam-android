@@ -31,19 +31,26 @@ import com.itdam.app.designsystem.component.ToggleTrackWidth
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.HealthCardSharingItem
 
-/** 06-03 알림 설정을 불러오는 동안 두는 뼈대, 켜고 끄는 줄 두 개 */
+/** 06-03 알림 설정을 불러오는 동안 두는 뼈대, 켜고 끄는 줄 두 개, 복약 알림은 설명이 두 줄 */
 @Composable
 internal fun NotificationSettingsSkeleton(modifier: Modifier = Modifier) {
-    ItdamSkeleton(modifier = modifier, contentPadding = PaddingValues(ItdamTheme.spacing.xl)) {
+    ItdamSkeleton(modifier = modifier) {
         ItdamSettingCard {
-            repeat(NOTIFICATION_ROW_COUNT) { index ->
+            NotificationDescriptionLineCounts.forEachIndexed { index, lineCount ->
                 if (index > 0) ItdamSettingDivider()
                 Column(
                     modifier = Modifier.padding(vertical = ItdamTheme.spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
                 ) {
                     ToggleRowSkeleton()
-                    SkeletonText(style = ItdamTheme.typography.medium10, modifier = Modifier.fillMaxWidth(DESCRIPTION_WIDTH_FRACTION))
+                    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs)) {
+                        repeat(lineCount) {
+                            SkeletonText(
+                                style = ItdamTheme.typography.medium10,
+                                modifier = Modifier.fillMaxWidth(DESCRIPTION_WIDTH_FRACTION),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -117,11 +124,13 @@ private fun ToggleRowSkeleton(modifier: Modifier = Modifier) {
     }
 }
 
-private const val NOTIFICATION_ROW_COUNT = 2
 private const val NOTIFICATION_CARD_COUNT = 4
 private const val CONSENT_LINE_COUNT = 2
 private const val ROW_TITLE_WIDTH_FRACTION = 0.4f
 private const val DESCRIPTION_WIDTH_FRACTION = 0.6f
+
+/** 복약 알림 · 진료 관련 알림의 설명 줄 수 */
+private val NotificationDescriptionLineCounts = listOf(2, 1)
 private val RowTitleWidth = 96.dp
 private val NotificationTabWidths = listOf(56.dp, 56.dp, 56.dp)
 
@@ -132,7 +141,7 @@ private fun SettingsSkeletonsPreviewContent() {
     ItdamTheme {
         Column {
             Column(modifier = Modifier.background(ItdamTheme.colors.bgSurface)) {
-                NotificationSettingsSkeleton()
+                NotificationSettingsSkeleton(modifier = Modifier.padding(ItdamTheme.spacing.xl))
                 HealthCardSharingSkeleton()
             }
             Column(modifier = Modifier.background(ItdamTheme.colors.bgCanvas)) { NotificationsSkeleton() }
