@@ -1,0 +1,104 @@
+package com.itdam.app.feature.signup
+
+import com.itdam.app.core.result.ApiResult
+import com.itdam.app.domain.model.ConsentDocument
+import com.itdam.app.domain.model.ConsentDocumentType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TermsFullTextViewModelTest {
+    private val repository = RecordingSignupRepository().apply { documents = ApiResult.Success(listOf(terms, privacy)) }
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun TestScope.collectEvents(viewModel: TermsFullTextViewModel): List<TermsFullTextEvent> {
+        val events = mutableListOf<TermsFullTextEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.collect { events += it } }
+        return events
+    }
+
+    @Test
+    fun documentWithUrl_opensPage() =
+        runTest {
+            val viewModel = TermsFullTextViewModel(repository)
+            val events = collectEvents(viewModel)
+
+            viewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, TITLE)
+
+            assertEquals(listOf<TermsFullTextEvent>(TermsFullTextEvent.OpenPage(TERMS_URL)), events)
+            assertNull(viewModel.preparingTitle.value)
+            // 화면에 들어올 때 불러온 문서를 다시 씀
+            assertEquals(1, repository.documentRequestCount)
+        }
+
+    @Test
+    fun documentWithoutUrl_showsPreparingSheet() =
+        runTest {
+            val viewModel = TermsFullTextViewModel(repository)
+            val events = collectEvents(viewModel)
+
+            viewModel.open(ConsentDocumentType.PRIVACY_POLICY, TITLE)
+            assertEquals(TITLE, viewModel.preparingTitle.value)
+            assertTrue(events.isEmpty())
+
+            viewModel.closePreparing()
+            assertNull(viewModel.preparingTitle.value)
+        }
+
+    @Test
+    fun failedLoad_isRetriedOnEachTap() =
+        runTest {
+            repository.documents = ApiResult.NetworkError(IllegalStateException())
+            val viewModel = TermsFullTextViewModel(repository)
+            val events = collectEvents(viewModel)
+
+            viewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, TITLE)
+            assertEquals(listOf<TermsFullTextEvent>(TermsFullTextEvent.LoadFailed), events)
+
+            repository.documents = ApiResult.Success(listOf(terms, privacy))
+            viewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, TITLE)
+            assertEquals(TermsFullTextEvent.OpenPage(TERMS_URL), events.last())
+        }
+
+    @Test
+    fun reload_opensChangedPage() =
+        runTest {
+            val viewModel = TermsFullTextViewModel(repository)
+            val events = collectEvents(viewModel)
+            repository.documents = ApiResult.Success(listOf(terms.copy(url = CHANGED_URL)))
+
+            viewModel.reload()
+            viewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, TITLE)
+
+            assertEquals(listOf<TermsFullTextEvent>(TermsFullTextEvent.OpenPage(CHANGED_URL)), events)
+        }
+
+    private companion object {
+        const val TITLE = "서비스 이용약관"
+        const val TERMS_URL = "https://example.invalid/terms"
+        const val CHANGED_URL = "https://example.invalid/terms-2"
+        val terms = ConsentDocument(ConsentDocumentType.TERMS_OF_SERVICE, version = "1.0", url = TERMS_URL)
+        val privacy = ConsentDocument(ConsentDocumentType.PRIVACY_POLICY, version = "1.0", url = null)
+    }
+}
