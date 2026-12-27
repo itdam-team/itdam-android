@@ -52,6 +52,9 @@ internal class MedicationRecordViewModel(
     private val eventChannel = Channel<MedicationRecordEvent>(Channel.BUFFERED)
     val events: Flow<MedicationRecordEvent> = eventChannel.receiveAsFlow()
 
+    private val checksOrder = LoadOrder()
+    private val calendarOrder = LoadOrder()
+
     init {
         load()
     }
@@ -65,9 +68,7 @@ internal class MedicationRecordViewModel(
         mutableUiState.update { it.copy(loadState = LoadState.Loading) }
         val date = mutableUiState.value.selectedDate
         viewModelScope.launch { fetchVisibleDates() }
-        viewModelScope.launch {
-            if (!fetchDailyChecks(date)) failIfViewing(date)
-        }
+        viewModelScope.launch { fetchDailyChecks(date) }
     }
 
     /** 달력 아래의 [다시 시도], 보이는 기간의 고리와 진료 있는 날만 다시 조회 */
@@ -86,9 +87,7 @@ internal class MedicationRecordViewModel(
         syncToday()
         val date = mutableUiState.value.selectedDate
         viewModelScope.launch { fetchVisibleDates() }
-        viewModelScope.launch {
-            if (!fetchDailyChecks(date) && mutableUiState.value.dailyChecks == null) failIfViewing(date)
-        }
+        viewModelScope.launch { fetchDailyChecks(date) }
     }
 
     /** 날짜를 누르면 그날 기록으로 바뀜, 펼친 달력에서 흐린 앞뒤 달 날짜를 누르면 달도 넘김 */
@@ -99,9 +98,7 @@ internal class MedicationRecordViewModel(
         mutableUiState.update {
             it.copy(selectedDate = date, dailyChecks = null, expandedBundleKeys = emptySet(), loadState = LoadState.Loading)
         }
-        viewModelScope.launch {
-            if (!fetchDailyChecks(date)) failIfViewing(date)
-        }
+        viewModelScope.launch { fetchDailyChecks(date) }
     }
 
     /** [오늘], 오늘이 든 주나 달로 돌아가 오늘 기록을 보임 */
@@ -194,7 +191,8 @@ internal class MedicationRecordViewModel(
         viewModelScope.launch {
             val result = medicationCheckRepository.setChecked(date, keys, checked)
             if (result !is ApiResult.Success) eventChannel.send(MedicationRecordEvent.SaveFailed)
-            fetchDailyChecks(date)
+            // 저장하는 사이 다른 날짜를 골랐으면 그 날짜의 조회를 따름
+            if (mutableUiState.value.selectedDate == date) fetchDailyChecks(date)
             fetchVisibleDates()
             mutableUiState.update { it.copy(isSaving = false) }
         }
@@ -208,22 +206,22 @@ internal class MedicationRecordViewModel(
         viewModelScope.launch { fetchVisibleDates() }
     }
 
-    private fun failIfViewing(date: LocalDate) {
-        mutableUiState.update { if (it.selectedDate == date) it.copy(loadState = LoadState.LoadFailed) else it }
-    }
-
     /**
-     * 받은 기간만 새 값으로 바꾸므로 응답이 오는 사이 주나 달을 넘겨도 다른 날짜의 고리는 그대로
+     * 받은 기간만 새 값으로 바꾸고, 나중에 시작한 조회가 먼저 반영됐으면 버려 방금 바뀐 고리를 옛 값으로 되돌리지 않음
      * 실패 · 성공 표시는 응답이 온 때에도 그 기간이 보이고 있을 때만 바꿈
      */
     private suspend fun fetchVisibleDates() {
+        val order = calendarOrder.start()
         val range = mutableUiState.value.visibleDates
         val visitDays = visitRepository.getVisitDays(range.start, range.endInclusive)
         val progress = medicationCheckRepository.getProgress(range.start, range.endInclusive)
         if (visitDays !is ApiResult.Success || progress !is ApiResult.Success) {
-            mutableUiState.update { if (it.visibleDates == range) it.copy(isCalendarLoadFailed = true) else it }
+            if (calendarOrder.isLatest(order)) {
+                mutableUiState.update { if (it.visibleDates == range) it.copy(isCalendarLoadFailed = true) else it }
+            }
             return
         }
+        if (!calendarOrder.tryApply(order)) return
         mutableUiState.update { state ->
             state.copy(
                 visitDays = state.visitDays.filterNot { it in range }.toSet() + visitDays.data,
@@ -233,13 +231,16 @@ internal class MedicationRecordViewModel(
         }
     }
 
-    private suspend fun fetchDailyChecks(date: LocalDate): Boolean {
+    // 보여 주던 기록이 있으면 실패해도 그대로 두고, 불러오는 중이었으면 다시 시도 표시
+    private suspend fun fetchDailyChecks(date: LocalDate) {
+        val order = checksOrder.start()
         val result = medicationCheckRepository.getDailyChecks(date)
-        if (result !is ApiResult.Success) return false
         // 응답이 오는 사이 다른 날짜를 골랐으면 버림
-        mutableUiState.update {
-            if (it.selectedDate != date) it else it.copy(dailyChecks = result.data, loadState = LoadState.Loaded)
+        if (mutableUiState.value.selectedDate != date) return
+        if (result is ApiResult.Success) {
+            if (checksOrder.tryApply(order)) mutableUiState.update { it.copy(dailyChecks = result.data, loadState = LoadState.Loaded) }
+        } else if (checksOrder.isLatest(order)) {
+            mutableUiState.update { if (it.loadState == LoadState.Loaded) it else it.copy(loadState = LoadState.LoadFailed) }
         }
-        return true
     }
 }
