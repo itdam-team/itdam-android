@@ -12,6 +12,7 @@ import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.feature.questionnaire.LoadState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -261,5 +262,82 @@ class MedicationListViewModelTest {
         viewModel.refresh()
         assertEquals(LoadState.Loaded, viewModel.uiState.value.loadState)
         assertEquals(3, viewModel.uiState.value.bundles.size)
+    }
+
+    /** 요청한 때의 목록을 응답으로 보내고, [gate]가 있으면 열릴 때까지 응답을 늦추는 저장소 */
+    private inner class SlowBundleRepository : MedicationBundleRepository by repository {
+        var gate: CompletableDeferred<Unit>? = null
+
+        override suspend fun getBundles(): ApiResult<List<MedicationBundle>> {
+            val gate = gate
+            val result = repository.getBundles()
+            gate?.await()
+            return result
+        }
+    }
+
+    @Test
+    fun lateResultOfPreviousRefresh_isIgnored() =
+        runTest {
+            val slow = SlowBundleRepository()
+            val viewModel = viewModel(slow)
+            val gate = CompletableDeferred<Unit>()
+            slow.gate = gate
+            viewModel.refresh()
+
+            // 앞의 조회가 끝나기 전에 약봉투 하나를 지우고 새로 조회
+            slow.gate = null
+            repository.deleteBundle(viewModel.cold.id)
+            viewModel.refresh()
+            gate.complete(Unit)
+
+            assertEquals(
+                listOf("고혈압약", "상비약"),
+                viewModel.uiState.value.bundles
+                    .map { it.name },
+            )
+        }
+
+    @Test
+    fun editDuringRefresh_isNotRevertedAndLoadsRest() =
+        runTest {
+            val slow = SlowBundleRepository()
+            val viewModel = viewModel(slow)
+            val gate = CompletableDeferred<Unit>()
+            repository.deleteBundle(viewModel.spare.id)
+            slow.gate = gate
+            viewModel.refresh()
+
+            // 앞의 조회가 끝나기 전에 약을 고쳐 저장
+            slow.gate = null
+            val target = viewModel.cold.medications.first()
+            viewModel.editMedication(viewModel.cold, target.id)
+            viewModel.changeDraft(assertNotNull(viewModel.uiState.value.editing).sheet.draft.copy(dose = "2정"))
+            viewModel.confirmMedication()
+            gate.complete(Unit)
+
+            assertEquals(listOf("2정", "1정"), viewModel.cold.medications.map { it.dose })
+            // 멈춘 조회가 가져오려던 변경도 다시 조회해 반영
+            assertEquals(
+                listOf("감기약", "고혈압약"),
+                viewModel.uiState.value.bundles
+                    .map { it.name },
+            )
+        }
+
+    @Test
+    fun enableNotificationDuringRefresh_isNotReverted() {
+        val slow = SlowBundleRepository()
+        val viewModel = viewModel(slow)
+        viewModel.changeSpareTimeSlot(MedicationTimeSlot.MORNING)
+        val gate = CompletableDeferred<Unit>()
+        slow.gate = gate
+        viewModel.refresh()
+
+        slow.gate = null
+        viewModel.enableNotification()
+        gate.complete(Unit)
+
+        assertTrue(viewModel.spare.isNotificationEnabled)
     }
 }

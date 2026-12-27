@@ -1,11 +1,15 @@
 package com.itdam.app.feature.visit
 
+import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeVisitRepository
+import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.model.VisitSchedule
+import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitListTab
 import com.itdam.app.domain.rule.VisitPeriod
 import com.itdam.app.domain.rule.isPast
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -103,4 +107,78 @@ class VisitListViewModelTest {
             )
             assertEquals(3, viewModel.uiState.value.result.upcomingCount)
         }
+
+    @Test
+    fun lateFailureOfPreviousLoad_keepsLoadedList() {
+        val cards = CardsRepository()
+        val viewModel = VisitListViewModel(visitRepository = cards, timeProvider = timeProvider)
+        val lateAnswer = CompletableDeferred<ApiResult<List<VisitCard>>>()
+        cards.answer = { lateAnswer.await() }
+        viewModel.load()
+
+        cards.answer = { repository.getAllVisitCards() }
+        viewModel.load()
+        lateAnswer.complete(ApiResult.NetworkError(IllegalStateException()))
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isLoadFailed)
+        assertEquals(4, state.result.cards.size)
+    }
+
+    @Test
+    fun lateResultOfPreviousLoad_isIgnored() =
+        runTest {
+            val cards = CardsRepository()
+            val viewModel = VisitListViewModel(visitRepository = cards, timeProvider = timeProvider)
+            val oldResult = repository.getAllVisitCards()
+            val lateAnswer = CompletableDeferred<ApiResult<List<VisitCard>>>()
+            cards.answer = { lateAnswer.await() }
+            viewModel.load()
+
+            // 앞의 조회가 끝나기 전에 진료 하나를 지우고 새로 조회
+            repository.deleteVisitSchedule("sample-visit-1")
+            cards.answer = { repository.getAllVisitCards() }
+            viewModel.load()
+            lateAnswer.complete(oldResult)
+
+            assertEquals(3, viewModel.uiState.value.result.cards.size)
+        }
+
+    @Test
+    fun reloadFailureAfterEmptyList_keepsEmptyList() {
+        val cards = CardsRepository()
+        val viewModel = VisitListViewModel(visitRepository = cards, timeProvider = timeProvider)
+        cards.answer = { ApiResult.Success(emptyList()) }
+        viewModel.load()
+
+        cards.answer = { ApiResult.NetworkError(IllegalStateException()) }
+        viewModel.load()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isLoadFailed)
+        assertFalse(state.isLoading)
+        assertEquals(emptyList(), state.cards)
+    }
+
+    @Test
+    fun firstLoadFailure_showsRetryThenRecovers() {
+        val cards = CardsRepository()
+        val viewModel = VisitListViewModel(visitRepository = cards, timeProvider = timeProvider)
+        cards.answer = { ApiResult.NetworkError(IllegalStateException()) }
+        viewModel.load()
+        assertTrue(viewModel.uiState.value.isLoadFailed)
+
+        cards.answer = { repository.getAllVisitCards() }
+        viewModel.load()
+
+        assertFalse(viewModel.uiState.value.isLoadFailed)
+        assertEquals(4, viewModel.uiState.value.result.cards.size)
+    }
+
+    /** 전체 진료 조회의 결과를 테스트마다 [answer]로 바꾸는 저장소 */
+    private inner class CardsRepository : VisitRepository by repository {
+        lateinit var answer: suspend () -> ApiResult<List<VisitCard>>
+
+        override suspend fun getAllVisitCards(): ApiResult<List<VisitCard>> = answer()
+    }
 }

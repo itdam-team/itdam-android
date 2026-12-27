@@ -13,6 +13,7 @@ import com.itdam.app.domain.rule.asksMedicationNotification
 import com.itdam.app.domain.rule.toDraft
 import com.itdam.app.domain.rule.toInput
 import com.itdam.app.feature.questionnaire.LoadState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +37,8 @@ internal class MedicationListViewModel(
     private val eventChannel = Channel<MedicationListEvent>(Channel.BUFFERED)
     val events: Flow<MedicationListEvent> = eventChannel.receiveAsFlow()
 
+    private var loadJob: Job? = null
+
     init {
         load()
     }
@@ -43,16 +46,20 @@ internal class MedicationListViewModel(
     /** 등록한 약봉투 조회, 불러오지 못하면 다시 시도 화면 */
     fun load() {
         mutableUiState.update { it.copy(today = timeProvider.today(), loadState = LoadState.Loading) }
-        viewModelScope.launch {
-            if (!fetchBundles()) mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
-        }
+        // 앞의 조회를 멈춰 늦게 온 결과가 새로 불러온 목록을 덮지 않게 함
+        loadJob?.cancel()
+        loadJob =
+            viewModelScope.launch {
+                if (!fetchBundles()) mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
+            }
     }
 
     /** 약봉투를 등록하거나 고치고 돌아올 때 불러오는 표시 없이 다시 조회, 실패하면 보이던 목록 유지 */
     fun refresh() {
         if (mutableUiState.value.loadState != LoadState.Loaded) return
         mutableUiState.update { it.copy(today = timeProvider.today()) }
-        viewModelScope.launch { fetchBundles() }
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch { fetchBundles() }
     }
 
     /** 묶음 줄을 눌러 펼치거나 접음, 여러 약봉투를 함께 펼칠 수 있음 */
@@ -118,6 +125,7 @@ internal class MedicationListViewModel(
                         notificationAskedBundleId = newlyAskingBundleId(before = current.bundles, after = bundles),
                     )
                 }
+                restartLoadingAfterSave()
             } else {
                 mutableUiState.update { it.copy(isSaving = false) }
                 eventChannel.send(MedicationListEvent.SaveFailed)
@@ -141,6 +149,7 @@ internal class MedicationListViewModel(
                         notificationAskedBundleId = null,
                     )
                 }
+                restartLoadingAfterSave()
             } else {
                 mutableUiState.update { it.copy(isSaving = false) }
                 eventChannel.send(MedicationListEvent.NotificationSaveFailed)
@@ -151,6 +160,11 @@ internal class MedicationListViewModel(
     /** 복약 알림 팝업의 [안 받을게요]나 닫기, 알림 없이 저장된 그대로 둠 */
     fun dismissNotificationDialog() {
         mutableUiState.update { if (it.isSaving) it else it.copy(notificationAskedBundleId = null) }
+    }
+
+    // 저장 전에 시작한 조회는 저장한 내용을 옛 값으로 되돌릴 수 있어 멈추고 다시 조회
+    private fun restartLoadingAfterSave() {
+        if (loadJob?.isActive == true) refresh()
     }
 
     private suspend fun fetchBundles(): Boolean {

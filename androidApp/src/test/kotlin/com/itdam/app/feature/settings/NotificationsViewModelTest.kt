@@ -7,10 +7,12 @@ import com.itdam.app.domain.model.NotificationKind
 import com.itdam.app.domain.model.ReceivedNotification
 import com.itdam.app.domain.repository.NotificationRepository
 import com.itdam.app.feature.questionnaire.LoadState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
@@ -92,6 +94,26 @@ class NotificationsViewModelTest {
         assertEquals(LoadState.Loaded, viewModel.uiState.value.loadState)
         assertEquals(shown, viewModel.uiState.value.visibleNotifications)
     }
+
+    @Test
+    fun lateResultOfPreviousLoad_isIgnored() =
+        runTest {
+            val oldResult = repository.getReceivedNotifications()
+            val lateAnswer = CompletableDeferred<ApiResult<List<ReceivedNotification>>>()
+            var answer: suspend () -> ApiResult<List<ReceivedNotification>> = { lateAnswer.await() }
+            val slow =
+                object : NotificationRepository by repository {
+                    override suspend fun getReceivedNotifications(): ApiResult<List<ReceivedNotification>> = answer()
+                }
+            val viewModel = viewModel(slow)
+            viewModel.load()
+
+            answer = { ApiResult.Success(emptyList()) }
+            viewModel.load()
+            lateAnswer.complete(oldResult)
+
+            assertEquals(emptyList(), viewModel.uiState.value.notifications)
+        }
 
     @Test
     fun updateNow_followsClock() {

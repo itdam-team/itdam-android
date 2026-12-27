@@ -9,11 +9,13 @@ import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.model.DailyMedicationChecks
 import com.itdam.app.domain.model.DailyMedicationProgress
+import com.itdam.app.domain.model.MedicationCheckKey
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.daysLeft
+import com.itdam.app.domain.rule.isChecked
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -330,5 +332,143 @@ class HomeViewModelTest {
 
         assertTrue(state.hasNoMedication)
         assertNull(state.emptyTimeSlot)
+    }
+
+    /**
+     * 요청한 때의 값을 응답으로 보내고, 게이트가 있으면 열릴 때까지 응답이나 저장을 늦추는 저장소
+     * 게이트는 요청할 때 읽으므로 뒤이은 요청은 게이트를 비워 바로 응답받음
+     */
+    private class SlowCheckRepository(
+        private val delegate: MedicationCheckRepository,
+    ) : MedicationCheckRepository by delegate {
+        var loadGate: CompletableDeferred<Unit>? = null
+        var saveGate: CompletableDeferred<Unit>? = null
+
+        override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> {
+            val gate = loadGate
+            val result = delegate.getDailyChecks(date)
+            gate?.await()
+            return result
+        }
+
+        override suspend fun getProgress(
+            from: LocalDate,
+            to: LocalDate,
+        ): ApiResult<List<DailyMedicationProgress>> {
+            val gate = loadGate
+            val result = delegate.getProgress(from, to)
+            gate?.await()
+            return result
+        }
+
+        override suspend fun setChecked(
+            date: LocalDate,
+            keys: List<MedicationCheckKey>,
+            checked: Boolean,
+        ): ApiResult<Unit> {
+            saveGate?.await()
+            return delegate.setChecked(date, keys, checked)
+        }
+    }
+
+    private fun slowCheckRepository() = SlowCheckRepository(FakeMedicationCheckRepository(FakeMedicationStore(timeProvider)))
+
+    // 가상 데이터의 아침 첫 묶음, 감기약
+    private val HomeViewModel.isColdChecked: Boolean
+        get() =
+            uiState.value.timeSlotSections
+                .single()
+                .bundles
+                .first()
+                .isChecked
+
+    private fun HomeViewModel.checkCold() {
+        val morning = uiState.value.timeSlotSections.single()
+        onBundleTap(morning.timeSlot, morning.bundles.first())
+    }
+
+    @Test
+    fun checkDuringRefresh_isNotRevertedByLateResult() {
+        val repository = slowCheckRepository()
+        val viewModel = viewModel(repository)
+        val today = viewModel.uiState.value.today
+        val gate = CompletableDeferred<Unit>()
+        repository.loadGate = gate
+        viewModel.refresh()
+
+        // 앞의 조회가 끝나기 전에 체크
+        repository.loadGate = null
+        viewModel.checkCold()
+        val ring = viewModel.uiState.value.progress[today]
+        assertTrue(viewModel.isColdChecked)
+        gate.complete(Unit)
+
+        assertTrue(viewModel.isColdChecked)
+        assertEquals(ring, viewModel.uiState.value.progress[today])
+        assertFalse(viewModel.uiState.value.isSaving)
+    }
+
+    @Test
+    fun refreshDuringSave_showsSavedCheck() {
+        val repository = slowCheckRepository()
+        val viewModel = viewModel(repository)
+        val saveGate = CompletableDeferred<Unit>()
+        val loadGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+        viewModel.checkCold()
+
+        // 저장이 끝나기 전의 값을 읽은 조회가 저장 뒤에 도착
+        repository.loadGate = loadGate
+        viewModel.refresh()
+        repository.loadGate = null
+        saveGate.complete(Unit)
+        loadGate.complete(Unit)
+
+        assertTrue(viewModel.isColdChecked)
+        assertFalse(viewModel.uiState.value.isSaving)
+    }
+
+    @Test
+    fun selectOtherDateDuringSave_showsThatDate() {
+        val repository = slowCheckRepository()
+        val viewModel = viewModel(repository)
+        val otherDate = LocalDate(2026, 12, 24)
+        val saveGate = CompletableDeferred<Unit>()
+        val loadGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+        viewModel.checkCold()
+
+        // 다른 날짜의 약이 오기 전에 저장이 끝남
+        repository.loadGate = loadGate
+        viewModel.selectDate(otherDate)
+        repository.loadGate = null
+        saveGate.complete(Unit)
+        loadGate.complete(Unit)
+
+        val state = viewModel.uiState.value
+        assertEquals(LoadState.Loaded, state.medicationLoadState)
+        assertEquals(otherDate, state.dailyChecks?.date)
+    }
+
+    @Test
+    fun lateVisitCardsOfPreviousRefresh_areIgnored() {
+        val visits = FakeVisitRepository(timeProvider)
+        var answer: suspend () -> ApiResult<List<VisitCard>> = { visits.getUpcomingVisitCards() }
+        val repository =
+            object : VisitRepository by visits {
+                override suspend fun getUpcomingVisitCards(): ApiResult<List<VisitCard>> = answer()
+            }
+        val viewModel = viewModel(visitRepository = repository)
+        val oldCards = viewModel.uiState.value.visitCards
+        val lateAnswer = CompletableDeferred<ApiResult<List<VisitCard>>>()
+        answer = { lateAnswer.await() }
+        viewModel.refresh()
+
+        // 앞의 조회가 끝나기 전에 진료가 하나 줄어든 결과를 받음
+        answer = { ApiResult.Success(oldCards.drop(1)) }
+        viewModel.refresh()
+        lateAnswer.complete(ApiResult.Success(oldCards))
+
+        assertEquals(oldCards.drop(1), viewModel.uiState.value.visitCards)
     }
 }

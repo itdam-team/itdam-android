@@ -7,6 +7,7 @@ import com.itdam.app.data.fake.FakeMedicationStore
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.model.DailyMedicationChecks
 import com.itdam.app.domain.model.DailyMedicationProgress
+import com.itdam.app.domain.model.MedicationCheckKey
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.TimeSlotMedications
 import com.itdam.app.domain.repository.MedicationCheckRepository
@@ -411,5 +412,108 @@ class MedicationRecordViewModelTest {
 
         assertEquals(LoadState.Loaded, viewModel.state.loadState)
         assertEquals(today, viewModel.state.dailyChecks?.date)
+    }
+
+    /**
+     * 요청한 때의 값을 응답으로 보내고, 게이트가 있으면 열릴 때까지 응답이나 저장을 늦추는 저장소
+     * 게이트는 요청할 때 읽으므로 뒤이은 요청은 게이트를 비워 바로 응답받음
+     */
+    private class SlowCheckRepository(
+        private val delegate: MedicationCheckRepository,
+    ) : MedicationCheckRepository by delegate {
+        var loadGate: CompletableDeferred<Unit>? = null
+        var saveGate: CompletableDeferred<Unit>? = null
+
+        override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> {
+            val gate = loadGate
+            val result = delegate.getDailyChecks(date)
+            gate?.await()
+            return result
+        }
+
+        override suspend fun getProgress(
+            from: LocalDate,
+            to: LocalDate,
+        ): ApiResult<List<DailyMedicationProgress>> {
+            val gate = loadGate
+            val result = delegate.getProgress(from, to)
+            gate?.await()
+            return result
+        }
+
+        override suspend fun setChecked(
+            date: LocalDate,
+            keys: List<MedicationCheckKey>,
+            checked: Boolean,
+        ): ApiResult<Unit> {
+            saveGate?.await()
+            return delegate.setChecked(date, keys, checked)
+        }
+    }
+
+    private val MedicationRecordViewModel.isColdChecked: Boolean
+        get() = morning.bundles.first().isChecked
+
+    private fun MedicationRecordViewModel.checkCold() = onBundleTap(MedicationTimeSlot.MORNING, morning.bundles.first())
+
+    @Test
+    fun checkDuringRefresh_isNotRevertedByLateResult() {
+        val repository = SlowCheckRepository(checkRepository)
+        val viewModel = viewModel(repository)
+        val gate = CompletableDeferred<Unit>()
+        repository.loadGate = gate
+        viewModel.refresh()
+
+        // 앞의 조회가 끝나기 전에 체크
+        repository.loadGate = null
+        viewModel.checkCold()
+        val ring = viewModel.state.progress[today]
+        assertTrue(viewModel.isColdChecked)
+        gate.complete(Unit)
+
+        assertTrue(viewModel.isColdChecked)
+        assertEquals(ring, viewModel.state.progress[today])
+        assertFalse(viewModel.state.isSaving)
+    }
+
+    @Test
+    fun refreshDuringSave_showsSavedCheck() {
+        val repository = SlowCheckRepository(checkRepository)
+        val viewModel = viewModel(repository)
+        val saveGate = CompletableDeferred<Unit>()
+        val loadGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+        viewModel.checkCold()
+
+        // 저장이 끝나기 전의 값을 읽은 조회가 저장 뒤에 도착
+        repository.loadGate = loadGate
+        viewModel.refresh()
+        repository.loadGate = null
+        saveGate.complete(Unit)
+        loadGate.complete(Unit)
+
+        assertTrue(viewModel.isColdChecked)
+        assertFalse(viewModel.state.isSaving)
+    }
+
+    @Test
+    fun selectOtherDateDuringSave_showsThatDate() {
+        val repository = SlowCheckRepository(checkRepository)
+        val viewModel = viewModel(repository)
+        val otherDate = LocalDate(2026, 12, 18)
+        val saveGate = CompletableDeferred<Unit>()
+        val loadGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+        viewModel.checkCold()
+
+        // 다른 날짜의 기록이 오기 전에 저장이 끝남
+        repository.loadGate = loadGate
+        viewModel.selectDate(otherDate)
+        repository.loadGate = null
+        saveGate.complete(Unit)
+        loadGate.complete(Unit)
+
+        assertEquals(LoadState.Loaded, viewModel.state.loadState)
+        assertEquals(otherDate, viewModel.state.dailyChecks?.date)
     }
 }
