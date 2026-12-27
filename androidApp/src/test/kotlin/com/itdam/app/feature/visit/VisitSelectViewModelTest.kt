@@ -6,6 +6,7 @@ import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.repository.VisitRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -108,14 +109,38 @@ class VisitSelectViewModelTest {
 
         assertEquals(LocalDate(2026, 11, 22), viewModel.uiState.value.today)
     }
+
+    @Test
+    fun lateResultOfPreviousLoad_isIgnored() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            repository.gate = gate
+            viewModel.load()
+
+            // 앞의 조회가 끝나기 전에 진료 하나를 지우고 새로 조회
+            repository.gate = null
+            repository.deleteVisitSchedule("sample-visit-1")
+            viewModel.load()
+            gate.complete(Unit)
+
+            assertEquals(
+                listOf("예시안과"),
+                viewModel.uiState.value.visits
+                    ?.map { it.hospitalName },
+            )
+        }
 }
 
-/** 다가오는 진료 조회를 실패로 바꿀 수 있는 mock 저장소 */
+/** 다가오는 진료 조회를 실패로 바꾸거나, [gate]가 열릴 때까지 응답을 늦출 수 있는 mock 저장소 */
 internal class SwitchableVisitRepository(
     private val delegate: VisitRepository,
 ) : VisitRepository by delegate {
     var isFailing = false
+    var gate: CompletableDeferred<Unit>? = null
 
-    override suspend fun getUpcomingVisitCards(): ApiResult<List<VisitCard>> =
-        if (isFailing) ApiResult.UnknownError(IllegalStateException("조회 실패")) else delegate.getUpcomingVisitCards()
+    override suspend fun getUpcomingVisitCards(): ApiResult<List<VisitCard>> {
+        val result = if (isFailing) ApiResult.UnknownError(IllegalStateException("조회 실패")) else delegate.getUpcomingVisitCards()
+        gate?.await()
+        return result
+    }
 }
