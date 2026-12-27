@@ -49,6 +49,7 @@ internal class LoginViewModel(
                 when (val result = socialTokenProvider.requestToken(provider)) {
                     is SocialTokenResult.Success -> loginToServer(provider, result.token)
                     SocialTokenResult.Cancelled -> null
+                    SocialTokenResult.NetworkError -> LoginEvent.NoConnection
                     SocialTokenResult.Failed -> LoginEvent.LoginFailed
                 }
             mutableUiState.update { it.copy(isLoggingIn = false) }

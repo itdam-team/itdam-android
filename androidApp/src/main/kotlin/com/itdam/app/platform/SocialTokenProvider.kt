@@ -20,6 +20,9 @@ internal sealed interface SocialTokenResult {
     /** 인증 창을 닫거나 취소함 */
     data object Cancelled : SocialTokenResult
 
+    /** 인증하는 동안 인터넷에 연결되지 않음 */
+    data object NetworkError : SocialTokenResult
+
     data object Failed : SocialTokenResult
 }
 
