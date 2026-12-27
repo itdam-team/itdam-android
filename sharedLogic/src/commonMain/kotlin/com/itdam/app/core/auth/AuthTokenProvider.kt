@@ -1,15 +1,13 @@
 package com.itdam.app.core.auth
 
-/**
- * HttpClient가 요청에 붙일 토큰을 얻는 창구
- *
- * TODO(auth): 구현은 토큰 방식(백엔드 답 대기)이 정해진 뒤 TokenStore + 재발급 API로 구현
- *  구현이 Koin에 등록되기 전까지 HttpClient는 인증 헤더 없이 동작
- */
+/** HttpClient가 요청에 붙일 토큰을 얻는 창구 */
 public interface AuthTokenProvider {
-    /** 현재 access token, 로그인 전이면 null */
+    /** 현재 액세스 토큰, 로그인 전이면 null */
     public suspend fun accessToken(): String?
 
-    /** 401을 받았을 때 호출, 새 access token을 돌려주고 재발급에 실패하면 null */
-    public suspend fun refreshAccessToken(): String?
+    /**
+     * 서버가 [rejectedAccessToken]을 401로 거절했을 때 호출, 새 액세스 토큰을 돌려주고 갱신하지 못하면 null
+     * 연결이 끊겨 갱신하지 못한 것은 예외를 그대로 던져 연결 실패로 전달
+     */
+    public suspend fun refreshAccessToken(rejectedAccessToken: String?): String?
 }
