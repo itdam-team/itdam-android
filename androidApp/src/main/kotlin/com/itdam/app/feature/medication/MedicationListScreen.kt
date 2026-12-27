@@ -46,7 +46,6 @@ import com.itdam.app.designsystem.component.ItdamDialog
 import com.itdam.app.designsystem.component.ItdamDialogButtons
 import com.itdam.app.designsystem.component.ItdamFabButton
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.iconPressClickable
@@ -178,7 +177,10 @@ private fun MedicationListScreen(
         val contentModifier = Modifier.padding(top = innerPadding.calculateTopPadding()).fillMaxSize()
         when {
             uiState.loadState == LoadState.Loading -> {
-                ItdamLoadingPlaceholder(modifier = contentModifier)
+                Column(modifier = contentModifier) {
+                    HeaderPanel()
+                    MedicationListSkeleton()
+                }
             }
 
             uiState.loadState == LoadState.LoadFailed -> {
@@ -424,7 +426,7 @@ private val AddButtonSize = 64.dp
 
 // High fi 흰 머리 구역 132에서 상태 표시줄 47과 머리글 56을 뺀 값, 둥근 모서리 32가 들어가는 높이
 private val HeaderPanelHeight = 32.dp
-private val PillCircleSize = 44.dp
+internal val PillCircleSize = 44.dp
 private val PillIconSize = 24.dp
 private val EditIconSize = 20.dp
 private val ExpandIconSize = 16.dp

@@ -39,16 +39,18 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.R
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.PreviewWindowInsets
+import com.itdam.app.designsystem.component.SkeletonAppearance
 import com.itdam.app.designsystem.component.iconPressClickable
+import com.itdam.app.designsystem.component.rememberSkeletonAppearance
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.MedicationTimeSlot
@@ -183,6 +185,8 @@ private fun HomeScreen(
     ) { innerPadding ->
         // 홈이 건강 카드 바의 둥근 모서리와 [+] 뒤로 지나가도록 아래 여백은 스크롤 끝에만 둠
         val bottomBarHeight = innerPadding.calculateBottomPadding()
+        val isLoading = uiState.loadState == LoadState.Loading || uiState.medicationLoadState == LoadState.Loading
+        val skeletonAppearance = rememberSkeletonAppearance(isLoading)
         Box(modifier = Modifier.padding(top = innerPadding.calculateTopPadding()).fillMaxSize()) {
             if (uiState.loadState == LoadState.Loaded) {
                 Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -197,13 +201,18 @@ private fun HomeScreen(
                         onAddVisit = actions.onAddVisit,
                     )
                     Spacer(modifier = Modifier.height(SectionSpacing))
-                    HomeMedicationSection(uiState = uiState, actions = actions.medication)
+                    HomeMedicationSection(uiState = uiState, actions = actions.medication, skeletonAppearance = skeletonAppearance)
                     Spacer(modifier = Modifier.height(SectionSpacing + bottomBarHeight))
                 }
             } else {
-                Column(modifier = Modifier.fillMaxSize().padding(bottom = bottomBarHeight)) {
+                Column(modifier = Modifier.fillMaxSize()) {
                     HeaderPanel(uiState = uiState, actions = actions)
-                    LoadingOrError(loadState = uiState.loadState, onRetry = actions.onRetry)
+                    LoadingOrError(
+                        loadState = uiState.loadState,
+                        bottomBarHeight = bottomBarHeight,
+                        skeletonAppearance = skeletonAppearance,
+                        onRetry = actions.onRetry,
+                    )
                 }
             }
             // 스크롤한 내용이 상태 표시줄 밑으로 비치지 않도록 그 자리에 흰 배경을 고정
@@ -222,17 +231,19 @@ private fun HomeScreen(
 @Composable
 private fun ColumnScope.LoadingOrError(
     loadState: LoadState,
+    bottomBarHeight: Dp,
+    skeletonAppearance: SkeletonAppearance,
     onRetry: () -> Unit,
 ) {
-    val contentModifier =
-        Modifier
-            .fillMaxWidth()
-            .weight(1f)
-            .padding(ItdamTheme.spacing.xl)
+    val contentModifier = Modifier.fillMaxWidth().weight(1f)
     if (loadState == LoadState.LoadFailed) {
-        ItdamLoadError(onRetry = onRetry, modifier = contentModifier.wrapContentSize(Alignment.Center))
+        ItdamLoadError(
+            onRetry = onRetry,
+            modifier = contentModifier.padding(bottom = bottomBarHeight).padding(ItdamTheme.spacing.xl).wrapContentSize(Alignment.Center),
+        )
     } else {
-        ItdamLoadingPlaceholder(modifier = contentModifier)
+        // 불러온 뒤의 내용처럼 건강 카드 바의 둥근 모서리 뒤까지 이어짐
+        HomeSkeleton(modifier = contentModifier, appearance = skeletonAppearance)
     }
 }
 
@@ -346,8 +357,8 @@ private val HeaderIconSize = 32.dp
 private val CalendarHorizontalPadding = 28.dp
 
 // High fi 33 · 24를 토큰 조합 xl + md · xl + xs로 맞춤
-private val PanelToSectionSpacing = 32.dp
-private val SectionSpacing = 24.dp
+internal val PanelToSectionSpacing = 32.dp
+internal val SectionSpacing = 24.dp
 private val ShadowBlur = 4.dp
 private val ShadowOffsetY = 2.dp
 private const val SHADOW_ALPHA = 0.04f

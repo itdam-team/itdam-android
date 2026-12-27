@@ -41,7 +41,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.R
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.contentPressClickable
@@ -118,7 +117,7 @@ private fun VisitSelectScreen(
             }
 
             visits == null -> {
-                ItdamLoadingPlaceholder(modifier = contentModifier)
+                VisitSelectSkeleton(modifier = contentModifier)
             }
 
             visits.isEmpty() -> {

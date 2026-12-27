@@ -46,7 +46,6 @@ import com.itdam.app.designsystem.component.ItdamDateField
 import com.itdam.app.designsystem.component.ItdamDialog
 import com.itdam.app.designsystem.component.ItdamDialogButtons
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamPickerIcon
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamToastHost
@@ -213,7 +212,7 @@ private fun VisitSummaryScreen(
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
         when {
             uiState.isLoading -> {
-                ItdamLoadingPlaceholder(modifier = contentModifier)
+                VisitSummarySkeleton(modifier = contentModifier)
             }
 
             uiState.isLoadFailed -> {
@@ -442,7 +441,7 @@ private const val CANCEL = "취소"
 private const val DELETE = "삭제"
 
 /** 들은 설명 칸의 처음 줄 수, High fi 글 자리 높이 66 */
-private const val HEARD_MIN_LINES = 3
+internal const val HEARD_MIN_LINES = 3
 
 /** 약봉투 등록 버튼의 알약 아이콘 크기, High fi 20 */
 private val PillIconSize = 20.dp

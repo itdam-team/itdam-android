@@ -39,7 +39,6 @@ import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamBottomButton
 import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamStatusTag
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.theme.ItdamPalette
@@ -108,7 +107,7 @@ private fun QuestionnaireChecklistScreen(
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
         when (uiState) {
             QuestionnaireChecklistUiState.Loading -> {
-                ItdamLoadingPlaceholder(modifier = contentModifier)
+                ChecklistSkeleton(modifier = contentModifier)
             }
 
             QuestionnaireChecklistUiState.LoadFailed -> {

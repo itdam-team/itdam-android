@@ -27,8 +27,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.net.toUri
 import com.itdam.app.designsystem.component.ItdamBottomSheet
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamTextSkeleton
+import com.itdam.app.designsystem.component.ItdamSkeleton
 import com.itdam.app.designsystem.component.LOAD_ERROR_TEXT
+import com.itdam.app.designsystem.component.SkeletonParagraph
 import com.itdam.app.designsystem.component.showToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import kotlinx.coroutines.launch
@@ -107,7 +108,7 @@ private fun TermsFullTextContent(
 ) {
     when (content) {
         TermsFullTextSheet.Content.LOADING -> {
-            ItdamTextSkeleton(lineCount = SKELETON_LINE_COUNT)
+            ItdamSkeleton { SkeletonParagraph(lineCount = SKELETON_LINE_COUNT) }
         }
 
         TermsFullTextSheet.Content.LOAD_FAILED -> {

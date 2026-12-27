@@ -37,10 +37,13 @@ import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamQrCode
+import com.itdam.app.designsystem.component.ItdamSkeleton
 import com.itdam.app.designsystem.component.ItdamTopBar
+import com.itdam.app.designsystem.component.SkeletonAppearance
+import com.itdam.app.designsystem.component.SkeletonBlock
 import com.itdam.app.designsystem.component.contentPressClickable
+import com.itdam.app.designsystem.component.rememberSkeletonAppearance
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.ShareLink
 import com.itdam.app.domain.model.ShareLinkIssue
@@ -60,6 +63,7 @@ import kotlin.time.Instant
 /**
  * 열람 QR 카드, 누르면 [onEnlarge]로 QR 크게 보기, 아래 [공개 설정]은 05-03으로 이동
  * 동의 전이거나 보여 줄 항목이 없으면 QR 대신 안내와 [공개 설정], 발급에 실패하면 이 카드에만 다시 시도 표시
+ * [skeletonAppearance]는 앞에 보이던 건강 카드 전체의 뼈대와 함께 써서, 카드 내용이 먼저 나와도 QR 자리의 뼈대가 이어서 보임
  */
 @Composable
 internal fun HealthCardQrCard(
@@ -68,6 +72,7 @@ internal fun HealthCardQrCard(
     onRetry: () -> Unit,
     onOpenSharingSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    skeletonAppearance: SkeletonAppearance = rememberSkeletonAppearance(),
 ) {
     val shape = RoundedCornerShape(ItdamTheme.radius.xxl)
     val issue = uiState.issue
@@ -87,7 +92,7 @@ internal fun HealthCardQrCard(
             uiState.isLoadFailed -> ItdamLoadError(onRetry = onRetry)
             issue == ShareLinkIssue.ConsentRequired -> SharingGuide(SHARE_CONSENT_REQUIRED_TEXT, onOpenSharingSettings)
             issue == ShareLinkIssue.NoVisibleItems -> SharingGuide(SHARE_NO_VISIBLE_ITEMS_TEXT, onOpenSharingSettings)
-            else -> IssuedQrRow(url = (issue as? ShareLinkIssue.Issued)?.link?.url, onOpenSharingSettings = onOpenSharingSettings)
+            else -> IssuedQrRow((issue as? ShareLinkIssue.Issued)?.link?.url, skeletonAppearance, onOpenSharingSettings)
         }
     }
 }
@@ -96,11 +101,14 @@ internal fun HealthCardQrCard(
 @Composable
 private fun IssuedQrRow(
     url: String?,
+    skeletonAppearance: SkeletonAppearance,
     onOpenSharingSettings: () -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xl)) {
         if (url == null) {
-            ItdamLoadingPlaceholder(modifier = Modifier.size(SmallQrSize))
+            ItdamSkeleton(modifier = Modifier.size(SmallQrSize), appearance = skeletonAppearance) {
+                SkeletonBlock(modifier = Modifier.size(SmallQrSize))
+            }
         } else {
             ItdamQrCode(content = url, description = SHARE_QR_DESCRIPTION, modifier = Modifier.size(SmallQrSize))
         }
@@ -199,7 +207,7 @@ private const val ENLARGE_TITLE = "건강 상세 레포트 바로가기"
 private const val ENLARGED_TITLE = "건강 상세 레포트"
 
 /** High fi 시트 안의 QR 89 */
-private val SmallQrSize = 89.dp
+internal val SmallQrSize = 89.dp
 
 /** High fi 제목 뒤 › 칸 20 */
 private val TitleArrowSize = 20.dp

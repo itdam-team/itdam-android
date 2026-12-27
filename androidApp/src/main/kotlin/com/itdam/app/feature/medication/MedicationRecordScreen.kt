@@ -34,7 +34,6 @@ import com.itdam.app.designsystem.component.ItdamButtonSize
 import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamFabButton
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.contentPressClickable
@@ -266,7 +265,7 @@ private fun RecordContent(
         }
         when {
             uiState.loadState == LoadState.Loading -> {
-                ItdamLoadingPlaceholder(modifier = Modifier.fillMaxWidth().height(LoadingHeight))
+                MedicationRecordSkeleton()
             }
 
             uiState.loadState == LoadState.LoadFailed -> {
@@ -323,9 +322,6 @@ private val AddButtonSize = 64.dp
 
 // High fi 29를 토큰 조합 xl + sm으로 맞춤
 private val PanelToContentSpacing = 28.dp
-
-// 불러오는 동안 시간대 카드 자리를 채우는 높이, High fi 값 없음
-private val LoadingHeight = 200.dp
 
 private const val LARGE_FONT_SCALE = 2f
 private const val PREVIEW_PLANNED = 4

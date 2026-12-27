@@ -37,12 +37,12 @@ import com.itdam.app.R
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.collectPressColorAsState
 import com.itdam.app.designsystem.component.pressColorClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.QuestionnaireItem
+import com.itdam.app.feature.visit.DoneSkeleton
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -94,7 +94,7 @@ private fun QuestionnaireStepDoneScreen(
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
         when (uiState) {
             QuestionnaireStepDoneUiState.Loading -> {
-                ItdamLoadingPlaceholder(modifier = contentModifier)
+                DoneSkeleton(modifier = contentModifier)
             }
 
             QuestionnaireStepDoneUiState.LoadFailed -> {

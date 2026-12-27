@@ -16,8 +16,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
- * 안에 놓인 [ItdamLoadingPlaceholder]들 위로 흰빛이 왼쪽에서 오른쪽으로 지나가는 효과
- * 빛이 자리 표시마다 따로 움직이지 않도록 자리 표시를 묶은 바깥 틀에 한 번만 붙임
+ * 안에 놓인 뼈대 조각들 위로 흰빛이 왼쪽에서 오른쪽으로 지나가는 효과
+ * 빛이 조각마다 따로 움직이지 않도록 조각을 묶은 바깥 틀에 한 번만 붙임
  * 휴대폰에서 애니메이션을 끄면 움직이지 않음
  */
 @Composable
@@ -31,7 +31,7 @@ internal fun Modifier.shimmer(): Modifier {
         )
     val light = ItdamTheme.colors.bgSurface.copy(alpha = SHIMMER_LIGHT_ALPHA)
     val lightColors = listOf(light.copy(alpha = 0f), light, light.copy(alpha = 0f))
-    // 빈 곳은 비추지 않고 자리 표시 위에만 빛을 그리도록 따로 합성
+    // 빈 곳은 비추지 않고 조각 위에만 빛을 그리도록 따로 합성
     return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()

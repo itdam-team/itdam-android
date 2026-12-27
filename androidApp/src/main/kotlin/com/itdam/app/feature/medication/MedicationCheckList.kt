@@ -422,7 +422,7 @@ private const val HALF_TURN = 180f
 internal val TimeSlotSpacing = 24.dp
 
 // High fi 23.6 · 19.31 · 17.16을 가까운 값으로 맞춤
-private val BundleCircleSize = 24.dp
+internal val BundleCircleSize = 24.dp
 private val MedicationCircleSize = 20.dp
 private val ChipHeight = 17.dp
 private val ExpandIconSize = 14.dp

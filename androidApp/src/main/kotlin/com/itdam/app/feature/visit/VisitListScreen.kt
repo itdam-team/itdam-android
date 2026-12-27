@@ -45,7 +45,6 @@ import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamFabButton
 import com.itdam.app.designsystem.component.ItdamFilterChip
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamTabChip
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.collectPressColorAsState
@@ -134,7 +133,7 @@ private fun VisitListScreen(
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
         when {
             uiState.isLoading -> {
-                ItdamLoadingPlaceholder(modifier = contentModifier)
+                VisitListSkeleton(modifier = contentModifier)
             }
 
             uiState.isLoadFailed -> {

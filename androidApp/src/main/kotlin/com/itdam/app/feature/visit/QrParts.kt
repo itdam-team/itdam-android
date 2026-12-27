@@ -26,8 +26,9 @@ import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonSize
 import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamQrCode
+import com.itdam.app.designsystem.component.ItdamSkeleton
+import com.itdam.app.designsystem.component.SkeletonBlock
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.ShareLinkIssue
 
@@ -81,7 +82,7 @@ private fun QrBox(
     ) {
         when {
             uiState.isLoadFailed -> ItdamLoadError(onRetry = onRetry)
-            issue == null -> ItdamLoadingPlaceholder(modifier = Modifier.size(QrCodeSize))
+            issue == null -> ItdamSkeleton(modifier = Modifier.size(QrCodeSize)) { SkeletonBlock(modifier = Modifier.size(QrCodeSize)) }
             issue is ShareLinkIssue.Issued -> ItdamQrCode(issue.link.url, SHARE_QR_DESCRIPTION, Modifier.size(QrCodeSize))
             issue == ShareLinkIssue.ConsentRequired -> SharingGuide(SHARE_CONSENT_REQUIRED_TEXT, onOpenSharingSettings)
             issue == ShareLinkIssue.NoVisibleItems -> SharingGuide(SHARE_NO_VISIBLE_ITEMS_TEXT, onOpenSharingSettings)

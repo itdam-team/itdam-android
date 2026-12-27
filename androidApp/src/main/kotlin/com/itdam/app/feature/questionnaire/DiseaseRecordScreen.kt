@@ -41,7 +41,6 @@ import com.itdam.app.designsystem.component.ItdamBottomButton
 import com.itdam.app.designsystem.component.ItdamCheckbox
 import com.itdam.app.designsystem.component.ItdamChoiceGroup
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamStatusTag
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamToastHost
@@ -155,7 +154,7 @@ private fun DiseaseRecordScreen(
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
         when (uiState.loadState) {
             LoadState.Loading -> {
-                ItdamLoadingPlaceholder(modifier = contentModifier)
+                DiseaseRecordSkeleton(modifier = contentModifier)
             }
 
             LoadState.LoadFailed -> {

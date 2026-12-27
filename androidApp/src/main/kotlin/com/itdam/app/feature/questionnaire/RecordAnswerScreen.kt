@@ -35,7 +35,6 @@ import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamDialogContent
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamRecordCard
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamToastHost
@@ -219,7 +218,7 @@ internal fun RecordAnswerScreen(
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
         when (uiState.loadState) {
             LoadState.Loading -> {
-                ItdamLoadingPlaceholder(modifier = contentModifier)
+                QuestionSkeleton(modifier = contentModifier, hasGuide = texts.guide != null)
             }
 
             LoadState.LoadFailed -> {

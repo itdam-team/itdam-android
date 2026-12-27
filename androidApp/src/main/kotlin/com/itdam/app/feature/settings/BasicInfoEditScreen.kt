@@ -30,7 +30,6 @@ import com.itdam.app.designsystem.component.ItdamBottomButton
 import com.itdam.app.designsystem.component.ItdamDialog
 import com.itdam.app.designsystem.component.ItdamDialogButtons
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
@@ -42,6 +41,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.feature.questionnaire.LoadState
 import com.itdam.app.feature.signup.BasicInfoFields
 import com.itdam.app.feature.signup.BasicInfoForm
+import com.itdam.app.feature.signup.BasicInfoSkeleton
 import com.itdam.app.feature.signup.BirthDateSheet
 import com.itdam.app.feature.signup.PreviewBasicInfoForm
 import kotlinx.coroutines.launch
@@ -174,7 +174,7 @@ private fun BasicInfoEditScreen(
             }
 
             LoadState.Loading -> {
-                ItdamLoadingPlaceholder(modifier = contentModifier)
+                BasicInfoSkeleton(modifier = contentModifier)
             }
 
             LoadState.Loaded -> {

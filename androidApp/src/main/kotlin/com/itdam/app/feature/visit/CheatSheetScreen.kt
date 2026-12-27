@@ -55,7 +55,6 @@ import com.itdam.app.designsystem.component.BorderWidth
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamBottomButton
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
@@ -214,7 +213,11 @@ private fun CheatSheetScreen(
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
         when {
             uiState.isLoading -> {
-                ItdamLoadingPlaceholder(modifier = contentModifier)
+                if (uiState.isWritingAhead) {
+                    MemoWritingSkeleton(modifier = contentModifier)
+                } else {
+                    MemoViewingSkeleton(modifier = contentModifier)
+                }
             }
 
             uiState.isLoadFailed -> {

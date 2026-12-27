@@ -51,7 +51,6 @@ import com.itdam.app.designsystem.component.ItdamDateField
 import com.itdam.app.designsystem.component.ItdamDialog
 import com.itdam.app.designsystem.component.ItdamDialogButtons
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamPickerIcon
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamToastHost
@@ -190,7 +189,7 @@ private fun VisitScheduleInputScreen(
     ) { innerPadding ->
         when {
             uiState.isLoading -> {
-                ItdamLoadingPlaceholder(modifier = Modifier.padding(innerPadding).fillMaxSize())
+                VisitScheduleSkeleton(modifier = Modifier.padding(innerPadding).fillMaxSize())
             }
 
             uiState.isLoadFailed -> {

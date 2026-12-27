@@ -12,14 +12,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonSize
 import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
+import com.itdam.app.designsystem.component.ItdamSkeleton
+import com.itdam.app.designsystem.component.SkeletonAppearance
+import com.itdam.app.designsystem.component.rememberSkeletonAppearance
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.rule.weekStartOf
@@ -29,6 +30,7 @@ import com.itdam.app.feature.medication.NoMedicationContent
 import com.itdam.app.feature.medication.PreviewDailyChecks
 import com.itdam.app.feature.medication.PreviewMedicationCheckActions
 import com.itdam.app.feature.medication.PreviewMedicationDate
+import com.itdam.app.feature.medication.TimeSlotSkeleton
 import com.itdam.app.feature.medication.TimeSlotSpacing
 import com.itdam.app.feature.medication.expandedKey
 import com.itdam.app.feature.medication.text
@@ -47,6 +49,7 @@ internal class HomeMedicationActions(
 /**
  * 02-01 약 구역, 고른 날짜의 시간대별 묶음과 약마다 체크, 오늘은 지금 시각의 시간대만 표시
  * 지금 시간대에 먹을 약이 없으면 시간대 자리에 안내 문구, 필요할 때 먹는 약만 든 묶음은 그 아래에 그대로 표시
+ * [skeletonAppearance]는 앞에 보이던 홈 전체의 뼈대와 함께 써서, 진료 구역이 먼저 나와도 약 구역의 뼈대가 이어서 보임
  * 오늘이 아닌 날짜를 보면 제목 자리에 그 날짜와 [오늘], 앞으로의 날짜는 보기만 됨
  */
 @Composable
@@ -54,6 +57,7 @@ internal fun HomeMedicationSection(
     uiState: HomeUiState,
     actions: HomeMedicationActions,
     modifier: Modifier = Modifier,
+    skeletonAppearance: SkeletonAppearance = rememberSkeletonAppearance(),
 ) {
     val spacing = ItdamTheme.spacing
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = spacing.xl)) {
@@ -86,7 +90,7 @@ internal fun HomeMedicationSection(
         ) {
             when {
                 uiState.medicationLoadState == LoadState.Loading -> {
-                    ItdamLoadingPlaceholder(modifier = Modifier.fillMaxWidth().height(LoadingHeight))
+                    ItdamSkeleton(appearance = skeletonAppearance) { TimeSlotSkeleton() }
                 }
 
                 uiState.medicationLoadState == LoadState.LoadFailed -> {
@@ -131,9 +135,6 @@ private const val TODAY_TITLE = "오늘 챙길 약"
 private const val EMPTY_TIME_SLOT_SUFFIX = "에 먹을 약이 없어요"
 private const val TODAY_BUTTON_TEXT = "오늘"
 private const val VIEW_ALL_MEDICATIONS_TEXT = "먹는 약 전체 보기"
-
-// 불러오는 동안 약 카드 자리를 채우는 높이, High fi 값 없음
-private val LoadingHeight = 120.dp
 
 private val PreviewActions =
     HomeMedicationActions(

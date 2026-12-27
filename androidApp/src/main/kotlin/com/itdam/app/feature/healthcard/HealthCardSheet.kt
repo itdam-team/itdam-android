@@ -43,9 +43,9 @@ import com.itdam.app.designsystem.component.DragSheetState
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamDragSheet
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.contentPressClickable
+import com.itdam.app.designsystem.component.rememberSkeletonAppearance
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.HealthCardSharingItem
@@ -147,6 +147,9 @@ private fun HealthCardSheetBody(
     progress: () -> Float = { 1f },
 ) {
     val spacing = ItdamTheme.spacing
+    val isWaitingCard = uiState.card == null && uiState.loadState != LoadState.LoadFailed
+    val isWaitingQr = qrUiState.issue == null && !qrUiState.isLoadFailed
+    val skeletonAppearance = rememberSkeletonAppearance(isLoading = isWaitingCard || isWaitingQr)
     // 바와 시트의 이름이 같은 자리에서 이어지도록, 접힌 쪽일수록 시트의 내용을 바의 이름 높이까지 올려 둠
     var nameTop by remember { mutableFloatStateOf(0f) }
     val barNameTop = with(LocalDensity.current) { spacing.xl.toPx() }
@@ -175,7 +178,7 @@ private fun HealthCardSheetBody(
             }
 
             card == null -> {
-                ItdamLoadingPlaceholder(modifier = Modifier.fillMaxWidth().heightIn(min = EmptyContentHeight))
+                HealthCardSkeleton(appearance = skeletonAppearance)
             }
 
             else -> {
@@ -203,6 +206,7 @@ private fun HealthCardSheetBody(
                         onEnlarge = actions.onEnlargeQr,
                         onRetry = actions.onRetryQr,
                         onOpenSharingSettings = actions.onOpenSharingSettings,
+                        skeletonAppearance = skeletonAppearance,
                     )
                     InVisitButton(onClick = actions.onAskInVisit, enabled = !isAskingVisit)
                 }
@@ -300,7 +304,7 @@ private val HandleHeight = 4.dp
 
 private val HeaderHorizontalPadding = 28.dp
 
-/** 불러오는 중과 실패일 때 시트가 납작해지지 않도록 두는 높이 */
+/** 불러오지 못했을 때 시트가 납작해지지 않도록 두는 높이 */
 private val EmptyContentHeight = 320.dp
 
 private const val LARGE_FONT_SCALE = 2f

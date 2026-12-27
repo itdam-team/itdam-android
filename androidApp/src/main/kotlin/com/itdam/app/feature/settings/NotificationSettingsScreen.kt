@@ -34,7 +34,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamSettingCard
 import com.itdam.app.designsystem.component.ItdamSettingDivider
 import com.itdam.app.designsystem.component.ItdamToastHost
@@ -128,16 +127,16 @@ private fun NotificationSettingsScreen(
                 ItdamLoadError(onRetry = actions.onRetry, modifier = contentModifier)
             }
 
-            uiState.loadState == LoadState.Loading || settings == null -> {
-                ItdamLoadingPlaceholder(modifier = contentModifier)
-            }
-
             else -> {
                 Column(
                     modifier = contentModifier.verticalScroll(rememberScrollState()).padding(ItdamTheme.spacing.xl),
                     verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xl),
                 ) {
                     if (!isAllowedOnPhone) PhoneSettingsGuide(onOpen = actions.onOpenPhoneSettings)
+                    if (uiState.loadState == LoadState.Loading || settings == null) {
+                        NotificationSettingsSkeleton()
+                        return@Column
+                    }
                     ItdamSettingCard {
                         NotificationToggleRow(
                             title = MEDICATION_TITLE,
