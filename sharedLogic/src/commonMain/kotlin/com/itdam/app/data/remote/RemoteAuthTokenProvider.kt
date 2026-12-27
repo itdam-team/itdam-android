@@ -7,6 +7,7 @@ import com.itdam.app.core.auth.TokenStore
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.safeApiCall
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.HttpStatusCode
@@ -35,7 +36,13 @@ internal class RemoteAuthTokenProvider(
         }
 
     private suspend fun refresh(tokens: AuthTokens): String? {
-        val result = safeApiCall<AuthTokensResponse> { client.post(REFRESH_PATH) { setBody(RefreshRequest(tokens.refreshToken)) } }
+        val result =
+            safeApiCall<AuthTokensResponse> {
+                client.post(REFRESH_PATH) {
+                    timeout { requestTimeoutMillis = REFRESH_TIMEOUT_MS }
+                    setBody(RefreshRequest(tokens.refreshToken))
+                }
+            }
         return when (result) {
             is ApiResult.Success -> {
                 val refreshed = result.data.toAuthTokens()
@@ -64,5 +71,8 @@ internal class RemoteAuthTokenProvider(
 
     private companion object {
         const val REFRESH_PATH = "auth/refresh"
+
+        // 서버는 교체한 리프레시 토큰을 30초 동안만 다시 받음, 응답을 잃어도 그 안에 다시 시도할 수 있게 공통 제한 시간보다 짧게 둠
+        const val REFRESH_TIMEOUT_MS = 10_000L
     }
 }
