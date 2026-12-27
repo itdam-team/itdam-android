@@ -9,6 +9,7 @@ import com.itdam.app.data.fake.FakeHealthCardSharingStore
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationStore
 import com.itdam.app.data.fake.FakeQuestionnaireRepository
+import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.domain.model.HealthCard
 import com.itdam.app.domain.model.HealthCardEntryState
 import com.itdam.app.domain.model.HealthCardSharingItem
@@ -42,7 +43,7 @@ class HealthCardViewModelTest {
     private val medicationStore = FakeMedicationStore(timeProvider)
     private val questionnaire = FakeQuestionnaireRepository(medicationStore)
     private val sharing = FakeHealthCardSharingRepository(FakeHealthCardSharingStore(timeProvider))
-    private val healthCard = FakeHealthCardRepository(account, questionnaire, medicationStore, timeProvider)
+    private val healthCard = FakeHealthCardRepository(FakeSignupRepository(account), questionnaire, medicationStore, timeProvider)
 
     @BeforeTest
     fun setUp() {

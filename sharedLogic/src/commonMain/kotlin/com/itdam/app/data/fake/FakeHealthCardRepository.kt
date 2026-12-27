@@ -15,16 +15,18 @@ import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.RecordAnswer
 import com.itdam.app.domain.repository.HealthCardRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
+import com.itdam.app.domain.repository.SignupRepository
 import com.itdam.app.domain.rule.isEndedOn
 import kotlinx.datetime.LocalDate
 
 /**
- * 가짜 건강 카드 저장소, 가짜 계정의 기본 정보와 문진 mock 저장소의 답, 등록한 약으로 카드를 만듦
+ * 가짜 건강 카드 저장소, 저장한 기본 정보와 문진 mock 저장소의 답, 등록한 약으로 카드를 만듦
+ * 기본 정보는 서버를 쓰는 앱에서도 저장한 값이 보이도록 가입 저장소에서 조회
  * 마지막으로 고친 날은 앞서 조회했을 때와 내용이 달라진 날
  * 임시 - 건강 카드 API 배포되면 실제 저장소로 교체
  */
 public class FakeHealthCardRepository(
-    private val account: FakeAccount,
+    private val signupRepository: SignupRepository,
     private val questionnaireRepository: QuestionnaireRepository,
     private val medicationStore: FakeMedicationStore,
     private val timeProvider: TimeProvider,
@@ -37,7 +39,7 @@ public class FakeHealthCardRepository(
     }
 
     override suspend fun getHealthCard(): ApiResult<HealthCard> {
-        val basicInfo = account.basicInfo ?: return loadFailed()
+        val basicInfo = signupRepository.getBasicInfo().getOrNull() ?: return loadFailed()
         val diseases = questionnaireRepository.getDiagnosedDiseases().getOrNull() ?: return loadFailed()
         val drugReactions = questionnaireRepository.getDrugReactions().getOrNull() ?: return loadFailed()
         val medicalHistory = getMedicalHistory() ?: return loadFailed()
