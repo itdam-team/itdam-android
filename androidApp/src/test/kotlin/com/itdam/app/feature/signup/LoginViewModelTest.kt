@@ -35,7 +35,7 @@ class LoginViewModelTest {
     // 계정 인증의 결과, 테스트마다 바꿈
     private var socialResult: suspend () -> SocialTokenResult = { SocialTokenResult.Success(TOKEN) }
 
-    // 휴대폰에 남은 토큰을 지운 계정
+    // 앱에 남은 토큰을 지운 계정
     private val discardedProviders = mutableListOf<LoginProvider>()
     private val viewModel =
         LoginViewModel(
@@ -75,7 +75,21 @@ class LoginViewModelTest {
 
             assertEquals(listOf(LoginProvider.KAKAO to TOKEN), authRepository.logins)
             assertEquals(listOf<LoginEvent>(LoginEvent.LoggedIn(SignupStage.CONSENT_PENDING)), events)
+        }
+
+    @Test
+    fun loggedIn_blocksLoginUntilMovedToNextScreen() =
+        runTest {
+            viewModel.login(LoginProvider.KAKAO)
+            assertTrue(viewModel.uiState.value.isLoggingIn)
+            viewModel.login(LoginProvider.GOOGLE)
+            assertEquals(listOf(LoginProvider.KAKAO to TOKEN), authRepository.logins)
+
+            // 다음 화면으로 이동한 뒤, 뒤로 돌아와 다시 로그인
+            viewModel.finishLogin()
             assertFalse(viewModel.uiState.value.isLoggingIn)
+            viewModel.login(LoginProvider.GOOGLE)
+            assertEquals(listOf(LoginProvider.KAKAO to TOKEN, LoginProvider.GOOGLE to TOKEN), authRepository.logins)
         }
 
     @Test
@@ -122,6 +136,7 @@ class LoginViewModelTest {
         runTest {
             viewModel.login(LoginProvider.KAKAO)
             assertEquals(listOf(LoginProvider.KAKAO), discardedProviders)
+            viewModel.finishLogin()
 
             authRepository.failure = ApiResult.NetworkError(IllegalStateException())
             viewModel.login(LoginProvider.KAKAO)
@@ -151,6 +166,7 @@ class LoginViewModelTest {
             viewModel.login(LoginProvider.KAKAO)
 
             assertEquals(listOf(LoginEvent.LoginFailed, LoginEvent.NoConnection), events)
+            assertFalse(viewModel.uiState.value.isLoggingIn)
         }
 
     @Test
