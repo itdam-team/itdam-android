@@ -18,20 +18,14 @@ internal class MedicalDeviceViewModel(
 ) : RecordAnswerViewModel<MedicalDeviceRecord>(QuestionnaireItem.SURGERY_HOSPITALIZATION, questionnaireRepository, statusLoader) {
     override suspend fun loadAnswer(): ApiResult<RecordAnswer<MedicalDeviceRecord>> = questionnaireRepository.getMedicalDevices()
 
-    override suspend fun saveAnswer(answer: RecordAnswer<MedicalDeviceRecord>): ApiResult<Unit> =
+    override suspend fun saveAnswer(answer: RecordAnswer<MedicalDeviceRecord>): ApiResult<RecordAnswer<MedicalDeviceRecord>> =
         questionnaireRepository.saveMedicalDevices(answer)
 
     override suspend fun loadYears(): ApiResult<List<Int>> = signupRepository.loadSelectableYears(timeProvider)
 
-    override fun MedicalDeviceRecord.toDraft(): RecordDraft = RecordDraft(primary = type, secondary = note.orEmpty(), period = period)
+    override fun MedicalDeviceRecord.toDraft(): RecordDraft =
+        RecordDraft(primary = type, secondary = note.orEmpty(), period = period, id = id)
 
     override fun RecordDraft.toRecord(): MedicalDeviceRecord =
-        MedicalDeviceRecord(
-            type = primary,
-            period = period,
-            note =
-                secondary.ifEmpty {
-                    null
-                },
-        )
+        MedicalDeviceRecord(type = primary, period = period, note = secondary.ifEmpty { null }, id = id)
 }

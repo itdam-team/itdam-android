@@ -37,26 +37,26 @@ public interface QuestionnaireRepository {
     /** 01-07에 들어올 때 약 반응 답 조회 */
     public suspend fun getDrugReactions(): ApiResult<RecordAnswer<DrugReactionRecord>>
 
-    /** 01-07 [다음으로]를 누를 때 약 반응 답 저장 */
-    public suspend fun saveDrugReactions(answer: RecordAnswer<DrugReactionRecord>): ApiResult<Unit>
+    /** 01-07 [다음으로]를 누를 때 약 반응 답 저장, 새 기록에 id를 붙여 돌려줌 */
+    public suspend fun saveDrugReactions(answer: RecordAnswer<DrugReactionRecord>): ApiResult<RecordAnswer<DrugReactionRecord>>
 
     /** 01-08에 들어올 때 수술 답 조회 */
     public suspend fun getSurgeries(): ApiResult<RecordAnswer<SurgeryRecord>>
 
-    /** 01-08 [다음으로]를 누를 때 수술 답 저장, 3번 항목은 01-10까지 지나야 작성 완료 */
-    public suspend fun saveSurgeries(answer: RecordAnswer<SurgeryRecord>): ApiResult<Unit>
+    /** 01-08 [다음으로]를 누를 때 수술 답 저장, 새 기록에 id를 붙여 돌려줌, 3번 항목은 01-10까지 지나야 작성 완료 */
+    public suspend fun saveSurgeries(answer: RecordAnswer<SurgeryRecord>): ApiResult<RecordAnswer<SurgeryRecord>>
 
     /** 01-09에 들어올 때 입원 답 조회 */
     public suspend fun getHospitalizations(): ApiResult<RecordAnswer<HospitalizationRecord>>
 
-    /** 01-09 [다음으로]를 누를 때 입원 답 저장 */
-    public suspend fun saveHospitalizations(answer: RecordAnswer<HospitalizationRecord>): ApiResult<Unit>
+    /** 01-09 [다음으로]를 누를 때 입원 답 저장, 새 기록에 id를 붙여 돌려줌 */
+    public suspend fun saveHospitalizations(answer: RecordAnswer<HospitalizationRecord>): ApiResult<RecordAnswer<HospitalizationRecord>>
 
     /** 01-10에 들어올 때 의료기구 답 조회 */
     public suspend fun getMedicalDevices(): ApiResult<RecordAnswer<MedicalDeviceRecord>>
 
-    /** 01-10 [다음으로]를 누를 때 의료기구 답 저장, 3번 항목을 작성 완료로 바꿈 */
-    public suspend fun saveMedicalDevices(answer: RecordAnswer<MedicalDeviceRecord>): ApiResult<Unit>
+    /** 01-10 [다음으로]를 누를 때 의료기구 답 저장, 새 기록에 id를 붙여 돌려줌, 3번 항목을 작성 완료로 바꿈 */
+    public suspend fun saveMedicalDevices(answer: RecordAnswer<MedicalDeviceRecord>): ApiResult<RecordAnswer<MedicalDeviceRecord>>
 
     /** 01-12에 들어올 때 지금 먹는 약 답 조회 */
     public suspend fun getCurrentMedicationAnswer(): ApiResult<PresenceAnswer>

@@ -98,12 +98,13 @@ class FakeHealthCardRepositoryTest {
                     DrugReactionRecord(null, "가상 증상 가"),
                     DrugReactionRecord(null, "가상 증상 나"),
                 )
-            questionnaire.saveDrugReactions(RecordAnswer(PresenceAnswer.YES, records))
+            val saved = questionnaire.saveDrugReactions(RecordAnswer(PresenceAnswer.YES, records)).getOrNull()
 
             assertEquals(listOf("가상약X정", "가상약Y정"), card().drugReactions.items)
             assertEquals(2, card().unnamedDrugReactionCount)
             // 문진에 적은 기록은 그대로 남음
-            assertEquals(records, questionnaire.getDrugReactions().getOrNull()?.records)
+            assertEquals(records.size, saved?.records?.size)
+            assertEquals(saved, questionnaire.getDrugReactions().getOrNull())
         }
 
     @Test

@@ -18,14 +18,14 @@ internal class HospitalizationViewModel(
 ) : RecordAnswerViewModel<HospitalizationRecord>(QuestionnaireItem.SURGERY_HOSPITALIZATION, questionnaireRepository, statusLoader) {
     override suspend fun loadAnswer(): ApiResult<RecordAnswer<HospitalizationRecord>> = questionnaireRepository.getHospitalizations()
 
-    override suspend fun saveAnswer(answer: RecordAnswer<HospitalizationRecord>): ApiResult<Unit> =
+    override suspend fun saveAnswer(answer: RecordAnswer<HospitalizationRecord>): ApiResult<RecordAnswer<HospitalizationRecord>> =
         questionnaireRepository.saveHospitalizations(answer)
 
     override suspend fun loadYears(): ApiResult<List<Int>> = signupRepository.loadSelectableYears(timeProvider)
 
     override fun HospitalizationRecord.toDraft(): RecordDraft =
-        RecordDraft(primary = reason, secondary = hospitalName.orEmpty(), period = period)
+        RecordDraft(primary = reason, secondary = hospitalName.orEmpty(), period = period, id = id)
 
     override fun RecordDraft.toRecord(): HospitalizationRecord =
-        HospitalizationRecord(reason = primary, period = period, hospitalName = secondary.ifEmpty { null })
+        HospitalizationRecord(reason = primary, period = period, hospitalName = secondary.ifEmpty { null }, id = id)
 }

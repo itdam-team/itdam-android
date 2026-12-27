@@ -14,10 +14,11 @@ internal class DrugReactionViewModel(
 ) : RecordAnswerViewModel<DrugReactionRecord>(QuestionnaireItem.DRUG_REACTION, questionnaireRepository, statusLoader) {
     override suspend fun loadAnswer(): ApiResult<RecordAnswer<DrugReactionRecord>> = questionnaireRepository.getDrugReactions()
 
-    override suspend fun saveAnswer(answer: RecordAnswer<DrugReactionRecord>): ApiResult<Unit> =
+    override suspend fun saveAnswer(answer: RecordAnswer<DrugReactionRecord>): ApiResult<RecordAnswer<DrugReactionRecord>> =
         questionnaireRepository.saveDrugReactions(answer)
 
-    override fun DrugReactionRecord.toDraft(): RecordDraft = RecordDraft(primary = symptom, secondary = drugName.orEmpty())
+    override fun DrugReactionRecord.toDraft(): RecordDraft = RecordDraft(primary = symptom, secondary = drugName.orEmpty(), id = id)
 
-    override fun RecordDraft.toRecord(): DrugReactionRecord = DrugReactionRecord(drugName = secondary.ifEmpty { null }, symptom = primary)
+    override fun RecordDraft.toRecord(): DrugReactionRecord =
+        DrugReactionRecord(drugName = secondary.ifEmpty { null }, symptom = primary, id = id)
 }

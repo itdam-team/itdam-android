@@ -1,6 +1,7 @@
 package com.itdam.app.feature.questionnaire
 
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.result.map
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationStore
@@ -32,7 +33,7 @@ class RecordAnswerViewModelTest {
     private val timeProvider = FixedTimeProvider(Instant.parse("2026-12-22T01:00:00Z"))
     private val store = FakeMedicationStore(timeProvider)
     private val questionnaire = FakeQuestionnaireRepository(store)
-    private val response = CompletableDeferred<ApiResult<Unit>>()
+    private val response = CompletableDeferred<ApiResult<RecordAnswer<DrugReactionRecord>>>()
 
     @BeforeTest
     fun setUp() {
@@ -47,9 +48,10 @@ class RecordAnswerViewModelTest {
     // 저장과 건너뛰기의 응답이 늦는 저장소
     private val slowRepository =
         object : QuestionnaireRepository by questionnaire {
-            override suspend fun saveDrugReactions(answer: RecordAnswer<DrugReactionRecord>): ApiResult<Unit> = response.await()
+            override suspend fun saveDrugReactions(answer: RecordAnswer<DrugReactionRecord>): ApiResult<RecordAnswer<DrugReactionRecord>> =
+                response.await()
 
-            override suspend fun skipItem(item: QuestionnaireItem): ApiResult<Unit> = response.await()
+            override suspend fun skipItem(item: QuestionnaireItem): ApiResult<Unit> = response.await().map { }
         }
 
     // 01-07 ~ 01-10이 함께 쓰는 처리라 01-07로 확인
@@ -145,7 +147,7 @@ class RecordAnswerViewModelTest {
             viewModel.selectPresence(PresenceAnswer.NO)
             assertEquals(saving, viewModel.uiState.value)
 
-            response.complete(ApiResult.Success(Unit))
+            response.complete(ApiResult.Success(RecordAnswer(PresenceAnswer.YES, listOf(DrugReactionRecord(null, "가상 증상", id = "1")))))
 
             assertEquals(RecordAnswerEvent.Saved, viewModel.events.first())
             assertFalse(viewModel.uiState.value.hasChanges)

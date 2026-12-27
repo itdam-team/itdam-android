@@ -45,15 +45,25 @@ class FakeQuestionnaireRepositoryTest {
     fun reselectingDiseases_keepsRecordsOfDiseasesStillSelected() =
         runTest {
             repository.saveDiagnosedDiseases(PresenceAnswer.YES, listOf("가상병 가", "가상병 나"))
-            val detailed = DiseaseRecord(diseaseName = "가상병 가", period = RecordPeriod.Year(2022))
-            repository.saveDiseaseRecords(listOf(detailed, DiseaseRecord(diseaseName = "가상병 나")))
+            val saved =
+                repository
+                    .getDiagnosedDiseases()
+                    .getOrNull()
+                    ?.records
+                    .orEmpty()
+            val detailed = saved.first().copy(period = RecordPeriod.Year(2022))
+            repository.saveDiseaseRecords(listOf(detailed) + saved.drop(1))
 
             repository.saveDiagnosedDiseases(PresenceAnswer.YES, listOf("가상병 가", "가상병 다"))
 
-            assertEquals(
-                listOf(detailed, DiseaseRecord(diseaseName = "가상병 다")),
-                repository.getDiagnosedDiseases().getOrNull()?.records,
-            )
+            val reselected =
+                repository
+                    .getDiagnosedDiseases()
+                    .getOrNull()
+                    ?.records
+                    .orEmpty()
+            assertEquals(detailed, reselected.first())
+            assertEquals(listOf("가상병 가", "가상병 다"), reselected.map { it.diseaseName })
             assertEquals(QuestionnaireItemStatus.COMPLETED, statusOf(QuestionnaireItem.DIAGNOSED_DISEASE))
         }
 

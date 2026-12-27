@@ -38,8 +38,8 @@ internal abstract class RecordAnswerViewModel<T>(
     /** 이 화면의 답 조회 */
     protected abstract suspend fun loadAnswer(): ApiResult<RecordAnswer<T>>
 
-    /** 이 화면의 답 저장 */
-    protected abstract suspend fun saveAnswer(answer: RecordAnswer<T>): ApiResult<Unit>
+    /** 이 화면의 답 저장, 저장된 기록의 id가 붙은 답을 돌려받음 */
+    protected abstract suspend fun saveAnswer(answer: RecordAnswer<T>): ApiResult<RecordAnswer<T>>
 
     /** 저장된 기록을 카드와 입력 칸에 보여 줄 값으로 바꿈 */
     protected abstract fun T.toDraft(): RecordDraft
@@ -186,12 +186,14 @@ internal abstract class RecordAnswerViewModel<T>(
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val event =
-                when (saveAnswer(RecordAnswer(presence, records))) {
+                when (val result = saveAnswer(RecordAnswer(presence, records))) {
                     is ApiResult.Success -> {
                         mutableUiState.update {
+                            val savedRecords = it.recordsAfterSave(result.data)
                             it.copy(
                                 savedPresence = it.presence,
-                                savedRecords = it.records,
+                                records = savedRecords,
+                                savedRecords = savedRecords,
                                 newDraft = RecordDraft(),
                                 editingIndex = null,
                                 editingDraft = RecordDraft(),
@@ -241,6 +243,10 @@ internal abstract class RecordAnswerViewModel<T>(
     fun dismissLeaveDialog() {
         mutableUiState.update { it.copy(isLeaveDialogOpen = false) }
     }
+
+    /** 저장된 기록으로 카드를 맞춤, [없어요]로 저장하면 기록이 지워져 화면에 남은 카드는 새 기록으로 봄 */
+    private fun RecordAnswerUiState.recordsAfterSave(saved: RecordAnswer<T>): List<RecordDraft> =
+        if (presence == PresenceAnswer.YES) saved.records.map { it.toDraft() } else records.map { it.copy(id = null) }
 
     // 저장 중에 고친 값은 저장되지 않으므로, 저장이나 건너뛰기가 끝날 때까지 입력을 받지 않음
     private fun updateInput(change: (RecordAnswerUiState) -> RecordAnswerUiState) {

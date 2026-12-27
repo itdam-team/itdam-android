@@ -28,6 +28,7 @@ public class FakeQuestionnaireRepository(
     private var surgeries = RecordAnswer.unanswered<SurgeryRecord>()
     private var hospitalizations = RecordAnswer.unanswered<HospitalizationRecord>()
     private var medicalDevices = RecordAnswer.unanswered<MedicalDeviceRecord>()
+    private var nextRecordId = 1
 
     override suspend fun getItemStatuses(): ApiResult<Map<QuestionnaireItem, QuestionnaireItemStatus>> =
         ApiResult.Success(statuses + (QuestionnaireItem.CURRENT_MEDICATION to medicationStore.currentMedicationAnswer.toStatus()))
@@ -65,7 +66,7 @@ public class FakeQuestionnaireRepository(
         val savedRecords = diagnosedDiseases.records.associateBy { it.diseaseName }
         val records =
             if (presence == PresenceAnswer.YES) {
-                diseaseNames.map { name -> savedRecords[name] ?: DiseaseRecord(diseaseName = name) }
+                diseaseNames.map { name -> savedRecords[name] ?: DiseaseRecord(diseaseName = name, id = newRecordId()) }
             } else {
                 emptyList()
             }
@@ -85,32 +86,32 @@ public class FakeQuestionnaireRepository(
 
     override suspend fun getDrugReactions(): ApiResult<RecordAnswer<DrugReactionRecord>> = ApiResult.Success(drugReactions)
 
-    override suspend fun saveDrugReactions(answer: RecordAnswer<DrugReactionRecord>): ApiResult<Unit> {
-        drugReactions = answer
+    override suspend fun saveDrugReactions(answer: RecordAnswer<DrugReactionRecord>): ApiResult<RecordAnswer<DrugReactionRecord>> {
+        drugReactions = answer.mapRecords { it.copy(id = it.id ?: newRecordId()) }
         statuses[QuestionnaireItem.DRUG_REACTION] = QuestionnaireItemStatus.COMPLETED
-        return ApiResult.Success(Unit)
+        return ApiResult.Success(drugReactions)
     }
 
     override suspend fun getSurgeries(): ApiResult<RecordAnswer<SurgeryRecord>> = ApiResult.Success(surgeries)
 
-    override suspend fun saveSurgeries(answer: RecordAnswer<SurgeryRecord>): ApiResult<Unit> {
-        surgeries = answer
-        return ApiResult.Success(Unit)
+    override suspend fun saveSurgeries(answer: RecordAnswer<SurgeryRecord>): ApiResult<RecordAnswer<SurgeryRecord>> {
+        surgeries = answer.mapRecords { it.copy(id = it.id ?: newRecordId()) }
+        return ApiResult.Success(surgeries)
     }
 
     override suspend fun getHospitalizations(): ApiResult<RecordAnswer<HospitalizationRecord>> = ApiResult.Success(hospitalizations)
 
-    override suspend fun saveHospitalizations(answer: RecordAnswer<HospitalizationRecord>): ApiResult<Unit> {
-        hospitalizations = answer
-        return ApiResult.Success(Unit)
+    override suspend fun saveHospitalizations(answer: RecordAnswer<HospitalizationRecord>): ApiResult<RecordAnswer<HospitalizationRecord>> {
+        hospitalizations = answer.mapRecords { it.copy(id = it.id ?: newRecordId()) }
+        return ApiResult.Success(hospitalizations)
     }
 
     override suspend fun getMedicalDevices(): ApiResult<RecordAnswer<MedicalDeviceRecord>> = ApiResult.Success(medicalDevices)
 
-    override suspend fun saveMedicalDevices(answer: RecordAnswer<MedicalDeviceRecord>): ApiResult<Unit> {
-        medicalDevices = answer
+    override suspend fun saveMedicalDevices(answer: RecordAnswer<MedicalDeviceRecord>): ApiResult<RecordAnswer<MedicalDeviceRecord>> {
+        medicalDevices = answer.mapRecords { it.copy(id = it.id ?: newRecordId()) }
         statuses[QuestionnaireItem.SURGERY_HOSPITALIZATION] = QuestionnaireItemStatus.COMPLETED
-        return ApiResult.Success(Unit)
+        return ApiResult.Success(medicalDevices)
     }
 
     override suspend fun getCurrentMedicationAnswer(): ApiResult<PresenceAnswer> =
@@ -137,6 +138,10 @@ public class FakeQuestionnaireRepository(
             PresenceAnswer.SKIPPED -> QuestionnaireItemStatus.SKIPPED
             PresenceAnswer.YES, PresenceAnswer.NO -> QuestionnaireItemStatus.COMPLETED
         }
+
+    private fun newRecordId(): String = "${nextRecordId++}"
+
+    private fun <T> RecordAnswer<T>.mapRecords(transform: (T) -> T): RecordAnswer<T> = copy(records = records.map(transform))
 
     private fun <T> skipped(): RecordAnswer<T> = RecordAnswer(PresenceAnswer.SKIPPED, emptyList())
 }
