@@ -1,6 +1,7 @@
 package com.itdam.app.data
 
 import com.itdam.app.core.config.AppConfig
+import com.itdam.app.core.di.UnauthenticatedClient
 import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.data.fake.FakeAuthRepository
 import com.itdam.app.data.fake.FakeEnvelopeReadRepository
@@ -16,6 +17,7 @@ import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.data.fake.ResettableFakeData
+import com.itdam.app.data.remote.RemoteAuthRepository
 import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
 import com.itdam.app.domain.repository.HealthCardRepository
@@ -45,7 +47,18 @@ public fun dataModule(config: AppConfig): Module =
         // 공개 설정에서 바꾼 동의와 항목이 QR 발급에도 반영되도록 두 mock 저장소가 같은 값을 봄
         single { FakeHealthCardSharingStore(timeProvider = get()) }
 
-        repository<AuthRepository>(config, mock = { FakeAuthRepository(account = get()) })
+        repository<AuthRepository>(
+            config,
+            mock = { FakeAuthRepository(account = get()) },
+            remote = {
+                RemoteAuthRepository(
+                    client = get(),
+                    unauthenticatedClient = get(UnauthenticatedClient),
+                    tokenStore = get(),
+                    deviceIdStore = get(),
+                )
+            },
+        )
         repository<SignupRepository>(config, mock = { FakeSignupRepository(account = get()) })
         repository<QuestionnaireRepository>(config, mock = { FakeQuestionnaireRepository(medicationStore = get()) })
         repository<MedicationBundleRepository>(config, mock = { FakeMedicationBundleRepository(store = get()) })

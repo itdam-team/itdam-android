@@ -1,5 +1,7 @@
 package com.itdam.app.data
 
+import com.itdam.app.core.auth.InMemorySecureStorage
+import com.itdam.app.core.auth.SecureStorage
 import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.di.coreModule
 import com.itdam.app.core.result.ApiResult
@@ -14,6 +16,7 @@ import com.itdam.app.data.fake.FakeQuestionnaireRepository
 import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
+import com.itdam.app.data.remote.RemoteAuthRepository
 import com.itdam.app.domain.model.LoginProvider
 import com.itdam.app.domain.model.ServiceConsent
 import com.itdam.app.domain.model.SignupStage
@@ -44,8 +47,11 @@ class DataModuleTest {
     }
 
     @Test
-    fun useServer_keepsMockForFeaturesWithoutServerRepository() {
-        withKoin(dataModule(config(useMock = false))) { koin -> assertAllMock(koin) }
+    fun useServer_usesServerForLoginAndKeepsMockForOthers() {
+        withKoin(dataModule(config(useMock = false))) { koin ->
+            assertIs<RemoteAuthRepository>(koin.get<AuthRepository>())
+            assertMockExceptLogin(koin)
+        }
     }
 
     @Test
@@ -80,6 +86,10 @@ class DataModuleTest {
 
     private fun assertAllMock(koin: Koin) {
         assertIs<FakeAuthRepository>(koin.get<AuthRepository>())
+        assertMockExceptLogin(koin)
+    }
+
+    private fun assertMockExceptLogin(koin: Koin) {
         assertIs<FakeSignupRepository>(koin.get<SignupRepository>())
         assertIs<FakeQuestionnaireRepository>(koin.get<QuestionnaireRepository>())
         assertIs<FakeMedicationBundleRepository>(koin.get<MedicationBundleRepository>())
@@ -102,7 +112,9 @@ class DataModuleTest {
         block: (Koin) -> Unit,
     ) {
         // 가짜 저장소가 쓰는 TimeProvider는 공통 계층에서 받음
-        val koin = koinApplication { modules(coreModule(config(useMock = true)), module) }.koin
+        // 테스트에는 기기의 암호화 저장소가 없어 메모리 저장소로 바꿈
+        val storage = module { single<SecureStorage> { InMemorySecureStorage() } }
+        val koin = koinApplication { modules(coreModule(config(useMock = true)), storage, module) }.koin
         try {
             block(koin)
         } finally {
