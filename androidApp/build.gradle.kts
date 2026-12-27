@@ -44,6 +44,14 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.compose)
 
+    // 01-01 카카오 로그인
+    implementation(libs.kakao.user)
+
+    // 01-01 Google 로그인
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.playServicesAuth)
+    implementation(libs.googleid)
+
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
 

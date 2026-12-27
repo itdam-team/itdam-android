@@ -24,6 +24,15 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // 카카오 SDK만 받는 저장소, 다른 라이브러리는 여기서 찾지 않음
+        exclusiveContent {
+            forRepository {
+                maven("https://devrepo.kakao.com/nexus/content/groups/public/")
+            }
+            filter {
+                includeGroup("com.kakao.sdk")
+            }
+        }
     }
 }
 
