@@ -19,10 +19,10 @@ import kotlinx.coroutines.launch
 internal class TermsFullTextViewModel(
     private val signupRepository: SignupRepository,
 ) : ViewModel() {
-    private val mutablePreparingTitle = MutableStateFlow<String?>(null)
+    private val mutableSheet = MutableStateFlow<TermsFullTextSheet?>(null)
 
-    /** 전문 주소가 아직 없는 문서의 제목, 있으면 준비 중 시트를 엶 */
-    val preparingTitle: StateFlow<String?> = mutablePreparingTitle.asStateFlow()
+    /** 전문 페이지를 열기 전에 보여 주는 시트, 없으면 null */
+    val sheet: StateFlow<TermsFullTextSheet?> = mutableSheet.asStateFlow()
 
     private val eventChannel = Channel<TermsFullTextEvent>(Channel.BUFFERED)
     val events: Flow<TermsFullTextEvent> = eventChannel.receiveAsFlow()
@@ -37,32 +37,76 @@ internal class TermsFullTextViewModel(
         loadJob = load()
     }
 
-    /** [type] 문서의 전문을 엶, 화면에 들어올 때 불러오지 못했으면 다시 불러옴, 여는 중에 다시 누르면 무시 */
+    /** [type] 문서의 전문을 엶, 문서를 아직 불러오지 못했으면 시트를 먼저 열고 기다림, 시트가 열려 있으면 무시 */
     fun open(
         type: ConsentDocumentType,
         title: String,
     ) {
-        if (openJob?.isActive == true) return
+        if (mutableSheet.value != null) return
+        val loaded = documents
+        if (loaded != null) showFullText(loaded, type, title) else loadAndShow(type, title)
+    }
+
+    /** 불러오기에 실패한 시트의 [다시 시도] */
+    fun retry() {
+        val failed = mutableSheet.value?.takeIf { it.content == TermsFullTextSheet.Content.LOAD_FAILED } ?: return
+        loadAndShow(failed.type, failed.title)
+    }
+
+    /** 시트를 닫거나 화면을 떠남, 기다리던 전문은 응답이 늦게 와도 열지 않음 */
+    fun close() {
+        openJob?.cancel()
+        mutableSheet.value = null
+    }
+
+    private fun loadAndShow(
+        type: ConsentDocumentType,
+        title: String,
+    ) {
+        mutableSheet.value = TermsFullTextSheet(type, title, TermsFullTextSheet.Content.LOADING)
+        // 이미 불러오는 중이면 그 결과를 기다림
+        if (!loadJob.isActive) loadJob = load()
         openJob =
             viewModelScope.launch {
                 loadJob.join()
-                if (documents == null) load().join()
-                val loaded = documents
-                val url = loaded?.firstOrNull { it.type == type }?.url
-                when {
-                    loaded == null -> eventChannel.send(TermsFullTextEvent.LoadFailed)
-                    url != null -> eventChannel.send(TermsFullTextEvent.OpenPage(url))
-                    else -> mutablePreparingTitle.value = title
-                }
+                showFullText(documents, type, title)
             }
     }
 
-    /** 준비 중 시트를 닫음 */
-    fun closePreparing() {
-        mutablePreparingTitle.value = null
+    private fun showFullText(
+        loaded: List<ConsentDocument>?,
+        type: ConsentDocumentType,
+        title: String,
+    ) {
+        val url = loaded?.firstOrNull { it.type == type }?.url
+        if (url != null) {
+            mutableSheet.value = null
+            eventChannel.trySend(TermsFullTextEvent.OpenPage(url))
+            return
+        }
+        val content = if (loaded == null) TermsFullTextSheet.Content.LOAD_FAILED else TermsFullTextSheet.Content.PREPARING
+        mutableSheet.value = TermsFullTextSheet(type, title, content)
     }
 
     private fun load(): Job = viewModelScope.launch { documents = signupRepository.getConsentDocuments().getOrNull() }
+}
+
+/** 전문 페이지를 열기 전에 보여 주는 시트 */
+internal data class TermsFullTextSheet(
+    val type: ConsentDocumentType,
+    val title: String,
+    val content: Content,
+) {
+    enum class Content {
+        /** 문서를 불러오는 중 */
+        LOADING,
+
+        /** 문서를 불러오지 못함 */
+        LOAD_FAILED,
+
+        /** 전문 주소가 아직 없음 */
+        PREPARING,
+    }
 }
 
 /** 약관 · 방침 전문을 열 때 화면에 한 번만 전하는 일 */
@@ -71,7 +115,4 @@ internal sealed interface TermsFullTextEvent {
     data class OpenPage(
         val url: String,
     ) : TermsFullTextEvent
-
-    /** 문서를 불러오지 못해 토스트 표시 */
-    data object LoadFailed : TermsFullTextEvent
 }

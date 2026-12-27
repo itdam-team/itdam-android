@@ -47,7 +47,7 @@ class TermsFullTextViewModelTest {
             viewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, TITLE)
 
             assertEquals(listOf<TermsFullTextEvent>(TermsFullTextEvent.OpenPage(TERMS_URL)), events)
-            assertNull(viewModel.preparingTitle.value)
+            assertNull(viewModel.sheet.value)
             // 화면에 들어올 때 불러온 문서를 다시 씀
             assertEquals(1, repository.documentRequestCount)
         }
@@ -59,26 +59,28 @@ class TermsFullTextViewModelTest {
             val events = collectEvents(viewModel)
 
             viewModel.open(ConsentDocumentType.PRIVACY_POLICY, TITLE)
-            assertEquals(TITLE, viewModel.preparingTitle.value)
+            assertEquals(sheet(ConsentDocumentType.PRIVACY_POLICY, TermsFullTextSheet.Content.PREPARING), viewModel.sheet.value)
             assertTrue(events.isEmpty())
 
-            viewModel.closePreparing()
-            assertNull(viewModel.preparingTitle.value)
+            viewModel.close()
+            assertNull(viewModel.sheet.value)
         }
 
     @Test
-    fun failedLoad_isRetriedOnEachTap() =
+    fun failedLoad_showsRetryInSheet() =
         runTest {
             repository.documents = ApiResult.NetworkError(IllegalStateException())
             val viewModel = TermsFullTextViewModel(repository)
             val events = collectEvents(viewModel)
 
             viewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, TITLE)
-            assertEquals(listOf<TermsFullTextEvent>(TermsFullTextEvent.LoadFailed), events)
+            assertEquals(sheet(ConsentDocumentType.TERMS_OF_SERVICE, TermsFullTextSheet.Content.LOAD_FAILED), viewModel.sheet.value)
+            assertTrue(events.isEmpty())
 
             repository.documents = ApiResult.Success(listOf(terms, privacy))
-            viewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, TITLE)
-            assertEquals(TermsFullTextEvent.OpenPage(TERMS_URL), events.last())
+            viewModel.retry()
+            assertNull(viewModel.sheet.value)
+            assertEquals(listOf<TermsFullTextEvent>(TermsFullTextEvent.OpenPage(TERMS_URL)), events)
         }
 
     @Test
@@ -93,6 +95,11 @@ class TermsFullTextViewModelTest {
 
             assertEquals(listOf<TermsFullTextEvent>(TermsFullTextEvent.OpenPage(CHANGED_URL)), events)
         }
+
+    private fun sheet(
+        type: ConsentDocumentType,
+        content: TermsFullTextSheet.Content,
+    ) = TermsFullTextSheet(type, TITLE, content)
 
     private companion object {
         const val TITLE = "서비스 이용약관"
