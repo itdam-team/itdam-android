@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -200,9 +201,9 @@ private fun HomeScreen(
                     Spacer(modifier = Modifier.height(SectionSpacing + bottomBarHeight))
                 }
             } else {
-                Column(modifier = Modifier.fillMaxSize().padding(bottom = bottomBarHeight)) {
+                Column(modifier = Modifier.fillMaxSize()) {
                     HeaderPanel(uiState = uiState, actions = actions)
-                    LoadingOrError(loadState = uiState.loadState, onRetry = actions.onRetry)
+                    LoadingOrError(loadState = uiState.loadState, bottomBarHeight = bottomBarHeight, onRetry = actions.onRetry)
                 }
             }
             // 스크롤한 내용이 상태 표시줄 밑으로 비치지 않도록 그 자리에 흰 배경을 고정
@@ -221,15 +222,17 @@ private fun HomeScreen(
 @Composable
 private fun ColumnScope.LoadingOrError(
     loadState: LoadState,
+    bottomBarHeight: Dp,
     onRetry: () -> Unit,
 ) {
     val contentModifier = Modifier.fillMaxWidth().weight(1f)
     if (loadState == LoadState.LoadFailed) {
         ItdamLoadError(
             onRetry = onRetry,
-            modifier = contentModifier.padding(ItdamTheme.spacing.xl).wrapContentSize(Alignment.Center),
+            modifier = contentModifier.padding(bottom = bottomBarHeight).padding(ItdamTheme.spacing.xl).wrapContentSize(Alignment.Center),
         )
     } else {
+        // 불러온 뒤의 내용처럼 건강 카드 바의 둥근 모서리 뒤까지 이어짐
         HomeSkeleton(modifier = contentModifier)
     }
 }

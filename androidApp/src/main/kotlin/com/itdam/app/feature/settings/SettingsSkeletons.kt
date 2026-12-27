@@ -23,8 +23,8 @@ import com.itdam.app.designsystem.component.ItdamSettingDivider
 import com.itdam.app.designsystem.component.ItdamSkeleton
 import com.itdam.app.designsystem.component.SkeletonBlock
 import com.itdam.app.designsystem.component.SkeletonCard
+import com.itdam.app.designsystem.component.SkeletonChips
 import com.itdam.app.designsystem.component.SkeletonParagraph
-import com.itdam.app.designsystem.component.SkeletonTabChips
 import com.itdam.app.designsystem.component.SkeletonText
 import com.itdam.app.designsystem.component.ToggleTrackHeight
 import com.itdam.app.designsystem.component.ToggleTrackWidth
@@ -86,7 +86,7 @@ internal fun NotificationsSkeleton(modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(horizontal = spacing.xl, vertical = spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
-        SkeletonTabChips(widths = NotificationTabWidths)
+        SkeletonChips(widths = NotificationTabWidths)
         repeat(NOTIFICATION_CARD_COUNT) {
             SkeletonCard(shape = RoundedCornerShape(ItdamTheme.radius.lg)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.md)) {

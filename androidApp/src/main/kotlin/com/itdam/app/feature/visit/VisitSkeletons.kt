@@ -27,7 +27,7 @@ import com.itdam.app.designsystem.component.SkeletonCard
 import com.itdam.app.designsystem.component.SkeletonChips
 import com.itdam.app.designsystem.component.SkeletonField
 import com.itdam.app.designsystem.component.SkeletonHeader
-import com.itdam.app.designsystem.component.SkeletonTabChips
+import com.itdam.app.designsystem.component.SkeletonTags
 import com.itdam.app.designsystem.component.SkeletonText
 import com.itdam.app.designsystem.component.skeletonBoxHeight
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -42,7 +42,7 @@ internal fun VisitListSkeleton(modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(ItdamTheme.spacing.xl),
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
     ) {
-        SkeletonTabChips(widths = FilterChipWidths)
+        SkeletonChips(widths = FilterChipWidths)
         repeat(VISIT_CARD_COUNT) { VisitCardSkeleton() }
     }
 }
@@ -65,7 +65,7 @@ internal fun VisitSelectSkeleton(modifier: Modifier = Modifier) {
                 contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.xl),
                 verticalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
-                SkeletonChips(widths = listOf(DaysLeftChipWidth), height = skeletonBoxHeight(typography.medium12, verticalPadding = 0.dp))
+                SkeletonTags(widths = listOf(DaysLeftChipWidth), height = skeletonBoxHeight(typography.medium12, verticalPadding = 0.dp))
                 SkeletonText(style = typography.semiBold16, modifier = Modifier.fillMaxWidth(CARD_TEXT_WIDTH_FRACTION))
             }
         }
@@ -143,7 +143,7 @@ internal fun VisitSummarySkeleton(modifier: Modifier = Modifier) {
                     Modifier
                         .fillMaxWidth()
                         .height(
-                            skeletonBoxHeight(ItdamTheme.typography.medium16, verticalPadding = 0.dp) * HEARD_MIN_LINES + spacing.lg * 2,
+                            skeletonBoxHeight(ItdamTheme.typography.medium16, verticalPadding = 0.dp) * HEARD_MIN_LINES + spacing.md * 2,
                         ),
                 shape = RoundedCornerShape(ItdamTheme.radius.sm),
             )
@@ -218,7 +218,7 @@ private const val CARD_TEXT_WIDTH_FRACTION = 0.8f
 private const val DONE_TITLE_WIDTH_FRACTION = 0.6f
 private const val DONE_GUIDE_WIDTH_FRACTION = 0.5f
 private val MemoLineWidthFractions = listOf(0.7f, 0.5f)
-private val FilterChipWidths = listOf(84.dp, 56.dp, 68.dp, 92.dp)
+private val FilterChipWidths = listOf(72.dp, 56.dp, 68.dp, 92.dp)
 private val ChoiceChipWidths = listOf(84.dp, 96.dp, 72.dp)
 private val DaysLeftChipWidth = 40.dp
 private val LabelWidth = 64.dp

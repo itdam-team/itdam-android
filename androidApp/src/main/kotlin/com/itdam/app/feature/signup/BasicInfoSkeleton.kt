@@ -44,9 +44,9 @@ private fun LabeledChipRows(rows: List<List<Dp>>) {
 /** 이름과 생년월일 */
 private const val FIELD_COUNT = 2
 private val LabelWidth = 40.dp
-private val GenderChipWidths = listOf(56.dp, 56.dp)
-private val RhChipWidths = listOf(68.dp, 64.dp)
-private val AboChipWidths = listOf(60.dp, 60.dp, 60.dp, 72.dp)
+private val GenderChipWidths = listOf(48.dp, 48.dp)
+private val RhChipWidths = listOf(60.dp, 60.dp)
+private val AboChipWidths = listOf(56.dp, 56.dp, 56.dp, 64.dp)
 
 private const val LARGE_FONT_SCALE = 2f
 

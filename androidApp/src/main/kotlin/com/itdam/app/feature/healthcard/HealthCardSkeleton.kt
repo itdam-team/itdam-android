@@ -17,7 +17,7 @@ import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamSkeleton
 import com.itdam.app.designsystem.component.SkeletonBlock
 import com.itdam.app.designsystem.component.SkeletonCard
-import com.itdam.app.designsystem.component.SkeletonChips
+import com.itdam.app.designsystem.component.SkeletonTags
 import com.itdam.app.designsystem.component.SkeletonText
 import com.itdam.app.designsystem.component.skeletonBoxHeight
 import com.itdam.app.designsystem.theme.ItdamPalette
@@ -60,7 +60,7 @@ private fun SectionSkeleton(chipWidths: List<Dp>) {
     val typography = ItdamTheme.typography
     Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs)) {
         SkeletonText(style = typography.medium12, modifier = Modifier.fillMaxWidth(SECTION_TITLE_WIDTH_FRACTION))
-        SkeletonChips(widths = chipWidths, height = skeletonBoxHeight(typography.medium12, verticalPadding = ItdamTheme.spacing.xs))
+        SkeletonTags(widths = chipWidths, height = skeletonBoxHeight(typography.medium12, verticalPadding = ItdamTheme.spacing.xs))
     }
 }
 

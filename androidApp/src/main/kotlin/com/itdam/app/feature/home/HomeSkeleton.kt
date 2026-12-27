@@ -18,7 +18,7 @@ import com.itdam.app.designsystem.component.ItdamSkeleton
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.SkeletonButton
 import com.itdam.app.designsystem.component.SkeletonCard
-import com.itdam.app.designsystem.component.SkeletonChips
+import com.itdam.app.designsystem.component.SkeletonTags
 import com.itdam.app.designsystem.component.SkeletonText
 import com.itdam.app.designsystem.component.skeletonBoxHeight
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -57,7 +57,7 @@ internal fun VisitCardSkeleton(modifier: Modifier = Modifier) {
     val spacing = ItdamTheme.spacing
     val typography = ItdamTheme.typography
     SkeletonCard(shape = RoundedCornerShape(ItdamTheme.radius.xxl), modifier = modifier) {
-        SkeletonChips(widths = listOf(DaysLeftChipWidth), height = skeletonBoxHeight(typography.medium12, verticalPadding = 0.dp))
+        SkeletonTags(widths = listOf(DaysLeftChipWidth), height = skeletonBoxHeight(typography.medium12, verticalPadding = 0.dp))
         Spacer(modifier = Modifier.height(spacing.sm))
         SkeletonText(style = typography.semiBold24, modifier = Modifier.fillMaxWidth(HOSPITAL_WIDTH_FRACTION))
         Spacer(modifier = Modifier.height(spacing.xs))

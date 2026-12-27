@@ -20,6 +20,7 @@ import com.itdam.app.designsystem.component.SkeletonCard
 import com.itdam.app.designsystem.component.SkeletonChips
 import com.itdam.app.designsystem.component.SkeletonHeader
 import com.itdam.app.designsystem.component.SkeletonParagraph
+import com.itdam.app.designsystem.component.SkeletonTags
 import com.itdam.app.designsystem.component.SkeletonText
 import com.itdam.app.designsystem.component.skeletonBoxHeight
 import com.itdam.app.designsystem.theme.ItdamPalette
@@ -86,7 +87,7 @@ private fun TaggedItemSkeleton(modifier: Modifier = Modifier) {
     val typography = ItdamTheme.typography
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md)) {
         SkeletonText(style = typography.medium16, modifier = Modifier.fillMaxWidth(ITEM_NAME_WIDTH_FRACTION))
-        SkeletonChips(widths = listOf(TagWidth), height = skeletonBoxHeight(typography.medium12, verticalPadding = ItdamTheme.spacing.xxs))
+        SkeletonTags(widths = listOf(TagWidth), height = skeletonBoxHeight(typography.medium12, verticalPadding = ItdamTheme.spacing.xxs))
     }
 }
 
@@ -94,7 +95,7 @@ private const val GUIDE_LINE_COUNT = 2
 private const val DISEASE_CARD_COUNT = 2
 private const val ITEM_NAME_WIDTH_FRACTION = 0.45f
 private val TagWidth = 56.dp
-private val PresenceChipWidths = listOf(80.dp, 80.dp)
+private val PresenceChipWidths = listOf(72.dp, 72.dp)
 
 // 체크리스트 카드의 구분선과 같은 원색
 private val DividerColor = ItdamPalette.gray200

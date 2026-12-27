@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -170,17 +171,6 @@ internal fun SkeletonHeader(
     }
 }
 
-/** 작은 탭 칩 줄 자리, 높이는 [ItdamTabChip]이 눌리는 높이와 같음 */
-@Composable
-internal fun SkeletonTabChips(
-    widths: List<Dp>,
-    modifier: Modifier = Modifier,
-) {
-    Box(modifier = modifier.heightIn(min = MinTouchSize), contentAlignment = Alignment.CenterStart) {
-        SkeletonChips(widths = widths, height = skeletonBoxHeight(ItdamTheme.typography.medium14, verticalPadding = ItdamTheme.spacing.sm))
-    }
-}
-
 /** 이름표와 입력 칸 자리, 높이는 [ItdamTextField]와 같음 */
 @Composable
 internal fun SkeletonField(modifier: Modifier = Modifier) {
@@ -190,12 +180,32 @@ internal fun SkeletonField(modifier: Modifier = Modifier) {
     }
 }
 
-/** 칩 자리, [widths]만큼 놓고 넘치면 아랫줄로 내림, 높이는 [ItdamChip]과 같고 작은 칩은 [height]로 맞춤 */
+/** 누르는 칩 자리, [widths]만큼 놓고 넘치면 아랫줄로 내림, [ItdamChip]처럼 누르는 영역 안에 작게 보임 */
 @Composable
 internal fun SkeletonChips(
     widths: List<Dp>,
     modifier: Modifier = Modifier,
-    height: Dp = inputHeight(),
+) {
+    val chipHeight = skeletonBoxHeight(ItdamTheme.typography.medium14, verticalPadding = ItdamTheme.spacing.sm)
+    SkeletonPills(widths = widths, height = chipHeight, minSlotHeight = MinTouchSize, modifier = modifier)
+}
+
+/** 누르지 않는 작은 표시 자리, 높이는 쓰는 화면의 표시에 맞춤 */
+@Composable
+internal fun SkeletonTags(
+    widths: List<Dp>,
+    height: Dp,
+    modifier: Modifier = Modifier,
+) {
+    SkeletonPills(widths = widths, height = height, minSlotHeight = height, modifier = modifier)
+}
+
+@Composable
+private fun SkeletonPills(
+    widths: List<Dp>,
+    height: Dp,
+    minSlotHeight: Dp,
+    modifier: Modifier = Modifier,
 ) {
     FlowRow(
         modifier = modifier,
@@ -203,7 +213,9 @@ internal fun SkeletonChips(
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
     ) {
         widths.forEach { width ->
-            SkeletonBlock(modifier = Modifier.width(width).height(height), shape = RoundedCornerShape(ItdamTheme.radius.full))
+            Box(modifier = Modifier.heightIn(min = minSlotHeight), contentAlignment = Alignment.Center) {
+                SkeletonBlock(modifier = Modifier.width(width).height(height), shape = RoundedCornerShape(ItdamTheme.radius.full))
+            }
         }
     }
 }
@@ -230,9 +242,10 @@ internal fun skeletonBoxHeight(
     verticalPadding: Dp,
 ): Dp = style.lineHeightDp() + verticalPadding * 2
 
-/** 입력 칸과 고르는 칩의 높이 */
+/** [ItdamTextField]의 입력 칸 높이 */
 @Composable
-private fun inputHeight(): Dp = skeletonBoxHeight(style = ItdamTheme.typography.medium16, verticalPadding = ItdamTheme.spacing.lg)
+private fun inputHeight(): Dp =
+    skeletonBoxHeight(style = ItdamTheme.typography.medium16, verticalPadding = ItdamTheme.spacing.md).coerceAtLeast(MinTouchSize)
 
 // 흰 바탕은 bg/surface-subtle과 같은 gray200, 회색 · 파란 바탕에서는 묻히지 않게 한 단계 진한 gray300을 옅게 씀
 private const val ON_TINTED_ALPHA = 0.5f
