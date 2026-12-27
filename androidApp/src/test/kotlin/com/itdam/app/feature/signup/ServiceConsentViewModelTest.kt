@@ -4,6 +4,7 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.domain.model.ConsentDocument
 import com.itdam.app.domain.model.ConsentDocumentType
 import com.itdam.app.domain.model.ConsentSaveResult
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -114,6 +115,25 @@ class ServiceConsentViewModelTest {
             assertEquals(listOf<ServiceConsentEvent>(ServiceConsentEvent.SaveFailed), events)
             assertTrue(viewModel.uiState.value.isAllAgreed)
             assertTrue(viewModel.uiState.value.isConsentSheetOpen)
+        }
+
+    @Test
+    fun checksWhileSaving_areIgnored() =
+        runTest {
+            val viewModel = agreedViewModel()
+            val response = CompletableDeferred<Unit>()
+            repository.beforeResult = { response.await() }
+            repository.saveResult = ApiResult.NetworkError(IllegalStateException())
+
+            viewModel.submit()
+            viewModel.toggleTerm(ConsentTerm.HEALTH_INFORMATION)
+            viewModel.toggleAll()
+            assertTrue(viewModel.uiState.value.isAllAgreed)
+
+            // 저장에 실패하면 다시 바꿀 수 있음
+            response.complete(Unit)
+            viewModel.toggleTerm(ConsentTerm.HEALTH_INFORMATION)
+            assertFalse(viewModel.uiState.value.isAllAgreed)
         }
 
     private companion object {

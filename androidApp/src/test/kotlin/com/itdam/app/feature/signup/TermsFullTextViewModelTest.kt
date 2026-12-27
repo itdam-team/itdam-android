@@ -3,6 +3,7 @@ package com.itdam.app.feature.signup
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.domain.model.ConsentDocument
 import com.itdam.app.domain.model.ConsentDocumentType
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -94,6 +95,59 @@ class TermsFullTextViewModelTest {
             viewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, TITLE)
 
             assertEquals(listOf<TermsFullTextEvent>(TermsFullTextEvent.OpenPage(CHANGED_URL)), events)
+        }
+
+    @Test
+    fun slowDocuments_showLoadingSheetThenOpenPage() =
+        runTest {
+            val response = CompletableDeferred<Unit>()
+            repository.beforeResult = { response.await() }
+            val viewModel = TermsFullTextViewModel(repository)
+            val events = collectEvents(viewModel)
+
+            viewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, TITLE)
+            assertEquals(sheet(ConsentDocumentType.TERMS_OF_SERVICE, TermsFullTextSheet.Content.LOADING), viewModel.sheet.value)
+
+            response.complete(Unit)
+            assertNull(viewModel.sheet.value)
+            assertEquals(listOf<TermsFullTextEvent>(TermsFullTextEvent.OpenPage(TERMS_URL)), events)
+            // 화면에 들어올 때 시작한 조회를 기다리고 다시 요청하지 않음
+            assertEquals(1, repository.documentRequestCount)
+        }
+
+    @Test
+    fun closedWhileLoading_ignoresLateResponse() =
+        runTest {
+            val response = CompletableDeferred<Unit>()
+            repository.beforeResult = { response.await() }
+            val viewModel = TermsFullTextViewModel(repository)
+            val events = collectEvents(viewModel)
+
+            viewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, TITLE)
+            viewModel.close()
+            response.complete(Unit)
+
+            assertNull(viewModel.sheet.value)
+            assertTrue(events.isEmpty())
+
+            // 늦게 온 문서는 다음에 누를 때 씀
+            viewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, TITLE)
+            assertEquals(listOf<TermsFullTextEvent>(TermsFullTextEvent.OpenPage(TERMS_URL)), events)
+            assertEquals(1, repository.documentRequestCount)
+        }
+
+    @Test
+    fun repeatedTaps_openPageOnceUntilItIsClosed() =
+        runTest {
+            val viewModel = TermsFullTextViewModel(repository)
+            val events = collectEvents(viewModel)
+
+            repeat(3) { viewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, TITLE) }
+            assertEquals(1, events.size)
+
+            viewModel.onPageClosed()
+            viewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, TITLE)
+            assertEquals(2, events.size)
         }
 
     private fun sheet(

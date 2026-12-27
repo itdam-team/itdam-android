@@ -8,16 +8,20 @@ import com.itdam.app.domain.model.ConsentSaveResult
 import com.itdam.app.domain.model.ServiceConsent
 import com.itdam.app.domain.repository.SignupRepository
 
-/** 동의 문서와 동의 저장의 결과를 테스트마다 바꾸고, 저장할 때 넘어온 문서를 기록하는 저장소 */
+/** 동의 문서와 동의 저장의 결과를 테스트마다 바꾸고, 저장할 때 넘어온 문서를 기록하는 저장소, 응답을 늦출 수 있음 */
 internal class RecordingSignupRepository : SignupRepository by FakeSignupRepository(FakeAccount()) {
     var documents: ApiResult<List<ConsentDocument>> = ApiResult.Success(emptyList())
     var saveResult: ApiResult<ConsentSaveResult> = ApiResult.Success(ConsentSaveResult.SAVED)
     var documentRequestCount = 0
         private set
+
+    /** 결과를 돌려주기 전에 기다리는 일 */
+    var beforeResult: suspend () -> Unit = {}
     val savedDocuments = mutableListOf<List<ConsentDocument>>()
 
     override suspend fun getConsentDocuments(): ApiResult<List<ConsentDocument>> {
         documentRequestCount++
+        beforeResult()
         return documents
     }
 
@@ -26,6 +30,7 @@ internal class RecordingSignupRepository : SignupRepository by FakeSignupReposit
         documents: List<ConsentDocument>,
     ): ApiResult<ConsentSaveResult> {
         savedDocuments += documents
+        beforeResult()
         return saveResult
     }
 }
