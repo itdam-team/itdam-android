@@ -51,6 +51,7 @@ import com.itdam.app.designsystem.component.checkPressToggleable
 import com.itdam.app.designsystem.component.iconPressClickable
 import com.itdam.app.designsystem.component.iconPressIndication
 import com.itdam.app.designsystem.component.showSaveFailedToast
+import com.itdam.app.designsystem.component.showToast
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.ConsentDocumentType
@@ -78,10 +79,19 @@ internal fun ServiceConsentScreen(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                ServiceConsentEvent.Saved -> onSaved()
+                ServiceConsentEvent.Saved -> {
+                    onSaved()
+                }
 
                 // 토스트가 떠 있는 동안 다음 이동이 밀리지 않도록 따로 띄움
-                ServiceConsentEvent.SaveFailed -> scope.launch { sheetToastHostState.showSaveFailedToast() }
+                ServiceConsentEvent.SaveFailed -> {
+                    scope.launch { sheetToastHostState.showSaveFailedToast() }
+                }
+
+                ServiceConsentEvent.DocumentsChanged -> {
+                    termsViewModel.reload()
+                    scope.launch { sheetToastHostState.showToast(DOCUMENTS_CHANGED_TOAST) }
+                }
             }
         }
     }
@@ -341,6 +351,10 @@ private const val HEADER_TITLE = "잇담과 함께 손쉬운\n진료 기록을 �
 private const val START = "약관 동의하고 시작하기"
 private const val SHEET_TITLE = "서비스 이용 약관"
 private const val AGREE_ALL = "전체 동의하기"
+
+// 임시 - 문구 확정되면 교체
+private const val DOCUMENTS_CHANGED_TOAST = "약관이 바뀌었어요. 다시 확인해 주세요"
+
 private const val REQUIRED_SUFFIX = " (필수)"
 private const val SUBMIT = "동의하고 시작하기"
 

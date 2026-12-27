@@ -2,9 +2,10 @@ package com.itdam.app.feature.signup
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.domain.model.ConsentDocument
+import com.itdam.app.domain.model.ConsentSaveResult
+import com.itdam.app.domain.model.ServiceConsent
 import com.itdam.app.domain.repository.SignupRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -64,13 +65,36 @@ internal class ServiceConsentViewModel(
         if (!state.canSubmit) return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            // 화면에 들어올 때 불러오지 못했으면 다시 불러옴
-            val agreedDocuments = documents ?: loadDocuments()
-            val saved =
-                agreedDocuments != null &&
-                    signupRepository.saveConsent(state.consent, agreedDocuments) is ApiResult.Success
-            mutableUiState.update { it.copy(isSaving = false, isConsentSheetOpen = it.isConsentSheetOpen && !saved) }
-            eventChannel.send(if (saved) ServiceConsentEvent.Saved else ServiceConsentEvent.SaveFailed)
+            val event = save(state.consent)
+            mutableUiState.update {
+                it.copy(
+                    isSaving = false,
+                    isConsentSheetOpen = it.isConsentSheetOpen && event != ServiceConsentEvent.Saved,
+                    // 바뀐 약관에 동의한 것으로 남지 않도록 처음부터 다시 체크
+                    agreedTerms = if (event == ServiceConsentEvent.DocumentsChanged) emptySet() else it.agreedTerms,
+                )
+            }
+            eventChannel.send(event)
+        }
+    }
+
+    private suspend fun save(consent: ServiceConsent): ServiceConsentEvent {
+        // 화면에 들어올 때 불러오지 못했으면 다시 불러옴
+        val agreedDocuments = documents ?: loadDocuments() ?: return ServiceConsentEvent.SaveFailed
+        return when (signupRepository.saveConsent(consent, agreedDocuments).getOrNull()) {
+            ConsentSaveResult.SAVED -> {
+                ServiceConsentEvent.Saved
+            }
+
+            ConsentSaveResult.DOCUMENTS_CHANGED -> {
+                documents = null
+                loadDocuments()
+                ServiceConsentEvent.DocumentsChanged
+            }
+
+            null -> {
+                ServiceConsentEvent.SaveFailed
+            }
         }
     }
 

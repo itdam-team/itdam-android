@@ -48,4 +48,7 @@ internal sealed interface ServiceConsentEvent {
 
     /** 저장에 실패해 이 화면에 머물고 토스트 표시 */
     data object SaveFailed : ServiceConsentEvent
+
+    /** 동의하는 사이 약관이 바뀌어 다시 확인하도록 토스트 표시 */
+    data object DocumentsChanged : ServiceConsentEvent
 }

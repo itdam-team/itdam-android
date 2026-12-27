@@ -4,6 +4,7 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.domain.model.BasicInfo
 import com.itdam.app.domain.model.ConsentDocument
 import com.itdam.app.domain.model.ConsentDocumentType
+import com.itdam.app.domain.model.ConsentSaveResult
 import com.itdam.app.domain.model.ServiceConsent
 import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.repository.SignupRepository
@@ -21,11 +22,11 @@ public class FakeSignupRepository(
     override suspend fun saveConsent(
         consent: ServiceConsent,
         documents: List<ConsentDocument>,
-    ): ApiResult<Unit> {
+    ): ApiResult<ConsentSaveResult> {
         if (account.accountStage == SignupStage.CONSENT_PENDING) {
             account.accountStage = SignupStage.BASIC_INFO_PENDING
         }
-        return ApiResult.Success(Unit)
+        return ApiResult.Success(ConsentSaveResult.SAVED)
     }
 
     override suspend fun saveBasicInfo(info: BasicInfo): ApiResult<Unit> {
