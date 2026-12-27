@@ -72,7 +72,7 @@ class SharedContainerTest {
             val first = container()
             val second = container()
 
-            first.authRepository.login(LoginProvider.KAKAO)
+            first.authRepository.login(LoginProvider.KAKAO, "social-token")
 
             assertEquals(ApiResult.Success(SignupStage.CONSENT_PENDING), first.authRepository.currentStage())
             assertEquals(ApiResult.Success(SignupStage.NOT_LOGGED_IN), second.authRepository.currentStage())

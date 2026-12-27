@@ -1,5 +1,6 @@
 package com.itdam.app.core.di
 
+import com.itdam.app.core.auth.SessionExpirationNotifier
 import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.data.dataModule
@@ -16,6 +17,11 @@ import com.itdam.app.domain.repository.ShareLinkRepository
 import com.itdam.app.domain.repository.SignupRepository
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.QuestionnaireStatusLoader
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.koin.core.Koin
 import org.koin.dsl.koinApplication
 
@@ -69,6 +75,26 @@ public class SharedContainer(
     /** 화면에 보여 줄 문진 항목 상태 조회 */
     public val questionnaireStatusLoader: QuestionnaireStatusLoader get() = koin.get()
 
+    /**
+     * 앱을 쓰는 중에 로그인이 풀릴 때마다 메인 스레드에서 [onExpired]를 부름
+     * 돌려받은 [SessionExpirationObservation]을 멈출 때까지 계속 들음
+     */
+    public fun observeSessionExpiration(onExpired: () -> Unit): SessionExpirationObservation {
+        val scope = CoroutineScope(Dispatchers.Main)
+        val notifier: SessionExpirationNotifier = koin.get()
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { notifier.events.collect { onExpired() } }
+        return SessionExpirationObservation(scope)
+    }
+
     /** debug 가입 단계 화면에서 바꿀 가짜 계정, mock 저장소를 쓰지 않으면 null */
     public val fakeAccount: FakeAccount? = if (config.useMock) koin.get() else null
+}
+
+/** 로그인 풀림을 듣는 동안 들고 있는 값, 더 듣지 않으려면 [cancel] */
+public class SessionExpirationObservation internal constructor(
+    private val scope: CoroutineScope,
+) {
+    public fun cancel() {
+        scope.cancel()
+    }
 }

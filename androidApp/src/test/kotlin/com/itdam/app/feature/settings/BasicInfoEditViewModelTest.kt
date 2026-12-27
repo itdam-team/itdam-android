@@ -165,7 +165,7 @@ class BasicInfoEditViewModelTest {
 
             assertNull(viewModel.uiState.value.accountDialog)
             assertEquals(BasicInfoEditEvent.SignedOut, viewModel.events.first())
-            assertEquals(ApiResult.Success(SignupStage.COMPLETED), auth.login(LoginProvider.KAKAO))
+            assertEquals(ApiResult.Success(SignupStage.COMPLETED), auth.login(LoginProvider.KAKAO, "social-token"))
         }
 
     @Test

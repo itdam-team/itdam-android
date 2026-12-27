@@ -22,7 +22,7 @@ class FakeSignupRepositoryTest {
     fun newAccount_movesThroughSignupStages() =
         runTest {
             assertEquals(ApiResult.Success(SignupStage.NOT_LOGGED_IN), auth.currentStage())
-            assertEquals(ApiResult.Success(SignupStage.CONSENT_PENDING), auth.login(LoginProvider.KAKAO))
+            assertEquals(ApiResult.Success(SignupStage.CONSENT_PENDING), auth.login(LoginProvider.KAKAO, "social-token"))
 
             signup.saveConsent(allAgreed)
             assertEquals(ApiResult.Success(SignupStage.BASIC_INFO_PENDING), auth.currentStage())
@@ -39,7 +39,7 @@ class FakeSignupRepositoryTest {
             account.changeStage(SignupStage.NOT_LOGGED_IN)
 
             assertEquals(ApiResult.Success(SignupStage.NOT_LOGGED_IN), auth.currentStage())
-            assertEquals(ApiResult.Success(SignupStage.BASIC_INFO_PENDING), auth.login(LoginProvider.GOOGLE))
+            assertEquals(ApiResult.Success(SignupStage.BASIC_INFO_PENDING), auth.login(LoginProvider.GOOGLE, "social-token"))
         }
 
     @Test

@@ -1,6 +1,10 @@
 package com.itdam.app.core.di
 
 import com.itdam.app.core.auth.AuthTokenProvider
+import com.itdam.app.core.auth.DeviceIdStore
+import com.itdam.app.core.auth.SecureTokenStore
+import com.itdam.app.core.auth.SessionExpirationNotifier
+import com.itdam.app.core.auth.TokenStore
 import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.network.AppJson
 import com.itdam.app.core.network.createHttpClient
@@ -8,34 +12,43 @@ import com.itdam.app.core.network.createPlatformHttpEngine
 import com.itdam.app.core.time.SystemTimeProvider
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.data.dataModule
+import com.itdam.app.data.remote.RemoteAuthTokenProvider
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.serialization.json.Json
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
+import org.koin.core.qualifier.Qualifier
+import org.koin.core.qualifier.named
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 
-/**
- * 공통 계층 Koin 모듈
- *
- * TokenStore · AuthTokenProvider는 구현이 생기면 여기에 등록(TODO(auth))
- * 등록 전에는 HttpClient가 인증 헤더 없이 생성
- */
+/** 인증 헤더와 토큰 갱신이 없는 HttpClient, 로그인과 토큰 갱신 요청 전용 */
+internal val UnauthenticatedClient: Qualifier = named("unauthenticated")
+
+/** 공통 계층 Koin 모듈 */
 public fun coreModule(config: AppConfig): Module =
     module {
+        includes(platformModule())
         single<AppConfig> { config }
         single<Json> { AppJson }
         single<TimeProvider> { SystemTimeProvider() }
         single<HttpClientEngine> { createPlatformHttpEngine() }
+        single<TokenStore> { SecureTokenStore(storage = get(), json = get()) }
+        single<DeviceIdStore> { DeviceIdStore(storage = get()) }
         single<HttpClient> {
             createHttpClient(
                 engine = get(),
                 config = get(),
                 json = get(),
-                authTokenProvider = getOrNull<AuthTokenProvider>(),
+                authTokenProvider = get(),
             )
+        }
+        single<HttpClient>(UnauthenticatedClient) { createHttpClient(engine = get(), config = get(), json = get()) }
+        single<SessionExpirationNotifier> { SessionExpirationNotifier() }
+        single<AuthTokenProvider> {
+            RemoteAuthTokenProvider(client = get(UnauthenticatedClient), tokenStore = get(), expirationNotifier = get())
         }
     }
 

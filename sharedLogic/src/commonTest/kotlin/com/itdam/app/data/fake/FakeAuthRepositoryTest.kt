@@ -6,6 +6,7 @@ import com.itdam.app.domain.model.SignupStage
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class FakeAuthRepositoryTest {
     private val account = FakeAccount()
@@ -16,7 +17,7 @@ class FakeAuthRepositoryTest {
         runTest {
             assertEquals(ApiResult.Success(SignupStage.NOT_LOGGED_IN), auth.currentStage())
 
-            assertEquals(ApiResult.Success(SignupStage.CONSENT_PENDING), auth.login(LoginProvider.APPLE))
+            assertEquals(ApiResult.Success(SignupStage.CONSENT_PENDING), auth.login(LoginProvider.APPLE, "social-token"))
             assertEquals(ApiResult.Success(SignupStage.CONSENT_PENDING), auth.currentStage())
         }
 
@@ -29,7 +30,17 @@ class FakeAuthRepositoryTest {
                 auth.logout()
                 assertEquals(ApiResult.Success(SignupStage.NOT_LOGGED_IN), auth.currentStage())
 
-                assertEquals(ApiResult.Success(SignupStage.BASIC_INFO_PENDING), auth.login(provider), "$provider")
+                assertEquals(ApiResult.Success(SignupStage.BASIC_INFO_PENDING), auth.login(provider, "social-token"), "$provider")
             }
+        }
+
+    @Test
+    fun storedLogin_alwaysExists() =
+        runTest {
+            assertTrue(auth.hasStoredLogin())
+
+            auth.login(LoginProvider.KAKAO, "social-token")
+            auth.logout()
+            assertTrue(auth.hasStoredLogin())
         }
 }

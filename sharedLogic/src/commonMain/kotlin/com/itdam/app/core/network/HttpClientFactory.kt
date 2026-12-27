@@ -14,6 +14,7 @@ import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.logging.SIMPLE
+import io.ktor.client.statement.request
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
@@ -24,6 +25,8 @@ private const val CONNECT_TIMEOUT_MS = 10_000L
 private const val REQUEST_TIMEOUT_MS = 30_000L
 private const val SOCKET_TIMEOUT_MS = 30_000L
 
+private const val BEARER_PREFIX = "Bearer "
+
 /** 플랫폼별 HTTP 엔진, Android는 OkHttp, iOS는 Darwin */
 public expect fun createPlatformHttpEngine(): HttpClientEngine
 
@@ -33,6 +36,8 @@ public expect fun createPlatformHttpEngine(): HttpClientEngine
  * - 2xx가 아닌 응답도 예외로 던지지 않음, 상태 처리는 safeApiCall 담당
  * - 로그는 [AppConfig.enableNetworkLog]가 켜졌을 때만, URL과 헤더까지만 기록
  *   요청·응답 본문에는 건강정보가 들어가므로 LogLevel.BODY / ALL로 올리면 안 됨
+ * - [authTokenProvider]를 넘기면 요청마다 액세스 토큰을 붙이고, 401을 받으면 한 번만 갱신해 다시 요청
+ *   넘기지 않으면 인증 헤더 없이 요청, 로그인과 토큰 갱신 전용
  */
 public fun createHttpClient(
     engine: HttpClientEngine,
@@ -68,16 +73,17 @@ public fun createHttpClient(
 
         if (authTokenProvider != null) {
             install(Auth) {
-                // TODO(auth): 토큰 방식은 백엔드 답 대기 중, Bearer가 아니면 이 블록 교체
                 bearer {
+                    // 로그아웃하거나 다른 계정으로 로그인해도 앞의 토큰이 남지 않도록 보관소에서 매번 읽음
+                    cacheTokens = false
+                    // 화면을 떠나 요청이 취소돼도 서버가 이미 바꾼 토큰을 잃지 않게 함
+                    nonCancellableRefresh = true
                     loadTokens {
                         authTokenProvider.accessToken()?.let { BearerTokens(it, null) }
                     }
                     refreshTokens {
-                        // TODO(auth): 401을 받았을 때 토큰 재발급을 하는 자리
-                        //  재발급 API가 정해지면 authTokenProvider.refreshAccessToken()으로 새 토큰을 받고,
-                        //  실패하면 TokenStore를 비운 뒤 로그인 화면(01-01)으로 이동
-                        authTokenProvider.refreshAccessToken()?.let { BearerTokens(it, null) }
+                        val rejected = response.request.headers[HttpHeaders.Authorization]?.removePrefix(BEARER_PREFIX)
+                        authTokenProvider.refreshAccessToken(rejected)?.let { BearerTokens(it, null) }
                     }
                 }
             }

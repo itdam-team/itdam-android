@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.domain.model.LoginProvider
 import com.itdam.app.domain.repository.AuthRepository
+import com.itdam.app.platform.SocialTokenProvider
+import com.itdam.app.platform.SocialTokenResult
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +19,7 @@ import kotlinx.coroutines.launch
 /** 01-01 로그인, 고른 계정으로 로그인하고 가입 단계를 받아 다음 화면을 알림 */
 internal class LoginViewModel(
     private val authRepository: AuthRepository,
+    private val socialTokenProvider: SocialTokenProvider,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = mutableUiState.asStateFlow()
@@ -34,19 +37,32 @@ internal class LoginViewModel(
         mutableUiState.update { it.copy(openedTerm = null) }
     }
 
-    /** [카카오로 계속하기] · [Google로 계속하기], 처리 중에 다시 누르면 무시 */
+    /**
+     * [카카오로 계속하기] · [Google로 계속하기], 계정 인증을 마치면 서버에 로그인
+     * 처리 중에 다시 누르면 무시하고, 인증 창을 닫거나 취소하면 알리는 것 없이 이 화면에 머묾
+     */
     fun login(provider: LoginProvider) {
         if (mutableUiState.value.isLoggingIn) return
         mutableUiState.update { it.copy(isLoggingIn = true) }
         viewModelScope.launch {
             val event =
-                when (val result = authRepository.login(provider)) {
-                    is ApiResult.Success -> LoginEvent.LoggedIn(result.data)
-                    is ApiResult.NetworkError -> LoginEvent.NoConnection
-                    is ApiResult.ServerError, is ApiResult.UnknownError -> LoginEvent.LoginFailed
+                when (val result = socialTokenProvider.requestToken(provider)) {
+                    is SocialTokenResult.Success -> loginToServer(provider, result.token)
+                    SocialTokenResult.Cancelled -> null
+                    SocialTokenResult.Failed -> LoginEvent.LoginFailed
                 }
             mutableUiState.update { it.copy(isLoggingIn = false) }
-            eventChannel.send(event)
+            if (event != null) eventChannel.send(event)
         }
     }
+
+    private suspend fun loginToServer(
+        provider: LoginProvider,
+        token: String,
+    ): LoginEvent =
+        when (val result = authRepository.login(provider, token)) {
+            is ApiResult.Success -> LoginEvent.LoggedIn(result.data)
+            is ApiResult.NetworkError -> LoginEvent.NoConnection
+            is ApiResult.ServerError, is ApiResult.UnknownError -> LoginEvent.LoginFailed
+        }
 }
