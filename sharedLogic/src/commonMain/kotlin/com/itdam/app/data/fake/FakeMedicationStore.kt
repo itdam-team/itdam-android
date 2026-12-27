@@ -78,6 +78,12 @@ public class FakeMedicationStore(
         if (index >= 0) stored[index] = stored[index].closedOn(timeProvider.today())
     }
 
+    /** 등록한 묶음을 모두 지우고 지금 먹는 약 답을 [없어요]로 바꿈 */
+    internal fun clearBundles() {
+        bundles.forEach { delete(it.id) }
+        currentMedicationAnswer = PresenceAnswer.NO
+    }
+
     override fun reset() {
         stored.clear()
         stored += sampleBundles(seedDate).map { StoredBundle(it) }

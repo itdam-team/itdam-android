@@ -100,6 +100,11 @@ public class FakeQuestionnaireRepository(
         return ApiResult.Success(Unit)
     }
 
+    override suspend fun clearCurrentMedications(): ApiResult<Unit> {
+        medicationStore.clearBundles()
+        return ApiResult.Success(Unit)
+    }
+
     override fun reset() {
         diagnosedDiseases = RecordAnswer.unanswered()
         drugReactions = RecordAnswer.unanswered()

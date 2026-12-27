@@ -275,18 +275,17 @@ class CurrentMedicationViewModelTest {
     fun whileClearing_ignoresLeaveAnswerAndSecondDelete() =
         runTest {
             val response = CompletableDeferred<Unit>()
-            val deletedIds = mutableListOf<String>()
+            var clearCount = 0
             // 삭제 요청의 응답이 늦는 저장소
             val slowRepository =
-                object : MedicationBundleRepository by bundles {
-                    override suspend fun deleteBundle(bundleId: String): ApiResult<Unit> {
-                        deletedIds += bundleId
+                object : QuestionnaireRepository by questionnaire {
+                    override suspend fun clearCurrentMedications(): ApiResult<Unit> {
+                        clearCount++
                         response.await()
-                        return bundles.deleteBundle(bundleId)
+                        return questionnaire.clearCurrentMedications()
                     }
                 }
-            val sampleBundles = bundles.getBundles().getOrNull().orEmpty()
-            val viewModel = viewModel(bundleRepository = slowRepository)
+            val viewModel = viewModel(questionnaireRepository = slowRepository)
             viewModel.confirmClearBundles()
             val saving = viewModel.uiState.value
             assertTrue(saving.isSaving)
@@ -301,7 +300,7 @@ class CurrentMedicationViewModelTest {
 
             response.complete(Unit)
 
-            assertEquals(sampleBundles.map { it.id }, deletedIds)
+            assertEquals(1, clearCount)
             assertFalse(viewModel.uiState.value.isSaving)
             assertEquals(PresenceAnswer.NO, viewModel.uiState.value.presence)
             assertEquals(PresenceAnswer.NO, savedAnswer())
@@ -329,26 +328,20 @@ class CurrentMedicationViewModelTest {
         }
 
     @Test
-    fun clearFailure_keepsRemainingBundlesAndYes() =
+    fun clearFailure_keepsBundlesAndYes() =
         runTest {
             val sampleBundles = bundles.getBundles().getOrNull().orEmpty()
-            // 첫 약봉투만 지워지고 나머지는 실패하는 저장소
             val failing =
-                object : MedicationBundleRepository by bundles {
-                    override suspend fun deleteBundle(bundleId: String): ApiResult<Unit> =
-                        if (bundleId == sampleBundles.first().id) {
-                            bundles.deleteBundle(bundleId)
-                        } else {
-                            ApiResult.NetworkError(IllegalStateException())
-                        }
+                object : QuestionnaireRepository by questionnaire {
+                    override suspend fun clearCurrentMedications(): ApiResult<Unit> = ApiResult.NetworkError(IllegalStateException())
                 }
-            val viewModel = viewModel(bundleRepository = failing)
+            val viewModel = viewModel(questionnaireRepository = failing)
 
             viewModel.confirmClearBundles()
 
             assertEquals(CurrentMedicationEvent.SaveFailed, viewModel.events.first())
             assertEquals(PresenceAnswer.YES, viewModel.uiState.value.presence)
-            assertEquals(sampleBundles.drop(1), viewModel.uiState.value.bundles)
+            assertEquals(sampleBundles, viewModel.uiState.value.bundles)
             assertFalse(viewModel.uiState.value.isSaving)
         }
 
@@ -365,14 +358,7 @@ class CurrentMedicationViewModelTest {
             viewModel.goNext()
             assertEquals(CurrentMedicationEvent.SaveFailed, viewModel.events.first())
             assertTrue(viewModel.uiState.value.canGoNext)
-
-            viewModel.confirmClearBundles()
-            assertEquals(CurrentMedicationEvent.SaveFailed, viewModel.events.first())
             assertEquals(PresenceAnswer.YES, viewModel.uiState.value.presence)
-            assertTrue(
-                viewModel.uiState.value.bundles
-                    .isEmpty(),
-            )
         }
 
     @Test

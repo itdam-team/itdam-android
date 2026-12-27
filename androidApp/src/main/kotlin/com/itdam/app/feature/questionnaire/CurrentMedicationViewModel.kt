@@ -84,24 +84,19 @@ internal class CurrentMedicationViewModel(
     }
 
     /**
-     * 등록한 약을 지울지 묻는 팝업의 [삭제], 묶음을 모두 지우고 [없어요] 답도 바로 저장
+     * 등록한 약을 지울지 묻는 팝업의 [삭제], 묶음 삭제와 [없어요] 저장을 한 번에 처리
      * 답을 [다음으로]까지 미루면 그 전에 나갔을 때 약 없이 [있어요]만 남음
      */
     fun confirmClearBundles() {
         if (mutableUiState.value.isSaving) return
-        val bundles = mutableUiState.value.bundles
         mutableUiState.update { it.copy(isClearDialogOpen = false, isSaving = true) }
         viewModelScope.launch {
-            val failed = bundles.any { medicationBundleRepository.deleteBundle(it.id) !is ApiResult.Success }
-            if (failed) {
-                reloadBundlesAfterFailure()
-            } else {
-                mutableUiState.update { it.copy(bundles = emptyList()) }
-                if (questionnaireRepository.saveCurrentMedicationAnswer(PresenceAnswer.NO) is ApiResult.Success) {
-                    mutableUiState.update { it.copy(presence = PresenceAnswer.NO, savedPresence = PresenceAnswer.NO) }
-                } else {
-                    eventChannel.send(CurrentMedicationEvent.SaveFailed)
+            if (questionnaireRepository.clearCurrentMedications() is ApiResult.Success) {
+                mutableUiState.update {
+                    it.copy(bundles = emptyList(), presence = PresenceAnswer.NO, savedPresence = PresenceAnswer.NO)
                 }
+            } else {
+                reloadBundlesAfterFailure()
             }
             mutableUiState.update { it.copy(isSaving = false) }
         }
@@ -190,7 +185,7 @@ internal class CurrentMedicationViewModel(
 
     /**
      * [뒤로], 바뀐 답이 있으면 나가기 확인 팝업을 띄우고 참을 돌려주며 없으면 거짓
-     * 저장 중에 나가면 약봉투가 일부만 지워질 수 있어, 팝업 없이 참을 돌려주고 화면에 머묾
+     * 저장 중에 나가면 저장이 취소될 수 있어, 팝업 없이 참을 돌려주고 화면에 머묾
      */
     fun requestLeave(): Boolean {
         val state = mutableUiState.value
@@ -210,7 +205,7 @@ internal class CurrentMedicationViewModel(
         if (mutableUiState.value.loadState == LoadState.Loaded) mutableUiState.update(change) else load()
     }
 
-    /** 삭제가 실패하면 서버의 묶음 목록으로 맞추고 저장 실패 토스트 */
+    /** 응답만 받지 못하고 삭제는 됐을 수 있어 묶음 목록을 다시 맞추고 저장 실패 토스트 */
     private suspend fun reloadBundlesAfterFailure() {
         val result = medicationBundleRepository.getBundles()
         if (result is ApiResult.Success) mutableUiState.update { it.copy(bundles = result.data) }

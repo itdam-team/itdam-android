@@ -72,4 +72,7 @@ public interface QuestionnaireRepository {
 
     /** 01-12 [다음으로] · [건너뛰기]를 누를 때 지금 먹는 약 답 저장 */
     public suspend fun saveCurrentMedicationAnswer(presence: PresenceAnswer): ApiResult<Unit>
+
+    /** 01-12에서 등록한 약을 지울지 묻는 팝업의 [삭제]를 누를 때 약봉투 삭제와 [없어요] 저장을 함께 처리, 실패하면 둘 다 그대로 */
+    public suspend fun clearCurrentMedications(): ApiResult<Unit>
 }
