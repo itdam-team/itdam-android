@@ -364,6 +364,8 @@ private const val COLLAPSED_ROTATION = 0f
 private val DividerColor = ItdamPalette.gray200
 
 private const val LARGE_FONT_SCALE = 2f
+private const val PREVIEW_COMPLETE_DISEASE = "고혈압"
+private const val PREVIEW_EDITING_DISEASE = "당뇨병"
 private const val PREVIEW_YEAR = 2022
 private const val PREVIEW_HOSPITAL = "예시의원"
 
@@ -373,14 +375,14 @@ private val PreviewUiState =
         records =
             listOf(
                 DiseaseRecord(
-                    diseaseName = PresetDiseases[0],
+                    diseaseName = PREVIEW_COMPLETE_DISEASE,
                     period = RecordPeriod.Year(PREVIEW_YEAR),
                     hospitalName = PREVIEW_HOSPITAL,
                     treatment = TreatmentStatus.IN_TREATMENT,
                 ),
-                DiseaseRecord(diseaseName = PresetDiseases[1], isHospitalUnknown = true),
+                DiseaseRecord(diseaseName = PREVIEW_EDITING_DISEASE, isHospitalUnknown = true),
             ),
-        expandedDiseases = setOf(PresetDiseases[1]),
+        expandedDiseases = setOf(PREVIEW_EDITING_DISEASE),
     )
 
 private val PreviewActions =

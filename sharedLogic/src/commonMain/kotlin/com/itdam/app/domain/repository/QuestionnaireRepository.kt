@@ -19,6 +19,9 @@ public interface QuestionnaireRepository {
     /** 01-04 · 01-13에 들어올 때 문진 항목 네 개의 상태 조회 */
     public suspend fun getItemStatuses(): ApiResult<Map<QuestionnaireItem, QuestionnaireItemStatus>>
 
+    /** 01-05에 들어올 때 고를 수 있는 병명 목록 조회, 칩으로 보여 줄 순서 */
+    public suspend fun getDiseaseNames(): ApiResult<List<String>>
+
     /** 01-05 · 01-06에 들어올 때 진단받은 병과 병별 기록 조회 */
     public suspend fun getDiagnosedDiseases(): ApiResult<RecordAnswer<DiseaseRecord>>
 

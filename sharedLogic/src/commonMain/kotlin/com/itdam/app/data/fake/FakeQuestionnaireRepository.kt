@@ -39,6 +39,8 @@ public class FakeQuestionnaireRepository(
             ),
         )
 
+    override suspend fun getDiseaseNames(): ApiResult<List<String>> = ApiResult.Success(DISEASE_NAMES)
+
     override suspend fun getDiagnosedDiseases(): ApiResult<RecordAnswer<DiseaseRecord>> = ApiResult.Success(diagnosedDiseases)
 
     override suspend fun saveDiagnosedDiseases(
@@ -128,4 +130,9 @@ public class FakeQuestionnaireRepository(
     private fun newRecordId(): String = "${nextRecordId++}"
 
     private fun <T> RecordAnswer<T>.mapRecords(transform: (T) -> T): RecordAnswer<T> = copy(records = records.map(transform))
+
+    private companion object {
+        val DISEASE_NAMES =
+            listOf("고혈압", "당뇨병", "이상지질혈증", "심부전", "심근경색", "부정맥", "천식", "COPD", "폐렴", "신부전", "뇌졸중")
+    }
 }
