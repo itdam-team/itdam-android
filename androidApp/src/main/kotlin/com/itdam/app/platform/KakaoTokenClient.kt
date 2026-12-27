@@ -28,7 +28,7 @@ internal class KakaoTokenClient(
         return loginWithKakaoAccount(activity)
     }
 
-    /** SDK가 휴대폰에 보관한 카카오 토큰을 삭제, 카카오에 알리지 못해도 휴대폰에서는 삭제됨 */
+    /** 카카오에서 로그아웃하고 SDK가 메모리에 보관한 토큰을 삭제, 카카오에 알리지 못해도 메모리에서는 삭제됨 */
     fun discardToken() {
         if (isKakaoReady) UserApiClient.instance.logout {}
     }

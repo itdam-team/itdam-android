@@ -6,7 +6,7 @@ import com.itdam.app.domain.model.LoginProvider
 internal interface SocialTokenProvider {
     suspend fun requestToken(provider: LoginProvider): SocialTokenResult
 
-    /** 서버 로그인에 쓰고 나서 휴대폰에 남은 [provider]의 토큰을 삭제 */
+    /** 서버 로그인에 쓰고 나서 앱에 남은 [provider]의 토큰을 삭제 */
     fun discardToken(provider: LoginProvider)
 }
 
@@ -56,7 +56,7 @@ internal class SdkSocialTokenProvider(
         }
 
     override fun discardToken(provider: LoginProvider) {
-        // 휴대폰에 토큰을 남기는 것은 카카오 SDK뿐
+        // 받은 토큰을 따로 보관하는 것은 카카오 SDK뿐
         if (provider == LoginProvider.KAKAO) kakaoTokenClient.discardToken()
     }
 }
