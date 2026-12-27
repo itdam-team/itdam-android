@@ -46,7 +46,7 @@ internal fun TermsFullTextHost(
     val sheet by viewModel.sheet.collectAsState()
     val scope = rememberCoroutineScope()
     val activity = LocalActivity.current
-    val pageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+    val pageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { viewModel.onPageClosed() }
     val pageIntent = rememberPageIntent()
 
     LaunchedEffect(viewModel, toastHostState, pageIntent) {
@@ -54,7 +54,10 @@ internal fun TermsFullTextHost(
             when (event) {
                 is TermsFullTextEvent.OpenPage -> {
                     val isOpened = pageLauncher.tryLaunch(Intent(pageIntent).setData(event.url.toUri()))
-                    if (!isOpened) scope.launch { toastHostState.showToast(LOAD_ERROR_TEXT) }
+                    if (!isOpened) {
+                        viewModel.onPageClosed()
+                        scope.launch { toastHostState.showToast(LOAD_ERROR_TEXT) }
+                    }
                 }
             }
         }

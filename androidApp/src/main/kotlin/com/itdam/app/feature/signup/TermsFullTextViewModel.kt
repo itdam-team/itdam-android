@@ -31,18 +31,21 @@ internal class TermsFullTextViewModel(
     private var loadJob: Job = load()
     private var openJob: Job? = null
 
+    // 브라우저가 화면을 덮기 전에 다시 누르면 두 겹으로 열리므로 닫힐 때까지 기억
+    private var isPageOpen = false
+
     /** 약관이 바뀌었을 때 문서를 다시 불러옴 */
     fun reload() {
         documents = null
         loadJob = load()
     }
 
-    /** [type] 문서의 전문을 엶, 문서를 아직 불러오지 못했으면 시트를 먼저 열고 기다림, 시트가 열려 있으면 무시 */
+    /** [type] 문서의 전문을 엶, 문서를 아직 불러오지 못했으면 시트를 먼저 열고 기다림, 시트나 전문 페이지가 열려 있으면 무시 */
     fun open(
         type: ConsentDocumentType,
         title: String,
     ) {
-        if (mutableSheet.value != null) return
+        if (isPageOpen || mutableSheet.value != null) return
         val loaded = documents
         if (loaded != null) showFullText(loaded, type, title) else loadAndShow(type, title)
     }
@@ -51,6 +54,11 @@ internal class TermsFullTextViewModel(
     fun retry() {
         val failed = mutableSheet.value?.takeIf { it.content == TermsFullTextSheet.Content.LOAD_FAILED } ?: return
         loadAndShow(failed.type, failed.title)
+    }
+
+    /** 전문 페이지를 닫고 돌아왔거나 열지 못함, 다시 열 수 있게 함 */
+    fun onPageClosed() {
+        isPageOpen = false
     }
 
     /** 시트를 닫거나 화면을 떠남, 기다리던 전문은 응답이 늦게 와도 열지 않음 */
@@ -81,6 +89,7 @@ internal class TermsFullTextViewModel(
         val url = loaded?.firstOrNull { it.type == type }?.url
         if (url != null) {
             mutableSheet.value = null
+            isPageOpen = true
             eventChannel.trySend(TermsFullTextEvent.OpenPage(url))
             return
         }
