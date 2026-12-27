@@ -1,6 +1,9 @@
 package com.itdam.app.core.di
 
 import com.itdam.app.core.auth.AuthTokenProvider
+import com.itdam.app.core.auth.DeviceIdStore
+import com.itdam.app.core.auth.SecureTokenStore
+import com.itdam.app.core.auth.TokenStore
 import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.network.AppJson
 import com.itdam.app.core.network.createHttpClient
@@ -20,15 +23,17 @@ import org.koin.dsl.module
 /**
  * 공통 계층 Koin 모듈
  *
- * TokenStore · AuthTokenProvider는 구현이 생기면 여기에 등록(TODO(auth))
- * 등록 전에는 HttpClient가 인증 헤더 없이 생성
+ * TODO(auth): AuthTokenProvider는 구현이 생기면 여기에 등록, 등록 전에는 HttpClient가 인증 헤더 없이 생성
  */
 public fun coreModule(config: AppConfig): Module =
     module {
+        includes(platformModule())
         single<AppConfig> { config }
         single<Json> { AppJson }
         single<TimeProvider> { SystemTimeProvider() }
         single<HttpClientEngine> { createPlatformHttpEngine() }
+        single<TokenStore> { SecureTokenStore(storage = get(), json = get()) }
+        single<DeviceIdStore> { DeviceIdStore(storage = get()) }
         single<HttpClient> {
             createHttpClient(
                 engine = get(),
