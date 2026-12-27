@@ -11,6 +11,7 @@ import com.itdam.app.BuildConfig
 import com.itdam.app.core.auth.SessionExpirationNotifier
 import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.data.fake.FakeEnvelopeReadRepository
+import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
 import org.koin.compose.koinInject
 
@@ -22,10 +23,15 @@ private val showsDebugSignupStage: Boolean = BuildConfig.DEBUG && BuildConfig.US
 internal fun ItdamNavHost(
     modifier: Modifier = Modifier,
     sessionExpirationNotifier: SessionExpirationNotifier = koinInject(),
+    authRepository: AuthRepository = koinInject(),
 ) {
     val navController = rememberNavController()
     LaunchedEffect(navController, sessionExpirationNotifier) {
         sessionExpirationNotifier.events.collect { navController.navigateToExpiredLogin() }
+    }
+    // 되살아난 화면은 시작 화면을 거치지 않고, 화면이 없는 동안의 로그인 풀림은 듣지 못하므로 화면이 만들어질 때 한 번 확인
+    LaunchedEffect(navController, authRepository) {
+        if (!authRepository.hasStoredLogin()) navController.navigateToExpiredLogin()
     }
     val openDebugSignupStage: (() -> Unit)? =
         if (showsDebugSignupStage) {

@@ -50,7 +50,7 @@ internal fun NavController.navigateAfterLogin(stage: SignupStage) {
 }
 
 /**
- * 앱을 쓰는 중에 로그인이 풀리면 쌓인 화면을 모두 지우고 01-01로 이동해 안내
+ * 앱을 쓰는 중에 로그인이 풀렸거나 되살아난 화면에 보관한 로그인이 없으면 쌓인 화면을 모두 지우고 01-01로 이동해 안내
  * 시작 화면은 가입 단계 조회로 직접 01-01에 보내고, 이미 01-01이면 갈 곳이 없으므로 그대로 둠
  */
 internal fun NavController.navigateToExpiredLogin() {

@@ -14,6 +14,9 @@ public class FakeAuthRepository(
 ) : AuthRepository {
     override suspend fun currentStage(): ApiResult<SignupStage> = ApiResult.Success(account.currentStage)
 
+    /** 가짜 계정은 앱을 다시 열면 로그인 전으로 돌아가므로, 되살아난 화면이 닫히지 않도록 항상 있다고 봄 */
+    override suspend fun hasStoredLogin(): Boolean = true
+
     override suspend fun login(
         provider: LoginProvider,
         providerToken: String,

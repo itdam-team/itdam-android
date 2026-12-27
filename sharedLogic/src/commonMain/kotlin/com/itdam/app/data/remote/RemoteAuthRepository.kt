@@ -35,6 +35,8 @@ internal class RemoteAuthRepository(
         return if (result is ApiResult.ServerError && tokenStore.load() == null) notLoggedIn else result
     }
 
+    override suspend fun hasStoredLogin(): Boolean = tokenStore.load() != null
+
     override suspend fun login(
         provider: LoginProvider,
         providerToken: String,

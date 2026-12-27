@@ -9,6 +9,9 @@ public interface AuthRepository {
     /** 앱을 열 때 지금 가입 단계 조회, 로그인 전이면 [SignupStage.NOT_LOGGED_IN] */
     public suspend fun currentStage(): ApiResult<SignupStage>
 
+    /** 이 기기에 보관한 로그인이 있는지 서버에 묻지 않고 확인, mock 저장소는 항상 true */
+    public suspend fun hasStoredLogin(): Boolean
+
     /**
      * 계정 인증이 끝난 뒤 로그인 처리, 그 계정의 가입 단계를 돌려줌
      *
