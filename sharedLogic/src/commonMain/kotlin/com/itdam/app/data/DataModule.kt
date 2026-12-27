@@ -18,6 +18,7 @@ import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.data.fake.ResettableFakeData
 import com.itdam.app.data.remote.RemoteAuthRepository
+import com.itdam.app.data.remote.RemoteSignupRepository
 import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
 import com.itdam.app.domain.repository.HealthCardRepository
@@ -61,7 +62,11 @@ public fun dataModule(config: AppConfig): Module =
                 )
             },
         )
-        repository<SignupRepository>(config, mock = { FakeSignupRepository(account = get()) })
+        repository<SignupRepository>(
+            config,
+            mock = { FakeSignupRepository(account = get()) },
+            remote = { RemoteSignupRepository(client = get()) },
+        )
         repository<QuestionnaireRepository>(config, mock = { FakeQuestionnaireRepository(medicationStore = get()) })
         repository<MedicationBundleRepository>(config, mock = { FakeMedicationBundleRepository(store = get()) })
         repository<VisitRepository>(config, mock = { FakeVisitRepository(timeProvider = get()) })
@@ -71,7 +76,7 @@ public fun dataModule(config: AppConfig): Module =
             config,
             mock = {
                 FakeHealthCardRepository(
-                    account = get(),
+                    signupRepository = get(),
                     questionnaireRepository = get(),
                     medicationStore = get(),
                     timeProvider = get(),

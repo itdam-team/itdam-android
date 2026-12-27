@@ -10,7 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import com.itdam.app.designsystem.theme.ItdamTheme
 
-private const val LOAD_ERROR_TEXT = "내용을 불러오지 못했어요"
+/** 내용을 불러오지 못했을 때의 공통 문구 */
+internal const val LOAD_ERROR_TEXT = "내용을 불러오지 못했어요"
 private const val RETRY_TEXT = "다시 시도"
 
 /**

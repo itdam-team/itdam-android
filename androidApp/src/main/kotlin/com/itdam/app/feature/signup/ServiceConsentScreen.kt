@@ -1,6 +1,7 @@
 package com.itdam.app.feature.signup
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,8 +52,10 @@ import com.itdam.app.designsystem.component.checkPressToggleable
 import com.itdam.app.designsystem.component.iconPressClickable
 import com.itdam.app.designsystem.component.iconPressIndication
 import com.itdam.app.designsystem.component.showSaveFailedToast
+import com.itdam.app.designsystem.component.showToast
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.model.ConsentDocumentType
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -67,6 +70,7 @@ internal fun ServiceConsentScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ServiceConsentViewModel = koinViewModel(),
+    termsViewModel: TermsFullTextViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     // 저장 실패 토스트는 동의 시트에서 [동의하고 시작하기]를 누른 뒤에만 떠서 시트 안에 표시
@@ -76,10 +80,19 @@ internal fun ServiceConsentScreen(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                ServiceConsentEvent.Saved -> onSaved()
+                ServiceConsentEvent.Saved -> {
+                    onSaved()
+                }
 
                 // 토스트가 떠 있는 동안 다음 이동이 밀리지 않도록 따로 띄움
-                ServiceConsentEvent.SaveFailed -> scope.launch { sheetToastHostState.showSaveFailedToast() }
+                ServiceConsentEvent.SaveFailed -> {
+                    scope.launch { sheetToastHostState.showSaveFailedToast() }
+                }
+
+                ServiceConsentEvent.DocumentsChanged -> {
+                    termsViewModel.reload()
+                    scope.launch { sheetToastHostState.showToast(DOCUMENTS_CHANGED_TOAST) }
+                }
             }
         }
     }
@@ -104,20 +117,20 @@ internal fun ServiceConsentScreen(
                     ConsentSheetActions(
                         onToggleTerm = viewModel::toggleTerm,
                         onToggleAll = viewModel::toggleAll,
-                        onOpenFullText = viewModel::openFullText,
+                        onOpenFullText = termsViewModel::open,
                         onSubmit = viewModel::submit,
                     ),
             )
         }
     }
-    uiState.openedTerm?.let { term -> TermsFullTextSheet(title = term.label, onDismiss = viewModel::closeFullText) }
+    TermsFullTextHost(viewModel = termsViewModel, toastHostState = sheetToastHostState)
 }
 
 /** 01-02 동의 시트에서 사용자가 누르는 일 묶음 */
 private class ConsentSheetActions(
     val onToggleTerm: (ConsentTerm) -> Unit,
     val onToggleAll: () -> Unit,
-    val onOpenFullText: (ConsentTerm) -> Unit,
+    val onOpenFullText: (document: ConsentDocumentType, title: String) -> Unit,
     val onSubmit: () -> Unit,
 )
 
@@ -164,19 +177,38 @@ private fun OnboardingContent(
     }
 }
 
-/** 사용 요약 줄 하나, 왼쪽 아이콘 칸 바탕색 */
+/** 사용 요약 줄 하나, 왼쪽 아이콘과 아이콘 칸 바탕색 */
 private data class UsageSummaryLine(
     val title: String,
     val description: String,
+    @param:DrawableRes val iconRes: Int,
+    val iconColor: Color,
     val iconBackground: Color,
 )
 
-// 임시 - 문구 확정되면 교체, 화면정의서 01-02의 예시 문구
 private val usageSummaryLines: List<UsageSummaryLine> =
     listOf(
-        UsageSummaryLine("모으는 것", "문진 내용, 먹는 약, 진료 메모", ItdamPalette.primary50),
-        UsageSummaryLine("쓰는 곳", "진료 준비와 건강 카드", ItdamPalette.secondary50),
-        UsageSummaryLine("철회", "설정에서 언제든 할 수 있어요", ItdamPalette.gray100),
+        UsageSummaryLine(
+            title = "이런 걸 기억해요",
+            description = "기본 정보, 문진 답변, 먹는 약, 진료 메모",
+            iconRes = R.drawable.ic_onboarding_record,
+            iconColor = ItdamPalette.primary500,
+            iconBackground = ItdamPalette.primary50,
+        ),
+        UsageSummaryLine(
+            title = "이렇게 쓰여요",
+            description = "진료 준비를 돕고, 건강 카드로 정리해요",
+            iconRes = R.drawable.ic_onboarding_card,
+            iconColor = ItdamPalette.secondary500,
+            iconBackground = ItdamPalette.secondary50,
+        ),
+        UsageSummaryLine(
+            title = "그만 쓰고 싶다면",
+            description = "더보기 > 기본 정보 수정에서 탈퇴할 수 있어요",
+            iconRes = R.drawable.ic_onboarding_account,
+            iconColor = ItdamPalette.gray600,
+            iconBackground = ItdamPalette.gray100,
+        ),
     )
 
 @Composable
@@ -199,13 +231,21 @@ private fun UsageSummaryRow(line: UsageSummaryLine) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
     ) {
-        // 임시 - 아이콘 나오면 교체, High fi의 아이콘 자리가 비어 있어 바탕색 칸만 둠
         Box(
             modifier =
                 Modifier
                     .size(SummaryIconBoxSize)
                     .background(line.iconBackground, RoundedCornerShape(ItdamTheme.radius.md)),
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            // 제목이 같은 뜻을 전하므로 화면 읽기에서 건너뜀
+            Icon(
+                painter = painterResource(line.iconRes),
+                contentDescription = null,
+                tint = line.iconColor,
+                modifier = Modifier.size(SummaryIconSize),
+            )
+        }
         Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xxs)) {
             Text(text = line.title, style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textPrimary)
             Text(text = line.description, style = ItdamTheme.typography.regular14, color = SummaryDescriptionColor)
@@ -230,7 +270,7 @@ private fun ConsentSheetContent(
                     text = term.label + REQUIRED_SUFFIX,
                     checked = term in uiState.agreedTerms,
                     onToggle = { actions.onToggleTerm(term) },
-                    onOpenFullText = if (term.hasFullText) ({ actions.onOpenFullText(term) }) else null,
+                    onOpenFullText = term.document?.let { document -> { actions.onOpenFullText(document, term.label) } },
                 )
             }
         }
@@ -328,6 +368,9 @@ private fun AgreeAllRow(
 /** 요약 줄 왼쪽 아이콘 칸 크기, High fi 44 */
 private val SummaryIconBoxSize = 44.dp
 
+/** 아이콘 칸 안의 아이콘 크기 */
+private val SummaryIconSize = 24.dp
+
 // High fi #F5F5F5 · #888888, 맞는 색 역할이 없어 가장 가까운 원색 gray100 · gray500을 씀
 private val SummaryBorderColor = ItdamPalette.gray100
 private val SummaryDescriptionColor = ItdamPalette.gray500
@@ -339,6 +382,10 @@ private const val HEADER_TITLE = "잇담과 함께 손쉬운\n진료 기록을 �
 private const val START = "약관 동의하고 시작하기"
 private const val SHEET_TITLE = "서비스 이용 약관"
 private const val AGREE_ALL = "전체 동의하기"
+
+// 임시 - 문구 확정되면 교체
+private const val DOCUMENTS_CHANGED_TOAST = "약관이 바뀌었어요. 다시 확인해 주세요"
+
 private const val REQUIRED_SUFFIX = " (필수)"
 private const val SUBMIT = "동의하고 시작하기"
 
@@ -347,7 +394,7 @@ private const val FULL_TEXT_DESCRIPTION_SUFFIX = " 전문 보기"
 
 private const val LARGE_FONT_SCALE = 2f
 
-private val previewSheetActions = ConsentSheetActions({}, {}, {}, {})
+private val previewSheetActions = ConsentSheetActions({}, {}, { _, _ -> }, {})
 
 @Preview
 @Composable

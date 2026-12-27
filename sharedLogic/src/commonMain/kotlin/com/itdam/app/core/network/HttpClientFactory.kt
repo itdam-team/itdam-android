@@ -4,6 +4,7 @@ import com.itdam.app.core.auth.AuthTokenProvider
 import com.itdam.app.core.config.AppConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BearerTokens
@@ -14,10 +15,12 @@ import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.logging.SIMPLE
+import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.request
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
@@ -38,12 +41,14 @@ public expect fun createPlatformHttpEngine(): HttpClientEngine
  *   요청·응답 본문에는 건강정보가 들어가므로 LogLevel.BODY / ALL로 올리면 안 됨
  * - [authTokenProvider]를 넘기면 요청마다 액세스 토큰을 붙이고, 401을 받으면 한 번만 갱신해 다시 요청
  *   넘기지 않으면 인증 헤더 없이 요청, 로그인과 토큰 갱신 전용
+ * - [onErrorResponse]를 넘기면 2xx가 아닌 응답마다 본문을 전달, 요청한 쪽도 같은 응답을 그대로 받음
  */
 public fun createHttpClient(
     engine: HttpClientEngine,
     config: AppConfig,
     json: Json = AppJson,
     authTokenProvider: AuthTokenProvider? = null,
+    onErrorResponse: ((body: String) -> Unit)? = null,
 ): HttpClient =
     HttpClient(engine) {
         expectSuccess = false
@@ -68,6 +73,14 @@ public fun createHttpClient(
                 logger = Logger.SIMPLE
                 level = LogLevel.HEADERS
                 sanitizeHeader { header -> header == HttpHeaders.Authorization }
+            }
+        }
+
+        if (onErrorResponse != null) {
+            HttpResponseValidator {
+                validateResponse { response ->
+                    if (!response.status.isSuccess()) onErrorResponse(response.bodyAsText())
+                }
             }
         }
 

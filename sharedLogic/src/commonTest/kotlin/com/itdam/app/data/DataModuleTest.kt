@@ -18,9 +18,8 @@ import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.data.remote.RemoteAuthRepository
-import com.itdam.app.domain.model.BasicInfo
+import com.itdam.app.data.remote.RemoteSignupRepository
 import com.itdam.app.domain.model.DrugReactionRecord
-import com.itdam.app.domain.model.Gender
 import com.itdam.app.domain.model.LoginProvider
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.RecordAnswer
@@ -45,7 +44,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodedPath
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
 import org.koin.core.Koin
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
@@ -53,7 +51,6 @@ import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 
 class DataModuleTest {
     @Test
@@ -62,10 +59,11 @@ class DataModuleTest {
     }
 
     @Test
-    fun useServer_usesServerForLoginAndKeepsMockForOthers() {
+    fun useServer_usesServerForLoginAndSignupAndKeepsMockForOthers() {
         withKoin(dataModule(config(useMock = false))) { koin ->
             assertIs<RemoteAuthRepository>(koin.get<AuthRepository>())
-            assertMockExceptLogin(koin)
+            assertIs<RemoteSignupRepository>(koin.get<SignupRepository>())
+            assertMockWithoutServer(koin)
         }
     }
 
@@ -93,7 +91,7 @@ class DataModuleTest {
                 val signup = koin.get<SignupRepository>()
 
                 auth.login(LoginProvider.KAKAO, "social-token")
-                signup.saveConsent(allAgreed)
+                signup.saveConsent(allAgreed, signup.getConsentDocuments().getOrNull()!!)
 
                 assertEquals(ApiResult.Success(SignupStage.BASIC_INFO_PENDING), auth.currentStage())
             }
@@ -104,19 +102,16 @@ class DataModuleTest {
         runTest {
             withKoin(dataModule(config(useMock = false)), loginServerModule()) { koin ->
                 val auth = koin.get<AuthRepository>()
-                val signup = koin.get<SignupRepository>()
                 val questionnaire = koin.get<QuestionnaireRepository>()
                 val medications = koin.get<MedicationBundleRepository>()
                 val initialBundles = medications.getBundles().getOrNull()!!
 
                 auth.login(LoginProvider.KAKAO, "social-token")
-                signup.saveBasicInfo(basicInfo)
                 questionnaire.saveDrugReactions(RecordAnswer(PresenceAnswer.YES, listOf(DrugReactionRecord("가상약X정", "가상 증상"))))
                 medications.deleteBundle(initialBundles.first().id)
                 assertEquals(ApiResult.Success(Unit), auth.logout())
 
                 assertEquals(ApiResult.Success(SignupStage.COMPLETED), auth.login(LoginProvider.GOOGLE, "social-token"))
-                assertNull(signup.getBasicInfo().getOrNull())
                 assertEquals(PresenceAnswer.UNANSWERED, questionnaire.getDrugReactions().getOrNull()?.presence)
                 assertEquals(initialBundles, medications.getBundles().getOrNull())
             }
@@ -138,11 +133,12 @@ class DataModuleTest {
 
     private fun assertAllMock(koin: Koin) {
         assertIs<FakeAuthRepository>(koin.get<AuthRepository>())
-        assertMockExceptLogin(koin)
+        assertIs<FakeSignupRepository>(koin.get<SignupRepository>())
+        assertMockWithoutServer(koin)
     }
 
-    private fun assertMockExceptLogin(koin: Koin) {
-        assertIs<FakeSignupRepository>(koin.get<SignupRepository>())
+    /** 서버 저장소가 아직 없는 기능 */
+    private fun assertMockWithoutServer(koin: Koin) {
         assertIs<FakeQuestionnaireRepository>(koin.get<QuestionnaireRepository>())
         assertIs<FakeMedicationBundleRepository>(koin.get<MedicationBundleRepository>())
         assertIs<FakeVisitRepository>(koin.get<VisitRepository>())
@@ -184,15 +180,6 @@ class DataModuleTest {
         const val TEST_BASE_URL = "https://example.invalid/"
         const val LOGIN_RESPONSE =
             """{"access_token":"access-1","refresh_token":"refresh-1","expires_in":3600,"refresh_expires_in":5184000,"signup_step":"DONE"}"""
-
-        val basicInfo =
-            BasicInfo(
-                name = "가상 이름",
-                birthDate = LocalDate(year = 1980, month = 1, day = 1),
-                gender = Gender.FEMALE,
-                aboBloodType = null,
-                rhType = null,
-            )
 
         val allAgreed =
             ServiceConsent(isFourteenOrOlder = true, termsOfService = true, privacyPolicy = true, healthInformation = true)

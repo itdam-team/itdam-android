@@ -4,6 +4,7 @@ import com.itdam.app.core.auth.AuthTokenProvider
 import com.itdam.app.core.auth.DeviceIdStore
 import com.itdam.app.core.auth.SecureTokenStore
 import com.itdam.app.core.auth.SessionExpirationNotifier
+import com.itdam.app.core.auth.SignupStageMismatchNotifier
 import com.itdam.app.core.auth.TokenStore
 import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.network.AppJson
@@ -13,6 +14,7 @@ import com.itdam.app.core.time.SystemTimeProvider
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.data.dataModule
 import com.itdam.app.data.remote.RemoteAuthTokenProvider
+import com.itdam.app.data.remote.readSignupStageMismatch
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.serialization.json.Json
@@ -43,10 +45,12 @@ public fun coreModule(config: AppConfig): Module =
                 config = get(),
                 json = get(),
                 authTokenProvider = get(),
+                onErrorResponse = { body -> readSignupStageMismatch(body)?.let(get<SignupStageMismatchNotifier>()::notifyMismatch) },
             )
         }
         single<HttpClient>(UnauthenticatedClient) { createHttpClient(engine = get(), config = get(), json = get()) }
         single<SessionExpirationNotifier> { SessionExpirationNotifier() }
+        single<SignupStageMismatchNotifier> { SignupStageMismatchNotifier() }
         single<AuthTokenProvider> {
             RemoteAuthTokenProvider(client = get(UnauthenticatedClient), tokenStore = get(), expirationNotifier = get())
         }

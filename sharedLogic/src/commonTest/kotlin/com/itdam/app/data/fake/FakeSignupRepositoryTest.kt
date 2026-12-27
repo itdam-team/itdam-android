@@ -24,7 +24,7 @@ class FakeSignupRepositoryTest {
             assertEquals(ApiResult.Success(SignupStage.NOT_LOGGED_IN), auth.currentStage())
             assertEquals(ApiResult.Success(SignupStage.CONSENT_PENDING), auth.login(LoginProvider.KAKAO, "social-token"))
 
-            signup.saveConsent(allAgreed)
+            signup.saveConsent(allAgreed, signup.getConsentDocuments().getOrNull()!!)
             assertEquals(ApiResult.Success(SignupStage.BASIC_INFO_PENDING), auth.currentStage())
 
             signup.saveBasicInfo(basicInfo)

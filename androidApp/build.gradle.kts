@@ -44,6 +44,9 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.compose)
 
+    // 약관 · 방침 전문 페이지를 앱 위에 시트처럼 올라오는 브라우저로 엶
+    implementation(libs.androidx.browser)
+
     // 01-01 카카오 로그인
     implementation(libs.kakao.user)
 
