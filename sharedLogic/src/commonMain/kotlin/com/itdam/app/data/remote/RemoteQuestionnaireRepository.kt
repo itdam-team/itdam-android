@@ -82,8 +82,10 @@ internal class RemoteQuestionnaireRepository(
             .map { response -> response.toRecordAnswer { it.toRecord() } }
 
     override suspend fun saveDrugReactions(answer: RecordAnswer<DrugReactionRecord>): ApiResult<RecordAnswer<DrugReactionRecord>> =
-        safeApiCall<IntakeAnswerResponse<DrugReactionDto>> {
-            client.put(DRUG_REACTIONS_PATH) { setBodyWithNulls(answer.toRequest { it.toDto() }) }
+        saveRecords(answer, withoutId = { it.copy(id = null) }) { sending ->
+            safeApiCall<IntakeAnswerResponse<DrugReactionDto>> {
+                client.put(DRUG_REACTIONS_PATH) { setBodyWithNulls(sending.toRequest { it.toDto() }) }
+            }
         }.map { response -> response.toRecordAnswer { it.toRecord() } }
 
     override suspend fun getSurgeries(): ApiResult<RecordAnswer<SurgeryRecord>> =
@@ -91,8 +93,10 @@ internal class RemoteQuestionnaireRepository(
             .map { response -> response.toRecordAnswer { it.toRecord() } }
 
     override suspend fun saveSurgeries(answer: RecordAnswer<SurgeryRecord>): ApiResult<RecordAnswer<SurgeryRecord>> =
-        safeApiCall<IntakeAnswerResponse<SurgeryDto>> {
-            client.put(SURGERIES_PATH) { setBodyWithNulls(answer.toRequest { it.toDto() }) }
+        saveRecords(answer, withoutId = { it.copy(id = null) }) { sending ->
+            safeApiCall<IntakeAnswerResponse<SurgeryDto>> {
+                client.put(SURGERIES_PATH) { setBodyWithNulls(sending.toRequest { it.toDto() }) }
+            }
         }.map { response -> response.toRecordAnswer { it.toRecord() } }
 
     override suspend fun getHospitalizations(): ApiResult<RecordAnswer<HospitalizationRecord>> =
@@ -100,8 +104,10 @@ internal class RemoteQuestionnaireRepository(
             .map { response -> response.toRecordAnswer { it.toRecord() } }
 
     override suspend fun saveHospitalizations(answer: RecordAnswer<HospitalizationRecord>): ApiResult<RecordAnswer<HospitalizationRecord>> =
-        safeApiCall<IntakeAnswerResponse<AdmissionDto>> {
-            client.put(ADMISSIONS_PATH) { setBodyWithNulls(answer.toRequest { it.toDto() }) }
+        saveRecords(answer, withoutId = { it.copy(id = null) }) { sending ->
+            safeApiCall<IntakeAnswerResponse<AdmissionDto>> {
+                client.put(ADMISSIONS_PATH) { setBodyWithNulls(sending.toRequest { it.toDto() }) }
+            }
         }.map { response -> response.toRecordAnswer { it.toRecord() } }
 
     override suspend fun getMedicalDevices(): ApiResult<RecordAnswer<MedicalDeviceRecord>> =
@@ -109,8 +115,10 @@ internal class RemoteQuestionnaireRepository(
             .map { response -> response.toRecordAnswer { it.toRecord() } }
 
     override suspend fun saveMedicalDevices(answer: RecordAnswer<MedicalDeviceRecord>): ApiResult<RecordAnswer<MedicalDeviceRecord>> =
-        safeApiCall<IntakeAnswerResponse<ImplantDto>> {
-            client.put(IMPLANTS_PATH) { setBodyWithNulls(answer.toRequest { it.toDto() }) }
+        saveRecords(answer, withoutId = { it.copy(id = null) }) { sending ->
+            safeApiCall<IntakeAnswerResponse<ImplantDto>> {
+                client.put(IMPLANTS_PATH) { setBodyWithNulls(sending.toRequest { it.toDto() }) }
+            }
         }.map { response -> response.toRecordAnswer { it.toRecord() } }
 
     override suspend fun getCurrentMedicationAnswer(): ApiResult<PresenceAnswer> =
@@ -123,6 +131,20 @@ internal class RemoteQuestionnaireRepository(
         safeApiCall<Unit> {
             client.put(CURRENT_MEDS_PATH) { setBody(CurrentMedsRequest(IntakeAnswerDto.NO, deletesBundles = true)) }
         }.map { onBundlesCleared() }
+
+    /**
+     * 기록 저장, 서버에 없는 기록이 있어 거절되면 모두 새 기록으로 한 번 더 저장
+     * [없어요]를 저장한 응답만 받지 못했거나 다른 기기에서 기록을 지우면 화면에 없는 기록의 id가 남음
+     */
+    private suspend fun <T, R> saveRecords(
+        answer: RecordAnswer<T>,
+        withoutId: (T) -> T,
+        save: suspend (RecordAnswer<T>) -> ApiResult<R>,
+    ): ApiResult<R> {
+        val result = save(answer)
+        val isRecordMissing = result is ApiResult.ServerError && result.error.code == NOT_FOUND
+        return if (isRecordMissing) save(answer.copy(records = answer.records.map(withoutId))) else result
+    }
 
     /** 비운 칸을 null로 담음, 보내지 않은 칸은 서버가 앞서 저장한 값을 그대로 두어 지워지지 않음 */
     private inline fun <reified T> HttpRequestBuilder.setBodyWithNulls(body: T) {
@@ -138,6 +160,7 @@ internal class RemoteQuestionnaireRepository(
         const val ADMISSIONS_PATH = "intake/admissions"
         const val IMPLANTS_PATH = "intake/implants"
         const val CURRENT_MEDS_PATH = "intake/current-meds"
+        const val NOT_FOUND = "NOT_FOUND"
 
         val ExplicitNullJson = Json(AppJson) { explicitNulls = true }
     }
