@@ -63,18 +63,41 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 
-// debug 앱의 저장소 선택, 루트 local.properties(커밋 제외)에 itdam.useMock=false를 적으면 서버 저장소 사용
+// 개발자마다 다르거나 커밋하지 않는 값, 루트 local.properties(커밋 제외)에서 읽음
+val localProperties: Properties =
+    Properties().apply {
+        val localPropsFile = rootProject.file("local.properties")
+        if (localPropsFile.exists()) localPropsFile.inputStream().use { stream -> load(stream) }
+    }
+
+// debug 앱의 저장소 선택, itdam.useMock=false를 적으면 서버 저장소 사용
 // 적지 않으면 mock 저장소, release는 항상 서버 저장소
 val useMockPropertyKey = "itdam.useMock"
 val debugUseMock: Boolean =
-    Properties()
-        .apply {
-            val localPropsFile = rootProject.file("local.properties")
-            if (localPropsFile.exists()) localPropsFile.inputStream().use { stream -> load(stream) }
-        }.getProperty(useMockPropertyKey)
+    localProperties
+        .getProperty(useMockPropertyKey)
         ?.let { value ->
             value.trim().toBooleanStrictOrNull() ?: error("$useMockPropertyKey 값은 true 또는 false만 가능: $value")
         } ?: true
+
+// 01-01 로그인에 쓰는 값, 카카오 네이티브 앱 키는 debug와 release 앱이 서로 다름
+val debugKakaoAppKeyPropertyKey = "itdam.kakaoNativeAppKey.debug"
+val releaseKakaoAppKeyPropertyKey = "itdam.kakaoNativeAppKey.release"
+val googleWebClientIdPropertyKey = "itdam.googleWebClientId"
+
+/** 로그인에 쓰는 값, 적지 않았으면 빈 문자열 */
+fun loginProperty(key: String): String = localProperties.getProperty(key).orEmpty().trim()
+
+// 로그인할 수 없는 release 앱이 만들어지지 않도록 값이 빠졌으면 release 빌드 중단
+// debug 빌드와 공유 로직만 빌드하는 GitHub Actions에서는 실행되지 않음
+val checkReleaseLoginKeys =
+    tasks.register("checkReleaseLoginKeys") {
+        val missingKeys = listOf(releaseKakaoAppKeyPropertyKey, googleWebClientIdPropertyKey).filter { loginProperty(it).isEmpty() }
+        doLast {
+            check(missingKeys.isEmpty()) { "release 빌드에 필요한 값이 local.properties에 없음: ${missingKeys.joinToString()}" }
+        }
+    }
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkReleaseLoginKeys) }
 
 android {
     namespace = "com.itdam.app"
@@ -98,6 +121,9 @@ android {
 
         // 배포 서버 주소, debug·release 공통이고 경로 앞에 /v1을 붙이지 않음
         buildConfigField("String", "BASE_URL", "\"https://itdam-server.vercel.app/\"")
+
+        // Google 로그인에 넘기는 웹 클라이언트 ID, debug·release 공통
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${loginProperty(googleWebClientIdPropertyKey)}\"")
     }
     signingConfigs {
         create("release") {
@@ -123,11 +149,13 @@ android {
             // debug 앱을 별도 앱(com.itdam.app.debug)으로 설치해 release 앱과 나란히 사용
             applicationIdSuffix = ".debug"
             buildConfigField("boolean", "USE_MOCK", debugUseMock.toString())
+            buildConfigField("String", "KAKAO_NATIVE_APP_KEY", "\"${loginProperty(debugKakaoAppKeyPropertyKey)}\"")
         }
         release {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             buildConfigField("boolean", "USE_MOCK", "false")
+            buildConfigField("String", "KAKAO_NATIVE_APP_KEY", "\"${loginProperty(releaseKakaoAppKeyPropertyKey)}\"")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
