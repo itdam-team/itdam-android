@@ -113,7 +113,17 @@ class DataModuleTest {
             }
         }
 
-    /** 로그인과 로그아웃을 항상 받아 주는 가짜 서버 */
+    @Test
+    fun useServer_clearingMedicationsAlsoClearsFakeBundles() =
+        runTest {
+            withKoin(dataModule(config(useMock = false)), loginServerModule()) { koin ->
+                assertEquals(ApiResult.Success(Unit), koin.get<QuestionnaireRepository>().clearCurrentMedications())
+
+                assertEquals(ApiResult.Success(emptyList()), koin.get<MedicationBundleRepository>().getBundles())
+            }
+        }
+
+    /** 로그인은 토큰을 돌려주고 나머지 요청은 본문 없이 받아 주는 가짜 서버 */
     private fun loginServerModule(): Module =
         module {
             single<HttpClientEngine> {
