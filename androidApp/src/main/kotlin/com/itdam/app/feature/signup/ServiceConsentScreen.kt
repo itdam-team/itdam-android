@@ -1,6 +1,7 @@
 package com.itdam.app.feature.signup
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -176,19 +177,38 @@ private fun OnboardingContent(
     }
 }
 
-/** 사용 요약 줄 하나, 왼쪽 아이콘 칸 바탕색 */
+/** 사용 요약 줄 하나, 왼쪽 아이콘과 아이콘 칸 바탕색 */
 private data class UsageSummaryLine(
     val title: String,
     val description: String,
+    @param:DrawableRes val iconRes: Int,
+    val iconColor: Color,
     val iconBackground: Color,
 )
 
-// 임시 - 문구 확정되면 교체, 화면정의서 01-02의 예시 문구
 private val usageSummaryLines: List<UsageSummaryLine> =
     listOf(
-        UsageSummaryLine("모으는 것", "문진 내용, 먹는 약, 진료 메모", ItdamPalette.primary50),
-        UsageSummaryLine("쓰는 곳", "진료 준비와 건강 카드", ItdamPalette.secondary50),
-        UsageSummaryLine("철회", "설정에서 언제든 할 수 있어요", ItdamPalette.gray100),
+        UsageSummaryLine(
+            title = "이런 걸 기억해요",
+            description = "기본 정보, 문진 답변, 먹는 약, 진료 메모",
+            iconRes = R.drawable.ic_onboarding_record,
+            iconColor = ItdamPalette.primary500,
+            iconBackground = ItdamPalette.primary50,
+        ),
+        UsageSummaryLine(
+            title = "이렇게 쓰여요",
+            description = "진료 준비를 돕고, 건강 카드로 정리해요",
+            iconRes = R.drawable.ic_onboarding_card,
+            iconColor = ItdamPalette.secondary500,
+            iconBackground = ItdamPalette.secondary50,
+        ),
+        UsageSummaryLine(
+            title = "그만 쓰고 싶다면",
+            description = "더보기 > 기본 정보 수정에서 탈퇴할 수 있어요",
+            iconRes = R.drawable.ic_onboarding_account,
+            iconColor = ItdamPalette.gray600,
+            iconBackground = ItdamPalette.gray100,
+        ),
     )
 
 @Composable
@@ -211,13 +231,21 @@ private fun UsageSummaryRow(line: UsageSummaryLine) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
     ) {
-        // 임시 - 아이콘 나오면 교체, High fi의 아이콘 자리가 비어 있어 바탕색 칸만 둠
         Box(
             modifier =
                 Modifier
                     .size(SummaryIconBoxSize)
                     .background(line.iconBackground, RoundedCornerShape(ItdamTheme.radius.md)),
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            // 제목이 같은 뜻을 전하므로 화면 읽기에서 건너뜀
+            Icon(
+                painter = painterResource(line.iconRes),
+                contentDescription = null,
+                tint = line.iconColor,
+                modifier = Modifier.size(SummaryIconSize),
+            )
+        }
         Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xxs)) {
             Text(text = line.title, style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textPrimary)
             Text(text = line.description, style = ItdamTheme.typography.regular14, color = SummaryDescriptionColor)
@@ -339,6 +367,9 @@ private fun AgreeAllRow(
 
 /** 요약 줄 왼쪽 아이콘 칸 크기, High fi 44 */
 private val SummaryIconBoxSize = 44.dp
+
+/** 아이콘 칸 안의 아이콘 크기 */
+private val SummaryIconSize = 24.dp
 
 // High fi #F5F5F5 · #888888, 맞는 색 역할이 없어 가장 가까운 원색 gray100 · gray500을 씀
 private val SummaryBorderColor = ItdamPalette.gray100
