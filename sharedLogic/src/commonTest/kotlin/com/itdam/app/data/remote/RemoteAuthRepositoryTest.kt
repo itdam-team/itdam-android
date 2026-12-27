@@ -28,6 +28,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -86,6 +87,27 @@ class RemoteAuthRepositoryTest {
             assertEquals("SOCIAL_TOKEN_INVALID", result.error.code)
             assertEquals("/auth/google/login", lastRequest.url.encodedPath)
             assertNull(tokenStore.load())
+        }
+
+    @Test
+    fun storedLogin_isCheckedWithoutRequest() =
+        runTest {
+            assertFalse(repository.hasStoredLogin())
+
+            tokenStore.save(tokens)
+            assertTrue(repository.hasStoredLogin())
+
+            tokenStore.clear()
+            assertFalse(repository.hasStoredLogin())
+            assertTrue(engine.requestHistory.isEmpty())
+        }
+
+    @Test
+    fun unreadableTokens_areNotStoredLogin() =
+        runTest {
+            storage.values[SecureTokenStore.TOKENS_KEY] = "읽을 수 없는 값"
+
+            assertFalse(repository.hasStoredLogin())
         }
 
     @Test

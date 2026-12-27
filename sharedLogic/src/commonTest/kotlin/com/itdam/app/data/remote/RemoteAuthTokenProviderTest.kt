@@ -14,6 +14,8 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.HttpTimeoutCapability
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.client.request.get
@@ -102,6 +104,34 @@ class RemoteAuthTokenProviderTest {
 
             val refreshRequest = engine.requestHistory.single { it.url.encodedPath == "/auth/refresh" }
             assertEquals("""{"refresh_token":"refresh-1"}""", refreshRequest.bodyText())
+        }
+
+    @Test
+    fun refreshRequest_stopsWaitingWhileServerStillAcceptsOldToken() =
+        runTest {
+            tokenStore.save(expired)
+
+            request()
+
+            val refreshRequest = engine.requestHistory.single { it.url.encodedPath == "/auth/refresh" }
+            assertEquals(REFRESH_TIMEOUT_MS, refreshRequest.timeoutMillis())
+            val otherRequest = engine.requestHistory.first { it.url.encodedPath == "/me" }
+            assertEquals(COMMON_TIMEOUT_MS, otherRequest.timeoutMillis())
+        }
+
+    @Test
+    fun timeoutWhileRefreshing_keepsTokensAndNextRequestRefreshesAgain() =
+        runTest {
+            val expirations = countExpirations()
+            tokenStore.save(expired)
+            onRefresh = { throw HttpRequestTimeoutException("auth/refresh", REFRESH_TIMEOUT_MS) }
+            assertIs<ApiResult.NetworkError>(request())
+            assertEquals(expired, tokenStore.load())
+            assertEquals(0, expirations())
+
+            onRefresh = { respondTokens() }
+            assertEquals(ApiResult.Success(Unit), request())
+            assertEquals(refreshed, tokenStore.load())
         }
 
     @Test
@@ -206,6 +236,8 @@ class RemoteAuthTokenProviderTest {
             assertEquals(0, expirations())
         }
 
+    private fun HttpRequestData.timeoutMillis(): Long? = getCapabilityOrNull(HttpTimeoutCapability)?.requestTimeoutMillis
+
     private suspend fun HttpRequestData.bodyText(): String = body.toByteArray().decodeToString()
 
     private fun MockRequestHandleScope.respondTokens(): HttpResponseData =
@@ -220,6 +252,8 @@ class RemoteAuthTokenProviderTest {
 
     private companion object {
         const val SIMULTANEOUS_REQUESTS = 3
+        const val REFRESH_TIMEOUT_MS = 10_000L
+        const val COMMON_TIMEOUT_MS = 30_000L
         val config = AppConfig(baseUrl = "https://example.invalid/", useMock = false)
         val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
     }
