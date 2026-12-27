@@ -31,13 +31,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -108,7 +104,7 @@ private fun LoginScreen(
 ) {
     // 배경은 상태 표시줄 뒤까지 채우고 내용만 안쪽 여백을 둠
     Scaffold(
-        modifier = modifier.fillMaxSize().drawBehind { drawRect(loginBackgroundBrush(size.width, size.height)) },
+        modifier = modifier.fillMaxSize().loginBackground(),
         containerColor = Color.Transparent,
         snackbarHost = { ItdamToastHost(hostState = toastHostState) },
     ) { innerPadding ->
@@ -165,18 +161,14 @@ private fun LoginContent(
     }
 }
 
-/** 로고와 그 아래 문구, 로고는 화면 읽기의 제목으로 "잇담"이라 읽힘 */
+/** 로고와 그 아래 문구 */
 @Composable
 private fun BrandBlock() {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
     ) {
-        Image(
-            painter = painterResource(R.drawable.ic_logo_itdam),
-            contentDescription = LOGO_DESCRIPTION,
-            modifier = Modifier.semantics { heading() },
-        )
+        LoginLogo()
         Text(
             text = SLOGAN,
             style = ItdamTheme.typography.semiBold20,
@@ -250,36 +242,14 @@ private fun TermsLink(
     }
 }
 
-/** 배경 그라데이션, 피그마 그라데이션의 시작 · 끝 좌표를 프레임 크기(402 × 874)에 대한 비율로 옮김 */
-private fun loginBackgroundBrush(
-    width: Float,
-    height: Float,
-): Brush =
-    Brush.linearGradient(
-        colors = listOf(LoginGradientStartColor, LoginGradientEndColor),
-        start = Offset(width * GRADIENT_START_X, height * GRADIENT_START_Y),
-        end = Offset(width * GRADIENT_END_X, height * GRADIENT_END_Y),
-    )
-
-// 로그인 화면에만 쓰는 High fi 색, 디자인 시스템 팔레트에 없어 그대로 씀
-private val LoginGradientStartColor = Color(0xFF006AFF)
-private val LoginGradientEndColor = Color(0xFF49B9FF)
-
 // 카카오 로그인 버튼 가이드의 바탕색과 글자색(검정 85%)
 private const val KAKAO_LABEL_ALPHA = 0.85f
 private val KakaoContainerColor = Color(0xFFFEE500)
 private val KakaoLabelColor = Color.Black.copy(alpha = KAKAO_LABEL_ALPHA)
 
-// 피그마 좌표 (348.5, 0) → (-256.6, 379.2)를 402 × 874로 나눈 값
-private const val GRADIENT_START_X = 0.867f
-private const val GRADIENT_START_Y = 0f
-private const val GRADIENT_END_X = -0.638f
-private const val GRADIENT_END_Y = 0.434f
-
 /** 버튼 안 카카오 · Google 로고 크기, High fi 18 */
 private val SocialIconSize = 18.dp
 
-private const val LOGO_DESCRIPTION = "잇담"
 private const val SLOGAN = "모두의 진료를 잇다"
 private const val KAKAO_BUTTON = "카카오로 계속하기"
 private const val GOOGLE_BUTTON = "Google로 계속하기"

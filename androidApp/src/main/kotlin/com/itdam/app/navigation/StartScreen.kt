@@ -18,10 +18,12 @@ import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.repository.AuthRepository
+import com.itdam.app.feature.signup.LoginLogo
+import com.itdam.app.feature.signup.loginBackground
 import org.koin.compose.koinInject
 
 /**
- * 번호 없는 시작 화면, 가입 단계를 조회해 [onStageLoaded]로 넘김
+ * 번호 없는 시작 화면, 가입 단계를 조회해 [onStageLoaded]로 넘기고 그동안 01-01과 같은 배경에 로고 표시
  * 조회에 실패하면 공통 규칙대로 "내용을 불러오지 못했어요"와 [다시 시도] 표시
  */
 @Composable
@@ -50,17 +52,21 @@ private fun StartScreen(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier.fillMaxSize().background(ItdamTheme.colors.bgSurface),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (isLoadFailed) {
-            ItdamLoadError(onRetry = onRetry)
-        }
+    val background = if (isLoadFailed) Modifier.background(ItdamTheme.colors.bgSurface) else Modifier.loginBackground()
+    Box(modifier = modifier.fillMaxSize().then(background), contentAlignment = Alignment.Center) {
+        if (isLoadFailed) ItdamLoadError(onRetry = onRetry) else LoginLogo()
     }
 }
 
 private const val LARGE_FONT_SCALE = 2f
+
+@Preview
+@Composable
+private fun StartScreenLoadingPreview() {
+    ItdamTheme {
+        StartScreen(isLoadFailed = false, onRetry = {})
+    }
+}
 
 @Preview
 @Composable
