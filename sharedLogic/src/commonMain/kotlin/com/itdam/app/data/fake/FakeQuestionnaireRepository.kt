@@ -13,9 +13,8 @@ import com.itdam.app.domain.model.SurgeryRecord
 import com.itdam.app.domain.repository.QuestionnaireRepository
 
 /**
- * 가짜 문진 저장소, 답을 메모리에 들고 있고 앱을 다시 열면 모두 미응답으로 돌아감
+ * mock 저장소를 쓸 때의 문진, 답을 메모리에 들고 있고 앱을 다시 열면 모두 미응답으로 돌아감
  * 지금 먹는 약 답은 약 등록으로도 바뀌어 [FakeMedicationStore]에 둠
- * 임시 - 문진 API 명세 확정되면 실제 저장소로 교체
  */
 public class FakeQuestionnaireRepository(
     private val medicationStore: FakeMedicationStore,
