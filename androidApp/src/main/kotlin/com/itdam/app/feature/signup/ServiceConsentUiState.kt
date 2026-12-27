@@ -1,16 +1,17 @@
 package com.itdam.app.feature.signup
 
+import com.itdam.app.domain.model.ConsentDocumentType
 import com.itdam.app.domain.model.ServiceConsent
 
-/** 01-02 동의 줄 네 개, [hasFullText]가 참인 줄만 오른쪽 화살표로 전문을 엶 */
+/** 01-02 동의 줄 네 개, [document]가 있는 줄만 오른쪽 화살표로 전문을 엶 */
 internal enum class ConsentTerm(
     val label: String,
-    val hasFullText: Boolean,
+    val document: ConsentDocumentType?,
 ) {
-    FOURTEEN_OR_OLDER("만 14세 이상입니다", hasFullText = false),
-    TERMS_OF_SERVICE("서비스 이용약관 동의", hasFullText = true),
-    PRIVACY_POLICY("개인정보 처리방침", hasFullText = true),
-    HEALTH_INFORMATION("건강정보 수집·이용방침", hasFullText = true),
+    FOURTEEN_OR_OLDER("만 14세 이상입니다", document = null),
+    TERMS_OF_SERVICE("서비스 이용약관 동의", document = ConsentDocumentType.TERMS_OF_SERVICE),
+    PRIVACY_POLICY("개인정보 처리방침", document = ConsentDocumentType.PRIVACY_POLICY),
+    HEALTH_INFORMATION("건강정보 수집·이용방침", document = ConsentDocumentType.HEALTH_INFORMATION),
 }
 
 /**
@@ -20,7 +21,6 @@ internal enum class ConsentTerm(
 internal data class ServiceConsentUiState(
     val isConsentSheetOpen: Boolean = false,
     val agreedTerms: Set<ConsentTerm> = emptySet(),
-    val openedTerm: ConsentTerm? = null,
     val isSaving: Boolean = false,
 ) {
     val consent: ServiceConsent

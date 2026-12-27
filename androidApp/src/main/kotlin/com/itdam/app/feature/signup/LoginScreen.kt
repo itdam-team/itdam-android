@@ -63,6 +63,7 @@ internal fun LoginScreen(
     onLoginExpiredShown: () -> Unit = {},
     acceptsInput: () -> Boolean = { true },
     viewModel: LoginViewModel = koinViewModel(),
+    termsViewModel: TermsFullTextViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val toastHostState = remember { SnackbarHostState() }
@@ -98,12 +99,12 @@ internal fun LoginScreen(
     LoginScreen(
         uiState = uiState,
         onLogin = { provider -> if (acceptsInput()) viewModel.login(provider) },
-        onOpenFullText = viewModel::openFullText,
+        onOpenFullText = { term -> term.document?.let { termsViewModel.open(it, term.label) } },
         toastHostState = toastHostState,
         modifier = modifier,
     )
 
-    uiState.openedTerm?.let { term -> TermsFullTextSheet(title = term.label, onDismiss = viewModel::closeFullText) }
+    TermsFullTextHost(viewModel = termsViewModel, toastHostState = toastHostState)
 }
 
 @Composable
@@ -221,7 +222,7 @@ private fun SocialLoginButton(
     }
 }
 
-/** 버튼 아래 약관 링크 두 개, 누르면 01-02와 같은 전문 시트를 엶 */
+/** 버튼 아래 약관 링크 두 개, 누르면 01-02와 같은 전문을 엶 */
 @Composable
 private fun TermsLinks(
     onOpenFullText: (ConsentTerm) -> Unit,

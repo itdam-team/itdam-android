@@ -27,16 +27,6 @@ internal class LoginViewModel(
     private val eventChannel = Channel<LoginEvent>(Channel.BUFFERED)
     val events: Flow<LoginEvent> = eventChannel.receiveAsFlow()
 
-    /** 버튼 아래 약관 링크, 01-02와 같은 전문 시트를 엶 */
-    fun openFullText(term: ConsentTerm) {
-        mutableUiState.update { it.copy(openedTerm = term) }
-    }
-
-    /** 전문 시트의 × 닫기나 바깥 누름 */
-    fun closeFullText() {
-        mutableUiState.update { it.copy(openedTerm = null) }
-    }
-
     /**
      * [카카오로 계속하기] · [Google로 계속하기], 계정 인증을 마치면 서버에 로그인
      * 처리 중에 다시 누르면 무시하고, 인증 창을 닫거나 취소하면 알리는 것 없이 이 화면에 머묾

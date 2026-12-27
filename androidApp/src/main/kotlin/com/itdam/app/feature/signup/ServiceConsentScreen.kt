@@ -53,6 +53,7 @@ import com.itdam.app.designsystem.component.iconPressIndication
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.model.ConsentDocumentType
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -67,6 +68,7 @@ internal fun ServiceConsentScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ServiceConsentViewModel = koinViewModel(),
+    termsViewModel: TermsFullTextViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     // 저장 실패 토스트는 동의 시트에서 [동의하고 시작하기]를 누른 뒤에만 떠서 시트 안에 표시
@@ -104,20 +106,20 @@ internal fun ServiceConsentScreen(
                     ConsentSheetActions(
                         onToggleTerm = viewModel::toggleTerm,
                         onToggleAll = viewModel::toggleAll,
-                        onOpenFullText = viewModel::openFullText,
+                        onOpenFullText = termsViewModel::open,
                         onSubmit = viewModel::submit,
                     ),
             )
         }
     }
-    uiState.openedTerm?.let { term -> TermsFullTextSheet(title = term.label, onDismiss = viewModel::closeFullText) }
+    TermsFullTextHost(viewModel = termsViewModel, toastHostState = sheetToastHostState)
 }
 
 /** 01-02 동의 시트에서 사용자가 누르는 일 묶음 */
 private class ConsentSheetActions(
     val onToggleTerm: (ConsentTerm) -> Unit,
     val onToggleAll: () -> Unit,
-    val onOpenFullText: (ConsentTerm) -> Unit,
+    val onOpenFullText: (document: ConsentDocumentType, title: String) -> Unit,
     val onSubmit: () -> Unit,
 )
 
@@ -230,7 +232,7 @@ private fun ConsentSheetContent(
                     text = term.label + REQUIRED_SUFFIX,
                     checked = term in uiState.agreedTerms,
                     onToggle = { actions.onToggleTerm(term) },
-                    onOpenFullText = if (term.hasFullText) ({ actions.onOpenFullText(term) }) else null,
+                    onOpenFullText = term.document?.let { document -> { actions.onOpenFullText(document, term.label) } },
                 )
             }
         }
@@ -347,7 +349,7 @@ private const val FULL_TEXT_DESCRIPTION_SUFFIX = " 전문 보기"
 
 private const val LARGE_FONT_SCALE = 2f
 
-private val previewSheetActions = ConsentSheetActions({}, {}, {}, {})
+private val previewSheetActions = ConsentSheetActions({}, {}, { _, _ -> }, {})
 
 @Preview
 @Composable

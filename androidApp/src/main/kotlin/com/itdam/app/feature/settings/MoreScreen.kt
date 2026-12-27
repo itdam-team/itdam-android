@@ -18,12 +18,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -42,8 +38,11 @@ import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.component.showToast
 import com.itdam.app.designsystem.theme.ItdamTheme
-import com.itdam.app.feature.signup.TermsFullTextSheet
+import com.itdam.app.domain.model.ConsentDocumentType
+import com.itdam.app.feature.signup.TermsFullTextHost
+import com.itdam.app.feature.signup.TermsFullTextViewModel
 import kotlinx.coroutines.launch
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * 06-01 더보기(환경설정), 기본 정보 · 공개 설정 · 알림 설정으로 가는 줄과 약관 · 문의 (High fi 더보기)
@@ -59,8 +58,8 @@ internal fun MoreScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     footer: @Composable () -> Unit = {},
+    termsViewModel: TermsFullTextViewModel = koinViewModel(),
 ) {
-    var openedTermTitle by rememberSaveable { mutableStateOf<String?>(null) }
     val toastHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -75,7 +74,10 @@ internal fun MoreScreen(
                 MoreSection(NOTIFICATION, listOf(MoreRow(NOTIFICATION_SETTINGS, onOpenNotificationSettings))),
                 MoreSection(
                     PERSONAL_INFO,
-                    listOf(TERMS_OF_SERVICE, HEALTH_INFORMATION).map { title -> MoreRow(title) { openedTermTitle = title } },
+                    listOf(
+                        MoreRow(TERMS_OF_SERVICE) { termsViewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, TERMS_OF_SERVICE) },
+                        MoreRow(HEALTH_INFORMATION) { termsViewModel.open(ConsentDocumentType.HEALTH_INFORMATION, HEALTH_INFORMATION) },
+                    ),
                 ),
                 MoreSection(
                     SUPPORT,
@@ -88,7 +90,7 @@ internal fun MoreScreen(
         footer = footer,
     )
 
-    openedTermTitle?.let { title -> TermsFullTextSheet(title = title, onDismiss = { openedTermTitle = null }) }
+    TermsFullTextHost(viewModel = termsViewModel, toastHostState = toastHostState)
 }
 
 /** 제목이 붙은 줄 묶음 */

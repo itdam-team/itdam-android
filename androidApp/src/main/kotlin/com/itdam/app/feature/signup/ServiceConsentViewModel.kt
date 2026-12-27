@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** 01-02 서비스 이용 동의, 동의 시트 열고 닫기와 동의 줄 체크, 전문 시트, [동의하고 시작하기] 저장 처리 */
+/** 01-02 서비스 이용 동의, 동의 시트 열고 닫기와 동의 줄 체크, [동의하고 시작하기] 저장 처리 */
 internal class ServiceConsentViewModel(
     private val signupRepository: SignupRepository,
 ) : ViewModel() {
@@ -56,16 +56,6 @@ internal class ServiceConsentViewModel(
         mutableUiState.update { state ->
             state.copy(agreedTerms = if (state.isAllAgreed) emptySet() else ConsentTerm.entries.toSet())
         }
-    }
-
-    /** 오른쪽 화살표로 전문 시트를 엶 */
-    fun openFullText(term: ConsentTerm) {
-        mutableUiState.update { it.copy(openedTerm = term) }
-    }
-
-    /** 전문 시트를 닫음 */
-    fun closeFullText() {
-        mutableUiState.update { it.copy(openedTerm = null) }
     }
 
     /** [동의하고 시작하기], 필수 동의를 모두 했을 때만 저장, 저장되면 시트를 닫아 01-03 위나 01-03에서 돌아올 때 남지 않게 함 */
