@@ -29,7 +29,6 @@ import com.itdam.app.designsystem.component.ItdamBottomSheet
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamChip
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
@@ -147,7 +146,7 @@ private fun DiagnosedDiseaseScreen(
     ) { innerPadding ->
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
         when (uiState.loadState) {
-            LoadState.Loading -> ItdamLoadingPlaceholder(modifier = contentModifier)
+            LoadState.Loading -> QuestionSkeleton(modifier = contentModifier)
             LoadState.LoadFailed -> ItdamLoadError(onRetry = actions.onRetry, modifier = contentModifier)
             LoadState.Loaded -> DiagnosedDiseaseContent(uiState = uiState, actions = actions, modifier = contentModifier)
         }
