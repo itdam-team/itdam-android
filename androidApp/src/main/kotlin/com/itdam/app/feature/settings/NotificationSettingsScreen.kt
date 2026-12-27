@@ -34,7 +34,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamSettingCard
 import com.itdam.app.designsystem.component.ItdamSettingDivider
 import com.itdam.app.designsystem.component.ItdamToastHost
@@ -129,7 +128,7 @@ private fun NotificationSettingsScreen(
             }
 
             uiState.loadState == LoadState.Loading || settings == null -> {
-                ItdamLoadingPlaceholder(modifier = contentModifier)
+                NotificationSettingsSkeleton(modifier = contentModifier)
             }
 
             else -> {

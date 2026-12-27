@@ -31,7 +31,6 @@ import com.itdam.app.designsystem.component.ItdamDialog
 import com.itdam.app.designsystem.component.ItdamDialogButtons
 import com.itdam.app.designsystem.component.ItdamInfoTag
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamSettingCard
 import com.itdam.app.designsystem.component.ItdamSettingDivider
 import com.itdam.app.designsystem.component.ItdamToastHost
@@ -44,6 +43,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.HealthCardSharingItem
 import com.itdam.app.domain.model.HealthCardSharingSettings
 import com.itdam.app.feature.questionnaire.LoadState
+import com.itdam.app.feature.settings.HealthCardSharingSkeleton
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
@@ -130,7 +130,7 @@ private fun HealthCardSharingScreen(
             }
 
             uiState.loadState == LoadState.Loading || settings == null -> {
-                ItdamLoadingPlaceholder(modifier = contentModifier)
+                HealthCardSharingSkeleton(modifier = contentModifier)
             }
 
             else -> {

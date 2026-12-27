@@ -24,8 +24,8 @@ import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 
 // High fi 공개 설정의 토글 49.92 × 25.42, 동그라미 19.97
-private val TrackWidth = 50.dp
-private val TrackHeight = 26.dp
+internal val ToggleTrackWidth = 50.dp
+internal val ToggleTrackHeight = 26.dp
 private val ThumbSize = 20.dp
 private val ThumbPadding = 3.dp
 private val ThumbStartOffset = 0.dp
@@ -51,7 +51,7 @@ internal fun ItdamToggle(
     val trackShape = RoundedCornerShape(ItdamTheme.radius.full)
     val thumbOffset by animateDpAsState(
         // 동그라미가 움직이는 거리는 바탕 폭에서 바탕 높이(동그라미 + 위아래 여백)를 뺀 값
-        targetValue = if (checked) TrackWidth - TrackHeight else ThumbStartOffset,
+        targetValue = if (checked) ToggleTrackWidth - ToggleTrackHeight else ThumbStartOffset,
         label = THUMB_OFFSET_LABEL,
     )
 
@@ -76,7 +76,7 @@ internal fun ItdamToggle(
                             )
                     },
                 ).alpha(if (enabled) ENABLED_ALPHA else DISABLED_ALPHA)
-                .size(TrackWidth, TrackHeight)
+                .size(ToggleTrackWidth, ToggleTrackHeight)
                 .clip(trackShape)
                 // 눌림은 누르는 영역이 아니라 보이는 바탕 안에만 표시
                 .indication(interactionSource = interactionSource, indication = ripple())

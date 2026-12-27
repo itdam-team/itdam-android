@@ -36,7 +36,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.itdam.app.R
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamTabChip
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.contentPressClickable
@@ -118,7 +117,7 @@ private fun NotificationsScreen(
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
         when (uiState.loadState) {
             LoadState.LoadFailed -> ItdamLoadError(onRetry = actions.onRetry, modifier = contentModifier)
-            LoadState.Loading -> ItdamLoadingPlaceholder(modifier = contentModifier)
+            LoadState.Loading -> NotificationsSkeleton(modifier = contentModifier)
             LoadState.Loaded -> NotificationList(uiState = uiState, actions = actions, modifier = contentModifier)
         }
     }
@@ -250,7 +249,7 @@ private const val JUST_NOW = "방금 전"
 // 임시 - 받은 알림이 없을 때의 문구 확정되면 교체
 private const val EMPTY_TEXT = "받은 알림이 없어요"
 
-private val KindIconSize = 20.dp
+internal val KindIconSize = 20.dp
 private val NowUpdateInterval = 1.minutes
 
 private const val LARGE_FONT_SCALE = 2f
