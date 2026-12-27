@@ -60,6 +60,18 @@ internal fun NavController.navigateToExpiredLogin() {
     currentBackStackEntry?.savedStateHandle?.set(LOGIN_EXPIRED_KEY, true)
 }
 
+/**
+ * 서버의 가입 단계가 화면과 달라 요청이 거절되면 쌓인 화면을 모두 지우고 [stage]에 맞는 가입 화면으로 이동
+ * 여러 요청이 함께 거절돼도 한 번만 이동하도록 이미 그 화면이면 그대로 둠
+ * 시작 화면과 01-01은 가입 단계를 직접 받아 이동하므로 그대로 둠
+ */
+internal fun NavController.navigateToRemainingSignup(stage: SignupStage) {
+    val destination = currentDestination ?: return
+    val route = resolveStartRoute(stage)
+    if (destination.hasRoute<StartRoute>() || destination.hasRoute<LoginRoute>() || destination.hasRoute(route::class)) return
+    navigateFromStart(route)
+}
+
 /** [navigateToExpiredLogin]이 01-01에 남기는 값, 로그인이 풀렸다는 안내를 보여 줄지 여부 */
 internal const val LOGIN_EXPIRED_KEY = "loginExpired"
 

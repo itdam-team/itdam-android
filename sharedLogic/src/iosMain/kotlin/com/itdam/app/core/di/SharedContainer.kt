@@ -1,10 +1,12 @@
 package com.itdam.app.core.di
 
 import com.itdam.app.core.auth.SessionExpirationNotifier
+import com.itdam.app.core.auth.SignupStageMismatchNotifier
 import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.data.dataModule
 import com.itdam.app.data.fake.FakeAccount
+import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
 import com.itdam.app.domain.repository.HealthCardRepository
@@ -86,12 +88,32 @@ public class SharedContainer(
         return SessionExpirationObservation(scope)
     }
 
+    /**
+     * 가입을 마치지 않아 서버가 요청을 거절할 때마다 메인 스레드에서 진행할 가입 단계로 [onMismatch]를 부름
+     * 돌려받은 [SignupStageMismatchObservation]을 멈출 때까지 계속 들음
+     */
+    public fun observeSignupStageMismatch(onMismatch: (SignupStage) -> Unit): SignupStageMismatchObservation {
+        val scope = CoroutineScope(Dispatchers.Main)
+        val notifier: SignupStageMismatchNotifier = koin.get()
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { notifier.events.collect { onMismatch(it) } }
+        return SignupStageMismatchObservation(scope)
+    }
+
     /** debug 가입 단계 화면에서 바꿀 가짜 계정, mock 저장소를 쓰지 않으면 null */
     public val fakeAccount: FakeAccount? = if (config.useMock) koin.get() else null
 }
 
 /** 로그인 풀림을 듣는 동안 들고 있는 값, 더 듣지 않으려면 [cancel] */
 public class SessionExpirationObservation internal constructor(
+    private val scope: CoroutineScope,
+) {
+    public fun cancel() {
+        scope.cancel()
+    }
+}
+
+/** 가입 단계 때문에 거절된 요청을 듣는 동안 들고 있는 값, 더 듣지 않으려면 [cancel] */
+public class SignupStageMismatchObservation internal constructor(
     private val scope: CoroutineScope,
 ) {
     public fun cancel() {
