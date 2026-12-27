@@ -24,19 +24,19 @@ public class FakeAccount {
     public var basicInfo: BasicInfo? = null
         internal set
 
-    /** 탈퇴할 때 다른 mock 저장소의 기록도 함께 지우는 일 */
-    internal var onWithdrawn: () -> Unit = {}
+    /** 처음 상태로 돌아갈 때 다른 mock 저장소의 기록도 함께 지우는 일 */
+    internal var onReset: () -> Unit = {}
 
     /** 지금 가입 단계, 로그인 전이면 [SignupStage.NOT_LOGGED_IN] */
     public val currentStage: SignupStage
         get() = if (isLoggedIn) accountStage else SignupStage.NOT_LOGGED_IN
 
-    /** 탈퇴, 가입한 적 없는 처음 상태로 돌아가고 모든 기록을 지움 */
-    internal fun withdraw() {
+    /** 가입한 적 없는 처음 상태로 돌아가고 모든 기록을 지움 */
+    internal fun reset() {
         isLoggedIn = false
         accountStage = SignupStage.CONSENT_PENDING
         basicInfo = null
-        onWithdrawn()
+        onReset()
     }
 
     /**

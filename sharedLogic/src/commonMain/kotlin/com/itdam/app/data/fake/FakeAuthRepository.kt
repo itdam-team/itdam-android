@@ -6,8 +6,8 @@ import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.repository.AuthRepository
 
 /**
- * 가짜 로그인, Google · 카카오 · Apple 어느 쪽이든 토큰을 확인하지 않고 같은 가짜 계정으로 로그인
- * 임시 - 로그인 API 명세 확정되면 실제 저장소로 교체
+ * mock 저장소를 쓸 때의 로그인
+ * Google · 카카오 · Apple 어느 쪽이든 토큰을 확인하지 않고 같은 가짜 계정으로 로그인
  */
 public class FakeAuthRepository(
     private val account: FakeAccount,
@@ -28,7 +28,7 @@ public class FakeAuthRepository(
     }
 
     override suspend fun withdraw(): ApiResult<Unit> {
-        account.withdraw()
+        account.reset()
         return ApiResult.Success(Unit)
     }
 }

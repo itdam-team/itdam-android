@@ -41,7 +41,7 @@ import org.koin.dsl.module
 public fun dataModule(config: AppConfig): Module =
     module {
         // mock 저장소들이 같은 가짜 계정을 보도록 하나만 생성
-        single { FakeAccount().apply { onWithdrawn = { resetFakeData() } } }
+        single { FakeAccount().apply { onReset = { resetFakeData() } } }
         // 등록한 약이 홈 · 복약 기록 · 문진 답에도 반영되도록 mock 저장소들이 같은 약 묶음을 봄
         single { FakeMedicationStore(timeProvider = get()) }
         // 공개 설정에서 바꾼 동의와 항목이 QR 발급에도 반영되도록 두 mock 저장소가 같은 값을 봄
@@ -56,6 +56,8 @@ public fun dataModule(config: AppConfig): Module =
                     unauthenticatedClient = get(UnauthenticatedClient),
                     tokenStore = get(),
                     deviceIdStore = get(),
+                    // 임시 - 모든 기능이 서버 저장소로 바뀌면 삭제, 앞에 로그인한 계정의 mock 기록이 다음 계정에 보이지 않게 함
+                    onLoggedIn = { get<FakeAccount>().reset() },
                 )
             },
         )
@@ -83,7 +85,7 @@ public fun dataModule(config: AppConfig): Module =
         single { QuestionnaireStatusLoader(questionnaireRepository = get(), medicationBundleRepository = get()) }
     }
 
-/** 탈퇴할 때 mock 데이터를 모두 처음 상태로 되돌림, 가상 체크는 가상 묶음으로 만들므로 묶음 뒤에 둠 */
+/** 탈퇴하거나 서버 계정으로 로그인할 때 mock 데이터를 모두 처음 상태로 되돌림, 가상 체크는 가상 묶음으로 만들므로 묶음 뒤에 둠 */
 private fun Scope.resetFakeData() {
     listOf(
         get<FakeMedicationStore>(),
