@@ -35,10 +35,18 @@ internal class FakeSocialTokenProvider : SocialTokenProvider {
     }
 }
 
-/**
- * 서버 저장소를 쓸 때 사용, 항상 인증 실패
- * 임시 - 카카오 · Google 로그인 SDK 나오면 교체
- */
-internal class UnavailableSocialTokenProvider : SocialTokenProvider {
-    override suspend fun requestToken(provider: LoginProvider): SocialTokenResult = SocialTokenResult.Failed
+/** 서버 저장소를 쓸 때 사용, 고른 계정의 인증 창을 열어 토큰을 받음 */
+internal class SdkSocialTokenProvider(
+    private val googleTokenClient: GoogleTokenClient,
+) : SocialTokenProvider {
+    override suspend fun requestToken(provider: LoginProvider): SocialTokenResult =
+        when (provider) {
+            LoginProvider.GOOGLE -> googleTokenClient.requestToken()
+
+            // 임시 - 카카오 로그인 SDK 연동하면 교체
+            LoginProvider.KAKAO -> SocialTokenResult.Failed
+
+            // 안드로이드 화면에는 Apple 버튼이 없음
+            LoginProvider.APPLE -> SocialTokenResult.Failed
+        }
 }

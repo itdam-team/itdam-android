@@ -4,6 +4,8 @@ import android.app.Application
 import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.di.initKoin
 import com.itdam.app.di.appModule
+import com.itdam.app.platform.CurrentActivityHolder
+import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 
 /** 앱 시작 시 빌드 종류별 설정을 공통 계층에 넘기고 의존성 주입 시작 */
@@ -23,5 +25,8 @@ internal class ItdamApplication : Application() {
         ) {
             androidContext(this@ItdamApplication)
         }
+
+        // 첫 화면이 열리기 전에 등록해야 계정 인증 창을 띄울 화면을 알 수 있음
+        registerActivityLifecycleCallbacks(get<CurrentActivityHolder>())
     }
 }
