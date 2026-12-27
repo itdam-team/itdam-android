@@ -1,6 +1,6 @@
 package com.itdam.app.domain.model
 
-/** 01-02 서비스 이용 동의의 필수 동의 네 줄, 동의 일시와 문서 버전은 서버가 기록 */
+/** 01-02 서비스 이용 동의의 필수 동의 네 줄, 동의 일시는 서버가 기록 */
 public data class ServiceConsent(
     public val isFourteenOrOlder: Boolean,
     public val termsOfService: Boolean,

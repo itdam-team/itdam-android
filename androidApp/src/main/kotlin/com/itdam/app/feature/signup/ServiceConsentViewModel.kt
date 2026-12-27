@@ -3,6 +3,8 @@ package com.itdam.app.feature.signup
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.result.getOrNull
+import com.itdam.app.domain.model.ConsentDocument
 import com.itdam.app.domain.repository.SignupRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +24,13 @@ internal class ServiceConsentViewModel(
 
     private val eventChannel = Channel<ServiceConsentEvent>(Channel.BUFFERED)
     val events: Flow<ServiceConsentEvent> = eventChannel.receiveAsFlow()
+
+    // 동의를 저장할 때 함께 보낼 문서, 화면에 들어올 때의 버전을 씀
+    private var documents: List<ConsentDocument>? = null
+
+    init {
+        viewModelScope.launch { loadDocuments() }
+    }
 
     /** [약관 동의하고 시작하기]로 동의 시트를 엶 */
     fun openConsentSheet() {
@@ -65,9 +74,16 @@ internal class ServiceConsentViewModel(
         if (!state.canSubmit) return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            val saved = signupRepository.saveConsent(state.consent) is ApiResult.Success
+            // 화면에 들어올 때 불러오지 못했으면 다시 불러옴
+            val agreedDocuments = documents ?: loadDocuments()
+            val saved =
+                agreedDocuments != null &&
+                    signupRepository.saveConsent(state.consent, agreedDocuments) is ApiResult.Success
             mutableUiState.update { it.copy(isSaving = false, isConsentSheetOpen = it.isConsentSheetOpen && !saved) }
             eventChannel.send(if (saved) ServiceConsentEvent.Saved else ServiceConsentEvent.SaveFailed)
         }
     }
+
+    private suspend fun loadDocuments(): List<ConsentDocument>? =
+        signupRepository.getConsentDocuments().getOrNull()?.also { documents = it }
 }

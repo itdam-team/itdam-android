@@ -93,7 +93,7 @@ class DataModuleTest {
                 val signup = koin.get<SignupRepository>()
 
                 auth.login(LoginProvider.KAKAO, "social-token")
-                signup.saveConsent(allAgreed)
+                signup.saveConsent(allAgreed, signup.getConsentDocuments().getOrNull()!!)
 
                 assertEquals(ApiResult.Success(SignupStage.BASIC_INFO_PENDING), auth.currentStage())
             }
