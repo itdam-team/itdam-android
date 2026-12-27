@@ -6,6 +6,7 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.repository.QuestionnaireRepository
+import com.itdam.app.domain.rule.QuestionnaireLimits
 import com.itdam.app.domain.rule.QuestionnaireStatusLoader
 import com.itdam.app.domain.rule.isSameDiseaseName
 import kotlinx.coroutines.channels.Channel
@@ -84,9 +85,9 @@ internal class DiagnosedDiseaseViewModel(
         updateInput { it.copy(isAddSheetOpen = true, newDiseaseName = "") }
     }
 
-    /** 직접 입력 시트의 병명 칸 입력 */
+    /** 직접 입력 시트의 병명 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeNewDiseaseName(name: String) {
-        updateInput { it.copy(newDiseaseName = name) }
+        updateInput { it.copy(newDiseaseName = name.take(QuestionnaireLimits.DISEASE_NAME_MAX_LENGTH)) }
     }
 
     /** [닫기]나 바깥, 추가하지 않고 닫음 */

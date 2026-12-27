@@ -45,6 +45,9 @@ internal abstract class RecordAnswerViewModel<T>(
     /** 카드의 값을 저장할 기록으로 바꿈, 비워 둔 칸은 없음으로 저장 */
     protected abstract fun RecordDraft.toRecord(): T
 
+    /** 칸마다 최대 글자 수를 넘는 글자를 뺌 */
+    protected abstract fun RecordDraft.limited(): RecordDraft
+
     /** 연도 고르기 시트의 연도, 연도 칸이 없는 화면은 빈 목록 */
     protected open suspend fun loadYears(): ApiResult<List<Int>> = ApiResult.Success(emptyList())
 
@@ -85,9 +88,9 @@ internal abstract class RecordAnswerViewModel<T>(
         updateInput { it.copy(presence = presence) }
     }
 
-    /** 아래 새 기록 칸 입력 */
+    /** 아래 새 기록 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeNewDraft(draft: RecordDraft) {
-        updateInput { it.copy(newDraft = draft) }
+        updateInput { it.copy(newDraft = draft.limited()) }
     }
 
     /** [기록 추가], 적은 값을 카드로 접고 빈 칸을 다시 보여 줌 */
@@ -107,9 +110,9 @@ internal abstract class RecordAnswerViewModel<T>(
         }
     }
 
-    /** 펼친 카드 입력 */
+    /** 펼친 카드 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeEditingDraft(draft: RecordDraft) {
-        updateInput { it.copy(editingDraft = draft) }
+        updateInput { it.copy(editingDraft = draft.limited()) }
     }
 
     /** 펼친 카드의 [취소], 고친 값을 버리고 접음 */

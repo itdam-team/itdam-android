@@ -9,6 +9,7 @@ import com.itdam.app.domain.model.RecordPeriod
 import com.itdam.app.domain.model.TreatmentStatus
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.SignupRepository
+import com.itdam.app.domain.rule.QuestionnaireLimits
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -86,12 +87,12 @@ internal class DiseaseRecordViewModel(
         closePeriodPicker()
     }
 
-    /** 병원 이름 칸 입력 */
+    /** 병원 이름 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeHospitalName(
         diseaseName: String,
         name: String,
     ) {
-        updateRecord(diseaseName) { it.copy(hospitalName = name) }
+        updateRecord(diseaseName) { it.copy(hospitalName = name.take(QuestionnaireLimits.HOSPITAL_NAME_MAX_LENGTH)) }
     }
 
     /** [병원을 몰라요], 체크하면 병원 이름을 비우고 칸을 막음 */
