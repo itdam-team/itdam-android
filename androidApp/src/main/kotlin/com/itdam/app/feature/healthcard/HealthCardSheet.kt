@@ -43,7 +43,6 @@ import com.itdam.app.designsystem.component.DragSheetState
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamDragSheet
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.theme.ItdamPalette
@@ -175,7 +174,7 @@ private fun HealthCardSheetBody(
             }
 
             card == null -> {
-                ItdamLoadingPlaceholder(modifier = Modifier.fillMaxWidth().heightIn(min = EmptyContentHeight))
+                HealthCardSkeleton()
             }
 
             else -> {
@@ -300,7 +299,7 @@ private val HandleHeight = 4.dp
 
 private val HeaderHorizontalPadding = 28.dp
 
-/** 불러오는 중과 실패일 때 시트가 납작해지지 않도록 두는 높이 */
+/** 불러오지 못했을 때 시트가 납작해지지 않도록 두는 높이 */
 private val EmptyContentHeight = 320.dp
 
 private const val LARGE_FONT_SCALE = 2f

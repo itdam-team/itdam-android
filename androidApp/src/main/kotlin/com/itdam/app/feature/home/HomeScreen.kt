@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.R
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.PreviewWindowInsets
@@ -224,15 +223,14 @@ private fun ColumnScope.LoadingOrError(
     loadState: LoadState,
     onRetry: () -> Unit,
 ) {
-    val contentModifier =
-        Modifier
-            .fillMaxWidth()
-            .weight(1f)
-            .padding(ItdamTheme.spacing.xl)
+    val contentModifier = Modifier.fillMaxWidth().weight(1f)
     if (loadState == LoadState.LoadFailed) {
-        ItdamLoadError(onRetry = onRetry, modifier = contentModifier.wrapContentSize(Alignment.Center))
+        ItdamLoadError(
+            onRetry = onRetry,
+            modifier = contentModifier.padding(ItdamTheme.spacing.xl).wrapContentSize(Alignment.Center),
+        )
     } else {
-        ItdamLoadingPlaceholder(modifier = contentModifier)
+        HomeSkeleton(modifier = contentModifier)
     }
 }
 
@@ -346,8 +344,8 @@ private val HeaderIconSize = 32.dp
 private val CalendarHorizontalPadding = 28.dp
 
 // High fi 33 · 24를 토큰 조합 xl + md · xl + xs로 맞춤
-private val PanelToSectionSpacing = 32.dp
-private val SectionSpacing = 24.dp
+internal val PanelToSectionSpacing = 32.dp
+internal val SectionSpacing = 24.dp
 private val ShadowBlur = 4.dp
 private val ShadowOffsetY = 2.dp
 private const val SHADOW_ALPHA = 0.04f

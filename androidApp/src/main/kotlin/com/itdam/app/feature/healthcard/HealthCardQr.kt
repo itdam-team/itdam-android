@@ -37,9 +37,10 @@ import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamQrCode
+import com.itdam.app.designsystem.component.ItdamSkeleton
 import com.itdam.app.designsystem.component.ItdamTopBar
+import com.itdam.app.designsystem.component.SkeletonBlock
 import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.ShareLink
@@ -100,7 +101,7 @@ private fun IssuedQrRow(
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xl)) {
         if (url == null) {
-            ItdamLoadingPlaceholder(modifier = Modifier.size(SmallQrSize))
+            ItdamSkeleton(modifier = Modifier.size(SmallQrSize)) { SkeletonBlock(modifier = Modifier.size(SmallQrSize)) }
         } else {
             ItdamQrCode(content = url, description = SHARE_QR_DESCRIPTION, modifier = Modifier.size(SmallQrSize))
         }
@@ -199,7 +200,7 @@ private const val ENLARGE_TITLE = "건강 상세 레포트 바로가기"
 private const val ENLARGED_TITLE = "건강 상세 레포트"
 
 /** High fi 시트 안의 QR 89 */
-private val SmallQrSize = 89.dp
+internal val SmallQrSize = 89.dp
 
 /** High fi 제목 뒤 › 칸 20 */
 private val TitleArrowSize = 20.dp

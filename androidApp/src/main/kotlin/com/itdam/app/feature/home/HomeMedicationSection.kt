@@ -12,14 +12,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonSize
 import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
+import com.itdam.app.designsystem.component.ItdamSkeleton
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.rule.weekStartOf
@@ -29,6 +28,7 @@ import com.itdam.app.feature.medication.NoMedicationContent
 import com.itdam.app.feature.medication.PreviewDailyChecks
 import com.itdam.app.feature.medication.PreviewMedicationCheckActions
 import com.itdam.app.feature.medication.PreviewMedicationDate
+import com.itdam.app.feature.medication.TimeSlotSkeleton
 import com.itdam.app.feature.medication.TimeSlotSpacing
 import com.itdam.app.feature.medication.expandedKey
 import com.itdam.app.feature.medication.text
@@ -86,7 +86,7 @@ internal fun HomeMedicationSection(
         ) {
             when {
                 uiState.medicationLoadState == LoadState.Loading -> {
-                    ItdamLoadingPlaceholder(modifier = Modifier.fillMaxWidth().height(LoadingHeight))
+                    ItdamSkeleton { TimeSlotSkeleton() }
                 }
 
                 uiState.medicationLoadState == LoadState.LoadFailed -> {
@@ -131,9 +131,6 @@ private const val TODAY_TITLE = "오늘 챙길 약"
 private const val EMPTY_TIME_SLOT_SUFFIX = "에 먹을 약이 없어요"
 private const val TODAY_BUTTON_TEXT = "오늘"
 private const val VIEW_ALL_MEDICATIONS_TEXT = "먹는 약 전체 보기"
-
-// 불러오는 동안 약 카드 자리를 채우는 높이, High fi 값 없음
-private val LoadingHeight = 120.dp
 
 private val PreviewActions =
     HomeMedicationActions(
