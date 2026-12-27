@@ -23,7 +23,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamBottomButton
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitSchedule
@@ -74,7 +73,7 @@ private fun VisitScheduleDoneScreen(
         val schedule = uiState.schedule
         when {
             uiState.isLoading -> {
-                ItdamLoadingPlaceholder(modifier = contentModifier)
+                VisitScheduleDoneSkeleton(modifier = contentModifier)
             }
 
             schedule == null -> {

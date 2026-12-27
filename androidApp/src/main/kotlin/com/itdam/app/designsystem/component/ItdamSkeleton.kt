@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -157,6 +158,29 @@ internal fun SkeletonParagraph(
     }
 }
 
+/** 화면 위쪽의 제목과 그 아래 안내 글 자리 */
+@Composable
+internal fun SkeletonHeader(
+    modifier: Modifier = Modifier,
+    hasGuide: Boolean = true,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
+        SkeletonText(style = ItdamTheme.typography.semiBold20, modifier = Modifier.fillMaxWidth(HEADER_WIDTH_FRACTION))
+        if (hasGuide) SkeletonText(style = ItdamTheme.typography.medium14, modifier = Modifier.fillMaxWidth(GUIDE_WIDTH_FRACTION))
+    }
+}
+
+/** 작은 탭 칩 줄 자리, 높이는 [ItdamTabChip]이 눌리는 높이와 같음 */
+@Composable
+internal fun SkeletonTabChips(
+    widths: List<Dp>,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.heightIn(min = MinTouchSize), contentAlignment = Alignment.CenterStart) {
+        SkeletonChips(widths = widths, height = skeletonBoxHeight(ItdamTheme.typography.medium14, verticalPadding = ItdamTheme.spacing.sm))
+    }
+}
+
 /** 이름표와 입력 칸 자리, 높이는 [ItdamTextField]와 같음 */
 @Composable
 internal fun SkeletonField(modifier: Modifier = Modifier) {
@@ -224,6 +248,8 @@ private const val FADE_LABEL = "skeletonFadeIn"
 private const val LOADING_DESCRIPTION = "불러오는 중이에요"
 
 private const val LAST_LINE_WIDTH_FRACTION = 0.6f
+private const val HEADER_WIDTH_FRACTION = 0.6f
+private const val GUIDE_WIDTH_FRACTION = 0.8f
 private val LabelWidth = 64.dp
 
 private const val PREVIEW_LINE_COUNT = 3
