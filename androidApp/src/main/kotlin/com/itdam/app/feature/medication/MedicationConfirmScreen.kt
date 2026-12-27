@@ -33,7 +33,6 @@ import com.itdam.app.designsystem.component.ItdamDateField
 import com.itdam.app.designsystem.component.ItdamDialog
 import com.itdam.app.designsystem.component.ItdamDialogButtons
 import com.itdam.app.designsystem.component.ItdamLoadError
-import com.itdam.app.designsystem.component.ItdamLoadingPlaceholder
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
@@ -224,7 +223,7 @@ private fun MedicationConfirmScreen(
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
         when (uiState.loadState) {
             LoadState.Loading -> {
-                ItdamLoadingPlaceholder(modifier = contentModifier)
+                MedicationConfirmSkeleton(modifier = contentModifier)
             }
 
             LoadState.LoadFailed -> {
