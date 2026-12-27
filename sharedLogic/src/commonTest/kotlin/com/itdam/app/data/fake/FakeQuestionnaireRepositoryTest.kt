@@ -2,6 +2,7 @@ package com.itdam.app.data.fake
 
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
+import com.itdam.app.domain.model.DrugReactionRecord
 import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationTimeSlot
@@ -36,6 +37,82 @@ class FakeQuestionnaireRepositoryTest {
 
             assertEquals(QuestionnaireItemStatus.SKIPPED, statusOf(QuestionnaireItem.DRUG_REACTION))
             assertEquals(RecordAnswer(PresenceAnswer.SKIPPED, emptyList()), repository.getDrugReactions().getOrNull())
+        }
+
+    @Test
+    fun skip_keepsRecordsAlreadySavedWithYes() =
+        runTest {
+            val saved =
+                repository
+                    .saveDrugReactions(RecordAnswer(PresenceAnswer.YES, listOf(DrugReactionRecord(null, "가상 증상"))))
+                    .getOrNull()
+            repository.saveDiagnosedDiseases(PresenceAnswer.YES, listOf("가상병 가"))
+            val diagnosed = repository.getDiagnosedDiseases().getOrNull()
+
+            val skipped = repository.saveDrugReactions(RecordAnswer(PresenceAnswer.SKIPPED, emptyList())).getOrNull()
+            repository.saveDiagnosedDiseases(PresenceAnswer.SKIPPED, emptyList())
+
+            assertEquals(saved, skipped)
+            assertEquals(saved, repository.getDrugReactions().getOrNull())
+            assertEquals(diagnosed, repository.getDiagnosedDiseases().getOrNull())
+            assertEquals(QuestionnaireItemStatus.COMPLETED, statusOf(QuestionnaireItem.DRUG_REACTION))
+            assertEquals(QuestionnaireItemStatus.COMPLETED, statusOf(QuestionnaireItem.DIAGNOSED_DISEASE))
+        }
+
+    @Test
+    fun skippingFirstQuestion_skipsWholeSurgeryItem() =
+        runTest {
+            repository.saveSurgeries(RecordAnswer(PresenceAnswer.SKIPPED, emptyList()))
+
+            assertEquals(QuestionnaireItemStatus.SKIPPED, statusOf(QuestionnaireItem.SURGERY_HOSPITALIZATION))
+        }
+
+    @Test
+    fun skippingMiddleQuestion_keepsAnswersOfOtherQuestions() =
+        runTest {
+            repository.saveSurgeries(RecordAnswer(PresenceAnswer.NO, emptyList()))
+            repository.saveHospitalizations(RecordAnswer(PresenceAnswer.SKIPPED, emptyList()))
+
+            assertEquals(PresenceAnswer.NO, repository.getSurgeries().getOrNull()?.presence)
+            assertEquals(PresenceAnswer.SKIPPED, repository.getMedicalDevices().getOrNull()?.presence)
+            assertEquals(QuestionnaireItemStatus.COMPLETED, statusOf(QuestionnaireItem.SURGERY_HOSPITALIZATION))
+
+            // 뒤의 질문에 이미 답했으면 앞에서 건너뛰어도 그대로
+            repository.saveMedicalDevices(RecordAnswer(PresenceAnswer.NO, emptyList()))
+            repository.saveHospitalizations(RecordAnswer(PresenceAnswer.SKIPPED, emptyList()))
+            assertEquals(PresenceAnswer.NO, repository.getMedicalDevices().getOrNull()?.presence)
+        }
+
+    @Test
+    fun savingRecords_keepsExistingIdAndAddsNewOne() =
+        runTest {
+            val first = DrugReactionRecord(null, "가상 증상 가")
+            val saved =
+                repository
+                    .saveDrugReactions(RecordAnswer(PresenceAnswer.YES, listOf(first)))
+                    .getOrNull()
+                    ?.records
+                    .orEmpty()
+            val edited = saved.first().copy(symptom = "고친 증상")
+
+            val savedAgain =
+                repository
+                    .saveDrugReactions(RecordAnswer(PresenceAnswer.YES, listOf(edited, DrugReactionRecord(null, "가상 증상 나"))))
+                    .getOrNull()
+                    ?.records
+                    .orEmpty()
+
+            assertEquals(edited, savedAgain.first())
+            assertEquals(2, savedAgain.mapNotNull { it.id }.toSet().size)
+        }
+
+    @Test
+    fun clearingCurrentMedications_deletesBundlesAndAnswersNo() =
+        runTest {
+            repository.clearCurrentMedications()
+
+            assertEquals(emptyList(), store.bundles)
+            assertEquals(PresenceAnswer.NO, repository.getCurrentMedicationAnswer().getOrNull())
         }
 
     @Test

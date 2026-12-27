@@ -1,15 +1,19 @@
 package com.itdam.app.feature.questionnaire
 
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
+import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationStore
 import com.itdam.app.data.fake.FakeQuestionnaireRepository
+import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.domain.model.DrugReactionRecord
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.model.RecordAnswer
 import com.itdam.app.domain.repository.QuestionnaireRepository
+import com.itdam.app.domain.rule.QuestionnaireLimits
 import com.itdam.app.domain.rule.QuestionnaireStatusLoader
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -189,4 +193,108 @@ class RecordAnswerViewModelTest {
 
             assertTrue(viewModel.uiState.value.isSaving)
         }
+
+    @Test
+    fun savingAgainAfterEdit_keepsSameRecords() =
+        runTest {
+            val viewModel = openedViewModel()
+            listOf("가상 증상 1", "가상 증상 2").forEach { viewModel.add(it) }
+            viewModel.saveAndWait()
+            val firstIds = savedRecords().map { it.id }
+
+            // 저장한 뒤 돌아와 하나를 고치고 하나를 더함
+            viewModel.startEdit(0)
+            viewModel.changeEditingDraft(
+                viewModel.uiState.value.editingDraft
+                    .copy(primary = "고친 증상"),
+            )
+            viewModel.finishEdit()
+            viewModel.add("가상 증상 3")
+            viewModel.saveAndWait()
+
+            assertEquals(listOf("고친 증상", "가상 증상 2", "가상 증상 3"), savedRecords().map { it.symptom })
+            assertEquals(firstIds, savedRecords().take(2).map { it.id })
+            assertFalse(viewModel.uiState.value.hasChanges)
+        }
+
+    @Test
+    fun recordsKeptOnScreenAfterNo_areSavedAsNewOnes() =
+        runTest {
+            val viewModel = openedViewModel()
+            viewModel.add("가상 증상")
+            viewModel.saveAndWait()
+
+            viewModel.selectPresence(PresenceAnswer.NO)
+            viewModel.saveAndWait()
+
+            // 서버에서 지워진 기록의 id를 다시 보내면 저장이 거절됨
+            assertEquals(
+                listOf(null),
+                viewModel.uiState.value.records
+                    .map { it.id },
+            )
+        }
+
+    @Test
+    fun skip_keepsRecordsAlreadySaved() =
+        runTest {
+            val viewModel = openedViewModel()
+            viewModel.add("가상 증상")
+            viewModel.saveAndWait()
+
+            viewModel.skip()
+
+            assertEquals(RecordAnswerEvent.Skipped(QuestionnaireItem.SURGERY_HOSPITALIZATION), viewModel.events.first())
+            assertEquals(listOf("가상 증상"), savedRecords().map { it.symptom })
+        }
+
+    @Test
+    fun drafts_areLimitedOnEveryScreen() {
+        val loader = QuestionnaireStatusLoader(questionnaire, FakeMedicationBundleRepository(store))
+        val signup = FakeSignupRepository(FakeAccount())
+        val tooLong = "가".repeat(QuestionnaireLimits.SYMPTOM_MAX_LENGTH + 1)
+        val screens =
+            listOf(
+                DrugReactionViewModel(questionnaire, loader) to
+                    (QuestionnaireLimits.SYMPTOM_MAX_LENGTH to QuestionnaireLimits.DRUG_NAME_MAX_LENGTH),
+                HospitalizationViewModel(questionnaire, signup, timeProvider, loader) to
+                    (QuestionnaireLimits.HOSPITALIZATION_REASON_MAX_LENGTH to QuestionnaireLimits.HOSPITAL_NAME_MAX_LENGTH),
+                MedicalDeviceViewModel(questionnaire, signup, timeProvider, loader) to
+                    (QuestionnaireLimits.DEVICE_TYPE_MAX_LENGTH to QuestionnaireLimits.DEVICE_NOTE_MAX_LENGTH),
+            )
+
+        screens.forEach { (viewModel, limits) ->
+            viewModel.changeNewDraft(RecordDraft(primary = tooLong, secondary = tooLong))
+            viewModel.changeEditingDraft(RecordDraft(primary = tooLong, secondary = tooLong))
+
+            val state = viewModel.uiState.value
+            listOf(state.newDraft, state.editingDraft).forEach {
+                assertEquals(limits, it.primary.length to it.secondary.length)
+            }
+        }
+        // 수술은 비워 둘 수 있는 글자 칸이 없음
+        val surgery = SurgeryViewModel(questionnaire, signup, timeProvider, loader)
+        surgery.changeNewDraft(RecordDraft(primary = tooLong))
+        assertEquals(
+            QuestionnaireLimits.SURGERY_NAME_MAX_LENGTH,
+            surgery.uiState.value.newDraft.primary.length,
+        )
+    }
+
+    private fun DrugReactionViewModel.add(symptom: String) {
+        changeNewDraft(RecordDraft(primary = symptom))
+        addRecord()
+    }
+
+    private suspend fun DrugReactionViewModel.saveAndWait() {
+        goNext()
+        assertEquals(RecordAnswerEvent.Saved, events.first())
+    }
+
+    private suspend fun savedRecords(): List<DrugReactionRecord> =
+        questionnaire
+            .getDrugReactions()
+            .getOrNull()
+            ?.records
+            .orEmpty()
 }

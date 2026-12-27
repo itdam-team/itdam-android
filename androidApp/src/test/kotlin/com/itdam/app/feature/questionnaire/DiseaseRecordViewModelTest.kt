@@ -10,6 +10,7 @@ import com.itdam.app.domain.model.DiseaseRecord
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.TreatmentStatus
 import com.itdam.app.domain.repository.QuestionnaireRepository
+import com.itdam.app.domain.rule.QuestionnaireLimits
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -102,6 +103,20 @@ class DiseaseRecordViewModelTest {
             viewModel.save()
 
             assertTrue(viewModel.uiState.value.isSaving)
+        }
+
+    @Test
+    fun hospitalName_isLimited() =
+        runTest {
+            val viewModel = changedViewModel()
+
+            viewModel.changeHospitalName(DISEASE_NAME, "가".repeat(QuestionnaireLimits.HOSPITAL_NAME_MAX_LENGTH + 1))
+
+            val hospitalName =
+                viewModel.uiState.value.records
+                    .single()
+                    .hospitalName
+            assertEquals(QuestionnaireLimits.HOSPITAL_NAME_MAX_LENGTH, hospitalName?.length)
         }
 
     private suspend fun changedViewModel(): DiseaseRecordViewModel {

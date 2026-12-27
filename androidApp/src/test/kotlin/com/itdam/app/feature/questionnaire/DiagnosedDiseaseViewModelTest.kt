@@ -1,6 +1,7 @@
 package com.itdam.app.feature.questionnaire
 
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationStore
@@ -8,6 +9,7 @@ import com.itdam.app.data.fake.FakeQuestionnaireRepository
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.repository.QuestionnaireRepository
+import com.itdam.app.domain.rule.QuestionnaireLimits
 import com.itdam.app.domain.rule.QuestionnaireStatusLoader
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -98,6 +100,81 @@ class DiagnosedDiseaseViewModelTest {
             viewModel.selectPresence(PresenceAnswer.YES)
             assertFalse(viewModel.requestLeave())
         }
+
+    @Test
+    fun open_showsPresetDiseasesThenCustomOnes() =
+        runTest {
+            val presets = questionnaire.getDiseaseNames().getOrNull().orEmpty()
+            questionnaire.saveDiagnosedDiseases(PresenceAnswer.YES, listOf(DISEASE_NAME, "가상병"))
+
+            val state = openedViewModel().uiState.value
+
+            assertEquals(presets + "가상병", state.diseaseOptions)
+            assertEquals(setOf(DISEASE_NAME, "가상병"), state.answer.selectedDiseases)
+        }
+
+    @Test
+    fun diseaseNamesFailure_showsRetryAndRecovers() {
+        var fails = true
+        val flaky =
+            object : QuestionnaireRepository by questionnaire {
+                override suspend fun getDiseaseNames(): ApiResult<List<String>> =
+                    if (fails) ApiResult.NetworkError(IllegalStateException()) else questionnaire.getDiseaseNames()
+            }
+        val viewModel =
+            DiagnosedDiseaseViewModel(flaky, QuestionnaireStatusLoader(questionnaire, FakeMedicationBundleRepository(store)))
+        viewModel.start()
+        assertEquals(LoadState.LoadFailed, viewModel.uiState.value.loadState)
+
+        fails = false
+        viewModel.load()
+        assertEquals(LoadState.Loaded, viewModel.uiState.value.loadState)
+    }
+
+    @Test
+    fun addingNameThatDiffersOnlyInSpaces_selectsExistingChip() {
+        val viewModel = openedViewModel()
+
+        viewModel.add("가상 병")
+        viewModel.add("가상병")
+        viewModel.add("고 혈압")
+
+        val answer = viewModel.uiState.value.answer
+        assertEquals(listOf("가상 병"), answer.customDiseases)
+        assertEquals(setOf("가상 병", DISEASE_NAME), answer.selectedDiseases)
+    }
+
+    @Test
+    fun newDiseaseName_isLimited() {
+        val viewModel = openedViewModel()
+        viewModel.openAddSheet()
+
+        viewModel.changeNewDiseaseName("가".repeat(QuestionnaireLimits.DISEASE_NAME_MAX_LENGTH + 1))
+
+        assertEquals(QuestionnaireLimits.DISEASE_NAME_MAX_LENGTH, viewModel.uiState.value.newDiseaseName.length)
+    }
+
+    @Test
+    fun skip_keepsDiseasesAlreadySaved() =
+        runTest {
+            questionnaire.saveDiagnosedDiseases(PresenceAnswer.YES, listOf(DISEASE_NAME))
+            val viewModel = openedViewModel()
+
+            viewModel.skip()
+
+            assertEquals(DiagnosedDiseaseEvent.Skipped(QuestionnaireItem.DRUG_REACTION), viewModel.events.first())
+            assertEquals(
+                setOf(DISEASE_NAME),
+                openedViewModel()
+                    .uiState.value.answer.selectedDiseases,
+            )
+        }
+
+    private fun DiagnosedDiseaseViewModel.add(name: String) {
+        openAddSheet()
+        changeNewDiseaseName(name)
+        addDisease()
+    }
 
     @Test
     fun leavingWhileSavingOrSkipping_isIgnoredUntilItFails() =
