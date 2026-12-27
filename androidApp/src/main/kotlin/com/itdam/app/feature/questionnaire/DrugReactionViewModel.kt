@@ -11,7 +11,7 @@ import com.itdam.app.domain.rule.QuestionnaireStatusLoader
 internal class DrugReactionViewModel(
     private val questionnaireRepository: QuestionnaireRepository,
     statusLoader: QuestionnaireStatusLoader,
-) : RecordAnswerViewModel<DrugReactionRecord>(QuestionnaireItem.DRUG_REACTION, questionnaireRepository, statusLoader) {
+) : RecordAnswerViewModel<DrugReactionRecord>(QuestionnaireItem.DRUG_REACTION, statusLoader) {
     override suspend fun loadAnswer(): ApiResult<RecordAnswer<DrugReactionRecord>> = questionnaireRepository.getDrugReactions()
 
     override suspend fun saveAnswer(answer: RecordAnswer<DrugReactionRecord>): ApiResult<RecordAnswer<DrugReactionRecord>> =

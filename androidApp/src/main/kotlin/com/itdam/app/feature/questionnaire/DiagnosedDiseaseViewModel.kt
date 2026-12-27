@@ -136,8 +136,12 @@ internal class DiagnosedDiseaseViewModel(
         if (state.isSaving || state.isLeaveDialogOpen) return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
+            val result =
+                statusLoader.skipAndFindLaterItem(QuestionnaireItem.DIAGNOSED_DISEASE) {
+                    questionnaireRepository.saveDiagnosedDiseases(PresenceAnswer.SKIPPED, emptyList())
+                }
             val event =
-                when (val result = questionnaireRepository.skipAndFindLaterItem(QuestionnaireItem.DIAGNOSED_DISEASE, statusLoader)) {
+                when (result) {
                     is ApiResult.Success -> DiagnosedDiseaseEvent.Skipped(result.data)
                     else -> DiagnosedDiseaseEvent.SaveFailed
                 }

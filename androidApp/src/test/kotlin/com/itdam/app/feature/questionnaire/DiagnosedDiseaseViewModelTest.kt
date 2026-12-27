@@ -49,8 +49,6 @@ class DiagnosedDiseaseViewModelTest {
                 presence: PresenceAnswer,
                 diseaseNames: List<String>,
             ): ApiResult<Unit> = response.await()
-
-            override suspend fun skipItem(item: QuestionnaireItem): ApiResult<Unit> = response.await()
         }
 
     private fun changedViewModel() =
@@ -70,7 +68,7 @@ class DiagnosedDiseaseViewModelTest {
     fun open_selectsYesUnlessNoIsSaved() =
         runTest {
             val unanswered = openedViewModel()
-            questionnaire.skipItem(QuestionnaireItem.DIAGNOSED_DISEASE)
+            questionnaire.skip(QuestionnaireItem.DIAGNOSED_DISEASE)
             val skipped = openedViewModel()
 
             listOf(unanswered, skipped).forEach { viewModel ->

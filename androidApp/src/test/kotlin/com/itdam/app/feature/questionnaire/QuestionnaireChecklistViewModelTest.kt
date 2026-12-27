@@ -55,7 +55,7 @@ class QuestionnaireChecklistViewModelTest {
     @Test
     fun afterSignup_hidesCurrentMedicationAndIgnoresItsStatus() =
         runTest {
-            (QuestionnaireItem.entries - QuestionnaireItem.CURRENT_MEDICATION).forEach { questionnaire.skipItem(it) }
+            (QuestionnaireItem.entries - QuestionnaireItem.CURRENT_MEDICATION).forEach { questionnaire.skip(it) }
 
             viewModel.load(isAfterSignup = true)
             assertEquals(QuestionnaireItem.entries - QuestionnaireItem.CURRENT_MEDICATION, loaded().items)

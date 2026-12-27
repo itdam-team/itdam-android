@@ -2,8 +2,6 @@ package com.itdam.app.data.fake
 
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
-import com.itdam.app.domain.model.DiseaseRecord
-import com.itdam.app.domain.model.DrugReactionRecord
 import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationTimeSlot
@@ -32,10 +30,9 @@ class FakeQuestionnaireRepositoryTest {
         }
 
     @Test
-    fun skip_marksItemSkippedAndClearsAnswer() =
+    fun skip_marksUnansweredItemSkipped() =
         runTest {
-            repository.saveDrugReactions(RecordAnswer(PresenceAnswer.YES, listOf(DrugReactionRecord(null, "가상 증상"))))
-            repository.skipItem(QuestionnaireItem.DRUG_REACTION)
+            repository.saveDrugReactions(RecordAnswer(PresenceAnswer.SKIPPED, emptyList()))
 
             assertEquals(QuestionnaireItemStatus.SKIPPED, statusOf(QuestionnaireItem.DRUG_REACTION))
             assertEquals(RecordAnswer(PresenceAnswer.SKIPPED, emptyList()), repository.getDrugReactions().getOrNull())
@@ -77,12 +74,9 @@ class FakeQuestionnaireRepositoryTest {
         }
 
     @Test
-    fun diagnosedDisease_withDiseases_completesOnlyAfterDiseaseRecords() =
+    fun diagnosedDisease_withDiseases_completesBeforeDiseaseRecords() =
         runTest {
             repository.saveDiagnosedDiseases(PresenceAnswer.YES, listOf("가상병 가"))
-            assertEquals(QuestionnaireItemStatus.UNANSWERED, statusOf(QuestionnaireItem.DIAGNOSED_DISEASE))
-
-            repository.saveDiseaseRecords(listOf(DiseaseRecord(diseaseName = "가상병 가")))
             assertEquals(QuestionnaireItemStatus.COMPLETED, statusOf(QuestionnaireItem.DIAGNOSED_DISEASE))
         }
 
@@ -110,12 +104,16 @@ class FakeQuestionnaireRepositoryTest {
         runTest {
             val bundles = FakeMedicationBundleRepository(store)
             val item = QuestionnaireItem.CURRENT_MEDICATION
-            // 미응답, 건너뜀, 없어요 어느 답이었든 있어요로 바뀜
+            // 미응답, 없어요, 건너뜀 어느 답이었든 있어요로 바뀜
             val changesBefore: List<suspend () -> Unit> =
                 listOf(
                     {},
-                    { repository.skipItem(item) },
                     { repository.saveCurrentMedicationAnswer(PresenceAnswer.NO) },
+                    {
+                        // [있어요]는 바로 건너뜀으로 바뀌지 않아 [없어요]를 거침
+                        repository.saveCurrentMedicationAnswer(PresenceAnswer.NO)
+                        repository.saveCurrentMedicationAnswer(PresenceAnswer.SKIPPED)
+                    },
                 )
 
             changesBefore.forEach { changeBefore ->
@@ -130,7 +128,7 @@ class FakeQuestionnaireRepositoryTest {
     @Test
     fun currentMedication_followsSavedAnswer() =
         runTest {
-            repository.skipItem(QuestionnaireItem.CURRENT_MEDICATION)
+            repository.saveCurrentMedicationAnswer(PresenceAnswer.SKIPPED)
             assertEquals(QuestionnaireItemStatus.SKIPPED, statusOf(QuestionnaireItem.CURRENT_MEDICATION))
 
             repository.saveCurrentMedicationAnswer(PresenceAnswer.NO)

@@ -7,7 +7,6 @@ import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
 import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.model.PresenceAnswer
-import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.rule.MedicationLimits
@@ -180,7 +179,7 @@ internal class CurrentMedicationViewModel(
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val event =
-                when (questionnaireRepository.skipItem(QuestionnaireItem.CURRENT_MEDICATION)) {
+                when (questionnaireRepository.saveCurrentMedicationAnswer(PresenceAnswer.SKIPPED)) {
                     is ApiResult.Success -> CurrentMedicationEvent.Skipped
                     else -> CurrentMedicationEvent.SaveFailed
                 }

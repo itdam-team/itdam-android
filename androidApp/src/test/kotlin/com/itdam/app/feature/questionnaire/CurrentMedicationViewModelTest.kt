@@ -94,7 +94,7 @@ class CurrentMedicationViewModelTest {
     fun open_withBundles_selectsYesWithoutAskingOnLeave() =
         runTest {
             val unanswered = viewModel()
-            questionnaire.skipItem(QuestionnaireItem.CURRENT_MEDICATION)
+            questionnaire.skip(QuestionnaireItem.CURRENT_MEDICATION)
             val skipped = viewModel()
 
             listOf(unanswered, skipped).forEach { viewModel ->
@@ -111,7 +111,7 @@ class CurrentMedicationViewModelTest {
         runTest {
             deleteAllBundles()
             val unanswered = viewModel()
-            questionnaire.skipItem(QuestionnaireItem.CURRENT_MEDICATION)
+            questionnaire.skip(QuestionnaireItem.CURRENT_MEDICATION)
             val skipped = viewModel()
             // 약을 모두 지워 [있어요] 답만 남은 경우
             questionnaire.saveCurrentMedicationAnswer(PresenceAnswer.YES)
@@ -376,17 +376,17 @@ class CurrentMedicationViewModelTest {
         }
 
     @Test
-    fun next_savesAnswer_andSkip_savesSkipped() =
+    fun skip_savesSkipped_andNext_savesAnswer() =
         runTest {
             val viewModel = viewModel()
-
-            viewModel.goNext()
-            assertEquals(CurrentMedicationEvent.Saved, viewModel.events.first())
-            assertEquals(PresenceAnswer.YES, savedAnswer())
 
             viewModel.skip()
             assertEquals(CurrentMedicationEvent.Skipped, viewModel.events.first())
             assertEquals(PresenceAnswer.SKIPPED, savedAnswer())
+
+            viewModel.goNext()
+            assertEquals(CurrentMedicationEvent.Saved, viewModel.events.first())
+            assertEquals(PresenceAnswer.YES, savedAnswer())
         }
 
     @Test
@@ -448,8 +448,6 @@ class CurrentMedicationViewModelTest {
             val slowRepository =
                 object : QuestionnaireRepository by questionnaire {
                     override suspend fun saveCurrentMedicationAnswer(presence: PresenceAnswer): ApiResult<Unit> = awaitCancellation()
-
-                    override suspend fun skipItem(item: QuestionnaireItem): ApiResult<Unit> = awaitCancellation()
                 }
             val viewModel = viewModel(questionnaireRepository = slowRepository)
             viewModel.selectPresence(PresenceAnswer.NO)

@@ -15,7 +15,7 @@ internal class HospitalizationViewModel(
     private val signupRepository: SignupRepository,
     private val timeProvider: TimeProvider,
     statusLoader: QuestionnaireStatusLoader,
-) : RecordAnswerViewModel<HospitalizationRecord>(QuestionnaireItem.SURGERY_HOSPITALIZATION, questionnaireRepository, statusLoader) {
+) : RecordAnswerViewModel<HospitalizationRecord>(QuestionnaireItem.SURGERY_HOSPITALIZATION, statusLoader) {
     override suspend fun loadAnswer(): ApiResult<RecordAnswer<HospitalizationRecord>> = questionnaireRepository.getHospitalizations()
 
     override suspend fun saveAnswer(answer: RecordAnswer<HospitalizationRecord>): ApiResult<RecordAnswer<HospitalizationRecord>> =

@@ -5,8 +5,10 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.SystemTimeProvider
 import com.itdam.app.domain.model.LoginProvider
+import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.model.QuestionnaireItemStatus
+import com.itdam.app.domain.model.RecordAnswer
 import com.itdam.app.domain.model.SignupStage
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -56,7 +58,7 @@ class SharedContainerTest {
         runTest {
             val container = container()
 
-            container.questionnaireRepository.skipItem(QuestionnaireItem.DRUG_REACTION)
+            container.questionnaireRepository.saveDrugReactions(RecordAnswer(PresenceAnswer.SKIPPED, emptyList()))
 
             val statuses =
                 container.questionnaireStatusLoader

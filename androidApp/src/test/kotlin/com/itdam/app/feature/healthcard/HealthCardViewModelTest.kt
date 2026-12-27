@@ -20,6 +20,7 @@ import com.itdam.app.domain.repository.HealthCardRepository
 import com.itdam.app.domain.repository.HealthCardSharingRepository
 import com.itdam.app.domain.rule.QuestionnaireStatusLoader
 import com.itdam.app.feature.questionnaire.LoadState
+import com.itdam.app.feature.questionnaire.skip
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -68,7 +69,7 @@ class HealthCardViewModelTest {
     fun load_showsCardAndFirstUnansweredItem() =
         runTest {
             questionnaire.saveDiagnosedDiseases(PresenceAnswer.NO, emptyList())
-            questionnaire.skipItem(QuestionnaireItem.DRUG_REACTION)
+            questionnaire.skip(QuestionnaireItem.DRUG_REACTION)
             val viewModel = viewModel()
 
             viewModel.load()
@@ -83,7 +84,7 @@ class HealthCardViewModelTest {
     @Test
     fun everyItemAnswered_hidesCompleteGuide() =
         runTest {
-            QuestionnaireItem.entries.forEach { questionnaire.skipItem(it) }
+            QuestionnaireItem.entries.forEach { questionnaire.skip(it) }
             val viewModel = viewModel()
 
             viewModel.load()

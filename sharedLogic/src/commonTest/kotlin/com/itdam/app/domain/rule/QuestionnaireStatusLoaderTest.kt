@@ -49,7 +49,7 @@ class QuestionnaireStatusLoaderTest {
             questionnaire.saveCurrentMedicationAnswer(PresenceAnswer.NO)
             assertEquals(QuestionnaireItemStatus.COMPLETED, currentMedicationStatus())
 
-            questionnaire.skipItem(QuestionnaireItem.CURRENT_MEDICATION)
+            questionnaire.saveCurrentMedicationAnswer(PresenceAnswer.SKIPPED)
             assertEquals(QuestionnaireItemStatus.SKIPPED, currentMedicationStatus())
         }
 

@@ -1,7 +1,6 @@
 package com.itdam.app.feature.questionnaire
 
 import com.itdam.app.core.result.ApiResult
-import com.itdam.app.core.result.map
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationStore
@@ -50,8 +49,6 @@ class RecordAnswerViewModelTest {
         object : QuestionnaireRepository by questionnaire {
             override suspend fun saveDrugReactions(answer: RecordAnswer<DrugReactionRecord>): ApiResult<RecordAnswer<DrugReactionRecord>> =
                 response.await()
-
-            override suspend fun skipItem(item: QuestionnaireItem): ApiResult<Unit> = response.await().map { }
         }
 
     // 01-07 ~ 01-10이 함께 쓰는 처리라 01-07로 확인
@@ -72,7 +69,7 @@ class RecordAnswerViewModelTest {
     fun open_selectsYesUnlessNoIsSaved() =
         runTest {
             val unanswered = openedViewModel()
-            questionnaire.skipItem(QuestionnaireItem.DRUG_REACTION)
+            questionnaire.skip(QuestionnaireItem.DRUG_REACTION)
             val skipped = openedViewModel()
 
             listOf(unanswered, skipped).forEach { viewModel ->

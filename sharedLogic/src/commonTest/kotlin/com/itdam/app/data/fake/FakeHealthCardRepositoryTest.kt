@@ -15,7 +15,6 @@ import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.PresenceAnswer
-import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.model.RecordAnswer
 import com.itdam.app.domain.model.RecordPeriod
 import com.itdam.app.domain.model.SignupStage
@@ -54,7 +53,7 @@ class FakeHealthCardRepositoryTest {
     fun noAndSkipped_areDistinguished() =
         runTest {
             questionnaire.saveDiagnosedDiseases(PresenceAnswer.NO, emptyList())
-            questionnaire.skipItem(QuestionnaireItem.DRUG_REACTION)
+            questionnaire.saveDrugReactions(RecordAnswer(PresenceAnswer.SKIPPED, emptyList()))
 
             assertEquals(HealthCardEntryState.NONE, card().diseases.state)
             assertEquals(HealthCardEntryState.NOT_ENTERED, card().drugReactions.state)

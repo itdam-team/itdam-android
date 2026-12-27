@@ -7,7 +7,6 @@ import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.model.RecordAnswer
 import com.itdam.app.domain.model.RecordPeriod
-import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.rule.QuestionnaireStatusLoader
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -24,7 +23,6 @@ import kotlinx.coroutines.launch
  */
 internal abstract class RecordAnswerViewModel<T>(
     private val item: QuestionnaireItem,
-    private val questionnaireRepository: QuestionnaireRepository,
     private val statusLoader: QuestionnaireStatusLoader,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(RecordAnswerUiState())
@@ -211,14 +209,15 @@ internal abstract class RecordAnswerViewModel<T>(
         }
     }
 
-    /** [건너뛰기], 건너뜀으로 저장하고 뒤 번호의 미응답 항목을 찾음, 확인 팝업이 열려 있으면 저장하지 않음 */
+    /** [건너뛰기], 이 화면의 답을 건너뜀으로 저장하고 뒤 번호의 미응답 항목을 찾음, 확인 팝업이 열려 있으면 저장하지 않음 */
     fun skip() {
         val state = mutableUiState.value
         if (state.isSaving || state.isAnyDialogOpen) return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
+            val result = statusLoader.skipAndFindLaterItem(item) { saveAnswer(RecordAnswer(PresenceAnswer.SKIPPED, emptyList())) }
             val event =
-                when (val result = questionnaireRepository.skipAndFindLaterItem(item, statusLoader)) {
+                when (result) {
                     is ApiResult.Success -> RecordAnswerEvent.Skipped(result.data)
                     else -> RecordAnswerEvent.SaveFailed
                 }
