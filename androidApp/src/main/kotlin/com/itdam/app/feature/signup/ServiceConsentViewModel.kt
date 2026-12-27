@@ -46,7 +46,7 @@ internal class ServiceConsentViewModel(
 
     /** 동의 줄 하나의 체크를 바꿈 */
     fun toggleTerm(term: ConsentTerm) {
-        mutableUiState.update { state ->
+        updateAgreement { state ->
             val agreed = if (term in state.agreedTerms) state.agreedTerms - term else state.agreedTerms + term
             state.copy(agreedTerms = agreed)
         }
@@ -54,7 +54,7 @@ internal class ServiceConsentViewModel(
 
     /** [전체 동의하기], 모두 체크돼 있으면 모두 풀고 아니면 모두 체크 */
     fun toggleAll() {
-        mutableUiState.update { state ->
+        updateAgreement { state ->
             state.copy(agreedTerms = if (state.isAllAgreed) emptySet() else ConsentTerm.entries.toSet())
         }
     }
@@ -76,6 +76,11 @@ internal class ServiceConsentViewModel(
             }
             eventChannel.send(event)
         }
+    }
+
+    // 화면의 체크와 서버에 저장된 동의가 달라지지 않도록, 저장이 끝날 때까지 체크를 바꾸지 않음
+    private fun updateAgreement(change: (ServiceConsentUiState) -> ServiceConsentUiState) {
+        mutableUiState.update { state -> if (state.isSaving) state else change(state) }
     }
 
     private suspend fun save(consent: ServiceConsent): ServiceConsentEvent {
