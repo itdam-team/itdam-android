@@ -5,6 +5,7 @@ import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.di.initKoin
 import com.itdam.app.di.appModule
 import com.itdam.app.platform.CurrentActivityHolder
+import com.kakao.sdk.common.KakaoSdk
 import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 
@@ -28,5 +29,11 @@ internal class ItdamApplication : Application() {
 
         // 첫 화면이 열리기 전에 등록해야 계정 인증 창을 띄울 화면을 알 수 있음
         registerActivityLifecycleCallbacks(get<CurrentActivityHolder>())
+
+        // 앱 키를 적지 않은 debug 앱은 카카오 로그인만 쓸 수 없음
+        if (BuildConfig.KAKAO_NATIVE_APP_KEY.isNotEmpty()) {
+            // SDK 로그에는 토큰이 담길 수 있어 debug 빌드에서도 끔
+            KakaoSdk.init(context = this, appKey = BuildConfig.KAKAO_NATIVE_APP_KEY, loggingEnabled = false)
+        }
     }
 }

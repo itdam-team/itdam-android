@@ -5,6 +5,9 @@ import com.itdam.app.domain.model.LoginProvider
 /** 카카오 · Google 인증을 거쳐 서버 로그인에 넘길 토큰을 받음 */
 internal interface SocialTokenProvider {
     suspend fun requestToken(provider: LoginProvider): SocialTokenResult
+
+    /** 서버 로그인에 쓰고 나서 휴대폰에 남은 [provider]의 토큰을 삭제 */
+    fun discardToken(provider: LoginProvider)
 }
 
 /** 카카오 · Google 인증 결과 */
@@ -30,6 +33,8 @@ internal sealed interface SocialTokenResult {
 internal class FakeSocialTokenProvider : SocialTokenProvider {
     override suspend fun requestToken(provider: LoginProvider): SocialTokenResult = SocialTokenResult.Success(FAKE_TOKEN)
 
+    override fun discardToken(provider: LoginProvider) = Unit
+
     private companion object {
         const val FAKE_TOKEN = "fake-social-token"
     }
@@ -38,15 +43,20 @@ internal class FakeSocialTokenProvider : SocialTokenProvider {
 /** 서버 저장소를 쓸 때 사용, 고른 계정의 인증 창을 열어 토큰을 받음 */
 internal class SdkSocialTokenProvider(
     private val googleTokenClient: GoogleTokenClient,
+    private val kakaoTokenClient: KakaoTokenClient,
 ) : SocialTokenProvider {
     override suspend fun requestToken(provider: LoginProvider): SocialTokenResult =
         when (provider) {
             LoginProvider.GOOGLE -> googleTokenClient.requestToken()
 
-            // 임시 - 카카오 로그인 SDK 연동하면 교체
-            LoginProvider.KAKAO -> SocialTokenResult.Failed
+            LoginProvider.KAKAO -> kakaoTokenClient.requestToken()
 
             // 안드로이드 화면에는 Apple 버튼이 없음
             LoginProvider.APPLE -> SocialTokenResult.Failed
         }
+
+    override fun discardToken(provider: LoginProvider) {
+        // 휴대폰에 토큰을 남기는 것은 카카오 SDK뿐
+        if (provider == LoginProvider.KAKAO) kakaoTokenClient.discardToken()
+    }
 }

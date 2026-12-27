@@ -150,12 +150,14 @@ android {
             applicationIdSuffix = ".debug"
             buildConfigField("boolean", "USE_MOCK", debugUseMock.toString())
             buildConfigField("String", "KAKAO_NATIVE_APP_KEY", "\"${loginProperty(debugKakaoAppKeyPropertyKey)}\"")
+            manifestPlaceholders["kakaoNativeAppKey"] = loginProperty(debugKakaoAppKeyPropertyKey)
         }
         release {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             buildConfigField("boolean", "USE_MOCK", "false")
             buildConfigField("String", "KAKAO_NATIVE_APP_KEY", "\"${loginProperty(releaseKakaoAppKeyPropertyKey)}\"")
+            manifestPlaceholders["kakaoNativeAppKey"] = loginProperty(releaseKakaoAppKeyPropertyKey)
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

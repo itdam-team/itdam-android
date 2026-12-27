@@ -61,9 +61,14 @@ internal class LoginViewModel(
         provider: LoginProvider,
         token: String,
     ): LoginEvent =
-        when (val result = authRepository.login(provider, token)) {
-            is ApiResult.Success -> LoginEvent.LoggedIn(result.data)
-            is ApiResult.NetworkError -> LoginEvent.NoConnection
-            is ApiResult.ServerError, is ApiResult.UnknownError -> LoginEvent.LoginFailed
+        try {
+            when (val result = authRepository.login(provider, token)) {
+                is ApiResult.Success -> LoginEvent.LoggedIn(result.data)
+                is ApiResult.NetworkError -> LoginEvent.NoConnection
+                is ApiResult.ServerError, is ApiResult.UnknownError -> LoginEvent.LoginFailed
+            }
+        } finally {
+            // 서버 로그인에 한 번만 쓰므로 성공하든 실패하든, 기다리다 화면을 떠나든 남기지 않음
+            socialTokenProvider.discardToken(provider)
         }
 }

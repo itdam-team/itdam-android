@@ -36,6 +36,7 @@ import com.itdam.app.feature.visit.VisitSummaryViewModel
 import com.itdam.app.platform.CurrentActivityHolder
 import com.itdam.app.platform.FakeSocialTokenProvider
 import com.itdam.app.platform.GoogleTokenClient
+import com.itdam.app.platform.KakaoTokenClient
 import com.itdam.app.platform.NetworkStatus
 import com.itdam.app.platform.SdkSocialTokenProvider
 import com.itdam.app.platform.SocialTokenProvider
@@ -51,8 +52,13 @@ internal val appModule: Module =
         single { CurrentActivityHolder() }
         single { NetworkStatus(context = androidContext()) }
         single { GoogleTokenClient(webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID, activityHolder = get(), networkStatus = get()) }
+        single { KakaoTokenClient(isKakaoReady = BuildConfig.KAKAO_NATIVE_APP_KEY.isNotEmpty(), activityHolder = get()) }
         single<SocialTokenProvider> {
-            if (get<AppConfig>().useMock) FakeSocialTokenProvider() else SdkSocialTokenProvider(googleTokenClient = get())
+            if (get<AppConfig>().useMock) {
+                FakeSocialTokenProvider()
+            } else {
+                SdkSocialTokenProvider(googleTokenClient = get(), kakaoTokenClient = get())
+            }
         }
 
         viewModelOf(::LoginViewModel)
