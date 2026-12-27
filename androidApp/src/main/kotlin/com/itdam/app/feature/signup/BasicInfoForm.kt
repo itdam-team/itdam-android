@@ -21,6 +21,7 @@ import com.itdam.app.domain.model.AboBloodType
 import com.itdam.app.domain.model.BasicInfo
 import com.itdam.app.domain.model.Gender
 import com.itdam.app.domain.model.RhType
+import com.itdam.app.domain.rule.BasicInfoLimits
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 
@@ -37,6 +38,9 @@ internal data class BasicInfoForm(
         if (name.isBlank() || birthDate == null || gender == null) return null
         return BasicInfo(name = name.trim(), birthDate = birthDate, gender = gender, aboBloodType = aboBloodType, rhType = rhType)
     }
+
+    /** 이름 칸, 최대 글자 수를 넘는 글자는 넣지 않음 */
+    fun withName(name: String): BasicInfoForm = copy(name = name.take(BasicInfoLimits.NAME_MAX_LENGTH))
 
     /** ABO 칩, 고른 칩을 다시 누르면 풀림 */
     fun withToggledAboBloodType(type: AboBloodType): BasicInfoForm = copy(aboBloodType = if (aboBloodType == type) null else type)
@@ -69,7 +73,7 @@ internal fun BasicInfoFields(
         )
         ItdamTextField(
             value = form.name,
-            onValueChange = { name -> onChange { it.copy(name = name) } },
+            onValueChange = { name -> onChange { it.withName(name) } },
             label = NAME_LABEL,
             placeholder = NAME_PLACEHOLDER,
             modifier = Modifier.fillMaxWidth(),
