@@ -56,7 +56,7 @@ class WithdrawalTest {
             .size
 
     private suspend fun signUpAndWriteRecords() {
-        auth.login(LoginProvider.KAKAO)
+        auth.login(LoginProvider.KAKAO, "social-token")
         signup.saveBasicInfo(basicInfo)
         questionnaire.saveDrugReactions(RecordAnswer(PresenceAnswer.YES, listOf(DrugReactionRecord("가상약X정", "가상 증상"))))
         medications.deleteBundle(bundles().first().id)
@@ -79,7 +79,7 @@ class WithdrawalTest {
             auth.logout()
             assertEquals(ApiResult.Success(SignupStage.NOT_LOGGED_IN), auth.currentStage())
 
-            assertEquals(ApiResult.Success(SignupStage.COMPLETED), auth.login(LoginProvider.KAKAO))
+            assertEquals(ApiResult.Success(SignupStage.COMPLETED), auth.login(LoginProvider.KAKAO, "social-token"))
             assertEquals(basicInfo, signup.getBasicInfo().getOrNull())
             assertEquals(PresenceAnswer.YES, questionnaire.getDrugReactions().getOrNull()?.presence)
         }
@@ -94,7 +94,7 @@ class WithdrawalTest {
             auth.withdraw()
 
             assertEquals(ApiResult.Success(SignupStage.NOT_LOGGED_IN), auth.currentStage())
-            assertEquals(ApiResult.Success(SignupStage.CONSENT_PENDING), auth.login(LoginProvider.KAKAO))
+            assertEquals(ApiResult.Success(SignupStage.CONSENT_PENDING), auth.login(LoginProvider.KAKAO, "social-token"))
             assertNull(signup.getBasicInfo().getOrNull())
             assertEquals(PresenceAnswer.UNANSWERED, questionnaire.getDrugReactions().getOrNull()?.presence)
             assertEquals(initialBundles, bundles())

@@ -1,5 +1,6 @@
 package com.itdam.app.di
 
+import com.itdam.app.core.config.AppConfig
 import com.itdam.app.feature.healthcard.HealthCardSharingViewModel
 import com.itdam.app.feature.healthcard.HealthCardViewModel
 import com.itdam.app.feature.home.HomeViewModel
@@ -31,6 +32,9 @@ import com.itdam.app.feature.visit.VisitScheduleDoneViewModel
 import com.itdam.app.feature.visit.VisitScheduleInputViewModel
 import com.itdam.app.feature.visit.VisitSelectViewModel
 import com.itdam.app.feature.visit.VisitSummaryViewModel
+import com.itdam.app.platform.FakeSocialTokenProvider
+import com.itdam.app.platform.SocialTokenProvider
+import com.itdam.app.platform.UnavailableSocialTokenProvider
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -39,6 +43,8 @@ import org.koin.dsl.module
 /** androidApp 쪽 등록 목록, 화면이 생기면 ViewModel과 저장소를 여기에 등록 */
 internal val appModule: Module =
     module {
+        single<SocialTokenProvider> { if (get<AppConfig>().useMock) FakeSocialTokenProvider() else UnavailableSocialTokenProvider() }
+
         viewModelOf(::LoginViewModel)
         viewModelOf(::ServiceConsentViewModel)
         viewModelOf(::BasicInfoViewModel)

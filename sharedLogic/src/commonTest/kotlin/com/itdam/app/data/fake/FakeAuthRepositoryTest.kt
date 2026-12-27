@@ -16,7 +16,7 @@ class FakeAuthRepositoryTest {
         runTest {
             assertEquals(ApiResult.Success(SignupStage.NOT_LOGGED_IN), auth.currentStage())
 
-            assertEquals(ApiResult.Success(SignupStage.CONSENT_PENDING), auth.login(LoginProvider.APPLE))
+            assertEquals(ApiResult.Success(SignupStage.CONSENT_PENDING), auth.login(LoginProvider.APPLE, "social-token"))
             assertEquals(ApiResult.Success(SignupStage.CONSENT_PENDING), auth.currentStage())
         }
 
@@ -29,7 +29,7 @@ class FakeAuthRepositoryTest {
                 auth.logout()
                 assertEquals(ApiResult.Success(SignupStage.NOT_LOGGED_IN), auth.currentStage())
 
-                assertEquals(ApiResult.Success(SignupStage.BASIC_INFO_PENDING), auth.login(provider), "$provider")
+                assertEquals(ApiResult.Success(SignupStage.BASIC_INFO_PENDING), auth.login(provider, "social-token"), "$provider")
             }
         }
 }

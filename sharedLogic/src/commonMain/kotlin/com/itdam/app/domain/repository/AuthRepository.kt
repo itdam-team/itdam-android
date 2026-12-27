@@ -9,8 +9,15 @@ public interface AuthRepository {
     /** 앱을 열 때 지금 가입 단계 조회, 로그인 전이면 [SignupStage.NOT_LOGGED_IN] */
     public suspend fun currentStage(): ApiResult<SignupStage>
 
-    /** 계정 인증이 끝난 뒤 로그인 처리, 그 계정의 가입 단계를 돌려줌 */
-    public suspend fun login(provider: LoginProvider): ApiResult<SignupStage>
+    /**
+     * 계정 인증이 끝난 뒤 로그인 처리, 그 계정의 가입 단계를 돌려줌
+     *
+     * @param providerToken 인증을 마치고 받은 토큰, Google은 ID 토큰이고 카카오는 액세스 토큰
+     */
+    public suspend fun login(
+        provider: LoginProvider,
+        providerToken: String,
+    ): ApiResult<SignupStage>
 
     /** 06-02 [로그아웃], 이 기기의 로그인만 풀고 계정의 기록은 그대로 둠 */
     public suspend fun logout(): ApiResult<Unit>
