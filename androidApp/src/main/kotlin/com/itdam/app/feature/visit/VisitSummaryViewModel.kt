@@ -13,6 +13,7 @@ import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitSummaryLimits
 import com.itdam.app.domain.rule.asksToEndVisit
 import com.itdam.app.domain.rule.isSelectableVisitDate
+import com.itdam.app.domain.rule.limitedInput
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -72,7 +73,7 @@ internal class VisitSummaryViewModel(
 
     /** 들은 설명 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeHeardExplanation(text: String) {
-        updateInput { it.copy(heardExplanation = text.take(VisitSummaryLimits.HEARD_EXPLANATION_MAX_LENGTH)) }
+        updateInput { it.copy(heardExplanation = limitedInput(it.heardExplanation, text, VisitSummaryLimits.HEARD_EXPLANATION_MAX_LENGTH)) }
     }
 
     /** "약이 바뀌었나요?" 칩, 고른 칩을 다시 누르면 풀림 */
@@ -114,7 +115,11 @@ internal class VisitSummaryViewModel(
 
     /** 검사 · 준비사항 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeNextVisitPrepNote(text: String) {
-        updateInput { it.copy(nextVisitPrepNote = text.take(VisitSummaryLimits.NEXT_VISIT_PREP_NOTE_MAX_LENGTH)) }
+        updateInput {
+            it.copy(
+                nextVisitPrepNote = limitedInput(it.nextVisitPrepNote, text, VisitSummaryLimits.NEXT_VISIT_PREP_NOTE_MAX_LENGTH),
+            )
+        }
     }
 
     /**

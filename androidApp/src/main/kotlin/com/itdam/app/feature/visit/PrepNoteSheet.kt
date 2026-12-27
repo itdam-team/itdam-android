@@ -19,6 +19,7 @@ import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.rule.VisitScheduleLimits
+import com.itdam.app.domain.rule.limitedInput
 
 /**
  * 03-02 준비할 것을 적는 시트 (High fi 준비사항 메모 시트)
@@ -50,7 +51,7 @@ private fun PrepNoteContent(
     ) {
         ItdamTextField(
             value = draft,
-            onValueChange = { draft = it.take(VisitScheduleLimits.PREP_NOTE_MAX_LENGTH) },
+            onValueChange = { draft = limitedInput(draft, it, VisitScheduleLimits.PREP_NOTE_MAX_LENGTH) },
             placeholder = PLACEHOLDER,
             singleLine = false,
             modifier = Modifier.fillMaxWidth(),

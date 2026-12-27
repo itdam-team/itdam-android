@@ -7,6 +7,7 @@ import com.itdam.app.domain.model.VisitMemo
 import com.itdam.app.domain.model.VisitMemoNote
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitMemoLimits
+import com.itdam.app.domain.rule.limitedInput
 import com.itdam.app.domain.rule.removesMemoItemRow
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -67,11 +68,26 @@ internal class CheatSheetViewModel(
         target: MemoItemTarget,
         text: String,
     ) {
-        val limited = text.filterNot { it == LINE_BREAK }.take(VisitMemoLimits.ITEM_MAX_LENGTH)
+        val singleLine = text.filterNot { it == LINE_BREAK }
         updateInput { state ->
             when (target.section) {
-                MemoSection.QUESTION -> state.copy(questions = state.questions.replaced(target.index) { limited })
-                MemoSection.NOTE -> state.copy(notes = state.notes.replaced(target.index) { it.copy(text = limited) })
+                MemoSection.QUESTION -> {
+                    state.copy(
+                        questions =
+                            state.questions.replaced(target.index) {
+                                limitedInput(it, singleLine, VisitMemoLimits.ITEM_MAX_LENGTH)
+                            },
+                    )
+                }
+
+                MemoSection.NOTE -> {
+                    state.copy(
+                        notes =
+                            state.notes.replaced(target.index) {
+                                it.copy(text = limitedInput(it.text, singleLine, VisitMemoLimits.ITEM_MAX_LENGTH))
+                            },
+                    )
+                }
             }
         }
     }

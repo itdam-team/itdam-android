@@ -10,6 +10,7 @@ import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitScheduleLimits
 import com.itdam.app.domain.rule.isSelectableVisitDate
+import com.itdam.app.domain.rule.limitedInput
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,7 +62,7 @@ internal class VisitScheduleInputViewModel(
 
     /** 병원 또는 진료과 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeHospitalText(text: String) {
-        updateInput { it.copy(hospitalText = text.take(VisitScheduleLimits.HOSPITAL_TEXT_MAX_LENGTH)) }
+        updateInput { it.copy(hospitalText = limitedInput(it.hospitalText, text, VisitScheduleLimits.HOSPITAL_TEXT_MAX_LENGTH)) }
     }
 
     /** 방문일 칸을 눌러 달력을 엶 */
@@ -101,7 +102,7 @@ internal class VisitScheduleInputViewModel(
     /** 그 밖의 진료일 때 병명 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeCustomDiseaseName(name: String) {
         updateInput {
-            it.copy(customDiseaseName = name.take(VisitScheduleLimits.CUSTOM_DISEASE_NAME_MAX_LENGTH))
+            it.copy(customDiseaseName = limitedInput(it.customDiseaseName, name, VisitScheduleLimits.CUSTOM_DISEASE_NAME_MAX_LENGTH))
         }
     }
 

@@ -10,6 +10,7 @@ import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.rule.MedicationLimits
+import com.itdam.app.domain.rule.limitedInput
 import com.itdam.app.feature.medication.CapturedEnvelope
 import com.itdam.app.feature.medication.MedicationRegisterHost
 import kotlinx.coroutines.Job
@@ -110,7 +111,7 @@ internal class CurrentMedicationViewModel(
     /** 묶음 이름 칸 입력, 최대 글자 수를 넘는 글자는 받지 않고 저장 중에는 바꾸지 않음 */
     fun changeBundleName(name: String) {
         if (mutableUiState.value.isSaving) return
-        mutableUiState.update { it.copy(bundleName = name.take(MedicationLimits.BUNDLE_NAME_MAX_LENGTH)) }
+        mutableUiState.update { it.copy(bundleName = limitedInput(it.bundleName, name, MedicationLimits.BUNDLE_NAME_MAX_LENGTH)) }
     }
 
     override fun holdEnvelope(envelope: CapturedEnvelope) {

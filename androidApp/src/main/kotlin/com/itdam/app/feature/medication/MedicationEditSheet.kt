@@ -49,6 +49,7 @@ import com.itdam.app.domain.model.MedicationTiming
 import com.itdam.app.domain.rule.MedicationDraft
 import com.itdam.app.domain.rule.MedicationLimits
 import com.itdam.app.domain.rule.isValidMedicationDays
+import com.itdam.app.domain.rule.limitedInput
 import com.itdam.app.feature.home.monthDayText
 import kotlinx.datetime.LocalDate
 
@@ -121,7 +122,7 @@ private fun ColumnScope.MedicationEditContent(
         if (draft.isUnread(MedicationField.NAME)) SectionLabel(text = NAME_LABEL, needsCheck = true)
         ItdamTextField(
             value = draft.name,
-            onValueChange = { onDraftChange(draft.copy(name = it.take(MedicationLimits.NAME_MAX_LENGTH))) },
+            onValueChange = { onDraftChange(draft.copy(name = limitedInput(draft.name, it, MedicationLimits.NAME_MAX_LENGTH))) },
             placeholder = NAME_LABEL,
             spokenLabel = NAME_LABEL,
             modifier = Modifier.fillMaxWidth(),
@@ -130,7 +131,7 @@ private fun ColumnScope.MedicationEditContent(
             SectionLabel(text = DOSE_LABEL, needsCheck = draft.isUnread(MedicationField.DOSE))
             ItdamTextField(
                 value = draft.dose,
-                onValueChange = { onDraftChange(draft.copy(dose = it.take(MedicationLimits.DOSE_MAX_LENGTH))) },
+                onValueChange = { onDraftChange(draft.copy(dose = limitedInput(draft.dose, it, MedicationLimits.DOSE_MAX_LENGTH))) },
                 placeholder = DOSE_PLACEHOLDER,
                 spokenLabel = DOSE_LABEL,
                 modifier = Modifier.fillMaxWidth(),
@@ -210,8 +211,8 @@ private fun DaysSection(
         SectionLabel(text = DAYS_LABEL, needsCheck = draft.isUnread(MedicationField.DAYS))
         Spacer(modifier = Modifier.height(ItdamTheme.spacing.sm))
         ItdamTextField(
-            value = draft.days?.toString().orEmpty(),
-            onValueChange = { text -> onDraftChange(draft.copy(days = text.toDaysOrNull())) },
+            value = draft.days.toFieldText(),
+            onValueChange = { text -> onDraftChange(draft.copy(days = daysInput(previous = draft.days, text = text))) },
             spokenLabel = DAYS_LABEL,
             placeholder = DAYS_PLACEHOLDER,
             enabled = draft.isDaysEnabled,
@@ -284,7 +285,7 @@ private fun CautionSection(
         }
         ItdamTextField(
             value = draft.caution,
-            onValueChange = { onDraftChange(draft.copy(caution = it.take(MedicationLimits.CAUTION_MAX_LENGTH))) },
+            onValueChange = { onDraftChange(draft.copy(caution = limitedInput(draft.caution, it, MedicationLimits.CAUTION_MAX_LENGTH))) },
             placeholder = CAUTION_PLACEHOLDER,
             spokenLabel = CAUTION_LABEL,
             singleLine = false,
@@ -318,7 +319,12 @@ private fun ConfirmButtons(
 }
 
 // 숫자만 남기고 가장 큰 투약일수의 자릿수까지만 받음
-private fun String.toDaysOrNull(): Int? = filter { it.isDigit() }.take(DAYS_MAX_DIGITS).toIntOrNull()
+private fun daysInput(
+    previous: Int?,
+    text: String,
+): Int? = limitedInput(previous.toFieldText(), text.filter { it.isDigit() }, DAYS_MAX_DIGITS).toIntOrNull()
+
+private fun Int?.toFieldText(): String = this?.toString().orEmpty()
 
 // High fi 용법 칩 순서
 private val timingOptions =
