@@ -2,11 +2,13 @@ package com.itdam.app.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.itdam.app.BuildConfig
+import com.itdam.app.core.auth.SessionExpirationNotifier
 import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.data.fake.FakeEnvelopeReadRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
@@ -15,10 +17,16 @@ import org.koin.compose.koinInject
 /** debug 가입 단계 화면은 mock 저장소의 가짜 계정을 바꾸므로 debug 빌드이면서 mock 저장소일 때만 사용 */
 private val showsDebugSignupStage: Boolean = BuildConfig.DEBUG && BuildConfig.USE_MOCK
 
-/** 앱 전체의 화면 이동, 시작 화면에서 가입 단계를 확인해 첫 화면으로 이동 */
+/** 앱 전체의 화면 이동, 시작 화면에서 가입 단계를 확인해 첫 화면으로 이동하고 로그인이 풀리면 01-01로 이동 */
 @Composable
-internal fun ItdamNavHost(modifier: Modifier = Modifier) {
+internal fun ItdamNavHost(
+    modifier: Modifier = Modifier,
+    sessionExpirationNotifier: SessionExpirationNotifier = koinInject(),
+) {
     val navController = rememberNavController()
+    LaunchedEffect(navController, sessionExpirationNotifier) {
+        sessionExpirationNotifier.events.collect { navController.navigateToExpiredLogin() }
+    }
     val openDebugSignupStage: (() -> Unit)? =
         if (showsDebugSignupStage) {
             { navController.navigateOrReturn(DebugSignupStageRoute) }

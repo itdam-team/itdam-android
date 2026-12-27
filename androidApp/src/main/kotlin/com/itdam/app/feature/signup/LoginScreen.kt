@@ -54,11 +54,16 @@ import com.itdam.app.domain.model.SignupStage
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
-/** 01-01 로그인, 카카오 · Google 계정으로 시작하고 가입 단계에 맞는 화면으로 이동 */
+/**
+ * 01-01 로그인, 카카오 · Google 계정으로 시작하고 가입 단계에 맞는 화면으로 이동
+ * [isLoginExpired]면 앱을 쓰는 중에 로그인이 풀려 온 것이라 토스트로 한 번 안내
+ */
 @Composable
 internal fun LoginScreen(
     onLoggedIn: (SignupStage) -> Unit,
     modifier: Modifier = Modifier,
+    isLoginExpired: Boolean = false,
+    onLoginExpiredShown: () -> Unit = {},
     viewModel: LoginViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -73,6 +78,13 @@ internal fun LoginScreen(
                 LoginEvent.NoConnection -> scope.launch { toastHostState.showToast(NO_CONNECTION_TOAST) }
             }
         }
+    }
+
+    LaunchedEffect(isLoginExpired) {
+        if (!isLoginExpired) return@LaunchedEffect
+        // 알린 것으로 바꾸면 이 효과가 멈추므로 토스트는 따로 띄움
+        scope.launch { toastHostState.showToast(LOGIN_EXPIRED_TOAST) }
+        onLoginExpiredShown()
     }
 
     LoginScreen(
@@ -278,6 +290,9 @@ private const val LOGIN_FAILED_TOAST = "로그인하지 못했어요. 다시 시
 
 // 임시 - 문구 확정되면 교체, 화면정의서 01-01의 예시 문구
 private const val NO_CONNECTION_TOAST = "인터넷 연결을 확인해 주세요"
+
+// 임시 - 문구 확정되면 교체
+private const val LOGIN_EXPIRED_TOAST = "로그인이 풀렸어요. 다시 로그인해 주세요"
 
 private const val LARGE_FONT_SCALE = 2f
 

@@ -50,6 +50,20 @@ internal fun NavController.navigateAfterLogin(stage: SignupStage) {
 }
 
 /**
+ * 앱을 쓰는 중에 로그인이 풀리면 쌓인 화면을 모두 지우고 01-01로 이동해 안내
+ * 시작 화면은 가입 단계 조회로 직접 01-01에 보내고, 이미 01-01이면 갈 곳이 없으므로 그대로 둠
+ */
+internal fun NavController.navigateToExpiredLogin() {
+    val destination = currentDestination ?: return
+    if (destination.hasRoute<StartRoute>() || destination.hasRoute<LoginRoute>()) return
+    navigateClearingAll(LoginRoute)
+    currentBackStackEntry?.savedStateHandle?.set(LOGIN_EXPIRED_KEY, true)
+}
+
+/** [navigateToExpiredLogin]이 01-01에 남기는 값, 로그인이 풀렸다는 안내를 보여 줄지 여부 */
+internal const val LOGIN_EXPIRED_KEY = "loginExpired"
+
+/**
  * [entry] 화면을 닫고 들어온 화면으로 돌아감
  * 화면이 넘어가는 동안에도 떠나는 화면의 버튼이 눌리므로, [entry]가 이미 맨 위가 아니면 앞 화면까지 닫히지 않게 무시
  */

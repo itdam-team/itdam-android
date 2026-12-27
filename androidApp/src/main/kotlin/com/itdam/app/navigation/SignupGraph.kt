@@ -1,5 +1,7 @@
 package com.itdam.app.navigation
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -21,8 +23,13 @@ import com.itdam.app.feature.signup.ServiceConsentScreen
 
 /** 01 가입 · 문진 묶음의 화면 이동 */
 internal fun NavGraphBuilder.signupGraph(navController: NavController) {
-    composable<LoginRoute> {
-        LoginScreen(onLoggedIn = navController::navigateAfterLogin)
+    composable<LoginRoute> { entry ->
+        val isLoginExpired by entry.savedStateHandle.getStateFlow(LOGIN_EXPIRED_KEY, false).collectAsState()
+        LoginScreen(
+            onLoggedIn = navController::navigateAfterLogin,
+            isLoginExpired = isLoginExpired,
+            onLoginExpiredShown = { entry.savedStateHandle[LOGIN_EXPIRED_KEY] = false },
+        )
     }
     composable<ServiceConsentRoute> {
         ServiceConsentScreen(
