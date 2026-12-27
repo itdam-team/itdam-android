@@ -71,6 +71,24 @@ class CheatSheetViewModelTest {
             .status
 
     @Test
+    fun insertingIntoFullItem_keepsWrittenText() =
+        runTest {
+            val viewModel = viewModel(visitId = createVisit())
+            val full = "가".repeat(VisitMemoLimits.ITEM_MAX_LENGTH - 1) + "끝"
+
+            MemoSection.entries.forEach { section ->
+                listOf(full, "새$full").forEach { viewModel.changeItem(MemoItemTarget(section, 0), it) }
+            }
+
+            assertEquals(listOf(full), viewModel.uiState.value.questions)
+            assertEquals(
+                listOf(full),
+                viewModel.uiState.value.notes
+                    .map { it.text },
+            )
+        }
+
+    @Test
     fun visiting_showsSavedMemoAndRecordsVisitStartForTodayVisit() =
         runTest {
             val sample = viewModel(isWritingAhead = false).uiState.value

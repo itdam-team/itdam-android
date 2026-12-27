@@ -67,6 +67,16 @@ class DiagnosedDiseaseViewModelTest {
         ).apply { start() }
 
     @Test
+    fun insertingIntoFullDiseaseName_keepsWrittenName() {
+        val viewModel = openedViewModel()
+        val full = "가".repeat(QuestionnaireLimits.DISEASE_NAME_MAX_LENGTH - 1) + "끝"
+
+        listOf(full, "새$full").forEach(viewModel::changeNewDiseaseName)
+
+        assertEquals(full, viewModel.uiState.value.newDiseaseName)
+    }
+
+    @Test
     fun open_selectsYesUnlessNoIsSaved() =
         runTest {
             val unanswered = openedViewModel()

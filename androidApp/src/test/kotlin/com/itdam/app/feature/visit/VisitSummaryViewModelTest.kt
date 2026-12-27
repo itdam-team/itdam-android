@@ -12,6 +12,7 @@ import com.itdam.app.domain.model.VisitMemo
 import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.model.VisitSummary
 import com.itdam.app.domain.repository.VisitRepository
+import com.itdam.app.domain.rule.VisitSummaryLimits
 import com.itdam.app.domain.rule.VitalsInputProblem
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +60,20 @@ class VisitSummaryViewModelTest {
 
     private suspend fun createTodayVisit(disease: VisitDisease? = VisitDisease.HYPERTENSION): String =
         repository.createVisitSchedule(VisitSchedule(hospitalText = "예시내과", date = today, disease = disease)).getOrNull()!!
+
+    @Test
+    fun insertingIntoFullText_keepsWrittenText() =
+        runTest {
+            val viewModel = viewModel(createTodayVisit())
+            val explanation = "가".repeat(VisitSummaryLimits.HEARD_EXPLANATION_MAX_LENGTH - 1) + "끝"
+            val prepNote = "가".repeat(VisitSummaryLimits.NEXT_VISIT_PREP_NOTE_MAX_LENGTH - 1) + "끝"
+
+            listOf(explanation, "새$explanation").forEach(viewModel::changeHeardExplanation)
+            listOf(prepNote, "새$prepNote").forEach(viewModel::changeNextVisitPrepNote)
+
+            assertEquals(explanation, viewModel.uiState.value.heardExplanation)
+            assertEquals(prepNote, viewModel.uiState.value.nextVisitPrepNote)
+        }
 
     @Test
     fun open_fillsVitalsWrittenInCheatSheet() =

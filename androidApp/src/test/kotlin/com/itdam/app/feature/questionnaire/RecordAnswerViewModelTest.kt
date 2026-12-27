@@ -70,6 +70,22 @@ class RecordAnswerViewModelTest {
         ).apply { start() }
 
     @Test
+    fun insertingIntoFullDraft_keepsWrittenText() {
+        val viewModel = openedViewModel()
+        val symptom = "가".repeat(QuestionnaireLimits.SYMPTOM_MAX_LENGTH - 1) + "끝"
+        val drugName = "가".repeat(QuestionnaireLimits.DRUG_NAME_MAX_LENGTH - 1) + "끝"
+        val full = RecordDraft(primary = symptom, secondary = drugName)
+
+        listOf(full, RecordDraft(primary = "새$symptom", secondary = "새$drugName")).forEach {
+            viewModel.changeNewDraft(it)
+            viewModel.changeEditingDraft(it)
+        }
+
+        assertEquals(full, viewModel.uiState.value.newDraft)
+        assertEquals(full, viewModel.uiState.value.editingDraft)
+    }
+
+    @Test
     fun open_selectsYesUnlessNoIsSaved() =
         runTest {
             val unanswered = openedViewModel()

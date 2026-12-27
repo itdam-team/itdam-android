@@ -67,6 +67,15 @@ class MedicationRegisterViewModelTest {
     ) = MedicationInput(name = "가상약X정", dose = "1정", timeSlots = timeSlots, days = days)
 
     @Test
+    fun insertingIntoFullBundleName_keepsWrittenName() {
+        val full = "가".repeat(MedicationLimits.BUNDLE_NAME_MAX_LENGTH - 1) + "끝"
+
+        listOf(full, "새$full").forEach(viewModel::changeBundleName)
+
+        assertEquals(full, viewModel.uiState.value.bundleName)
+    }
+
+    @Test
     fun bundleName_isRequiredAndLimited() {
         assertFalse(viewModel.uiState.value.canRegister)
 

@@ -91,6 +91,16 @@ class CurrentMedicationViewModelTest {
     private suspend fun savedAnswer() = questionnaire.getCurrentMedicationAnswer().getOrNull()
 
     @Test
+    fun insertingIntoFullBundleName_keepsWrittenName() {
+        val viewModel = viewModel()
+        val full = "가".repeat(MedicationLimits.BUNDLE_NAME_MAX_LENGTH - 1) + "끝"
+
+        listOf(full, "새$full").forEach(viewModel::changeBundleName)
+
+        assertEquals(full, viewModel.uiState.value.bundleName)
+    }
+
+    @Test
     fun open_withBundles_selectsYesWithoutAskingOnLeave() =
         runTest {
             val unanswered = viewModel()

@@ -38,9 +38,15 @@ class RemoteQuestionnaireRepositoryTest {
     private var status = HttpStatusCode.OK
     private var body = ""
     private var clearedCount = 0
+
+    // 저장된 기록의 id가 든 요청을 없는 기록으로 보고 거절할지
+    private var rejectsSavedIds = false
     private val engine =
         MockEngine { request ->
             val responseBody = if (request.url.encodedPath == "/diseases") DISEASES else body
+            if (rejectsSavedIds && "\"id\":" in request.body.toByteArray().decodeToString()) {
+                return@MockEngine respond(MISSING_RECORD, HttpStatusCode.NotFound, headersOf(HttpHeaders.ContentType, "application/json"))
+            }
             respond(responseBody, status, headersOf(HttpHeaders.ContentType, "application/json"))
         }
     private val repository =
@@ -288,15 +294,48 @@ class RemoteQuestionnaireRepositoryTest {
         }
 
     @Test
-    fun rejectedSave_isServerError() =
+    fun recordsMissingOnServer_areSavedAgainAsNewOnes() =
         runTest {
-            status = HttpStatusCode.NotFound
-            body = """{"code":"NOT_FOUND","message":"없거나 본인 기록이 아닌 항목 id"}"""
+            rejectsSavedIds = true
+            val year = RecordPeriod.Year(2024)
 
-            val result = repository.saveDrugReactions(RecordAnswer(PresenceAnswer.YES, listOf(DrugReactionRecord(null, "어지러움", id = "3"))))
+            body = """{"answer":"YES","items":[{"id":9,"drug_name":null,"symptom":"어지러움"}]}"""
+            val drugReactions = repository.saveDrugReactions(yes(DrugReactionRecord(null, "어지러움", id = "3")))
+            assertEquals(yes(DrugReactionRecord(null, "어지러움", id = "9")), drugReactions.getOrNull())
+            assertRequest("""{"answer":"YES","items":[{"drug_name":null,"symptom":"어지러움"}]}""")
 
-            assertEquals("NOT_FOUND", assertIs<ApiResult.ServerError>(result).error.code)
+            body = """{"answer":"YES","items":[{"id":9,"name":"맹장 수술","period":{"type":"YEAR","year":2024}}]}"""
+            val surgeries = repository.saveSurgeries(yes(SurgeryRecord("맹장 수술", year, id = "3")))
+            assertEquals(yes(SurgeryRecord("맹장 수술", year, id = "9")), surgeries.getOrNull())
+
+            body = """{"answer":"YES","items":[{"id":9,"reason":"폐렴","period":null,"hospital_name":"예시병원"}]}"""
+            val hospitalizations = repository.saveHospitalizations(yes(HospitalizationRecord("폐렴", null, "예시병원", id = "3")))
+            assertEquals(yes(HospitalizationRecord("폐렴", null, "예시병원", id = "9")), hospitalizations.getOrNull())
+
+            body = """{"answer":"YES","items":[{"id":9,"device_type":"스텐트","period":null,"note":null}]}"""
+            val devices = repository.saveMedicalDevices(yes(MedicalDeviceRecord("스텐트", null, null, id = "3")))
+            assertEquals(yes(MedicalDeviceRecord("스텐트", null, null, id = "9")), devices.getOrNull())
+
+            assertEquals(8, engine.requestHistory.size)
         }
+
+    @Test
+    fun rejectedSave_isRetriedOnlyOnceAndOnlyWhenRecordIsMissing() =
+        runTest {
+            val answer = yes(DrugReactionRecord(null, "어지러움", id = "3"))
+
+            status = HttpStatusCode.NotFound
+            body = MISSING_RECORD
+            assertEquals("NOT_FOUND", assertIs<ApiResult.ServerError>(repository.saveDrugReactions(answer)).error.code)
+            assertEquals(2, engine.requestHistory.size)
+
+            status = HttpStatusCode.BadRequest
+            body = """{"code":"VALIDATION_FAILED","message":"입력 형식 오류"}"""
+            assertEquals("VALIDATION_FAILED", assertIs<ApiResult.ServerError>(repository.saveDrugReactions(answer)).error.code)
+            assertEquals(3, engine.requestHistory.size)
+        }
+
+    private fun <T> yes(record: T): RecordAnswer<T> = RecordAnswer(PresenceAnswer.YES, listOf(record))
 
     private suspend fun assertRequest(expected: String) {
         val sent: JsonElement = AppJson.parseToJsonElement(lastRequest.body.toByteArray().decodeToString())
@@ -304,6 +343,7 @@ class RemoteQuestionnaireRepositoryTest {
     }
 
     private companion object {
+        const val MISSING_RECORD = """{"code":"NOT_FOUND","message":"없거나 본인 기록이 아닌 항목 id"}"""
         const val DISEASES =
             """[{"code":"HTN","name":"고혈압","measurement_type":"BP"},{"code":"DM","name":"당뇨병","measurement_type":"GLUCOSE"}]"""
         const val DIAGNOSES =

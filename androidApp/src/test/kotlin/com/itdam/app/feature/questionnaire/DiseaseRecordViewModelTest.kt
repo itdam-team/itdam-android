@@ -51,6 +51,22 @@ class DiseaseRecordViewModelTest {
         }
 
     @Test
+    fun insertingIntoFullHospitalName_keepsWrittenName() =
+        runTest {
+            val viewModel = changedViewModel()
+            val full = "가".repeat(QuestionnaireLimits.HOSPITAL_NAME_MAX_LENGTH - 1) + "끝"
+
+            listOf(full, "새$full").forEach { viewModel.changeHospitalName(DISEASE_NAME, it) }
+
+            assertEquals(
+                full,
+                viewModel.uiState.value.records
+                    .single()
+                    .hospitalName,
+            )
+        }
+
+    @Test
     fun leavingWhileSaving_isIgnoredUntilItFails() =
         runTest {
             val viewModel = changedViewModel()
