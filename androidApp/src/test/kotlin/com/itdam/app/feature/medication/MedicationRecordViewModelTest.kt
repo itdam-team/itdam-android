@@ -218,6 +218,18 @@ class MedicationRecordViewModelTest {
     }
 
     @Test
+    fun dayBeforeAnyMedication_isDistinguishedFromNoRegistration() {
+        val viewModel = viewModel()
+        assertFalse(viewModel.state.hasOnlyOtherDayMedication)
+
+        // 가상 약봉투가 모두 시작하기 전
+        viewModel.selectDate(LocalDate(2026, 10, 1))
+
+        assertTrue(viewModel.state.hasNoMedication)
+        assertTrue(viewModel.state.hasOnlyOtherDayMedication)
+    }
+
+    @Test
     fun loadFailure_canRetry() {
         var isFailing = true
         val flakyRepository =

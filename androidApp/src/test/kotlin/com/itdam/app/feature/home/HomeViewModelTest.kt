@@ -323,24 +323,34 @@ class HomeViewModelTest {
         assertNull(state.emptyTimeSlot)
     }
 
+    /** 그날 먹을 약이 없는 하루만 돌려주는 저장소 */
+    private fun emptyDayRepository(hasRegisteredMedication: Boolean) =
+        object : MedicationCheckRepository by FakeMedicationCheckRepository(FakeMedicationStore(timeProvider)) {
+            override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> =
+                ApiResult.Success(
+                    DailyMedicationChecks(
+                        date = date,
+                        timeSlots = emptyList(),
+                        progress = DailyMedicationProgress(date, plannedCount = 0, checkedCount = 0),
+                        hasRegisteredMedication = hasRegisteredMedication,
+                    ),
+                )
+        }
+
     @Test
     fun noMedicationAtAll_doesNotShowTimeSlotGuide() {
-        val repository =
-            object : MedicationCheckRepository by FakeMedicationCheckRepository(FakeMedicationStore(timeProvider)) {
-                override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> =
-                    ApiResult.Success(
-                        DailyMedicationChecks(
-                            date = date,
-                            timeSlots = emptyList(),
-                            progress = DailyMedicationProgress(date, plannedCount = 0, checkedCount = 0),
-                            hasRegisteredMedication = false,
-                        ),
-                    )
-            }
-
-        val state = viewModel(repository).uiState.value
+        val state = viewModel(emptyDayRepository(hasRegisteredMedication = false)).uiState.value
 
         assertTrue(state.hasNoMedication)
+        assertFalse(state.hasOnlyOtherDayMedication)
+        assertNull(state.emptyTimeSlot)
+    }
+
+    @Test
+    fun registeredMedicationOnlyOnOtherDays_isDistinguished() {
+        val state = viewModel(emptyDayRepository(hasRegisteredMedication = true)).uiState.value
+
+        assertTrue(state.hasOnlyOtherDayMedication)
         assertNull(state.emptyTimeSlot)
     }
 
