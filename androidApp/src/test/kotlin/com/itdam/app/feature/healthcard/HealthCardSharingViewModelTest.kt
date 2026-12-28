@@ -294,6 +294,113 @@ class HealthCardSharingViewModelTest {
             assertEquals(HealthCardSharingEvent.Agreed, viewModel.events.first())
         }
 
+    /** 문서 버전이 바뀔 수 있는 저장소, 지금 버전이 아니면 서버처럼 저장하지 않음 */
+    private inner class VersionedRepository : HealthCardSharingRepository by repository {
+        var currentVersion: String? = "v1"
+        val agreedVersions = mutableListOf<String>()
+
+        override suspend fun getConsentDocumentVersion(): ApiResult<String> =
+            currentVersion?.let { ApiResult.Success(it) } ?: ApiResult.NetworkError(IllegalStateException())
+
+        override suspend fun agreeToDoctorView(documentVersion: String): ApiResult<ConsentSaveResult> {
+            if (documentVersion != currentVersion) return ApiResult.Success(ConsentSaveResult.DOCUMENTS_CHANGED)
+            agreedVersions += documentVersion
+            return repository.agreeToDoctorView(documentVersion)
+        }
+    }
+
+    @Test
+    fun documentChangedWhileOpen_isNotAgreedUntilPressedAgain() =
+        runTest {
+            store.withdraw()
+            val versioned = VersionedRepository()
+            val viewModel = HealthCardSharingViewModel(versioned)
+            versioned.currentVersion = "v2"
+
+            viewModel.agree()
+            assertEquals(HealthCardSharingEvent.DocumentsChanged, viewModel.events.first())
+            assertFalse(viewModel.uiState.value.isConsented)
+            assertTrue(versioned.agreedVersions.isEmpty())
+
+            viewModel.agree()
+            assertEquals(HealthCardSharingEvent.Agreed, viewModel.events.first())
+            assertEquals(listOf("v2"), versioned.agreedVersions)
+        }
+
+    @Test
+    fun documentNotLoadedOnEntry_isReadWhenAgreeing() =
+        runTest {
+            store.withdraw()
+            val versioned = VersionedRepository().apply { currentVersion = null }
+            val viewModel = HealthCardSharingViewModel(versioned)
+            assertEquals(LoadState.Loaded, viewModel.uiState.value.loadState)
+
+            viewModel.agree()
+            assertEquals(HealthCardSharingEvent.SaveFailed, viewModel.events.first())
+
+            versioned.currentVersion = "v1"
+            viewModel.agree()
+            assertEquals(HealthCardSharingEvent.Agreed, viewModel.events.first())
+        }
+
+    @Test
+    fun consentChangeWithLostResponse_showsServerState() =
+        runTest {
+            // 저장은 하지만 응답을 전하지 못하는 저장소
+            val losing =
+                object : HealthCardSharingRepository by repository {
+                    override suspend fun agreeToDoctorView(documentVersion: String): ApiResult<ConsentSaveResult> {
+                        repository.agreeToDoctorView(documentVersion)
+                        return ApiResult.NetworkError(IllegalStateException())
+                    }
+
+                    override suspend fun withdrawDoctorViewConsent(): ApiResult<Unit> {
+                        repository.withdrawDoctorViewConsent()
+                        return ApiResult.NetworkError(IllegalStateException())
+                    }
+                }
+            val viewModel = HealthCardSharingViewModel(losing)
+
+            viewModel.withdraw()
+            assertEquals(HealthCardSharingEvent.SaveFailed, viewModel.events.first())
+            assertFalse(viewModel.uiState.value.isConsented)
+
+            viewModel.agree()
+            assertEquals(HealthCardSharingEvent.SaveFailed, viewModel.events.first())
+            assertTrue(viewModel.uiState.value.isConsented)
+            assertFalse(viewModel.requestLeave())
+        }
+
+    @Test
+    fun whenServerValueCannotBeRead_restoresLastSavedItems() =
+        runTest {
+            var isConnected = true
+            val firstResponse = CompletableDeferred<Unit>()
+            val disconnecting =
+                object : HealthCardSharingRepository by repository {
+                    override suspend fun getSharingSettings(): ApiResult<HealthCardSharingSettings> =
+                        if (isConnected) repository.getSharingSettings() else ApiResult.NetworkError(IllegalStateException())
+
+                    override suspend fun saveVisibleItems(items: Set<HealthCardSharingItem>): ApiResult<Unit> {
+                        if (!isConnected) return ApiResult.NetworkError(IllegalStateException())
+                        firstResponse.await()
+                        isConnected = false
+                        return repository.saveVisibleItems(items)
+                    }
+                }
+            val viewModel = HealthCardSharingViewModel(disconnecting)
+
+            // 첫 항목은 저장되고, 이어서 누른 항목부터 연결이 끊김
+            viewModel.toggleItem(HealthCardSharingItem.MEDICATIONS)
+            viewModel.toggleItem(HealthCardSharingItem.DISEASES)
+            firstResponse.complete(Unit)
+
+            assertEquals(HealthCardSharingEvent.SaveFailed, viewModel.events.first())
+            assertFalse(viewModel.uiState.value.isVisible(HealthCardSharingItem.MEDICATIONS))
+            assertTrue(viewModel.uiState.value.isVisible(HealthCardSharingItem.DISEASES))
+            assertEquals(LoadState.Loaded, viewModel.uiState.value.loadState)
+        }
+
     @Test
     fun loadFailure_showsRetryAndRecovers() {
         var fails = true

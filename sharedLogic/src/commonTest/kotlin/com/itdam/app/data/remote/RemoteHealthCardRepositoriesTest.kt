@@ -146,6 +146,20 @@ class RemoteHealthCardRepositoriesTest {
         }
 
     @Test
+    fun agreeingToOutdatedDocument_isNotSavedAndNotFailure() =
+        runTest {
+            answer(
+                "POST /me/consents",
+                """{"code":"VALIDATION_FAILED","message":"","fields":{"items.0.doc_version":"not_current"}}""",
+                HttpStatusCode.BadRequest,
+            )
+            assertEquals(ApiResult.Success(ConsentSaveResult.DOCUMENTS_CHANGED), sharing.agreeToDoctorView("2026-12-01"))
+
+            answer("POST /me/consents", ERROR, HttpStatusCode.InternalServerError)
+            assertIs<ApiResult.ServerError>(sharing.agreeToDoctorView("2026-12-01"))
+        }
+
+    @Test
     fun consentDocument_failsWhenMissing() =
         runTest {
             answer("GET /consent-docs", "[]")
