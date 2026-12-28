@@ -10,6 +10,7 @@ import com.itdam.app.domain.model.VisitDisease
 import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitScheduleLimits
+import com.itdam.app.domain.rule.VisitScheduleRegistrar
 import com.itdam.app.domain.rule.isSelectableVisitDate
 import com.itdam.app.domain.rule.limitedInput
 import kotlinx.coroutines.channels.Channel
@@ -44,6 +45,8 @@ internal class VisitScheduleInputViewModel(
 
     private val eventChannel = Channel<VisitScheduleInputEvent>(Channel.BUFFERED)
     val events: Flow<VisitScheduleInputEvent> = eventChannel.receiveAsFlow()
+
+    private val registrar = VisitScheduleRegistrar(visitRepository)
 
     init {
         load()
@@ -183,7 +186,7 @@ internal class VisitScheduleInputViewModel(
         viewModelScope.launch {
             val event =
                 if (editingVisitId == null) {
-                    when (val result = visitRepository.createVisitSchedule(schedule)) {
+                    when (val result = registrar.register(schedule)) {
                         is ApiResult.Success -> VisitScheduleInputEvent.Created(result.data, isToday = schedule.date == state.today)
                         else -> VisitScheduleInputEvent.SaveFailed
                     }
