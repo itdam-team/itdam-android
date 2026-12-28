@@ -353,6 +353,7 @@ class HomeViewModelTest {
     ) : MedicationCheckRepository by delegate {
         var loadGate: CompletableDeferred<Unit>? = null
         var saveGate: CompletableDeferred<Unit>? = null
+        var isSaveFailing = false
 
         override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> {
             val gate = loadGate
@@ -377,7 +378,7 @@ class HomeViewModelTest {
             checked: Boolean,
         ): ApiResult<DailyMedicationChecks> {
             saveGate?.await()
-            return delegate.setChecked(date, keys, checked)
+            return if (isSaveFailing) ApiResult.NetworkError(IllegalStateException()) else delegate.setChecked(date, keys, checked)
         }
     }
 
@@ -436,6 +437,57 @@ class HomeViewModelTest {
         repository.loadGate = null
         saveGate.complete(Unit)
         loadGate.complete(Unit)
+
+        assertTrue(viewModel.isColdChecked)
+        assertTrue(
+            viewModel.uiState.value.pendingChecks
+                .isEmpty(),
+        )
+    }
+
+    @Test
+    fun check_isShownBeforeSaveAndRevertedOnFailure() {
+        val repository = slowCheckRepository()
+        val viewModel = viewModel(repository)
+        val saveGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+        val ringBefore = assertNotNull(viewModel.uiState.value.progress[viewModel.uiState.value.today]).checkedCount
+
+        viewModel.checkCold()
+        assertTrue(viewModel.isColdChecked)
+        assertEquals(
+            ringBefore + 2,
+            viewModel.uiState.value.progress[viewModel.uiState.value.today]
+                ?.checkedCount,
+        )
+        // 저장하는 동안에도 이어서 누를 수 있음
+        assertTrue(viewModel.uiState.value.canEditChecks)
+
+        repository.isSaveFailing = true
+        saveGate.complete(Unit)
+        assertFalse(viewModel.isColdChecked)
+        assertEquals(
+            ringBefore,
+            viewModel.uiState.value.progress[viewModel.uiState.value.today]
+                ?.checkedCount,
+        )
+        assertTrue(
+            viewModel.uiState.value.pendingChecks
+                .isEmpty(),
+        )
+    }
+
+    @Test
+    fun severalTapsDuringSave_areAllKept() {
+        val repository = slowCheckRepository()
+        val viewModel = viewModel(repository)
+        val saveGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+
+        // 체크했다가 풀고 다시 체크
+        repeat(3) { viewModel.checkCold() }
+        assertTrue(viewModel.isColdChecked)
+        saveGate.complete(Unit)
 
         assertTrue(viewModel.isColdChecked)
         assertTrue(

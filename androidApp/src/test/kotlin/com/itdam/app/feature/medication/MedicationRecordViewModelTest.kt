@@ -425,6 +425,7 @@ class MedicationRecordViewModelTest {
     ) : MedicationCheckRepository by delegate {
         var loadGate: CompletableDeferred<Unit>? = null
         var saveGate: CompletableDeferred<Unit>? = null
+        var isSaveFailing = false
 
         override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> {
             val gate = loadGate
@@ -449,7 +450,7 @@ class MedicationRecordViewModelTest {
             checked: Boolean,
         ): ApiResult<DailyMedicationChecks> {
             saveGate?.await()
-            return delegate.setChecked(date, keys, checked)
+            return if (isSaveFailing) ApiResult.NetworkError(IllegalStateException()) else delegate.setChecked(date, keys, checked)
         }
     }
 
@@ -493,6 +494,43 @@ class MedicationRecordViewModelTest {
         repository.loadGate = null
         saveGate.complete(Unit)
         loadGate.complete(Unit)
+
+        assertTrue(viewModel.isColdChecked)
+        assertTrue(viewModel.state.pendingChecks.isEmpty())
+    }
+
+    @Test
+    fun check_isShownBeforeSaveAndRevertedOnFailure() {
+        val repository = SlowCheckRepository(checkRepository)
+        val viewModel = viewModel(repository)
+        val saveGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+        val ringBefore = assertNotNull(viewModel.state.progress[today]).checkedCount
+
+        viewModel.checkCold()
+        assertTrue(viewModel.isColdChecked)
+        assertEquals(ringBefore + 2, viewModel.state.progress[today]?.checkedCount)
+        // 저장하는 동안에도 이어서 누를 수 있음
+        assertTrue(viewModel.state.canEditChecks)
+
+        repository.isSaveFailing = true
+        saveGate.complete(Unit)
+        assertFalse(viewModel.isColdChecked)
+        assertEquals(ringBefore, viewModel.state.progress[today]?.checkedCount)
+        assertTrue(viewModel.state.pendingChecks.isEmpty())
+    }
+
+    @Test
+    fun severalTapsDuringSave_areAllKept() {
+        val repository = SlowCheckRepository(checkRepository)
+        val viewModel = viewModel(repository)
+        val saveGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+
+        // 체크했다가 풀고 다시 체크
+        repeat(3) { viewModel.checkCold() }
+        assertTrue(viewModel.isColdChecked)
+        saveGate.complete(Unit)
 
         assertTrue(viewModel.isColdChecked)
         assertTrue(viewModel.state.pendingChecks.isEmpty())
