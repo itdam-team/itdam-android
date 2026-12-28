@@ -270,15 +270,17 @@ private val DividerColor = ItdamPalette.gray200
 
 private const val LARGE_FONT_SCALE = 2f
 private const val PREVIEW_CUSTOM_DISEASE = "가상질환"
+private val PreviewPresetDiseases = listOf("고혈압", "당뇨병", "이상지질혈증", "심부전", "심근경색")
 
 private val PreviewUiState =
     DiagnosedDiseaseUiState(
         loadState = LoadState.Loaded,
+        presetDiseases = PreviewPresetDiseases,
         answer =
             DiagnosedDiseaseAnswer(
                 presence = PresenceAnswer.YES,
                 customDiseases = listOf(PREVIEW_CUSTOM_DISEASE),
-                selectedDiseases = setOf(PresetDiseases.first(), PREVIEW_CUSTOM_DISEASE),
+                selectedDiseases = setOf(PreviewPresetDiseases.first(), PREVIEW_CUSTOM_DISEASE),
             ),
     )
 

@@ -12,6 +12,7 @@ import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.rule.MedicationBundleSaveBlock
 import com.itdam.app.domain.rule.MedicationDraft
+import com.itdam.app.domain.rule.MedicationLimits
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -67,6 +68,17 @@ class MedicationConfirmViewModelTest {
         changeDraft(draft)
         confirmMedication()
     }
+
+    @Test
+    fun insertingIntoFullBundleName_keepsWrittenName() =
+        runTest {
+            val viewModel = editingViewModel(savedBundle(daily).id)
+            val full = "가".repeat(MedicationLimits.BUNDLE_NAME_MAX_LENGTH - 1) + "끝"
+
+            listOf(full, "새$full").forEach(viewModel::changeBundleName)
+
+            assertEquals(full, viewModel.uiState.value.form.name)
+        }
 
     @Test
     fun open_startsEmptyFromToday() {

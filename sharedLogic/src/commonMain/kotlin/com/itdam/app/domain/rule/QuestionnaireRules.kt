@@ -46,6 +46,12 @@ public fun currentMedicationAnswer(
     bundles: List<MedicationBundle>,
 ): PresenceAnswer = if (savedAnswer == PresenceAnswer.YES && bundles.isEmpty()) PresenceAnswer.UNANSWERED else savedAnswer
 
+/** 띄어쓰기만 다른 병명인지, 서버가 같은 병으로 보아 두 개를 함께 저장할 수 없음 */
+public fun isSameDiseaseName(
+    first: String,
+    second: String,
+): Boolean = first.filterNot { it.isWhitespace() } == second.filterNot { it.isWhitespace() }
+
 /** 상태를 받지 못한 항목은 미응답으로 봄 */
 private fun Map<QuestionnaireItem, QuestionnaireItemStatus>.isUnanswered(item: QuestionnaireItem): Boolean =
     (this[item] ?: QuestionnaireItemStatus.UNANSWERED) == QuestionnaireItemStatus.UNANSWERED

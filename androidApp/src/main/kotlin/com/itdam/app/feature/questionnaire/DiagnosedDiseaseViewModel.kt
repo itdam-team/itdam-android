@@ -6,7 +6,10 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.repository.QuestionnaireRepository
+import com.itdam.app.domain.rule.QuestionnaireLimits
 import com.itdam.app.domain.rule.QuestionnaireStatusLoader
+import com.itdam.app.domain.rule.isSameDiseaseName
+import com.itdam.app.domain.rule.limitedInput
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,25 +39,30 @@ internal class DiagnosedDiseaseViewModel(
         load()
     }
 
-    /** 적어 둔 답 조회, 불러오지 못하면 다시 시도 화면 */
+    /** 병명 목록과 적어 둔 답 조회, 불러오지 못하면 다시 시도 화면 */
     fun load() {
         mutableUiState.update { it.copy(loadState = LoadState.Loading) }
         viewModelScope.launch {
-            when (val result = questionnaireRepository.getDiagnosedDiseases()) {
-                is ApiResult.Success -> {
-                    val names = result.data.records.map { it.diseaseName }
-                    val answer =
-                        DiagnosedDiseaseAnswer(
-                            presence = result.data.presence.toInitialPresence(),
-                            customDiseases = names.filterNot { it in PresetDiseases },
-                            selectedDiseases = names.toSet(),
-                        )
-                    mutableUiState.update { it.copy(loadState = LoadState.Loaded, answer = answer, savedAnswer = answer) }
-                }
-
-                else -> {
-                    mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
-                }
+            val presetDiseases = questionnaireRepository.getDiseaseNames()
+            val diagnosed = questionnaireRepository.getDiagnosedDiseases()
+            if (presetDiseases !is ApiResult.Success || diagnosed !is ApiResult.Success) {
+                mutableUiState.update { it.copy(loadState = LoadState.LoadFailed) }
+                return@launch
+            }
+            val names = diagnosed.data.records.map { it.diseaseName }
+            val answer =
+                DiagnosedDiseaseAnswer(
+                    presence = diagnosed.data.presence.toInitialPresence(),
+                    customDiseases = names.filterNot { it in presetDiseases.data },
+                    selectedDiseases = names.toSet(),
+                )
+            mutableUiState.update {
+                it.copy(
+                    loadState = LoadState.Loaded,
+                    presetDiseases = presetDiseases.data,
+                    answer = answer,
+                    savedAnswer = answer,
+                )
             }
         }
     }
@@ -78,9 +86,9 @@ internal class DiagnosedDiseaseViewModel(
         updateInput { it.copy(isAddSheetOpen = true, newDiseaseName = "") }
     }
 
-    /** 직접 입력 시트의 병명 칸 입력 */
+    /** 직접 입력 시트의 병명 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeNewDiseaseName(name: String) {
-        updateInput { it.copy(newDiseaseName = name) }
+        updateInput { it.copy(newDiseaseName = limitedInput(it.newDiseaseName, name, QuestionnaireLimits.DISEASE_NAME_MAX_LENGTH)) }
     }
 
     /** [닫기]나 바깥, 추가하지 않고 닫음 */
@@ -90,15 +98,20 @@ internal class DiagnosedDiseaseViewModel(
 
     /**
      * [추가하기], 적은 병명을 칩으로 더해 고른 상태로 두고 시트를 닫음
-     * 이미 있는 이름이면 새 칩을 만들지 않고 그 칩을 고름
+     * 이미 있는 이름이면 새 칩을 만들지 않고 그 칩을 고름, 띄어쓰기만 달라도 같은 이름으로 봄
      */
     fun addDisease() {
         updateInput { state ->
             val name = state.newDiseaseName.trim()
             if (name.isEmpty()) return@updateInput state
-            val custom = if (name in state.diseaseOptions) state.answer.customDiseases else state.answer.customDiseases + name
+            val existing = state.diseaseOptions.firstOrNull { isSameDiseaseName(it, name) }
+            val custom = if (existing == null) state.answer.customDiseases + name else state.answer.customDiseases
             state.copy(
-                answer = state.answer.copy(customDiseases = custom, selectedDiseases = state.answer.selectedDiseases + name),
+                answer =
+                    state.answer.copy(
+                        customDiseases = custom,
+                        selectedDiseases = state.answer.selectedDiseases + (existing ?: name),
+                    ),
                 isAddSheetOpen = false,
                 newDiseaseName = "",
             )
@@ -136,8 +149,12 @@ internal class DiagnosedDiseaseViewModel(
         if (state.isSaving || state.isLeaveDialogOpen) return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
+            val result =
+                statusLoader.skipAndFindLaterItem(QuestionnaireItem.DIAGNOSED_DISEASE) {
+                    questionnaireRepository.saveDiagnosedDiseases(PresenceAnswer.SKIPPED, emptyList())
+                }
             val event =
-                when (val result = questionnaireRepository.skipAndFindLaterItem(QuestionnaireItem.DIAGNOSED_DISEASE, statusLoader)) {
+                when (result) {
                     is ApiResult.Success -> DiagnosedDiseaseEvent.Skipped(result.data)
                     else -> DiagnosedDiseaseEvent.SaveFailed
                 }

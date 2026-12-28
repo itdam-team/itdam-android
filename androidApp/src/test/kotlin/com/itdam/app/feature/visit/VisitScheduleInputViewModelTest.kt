@@ -56,6 +56,19 @@ class VisitScheduleInputViewModelTest {
     ) = VisitScheduleInputViewModel(editingVisitId = editingVisitId, visitRepository = visitRepository, timeProvider = timeProvider)
 
     @Test
+    fun insertingIntoFullText_keepsWrittenText() {
+        val viewModel = newViewModel()
+        val hospital = "가".repeat(VisitScheduleLimits.HOSPITAL_TEXT_MAX_LENGTH - 1) + "끝"
+        val disease = "가".repeat(VisitScheduleLimits.CUSTOM_DISEASE_NAME_MAX_LENGTH - 1) + "끝"
+
+        listOf(hospital, "새$hospital").forEach(viewModel::changeHospitalText)
+        listOf(disease, "새$disease").forEach(viewModel::changeCustomDiseaseName)
+
+        assertEquals(hospital, viewModel.uiState.value.hospitalText)
+        assertEquals(disease, viewModel.uiState.value.customDiseaseName)
+    }
+
+    @Test
     fun canSave_afterHospitalTextAndDate() {
         val viewModel = newViewModel()
         assertFalse(viewModel.uiState.value.canSave)

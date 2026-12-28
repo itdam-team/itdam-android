@@ -91,10 +91,20 @@ class CurrentMedicationViewModelTest {
     private suspend fun savedAnswer() = questionnaire.getCurrentMedicationAnswer().getOrNull()
 
     @Test
+    fun insertingIntoFullBundleName_keepsWrittenName() {
+        val viewModel = viewModel()
+        val full = "가".repeat(MedicationLimits.BUNDLE_NAME_MAX_LENGTH - 1) + "끝"
+
+        listOf(full, "새$full").forEach(viewModel::changeBundleName)
+
+        assertEquals(full, viewModel.uiState.value.bundleName)
+    }
+
+    @Test
     fun open_withBundles_selectsYesWithoutAskingOnLeave() =
         runTest {
             val unanswered = viewModel()
-            questionnaire.skipItem(QuestionnaireItem.CURRENT_MEDICATION)
+            questionnaire.skip(QuestionnaireItem.CURRENT_MEDICATION)
             val skipped = viewModel()
 
             listOf(unanswered, skipped).forEach { viewModel ->
@@ -111,7 +121,7 @@ class CurrentMedicationViewModelTest {
         runTest {
             deleteAllBundles()
             val unanswered = viewModel()
-            questionnaire.skipItem(QuestionnaireItem.CURRENT_MEDICATION)
+            questionnaire.skip(QuestionnaireItem.CURRENT_MEDICATION)
             val skipped = viewModel()
             // 약을 모두 지워 [있어요] 답만 남은 경우
             questionnaire.saveCurrentMedicationAnswer(PresenceAnswer.YES)
@@ -275,18 +285,17 @@ class CurrentMedicationViewModelTest {
     fun whileClearing_ignoresLeaveAnswerAndSecondDelete() =
         runTest {
             val response = CompletableDeferred<Unit>()
-            val deletedIds = mutableListOf<String>()
+            var clearCount = 0
             // 삭제 요청의 응답이 늦는 저장소
             val slowRepository =
-                object : MedicationBundleRepository by bundles {
-                    override suspend fun deleteBundle(bundleId: String): ApiResult<Unit> {
-                        deletedIds += bundleId
+                object : QuestionnaireRepository by questionnaire {
+                    override suspend fun clearCurrentMedications(): ApiResult<Unit> {
+                        clearCount++
                         response.await()
-                        return bundles.deleteBundle(bundleId)
+                        return questionnaire.clearCurrentMedications()
                     }
                 }
-            val sampleBundles = bundles.getBundles().getOrNull().orEmpty()
-            val viewModel = viewModel(bundleRepository = slowRepository)
+            val viewModel = viewModel(questionnaireRepository = slowRepository)
             viewModel.confirmClearBundles()
             val saving = viewModel.uiState.value
             assertTrue(saving.isSaving)
@@ -301,7 +310,7 @@ class CurrentMedicationViewModelTest {
 
             response.complete(Unit)
 
-            assertEquals(sampleBundles.map { it.id }, deletedIds)
+            assertEquals(1, clearCount)
             assertFalse(viewModel.uiState.value.isSaving)
             assertEquals(PresenceAnswer.NO, viewModel.uiState.value.presence)
             assertEquals(PresenceAnswer.NO, savedAnswer())
@@ -329,26 +338,20 @@ class CurrentMedicationViewModelTest {
         }
 
     @Test
-    fun clearFailure_keepsRemainingBundlesAndYes() =
+    fun clearFailure_keepsBundlesAndYes() =
         runTest {
             val sampleBundles = bundles.getBundles().getOrNull().orEmpty()
-            // 첫 약봉투만 지워지고 나머지는 실패하는 저장소
             val failing =
-                object : MedicationBundleRepository by bundles {
-                    override suspend fun deleteBundle(bundleId: String): ApiResult<Unit> =
-                        if (bundleId == sampleBundles.first().id) {
-                            bundles.deleteBundle(bundleId)
-                        } else {
-                            ApiResult.NetworkError(IllegalStateException())
-                        }
+                object : QuestionnaireRepository by questionnaire {
+                    override suspend fun clearCurrentMedications(): ApiResult<Unit> = ApiResult.NetworkError(IllegalStateException())
                 }
-            val viewModel = viewModel(bundleRepository = failing)
+            val viewModel = viewModel(questionnaireRepository = failing)
 
             viewModel.confirmClearBundles()
 
             assertEquals(CurrentMedicationEvent.SaveFailed, viewModel.events.first())
             assertEquals(PresenceAnswer.YES, viewModel.uiState.value.presence)
-            assertEquals(sampleBundles.drop(1), viewModel.uiState.value.bundles)
+            assertEquals(sampleBundles, viewModel.uiState.value.bundles)
             assertFalse(viewModel.uiState.value.isSaving)
         }
 
@@ -365,28 +368,21 @@ class CurrentMedicationViewModelTest {
             viewModel.goNext()
             assertEquals(CurrentMedicationEvent.SaveFailed, viewModel.events.first())
             assertTrue(viewModel.uiState.value.canGoNext)
-
-            viewModel.confirmClearBundles()
-            assertEquals(CurrentMedicationEvent.SaveFailed, viewModel.events.first())
             assertEquals(PresenceAnswer.YES, viewModel.uiState.value.presence)
-            assertTrue(
-                viewModel.uiState.value.bundles
-                    .isEmpty(),
-            )
         }
 
     @Test
-    fun next_savesAnswer_andSkip_savesSkipped() =
+    fun skip_savesSkipped_andNext_savesAnswer() =
         runTest {
             val viewModel = viewModel()
-
-            viewModel.goNext()
-            assertEquals(CurrentMedicationEvent.Saved, viewModel.events.first())
-            assertEquals(PresenceAnswer.YES, savedAnswer())
 
             viewModel.skip()
             assertEquals(CurrentMedicationEvent.Skipped, viewModel.events.first())
             assertEquals(PresenceAnswer.SKIPPED, savedAnswer())
+
+            viewModel.goNext()
+            assertEquals(CurrentMedicationEvent.Saved, viewModel.events.first())
+            assertEquals(PresenceAnswer.YES, savedAnswer())
         }
 
     @Test
@@ -448,8 +444,6 @@ class CurrentMedicationViewModelTest {
             val slowRepository =
                 object : QuestionnaireRepository by questionnaire {
                     override suspend fun saveCurrentMedicationAnswer(presence: PresenceAnswer): ApiResult<Unit> = awaitCancellation()
-
-                    override suspend fun skipItem(item: QuestionnaireItem): ApiResult<Unit> = awaitCancellation()
                 }
             val viewModel = viewModel(questionnaireRepository = slowRepository)
             viewModel.selectPresence(PresenceAnswer.NO)

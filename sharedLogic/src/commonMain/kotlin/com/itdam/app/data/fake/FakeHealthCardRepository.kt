@@ -20,8 +20,8 @@ import com.itdam.app.domain.rule.isEndedOn
 import kotlinx.datetime.LocalDate
 
 /**
- * 가짜 건강 카드 저장소, 저장한 기본 정보와 문진 mock 저장소의 답, 등록한 약으로 카드를 만듦
- * 기본 정보는 서버를 쓰는 앱에서도 저장한 값이 보이도록 가입 저장소에서 조회
+ * 가짜 건강 카드 저장소, 저장한 기본 정보와 문진 답, 등록한 약으로 카드를 만듦
+ * 서버를 쓰는 앱에서도 저장한 값이 보이도록 기본 정보는 가입 저장소, 문진 답은 문진 저장소에서 조회
  * 마지막으로 고친 날은 앞서 조회했을 때와 내용이 달라진 날
  * 임시 - 건강 카드 API 배포되면 실제 저장소로 교체
  */
@@ -43,6 +43,7 @@ public class FakeHealthCardRepository(
         val diseases = questionnaireRepository.getDiagnosedDiseases().getOrNull() ?: return loadFailed()
         val drugReactions = questionnaireRepository.getDrugReactions().getOrNull() ?: return loadFailed()
         val medicalHistory = getMedicalHistory() ?: return loadFailed()
+        val currentMedication = questionnaireRepository.getCurrentMedicationAnswer().getOrNull() ?: return loadFailed()
 
         val today = timeProvider.today()
         val card =
@@ -51,7 +52,7 @@ public class FakeHealthCardRepository(
                 diseases = diseases.toSection { it.diseaseName },
                 drugReactions = drugReactions,
                 medicalHistory = medicalHistory,
-                medications = medicationSection(medicationStore.bundles, medicationStore.currentMedicationAnswer, today),
+                medications = medicationSection(medicationStore.bundles, currentMedication, today),
                 today = today,
             )
         lastCard = card

@@ -8,6 +8,7 @@ import com.itdam.app.domain.rule.VisitMemoLimits
 import com.itdam.app.domain.rule.VitalsInputProblem
 import com.itdam.app.domain.rule.bloodPressureProblem
 import com.itdam.app.domain.rule.bloodSugarProblem
+import com.itdam.app.domain.rule.limitedInput
 
 /** 03-05 미리 적는 상태와 03-09 진료 요약의 혈압 · 혈당 칸에 적힌 글자와 고른 공복 / 식후 */
 internal data class VitalsInput(
@@ -36,11 +37,12 @@ internal data class VitalsInput(
             VisitDisease.OTHER, null -> null
         }
 
-    fun withSystolic(text: String): VitalsInput = copy(systolicText = text.digitsUpTo(VisitMemoLimits.SYSTOLIC_MAX))
+    fun withSystolic(text: String): VitalsInput = copy(systolicText = digitsInput(systolicText, text, VisitMemoLimits.SYSTOLIC_MAX))
 
-    fun withDiastolic(text: String): VitalsInput = copy(diastolicText = text.digitsUpTo(VisitMemoLimits.DIASTOLIC_MAX))
+    fun withDiastolic(text: String): VitalsInput = copy(diastolicText = digitsInput(diastolicText, text, VisitMemoLimits.DIASTOLIC_MAX))
 
-    fun withBloodSugar(text: String): VitalsInput = copy(bloodSugarText = text.digitsUpTo(VisitMemoLimits.BLOOD_SUGAR_MAX))
+    fun withBloodSugar(text: String): VitalsInput =
+        copy(bloodSugarText = digitsInput(bloodSugarText, text, VisitMemoLimits.BLOOD_SUGAR_MAX))
 
     /** 공복 / 식후 칩, 고른 칩을 다시 누르면 해제 */
     fun withToggledTiming(timing: BloodSugarTiming): VitalsInput = copy(bloodSugarTiming = if (bloodSugarTiming == timing) null else timing)
@@ -61,4 +63,8 @@ internal fun vitalsInputOf(
 private fun Int?.toFieldText(): String = this?.toString().orEmpty()
 
 /** 숫자만 남기고 [max]의 자릿수까지만 받음 */
-private fun String.digitsUpTo(max: Int): String = filter { it.isDigit() }.take(max.toString().length)
+private fun digitsInput(
+    previous: String,
+    text: String,
+    max: Int,
+): String = limitedInput(previous, text.filter { it.isDigit() }, max.toString().length)

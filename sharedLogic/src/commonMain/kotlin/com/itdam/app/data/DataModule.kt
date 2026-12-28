@@ -18,6 +18,7 @@ import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.data.fake.ResettableFakeData
 import com.itdam.app.data.remote.RemoteAuthRepository
+import com.itdam.app.data.remote.RemoteQuestionnaireRepository
 import com.itdam.app.data.remote.RemoteSignupRepository
 import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
@@ -67,7 +68,17 @@ public fun dataModule(config: AppConfig): Module =
             mock = { FakeSignupRepository(account = get()) },
             remote = { RemoteSignupRepository(client = get()) },
         )
-        repository<QuestionnaireRepository>(config, mock = { FakeQuestionnaireRepository(medicationStore = get()) })
+        repository<QuestionnaireRepository>(
+            config,
+            mock = { FakeQuestionnaireRepository(medicationStore = get()) },
+            remote = {
+                RemoteQuestionnaireRepository(
+                    client = get(),
+                    // 임시 - 약 묶음이 서버 저장소로 바뀌면 삭제, 서버에서 지운 약봉투가 mock 약 묶음에 남아 보이지 않게 함
+                    onBundlesCleared = { get<FakeMedicationStore>().clearBundles() },
+                )
+            },
+        )
         repository<MedicationBundleRepository>(config, mock = { FakeMedicationBundleRepository(store = get()) })
         repository<VisitRepository>(config, mock = { FakeVisitRepository(timeProvider = get()) })
         repository<MedicationCheckRepository>(config, mock = { FakeMedicationCheckRepository(store = get()) })

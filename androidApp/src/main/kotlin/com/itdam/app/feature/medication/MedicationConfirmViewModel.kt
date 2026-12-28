@@ -11,6 +11,7 @@ import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.rule.MedicationDraft
 import com.itdam.app.domain.rule.MedicationLimits
 import com.itdam.app.domain.rule.asksMedicationNotification
+import com.itdam.app.domain.rule.limitedInput
 import com.itdam.app.domain.rule.toDraft
 import com.itdam.app.domain.rule.toInput
 import com.itdam.app.feature.questionnaire.LoadState
@@ -103,7 +104,7 @@ internal class MedicationConfirmViewModel(
 
     /** 고치는 상태의 묶음 이름 칸, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeBundleName(name: String) {
-        updateForm { it.copy(name = name.take(MedicationLimits.BUNDLE_NAME_MAX_LENGTH)) }
+        updateForm { it.copy(name = limitedInput(it.name, name, MedicationLimits.BUNDLE_NAME_MAX_LENGTH)) }
     }
 
     /** 먹기 시작한 날 칸을 눌러 달력을 엶 */

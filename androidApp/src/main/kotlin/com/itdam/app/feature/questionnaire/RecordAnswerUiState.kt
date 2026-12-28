@@ -7,11 +7,13 @@ import com.itdam.app.domain.model.RecordPeriod
 /**
  * 01-07 ~ 01-10 기록 하나의 입력 값, 화면마다 칸의 뜻이 다름
  * [primary]는 꼭 적어야 하는 칸(증상 · 수술 이름 · 입원 이유 · 의료기구 종류), [secondary]는 비워 둘 수 있는 칸(약 이름 · 입원 병원 · 비고)
+ * [id]는 저장된 기록을 고칠 때 새 기록으로 바뀌지 않게 하는 값, 새로 적은 기록이면 null
  */
 internal data class RecordDraft(
     val primary: String = "",
     val secondary: String = "",
     val period: RecordPeriod? = null,
+    val id: String? = null,
 ) {
     /** 꼭 적어야 하는 칸을 채웠는지, [기록 추가]와 [수정 완료]를 켤지 정함 */
     val isFilled: Boolean

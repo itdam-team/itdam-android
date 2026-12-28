@@ -5,6 +5,19 @@ import kotlin.test.assertEquals
 
 class BasicInfoFormTest {
     @Test
+    fun insertingIntoFullName_keepsWrittenName() {
+        val fullName = "가".repeat(19) + "끝"
+
+        assertEquals(
+            fullName,
+            BasicInfoForm()
+                .withName(fullName)
+                .withName("새$fullName")
+                .name,
+        )
+    }
+
+    @Test
     fun name_isCutAtTwentyCharacters() {
         val longestName = "가".repeat(20)
 

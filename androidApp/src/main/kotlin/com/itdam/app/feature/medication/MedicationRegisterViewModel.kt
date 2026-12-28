@@ -3,6 +3,7 @@ package com.itdam.app.feature.medication
 import androidx.lifecycle.ViewModel
 import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.rule.MedicationLimits
+import com.itdam.app.domain.rule.limitedInput
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,7 +29,7 @@ internal class MedicationRegisterViewModel :
 
     /** 묶음 이름 칸 입력, 최대 글자 수를 넘는 글자는 받지 않음 */
     fun changeBundleName(name: String) {
-        mutableUiState.update { it.copy(bundleName = name.take(MedicationLimits.BUNDLE_NAME_MAX_LENGTH)) }
+        mutableUiState.update { it.copy(bundleName = limitedInput(it.bundleName, name, MedicationLimits.BUNDLE_NAME_MAX_LENGTH)) }
     }
 
     /** 저장된 묶음을 그대로 카드로 쌓고 이름 칸을 비움 */

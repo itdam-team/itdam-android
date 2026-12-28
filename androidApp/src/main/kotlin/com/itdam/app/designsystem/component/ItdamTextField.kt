@@ -19,8 +19,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -29,6 +32,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.itdam.app.R
 import com.itdam.app.designsystem.theme.ItdamPalette
@@ -68,14 +73,26 @@ internal fun ItdamTextField(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
 
+    // 글자만 넘기면 받지 않은 글자 수만큼 커서가 밀려, 커서 위치까지 들고 있음
+    var fieldValue by remember { mutableStateOf(TextFieldValue(value)) }
+    val shownValue = fieldValue.withAcceptedText(value)
+    SideEffect { if (fieldValue != shownValue) fieldValue = shownValue }
+    // 다시 그려지기 전에 이어진 입력도 빠뜨리지 않도록 마지막으로 알린 글과 비교
+    var lastText by remember(value) { mutableStateOf(value) }
+
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
     ) {
         label?.let { Text(text = it, style = typography.medium14, color = colors.textTertiary) }
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            value = shownValue,
+            onValueChange = {
+                fieldValue = it
+                val isTextChanged = lastText != it.text
+                lastText = it.text
+                if (isTextChanged) onValueChange(it.text)
+            },
             singleLine = singleLine,
             minLines = minLines,
             enabled = enabled,
@@ -124,6 +141,16 @@ internal fun ItdamTextField(
             },
         )
     }
+}
+
+/**
+ * 화면이 받아들인 글 [text]로 맞춘 값, 입력한 글을 그대로 받았으면 바꾸지 않음
+ * 받지 않은 글자는 커서 바로 앞에 있으므로, 커서 뒤에 남은 글자 수를 지켜 커서를 입력한 자리에 둠
+ */
+internal fun TextFieldValue.withAcceptedText(text: String): TextFieldValue {
+    if (this.text == text) return this
+    val lengthAfterCursor = this.text.length - selection.end
+    return TextFieldValue(text = text, selection = TextRange((text.length - lengthAfterCursor).coerceIn(0, text.length)))
 }
 
 /** 입력 칸의 지우기 × 버튼, 옅은 회색 원 안에 진회색 × 표시 */

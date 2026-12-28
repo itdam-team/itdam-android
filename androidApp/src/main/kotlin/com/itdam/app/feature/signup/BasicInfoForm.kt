@@ -22,6 +22,7 @@ import com.itdam.app.domain.model.BasicInfo
 import com.itdam.app.domain.model.Gender
 import com.itdam.app.domain.model.RhType
 import com.itdam.app.domain.rule.BasicInfoLimits
+import com.itdam.app.domain.rule.limitedInput
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 
@@ -40,7 +41,7 @@ internal data class BasicInfoForm(
     }
 
     /** 이름 칸, 최대 글자 수를 넘는 글자는 넣지 않음 */
-    fun withName(name: String): BasicInfoForm = copy(name = name.take(BasicInfoLimits.NAME_MAX_LENGTH))
+    fun withName(name: String): BasicInfoForm = copy(name = limitedInput(this.name, name, BasicInfoLimits.NAME_MAX_LENGTH))
 
     /** ABO 칩, 고른 칩을 다시 누르면 풀림 */
     fun withToggledAboBloodType(type: AboBloodType): BasicInfoForm = copy(aboBloodType = if (aboBloodType == type) null else type)

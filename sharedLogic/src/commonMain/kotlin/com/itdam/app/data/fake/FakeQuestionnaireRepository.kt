@@ -13,48 +13,32 @@ import com.itdam.app.domain.model.SurgeryRecord
 import com.itdam.app.domain.repository.QuestionnaireRepository
 
 /**
- * 가짜 문진 저장소, 답을 메모리에 들고 있고 앱을 다시 열면 모두 미응답으로 돌아감
+ * mock 저장소를 쓸 때의 문진, 답을 메모리에 들고 있고 앱을 다시 열면 모두 미응답으로 돌아감
  * 지금 먹는 약 답은 약 등록으로도 바뀌어 [FakeMedicationStore]에 둠
- * 임시 - 문진 API 명세 확정되면 실제 저장소로 교체
  */
 public class FakeQuestionnaireRepository(
     private val medicationStore: FakeMedicationStore,
 ) : QuestionnaireRepository,
     ResettableFakeData {
-    private val statuses =
-        QuestionnaireItem.entries.associateWith { QuestionnaireItemStatus.UNANSWERED }.toMutableMap()
     private var diagnosedDiseases = RecordAnswer.unanswered<DiseaseRecord>()
     private var drugReactions = RecordAnswer.unanswered<DrugReactionRecord>()
     private var surgeries = RecordAnswer.unanswered<SurgeryRecord>()
     private var hospitalizations = RecordAnswer.unanswered<HospitalizationRecord>()
     private var medicalDevices = RecordAnswer.unanswered<MedicalDeviceRecord>()
+    private var nextRecordId = 1
 
     override suspend fun getItemStatuses(): ApiResult<Map<QuestionnaireItem, QuestionnaireItemStatus>> =
-        ApiResult.Success(statuses + (QuestionnaireItem.CURRENT_MEDICATION to medicationStore.currentMedicationAnswer.toStatus()))
+        ApiResult.Success(
+            mapOf(
+                QuestionnaireItem.DIAGNOSED_DISEASE to statusOf(diagnosedDiseases.presence),
+                QuestionnaireItem.DRUG_REACTION to statusOf(drugReactions.presence),
+                QuestionnaireItem.SURGERY_HOSPITALIZATION to
+                    statusOf(surgeries.presence, hospitalizations.presence, medicalDevices.presence),
+                QuestionnaireItem.CURRENT_MEDICATION to statusOf(medicationStore.currentMedicationAnswer),
+            ),
+        )
 
-    override suspend fun skipItem(item: QuestionnaireItem): ApiResult<Unit> {
-        statuses[item] = QuestionnaireItemStatus.SKIPPED
-        when (item) {
-            QuestionnaireItem.DIAGNOSED_DISEASE -> {
-                diagnosedDiseases = skipped()
-            }
-
-            QuestionnaireItem.DRUG_REACTION -> {
-                drugReactions = skipped()
-            }
-
-            QuestionnaireItem.SURGERY_HOSPITALIZATION -> {
-                surgeries = skipped()
-                hospitalizations = skipped()
-                medicalDevices = skipped()
-            }
-
-            QuestionnaireItem.CURRENT_MEDICATION -> {
-                medicationStore.currentMedicationAnswer = PresenceAnswer.SKIPPED
-            }
-        }
-        return ApiResult.Success(Unit)
-    }
+    override suspend fun getDiseaseNames(): ApiResult<List<String>> = ApiResult.Success(DISEASE_NAMES)
 
     override suspend fun getDiagnosedDiseases(): ApiResult<RecordAnswer<DiseaseRecord>> = ApiResult.Success(diagnosedDiseases)
 
@@ -63,66 +47,64 @@ public class FakeQuestionnaireRepository(
         diseaseNames: List<String>,
     ): ApiResult<Unit> {
         val savedRecords = diagnosedDiseases.records.associateBy { it.diseaseName }
-        val records =
-            if (presence == PresenceAnswer.YES) {
-                diseaseNames.map { name -> savedRecords[name] ?: DiseaseRecord(diseaseName = name) }
-            } else {
-                emptyList()
-            }
-        diagnosedDiseases = RecordAnswer(presence, records)
-        // [있어요]는 01-06 병별 기록까지 저장해야 작성 완료
-        if (presence != PresenceAnswer.YES) {
-            statuses[QuestionnaireItem.DIAGNOSED_DISEASE] = QuestionnaireItemStatus.COMPLETED
-        }
+        val records = diseaseNames.map { name -> savedRecords[name] ?: DiseaseRecord(diseaseName = name, id = newRecordId()) }
+        diagnosedDiseases = diagnosedDiseases.replacedWith(RecordAnswer(presence, records))
         return ApiResult.Success(Unit)
     }
 
     override suspend fun saveDiseaseRecords(records: List<DiseaseRecord>): ApiResult<Unit> {
-        diagnosedDiseases = diagnosedDiseases.copy(records = records)
-        statuses[QuestionnaireItem.DIAGNOSED_DISEASE] = QuestionnaireItemStatus.COMPLETED
+        diagnosedDiseases = RecordAnswer(PresenceAnswer.YES, records)
         return ApiResult.Success(Unit)
     }
 
     override suspend fun getDrugReactions(): ApiResult<RecordAnswer<DrugReactionRecord>> = ApiResult.Success(drugReactions)
 
-    override suspend fun saveDrugReactions(answer: RecordAnswer<DrugReactionRecord>): ApiResult<Unit> {
-        drugReactions = answer
-        statuses[QuestionnaireItem.DRUG_REACTION] = QuestionnaireItemStatus.COMPLETED
-        return ApiResult.Success(Unit)
+    override suspend fun saveDrugReactions(answer: RecordAnswer<DrugReactionRecord>): ApiResult<RecordAnswer<DrugReactionRecord>> {
+        drugReactions = drugReactions.replacedWith(answer.mapRecords { it.copy(id = it.id ?: newRecordId()) })
+        return ApiResult.Success(drugReactions)
     }
 
     override suspend fun getSurgeries(): ApiResult<RecordAnswer<SurgeryRecord>> = ApiResult.Success(surgeries)
 
-    override suspend fun saveSurgeries(answer: RecordAnswer<SurgeryRecord>): ApiResult<Unit> {
-        surgeries = answer
-        return ApiResult.Success(Unit)
+    override suspend fun saveSurgeries(answer: RecordAnswer<SurgeryRecord>): ApiResult<RecordAnswer<SurgeryRecord>> {
+        surgeries = surgeries.replacedWith(answer.mapRecords { it.copy(id = it.id ?: newRecordId()) })
+        if (answer.presence == PresenceAnswer.SKIPPED) {
+            hospitalizations = hospitalizations.skippedIfUnanswered()
+            medicalDevices = medicalDevices.skippedIfUnanswered()
+        }
+        return ApiResult.Success(surgeries)
     }
 
     override suspend fun getHospitalizations(): ApiResult<RecordAnswer<HospitalizationRecord>> = ApiResult.Success(hospitalizations)
 
-    override suspend fun saveHospitalizations(answer: RecordAnswer<HospitalizationRecord>): ApiResult<Unit> {
-        hospitalizations = answer
-        return ApiResult.Success(Unit)
+    override suspend fun saveHospitalizations(answer: RecordAnswer<HospitalizationRecord>): ApiResult<RecordAnswer<HospitalizationRecord>> {
+        hospitalizations = hospitalizations.replacedWith(answer.mapRecords { it.copy(id = it.id ?: newRecordId()) })
+        if (answer.presence == PresenceAnswer.SKIPPED) medicalDevices = medicalDevices.skippedIfUnanswered()
+        return ApiResult.Success(hospitalizations)
     }
 
     override suspend fun getMedicalDevices(): ApiResult<RecordAnswer<MedicalDeviceRecord>> = ApiResult.Success(medicalDevices)
 
-    override suspend fun saveMedicalDevices(answer: RecordAnswer<MedicalDeviceRecord>): ApiResult<Unit> {
-        medicalDevices = answer
-        statuses[QuestionnaireItem.SURGERY_HOSPITALIZATION] = QuestionnaireItemStatus.COMPLETED
-        return ApiResult.Success(Unit)
+    override suspend fun saveMedicalDevices(answer: RecordAnswer<MedicalDeviceRecord>): ApiResult<RecordAnswer<MedicalDeviceRecord>> {
+        medicalDevices = medicalDevices.replacedWith(answer.mapRecords { it.copy(id = it.id ?: newRecordId()) })
+        return ApiResult.Success(medicalDevices)
     }
 
     override suspend fun getCurrentMedicationAnswer(): ApiResult<PresenceAnswer> =
         ApiResult.Success(medicationStore.currentMedicationAnswer)
 
     override suspend fun saveCurrentMedicationAnswer(presence: PresenceAnswer): ApiResult<Unit> {
-        medicationStore.currentMedicationAnswer = presence
+        val keepsYes = presence == PresenceAnswer.SKIPPED && medicationStore.currentMedicationAnswer == PresenceAnswer.YES
+        if (!keepsYes) medicationStore.currentMedicationAnswer = presence
+        return ApiResult.Success(Unit)
+    }
+
+    override suspend fun clearCurrentMedications(): ApiResult<Unit> {
+        medicationStore.clearBundles()
         return ApiResult.Success(Unit)
     }
 
     override fun reset() {
-        QuestionnaireItem.entries.forEach { statuses[it] = QuestionnaireItemStatus.UNANSWERED }
         diagnosedDiseases = RecordAnswer.unanswered()
         drugReactions = RecordAnswer.unanswered()
         surgeries = RecordAnswer.unanswered()
@@ -130,13 +112,31 @@ public class FakeQuestionnaireRepository(
         medicalDevices = RecordAnswer.unanswered()
     }
 
-    /** 지금 먹는 약은 답 하나로 끝나는 항목이라 답이 곧 상태 */
-    private fun PresenceAnswer.toStatus(): QuestionnaireItemStatus =
-        when (this) {
-            PresenceAnswer.UNANSWERED -> QuestionnaireItemStatus.UNANSWERED
-            PresenceAnswer.SKIPPED -> QuestionnaireItemStatus.SKIPPED
-            PresenceAnswer.YES, PresenceAnswer.NO -> QuestionnaireItemStatus.COMPLETED
+    /** 항목에 든 질문의 답으로 정한 상태, 하나라도 답하지 않았으면 미응답이고 모두 건너뛰었을 때만 건너뜀 */
+    private fun statusOf(vararg answers: PresenceAnswer): QuestionnaireItemStatus =
+        when {
+            answers.any { it == PresenceAnswer.UNANSWERED } -> QuestionnaireItemStatus.UNANSWERED
+            answers.all { it == PresenceAnswer.SKIPPED } -> QuestionnaireItemStatus.SKIPPED
+            else -> QuestionnaireItemStatus.COMPLETED
         }
 
-    private fun <T> skipped(): RecordAnswer<T> = RecordAnswer(PresenceAnswer.SKIPPED, emptyList())
+    /** 새 답으로 바꿈, [있어요]가 아니면 기록을 비우고 이미 [있어요]인 답은 건너뛰어도 그대로 둠 */
+    private fun <T> RecordAnswer<T>.replacedWith(answer: RecordAnswer<T>): RecordAnswer<T> =
+        when {
+            answer.presence == PresenceAnswer.YES -> answer
+            answer.presence == PresenceAnswer.SKIPPED && presence == PresenceAnswer.YES -> this
+            else -> RecordAnswer(answer.presence, emptyList())
+        }
+
+    private fun <T> RecordAnswer<T>.skippedIfUnanswered(): RecordAnswer<T> =
+        if (presence == PresenceAnswer.UNANSWERED) RecordAnswer(PresenceAnswer.SKIPPED, emptyList()) else this
+
+    private fun newRecordId(): String = "${nextRecordId++}"
+
+    private fun <T> RecordAnswer<T>.mapRecords(transform: (T) -> T): RecordAnswer<T> = copy(records = records.map(transform))
+
+    private companion object {
+        val DISEASE_NAMES =
+            listOf("고혈압", "당뇨병", "이상지질혈증", "심부전", "심근경색", "부정맥", "천식", "COPD", "폐렴", "신부전", "뇌졸중")
+    }
 }
