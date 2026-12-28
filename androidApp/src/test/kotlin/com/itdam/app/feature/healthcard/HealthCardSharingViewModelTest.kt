@@ -170,7 +170,7 @@ class HealthCardSharingViewModelTest {
     }
 
     @Test
-    fun whileSaving_ignoresOtherActions() =
+    fun whileSaving_keepsLaterTogglesAndBlocksOthers() =
         runTest {
             val response = CompletableDeferred<Unit>()
             val savedItems = mutableListOf<Set<HealthCardSharingItem>>()
@@ -185,18 +185,22 @@ class HealthCardSharingViewModelTest {
                 }
             val viewModel = HealthCardSharingViewModel(slow)
             viewModel.toggleItem(HealthCardSharingItem.MEDICATIONS)
-            val saving = viewModel.uiState.value
-            assertTrue(saving.isSaving)
 
+            // 저장 중에 누른 것도 바로 반영
             viewModel.toggleItem(HealthCardSharingItem.DISEASES)
+            viewModel.toggleItem(HealthCardSharingItem.BLOOD_TYPE)
+            assertFalse(viewModel.uiState.value.isVisible(HealthCardSharingItem.DISEASES))
             viewModel.requestWithdraw()
-            assertEquals(saving, viewModel.uiState.value)
+            assertFalse(viewModel.uiState.value.isWithdrawDialogOpen)
             // 참이면 화면에 머묾
             assertTrue(viewModel.requestLeave())
 
             response.complete(Unit)
-            assertEquals(1, savedItems.size)
-            assertFalse(viewModel.uiState.value.isSaving)
+            // 저장 중에 누른 두 개는 마지막 상태로 한 번에 저장
+            val remaining = setOf(HealthCardSharingItem.DRUG_REACTIONS, HealthCardSharingItem.MEDICAL_HISTORY)
+            assertEquals(listOf(HealthCardSharingItem.entries.toSet() - HealthCardSharingItem.MEDICATIONS, remaining), savedItems)
+            assertEquals(remaining, savedItems())
+            assertFalse(viewModel.uiState.value.isBusy)
             assertFalse(viewModel.requestLeave())
         }
 

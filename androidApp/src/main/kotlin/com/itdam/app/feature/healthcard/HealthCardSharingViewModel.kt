@@ -54,14 +54,36 @@ internal class HealthCardSharingViewModel(
         }
     }
 
-    /** 항목 토글, 누르는 대로 바로 바꿔 보여 주고 저장하지 못하면 되돌린 뒤 서버의 값으로 맞춤 */
+    /**
+     * 항목 토글, 누르는 대로 바로 바꿔 보여 주고 저장하지 못하면 되돌린 뒤 서버의 값으로 맞춤
+     * 저장하는 동안 누른 것은 앞의 저장이 끝나면 마지막 상태를 한 번에 이어서 저장
+     */
     fun toggleItem(item: HealthCardSharingItem) {
         val state = mutableUiState.value
         val settings = state.settings
         if (!state.canToggle || settings == null) return
         val items = if (item in settings.visibleItems) settings.visibleItems - item else settings.visibleItems + item
         mutableUiState.update { it.copy(settings = settings.copy(visibleItems = items)) }
-        save(onFailed = { it.copy(settings = settings) }) { sharingRepository.saveVisibleItems(items) }
+        if (!state.isSavingItems) saveItems(savedItems = settings.visibleItems)
+    }
+
+    private fun saveItems(savedItems: Set<HealthCardSharingItem>) {
+        refreshJob?.cancel()
+        mutableUiState.update { it.copy(isSavingItems = true) }
+        viewModelScope.launch {
+            var saved = savedItems
+            var isFailed = false
+            while (!isFailed) {
+                val items = mutableUiState.value.settings?.visibleItems ?: break
+                if (items == saved) break
+                if (sharingRepository.saveVisibleItems(items) is ApiResult.Success) saved = items else isFailed = true
+            }
+            mutableUiState.update { it.copy(isSavingItems = false, settings = it.settings?.copy(visibleItems = saved)) }
+            if (isFailed) {
+                eventChannel.send(HealthCardSharingEvent.SaveFailed)
+                refreshSettings()
+            }
+        }
     }
 
     /**
@@ -70,7 +92,7 @@ internal class HealthCardSharingViewModel(
      * 화면이 넘어가는 동안 또 누르면 앞 화면까지 닫히므로, 저장한 뒤에도 이 화면을 떠날 때까지 저장 중으로 둠
      */
     fun agree() {
-        if (mutableUiState.value.isSaving) return
+        if (mutableUiState.value.isBusy) return
         refreshJob?.cancel()
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
@@ -104,7 +126,7 @@ internal class HealthCardSharingViewModel(
 
     /** [동의 철회], 확인 팝업을 띄움 */
     fun requestWithdraw() {
-        if (mutableUiState.value.isSaving) return
+        if (mutableUiState.value.isBusy) return
         mutableUiState.update { it.copy(isWithdrawDialogOpen = true) }
     }
 
@@ -115,35 +137,23 @@ internal class HealthCardSharingViewModel(
 
     /** 철회 확인 팝업의 [철회], 이 화면에 머물며 동의 전 모습으로 바뀜 */
     fun withdraw() {
-        if (mutableUiState.value.isSaving) return
-        mutableUiState.update { it.copy(isWithdrawDialogOpen = false) }
-        save(
-            onSaved = { mutableUiState.update { it.copy(settings = it.settings?.copy(consentedOn = null)) } },
-        ) { sharingRepository.withdrawDoctorViewConsent() }
+        if (mutableUiState.value.isBusy) return
+        refreshJob?.cancel()
+        mutableUiState.update { it.copy(isWithdrawDialogOpen = false, isSaving = true) }
+        viewModelScope.launch {
+            val isSaved = sharingRepository.withdrawDoctorViewConsent() is ApiResult.Success
+            mutableUiState.update {
+                it.copy(isSaving = false, settings = if (isSaved) it.settings?.copy(consentedOn = null) else it.settings)
+            }
+            if (!isSaved) {
+                eventChannel.send(HealthCardSharingEvent.SaveFailed)
+                refreshSettings()
+            }
+        }
     }
 
     /** [뒤로], 저장 중에 나가면 저장이 취소되어 끈 항목이 계속 공개될 수 있어 참을 돌려주고 화면에 머묾 */
-    fun requestLeave(): Boolean = mutableUiState.value.isSaving
-
-    private fun save(
-        onSaved: suspend () -> Unit = {},
-        onFailed: (HealthCardSharingUiState) -> HealthCardSharingUiState = { it },
-        request: suspend () -> ApiResult<Unit>,
-    ) {
-        refreshJob?.cancel()
-        mutableUiState.update { it.copy(isSaving = true) }
-        viewModelScope.launch {
-            val isSaved = request() is ApiResult.Success
-            if (isSaved) {
-                onSaved()
-            } else {
-                mutableUiState.update(onFailed)
-                eventChannel.send(HealthCardSharingEvent.SaveFailed)
-            }
-            mutableUiState.update { it.copy(isSaving = false) }
-            if (!isSaved) refreshSettings()
-        }
-    }
+    fun requestLeave(): Boolean = mutableUiState.value.isBusy
 
     /**
      * 저장에 실패한 뒤 서버의 공개 설정을 다시 조회, 조회하지 못하면 그대로 둠
