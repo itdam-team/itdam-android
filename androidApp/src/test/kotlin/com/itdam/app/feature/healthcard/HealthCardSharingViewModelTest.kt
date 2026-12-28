@@ -1,11 +1,13 @@
 package com.itdam.app.feature.healthcard
 
+import com.itdam.app.core.error.ApiError
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeHealthCardSharingRepository
 import com.itdam.app.data.fake.FakeHealthCardSharingStore
 import com.itdam.app.domain.model.HealthCardSharingItem
+import com.itdam.app.domain.model.HealthCardSharingSettings
 import com.itdam.app.domain.repository.HealthCardSharingRepository
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.CompletableDeferred
@@ -25,6 +27,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -83,6 +86,87 @@ class HealthCardSharingViewModelTest {
             assertTrue(viewModel.uiState.value.isVisible(HealthCardSharingItem.MEDICATIONS))
             assertTrue(viewModel.uiState.value.canToggle)
         }
+
+    @Test
+    fun toggleFailureAfterServerSaved_showsServerValue() =
+        runTest {
+            store.visibleItems = setOf(HealthCardSharingItem.MEDICATIONS)
+            // 저장은 했지만 응답을 전하지 못하는 저장소
+            val losing =
+                object : HealthCardSharingRepository by repository {
+                    override suspend fun saveVisibleItems(items: Set<HealthCardSharingItem>): ApiResult<Unit> {
+                        repository.saveVisibleItems(items)
+                        return ApiResult.NetworkError(IllegalStateException())
+                    }
+                }
+            val viewModel = HealthCardSharingViewModel(losing)
+
+            viewModel.toggleItem(HealthCardSharingItem.DISEASES)
+
+            assertEquals(HealthCardSharingEvent.SaveFailed, viewModel.events.first())
+            // 서버에서는 공개된 항목이라 꺼진 것으로 보이면 안 됨
+            assertTrue(viewModel.uiState.value.isVisible(HealthCardSharingItem.DISEASES))
+        }
+
+    @Test
+    fun toggleAfterWithdrawnElsewhere_showsConsentGuide() =
+        runTest {
+            val rejecting =
+                object : HealthCardSharingRepository by repository {
+                    override suspend fun saveVisibleItems(items: Set<HealthCardSharingItem>): ApiResult<Unit> =
+                        ApiResult.ServerError(ApiError("DOCTOR_VIEW_CONSENT_REQUIRED", ""), httpStatus = 409)
+                }
+            val viewModel = HealthCardSharingViewModel(rejecting)
+            store.withdraw()
+
+            viewModel.toggleItem(HealthCardSharingItem.DISEASES)
+
+            assertEquals(HealthCardSharingEvent.SaveFailed, viewModel.events.first())
+            assertFalse(viewModel.uiState.value.isConsented)
+        }
+
+    @Test
+    fun toggleDuringRefresh_isNotOverwrittenByLateResult() =
+        runTest {
+            val lateRefresh = CompletableDeferred<Unit>()
+            var isFirstSave = true
+            var loadCount = 0
+            val flaky =
+                object : HealthCardSharingRepository by repository {
+                    override suspend fun getSharingSettings(): ApiResult<HealthCardSharingSettings> {
+                        val settings = repository.getSharingSettings()
+                        if (loadCount++ > 0) lateRefresh.await()
+                        return settings
+                    }
+
+                    override suspend fun saveVisibleItems(items: Set<HealthCardSharingItem>): ApiResult<Unit> {
+                        if (!isFirstSave) return repository.saveVisibleItems(items)
+                        isFirstSave = false
+                        return ApiResult.NetworkError(IllegalStateException())
+                    }
+                }
+            val viewModel = HealthCardSharingViewModel(flaky)
+            viewModel.toggleItem(HealthCardSharingItem.DISEASES)
+
+            // 실패 뒤의 조회가 끝나기 전에 다시 끔
+            viewModel.toggleItem(HealthCardSharingItem.DISEASES)
+            lateRefresh.complete(Unit)
+
+            assertFalse(viewModel.uiState.value.isVisible(HealthCardSharingItem.DISEASES))
+            assertEquals(HealthCardSharingItem.entries.toSet() - HealthCardSharingItem.DISEASES, savedItems())
+        }
+
+    @Test
+    fun consentGuide_tellsViewableTimeOnlyWhenKnown() {
+        val settings =
+            HealthCardSharingSettings(consentedOn = null, visibleItems = emptySet(), linkValidFor = 10.minutes, viewableFor = null)
+
+        assertEquals("QR을 찍은 의료진이 켜 둔 항목을 볼 수 있어요. QR은 10분 안에 찍어야 해요.", consentGuide(settings))
+        assertEquals(
+            "QR을 찍은 의료진이 켜 둔 항목을 볼 수 있어요. QR은 10분 안에 찍어야 하고, 연 페이지는 30분 동안 열려요.",
+            consentGuide(settings.copy(viewableFor = 30.minutes)),
+        )
+    }
 
     @Test
     fun whileSaving_ignoresOtherActions() =
