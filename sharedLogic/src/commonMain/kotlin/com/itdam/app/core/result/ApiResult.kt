@@ -34,3 +34,7 @@ public inline fun <T, R> ApiResult<T>.map(transform: (T) -> R): ApiResult<R> =
     }
 
 public fun <T> ApiResult<T>.getOrNull(): T? = (this as? ApiResult.Success)?.data
+
+/** 서버가 없는 기록이라고 거절했는지, 다시 시도해도 성공하지 않음 */
+public val ApiResult<*>.isNotFound: Boolean
+    get() = this is ApiResult.ServerError && error.code == ApiError.NOT_FOUND
