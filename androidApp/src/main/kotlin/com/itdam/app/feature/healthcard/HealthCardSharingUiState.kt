@@ -35,5 +35,8 @@ internal sealed interface HealthCardSharingEvent {
     /** [동의하고 계속]으로 열람 동의를 저장함, 들어온 화면으로 돌아감 */
     data object Agreed : HealthCardSharingEvent
 
+    /** 동의하는 사이 동의 문서가 바뀌어 저장하지 않음, 이 화면에 머물며 다시 확인하도록 토스트 표시 */
+    data object DocumentsChanged : HealthCardSharingEvent
+
     data object SaveFailed : HealthCardSharingEvent
 }

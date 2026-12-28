@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
+import com.itdam.app.domain.model.ConsentSaveResult
 import com.itdam.app.domain.model.HealthCardSharingItem
 import com.itdam.app.domain.repository.HealthCardSharingRepository
 import com.itdam.app.feature.questionnaire.LoadState
@@ -29,6 +30,9 @@ internal class HealthCardSharingViewModel(
 
     private var refreshJob: Job? = null
 
+    // 화면에 들어올 때의 동의 문서 버전, 조회하지 못했으면 null이고 [동의하고 계속]을 누를 때 다시 조회
+    private var documentVersion: String? = null
+
     init {
         load()
     }
@@ -37,6 +41,8 @@ internal class HealthCardSharingViewModel(
     fun load() {
         mutableUiState.update { it.copy(loadState = LoadState.Loading) }
         viewModelScope.launch {
+            // 버전 조회가 늦거나 실패해도 화면은 먼저 보여 줌
+            launch { documentVersion = sharingRepository.getConsentDocumentVersion().getOrNull() }
             val result = sharingRepository.getSharingSettings()
             mutableUiState.update {
                 if (result is ApiResult.Success) {
@@ -59,15 +65,41 @@ internal class HealthCardSharingViewModel(
     }
 
     /**
-     * [동의하고 계속], 저장하면 들어온 화면으로 돌아감
+     * [동의하고 계속], 화면에 들어올 때의 문서 버전에 동의한 것으로 저장하고 들어온 화면으로 돌아감
+     * 그사이 문서가 바뀌었으면 새 버전에 저절로 동의하지 않도록 새 버전을 조회해 두고 다시 누르게 함
      * 화면이 넘어가는 동안 또 누르면 앞 화면까지 닫히므로, 저장한 뒤에도 이 화면을 떠날 때까지 저장 중으로 둠
      */
     fun agree() {
         if (mutableUiState.value.isSaving) return
-        save(
-            onSaved = { eventChannel.send(HealthCardSharingEvent.Agreed) },
-            leavesScreen = true,
-        ) { sharingRepository.agreeToDoctorView() }
+        refreshJob?.cancel()
+        mutableUiState.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            val event =
+                when (saveConsent()) {
+                    ConsentSaveResult.SAVED -> {
+                        HealthCardSharingEvent.Agreed
+                    }
+
+                    ConsentSaveResult.DOCUMENTS_CHANGED -> {
+                        documentVersion = sharingRepository.getConsentDocumentVersion().getOrNull()
+                        HealthCardSharingEvent.DocumentsChanged
+                    }
+
+                    null -> {
+                        HealthCardSharingEvent.SaveFailed
+                    }
+                }
+            if (event != HealthCardSharingEvent.Agreed) mutableUiState.update { it.copy(isSaving = false) }
+            eventChannel.send(event)
+            if (event == HealthCardSharingEvent.SaveFailed) refreshSettings()
+        }
+    }
+
+    /** 열람 동의 저장, 문서 버전을 조회하지 못했거나 저장하지 못했으면 null */
+    private suspend fun saveConsent(): ConsentSaveResult? {
+        val version = documentVersion ?: sharingRepository.getConsentDocumentVersion().getOrNull() ?: return null
+        documentVersion = version
+        return sharingRepository.agreeToDoctorView(version).getOrNull()
     }
 
     /** [동의 철회], 확인 팝업을 띄움 */
@@ -96,7 +128,6 @@ internal class HealthCardSharingViewModel(
     private fun save(
         onSaved: suspend () -> Unit = {},
         onFailed: (HealthCardSharingUiState) -> HealthCardSharingUiState = { it },
-        leavesScreen: Boolean = false,
         request: suspend () -> ApiResult<Unit>,
     ) {
         refreshJob?.cancel()
@@ -109,7 +140,7 @@ internal class HealthCardSharingViewModel(
                 mutableUiState.update(onFailed)
                 eventChannel.send(HealthCardSharingEvent.SaveFailed)
             }
-            if (!isSaved || !leavesScreen) mutableUiState.update { it.copy(isSaving = false) }
+            mutableUiState.update { it.copy(isSaving = false) }
             if (!isSaved) refreshSettings()
         }
     }

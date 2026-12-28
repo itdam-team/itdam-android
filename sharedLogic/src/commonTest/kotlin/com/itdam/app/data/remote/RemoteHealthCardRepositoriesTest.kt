@@ -6,6 +6,7 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.domain.model.AboBloodType
 import com.itdam.app.domain.model.BasicInfo
+import com.itdam.app.domain.model.ConsentSaveResult
 import com.itdam.app.domain.model.Gender
 import com.itdam.app.domain.model.HealthCard
 import com.itdam.app.domain.model.HealthCardEntryState
@@ -31,7 +32,6 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -130,7 +130,7 @@ class RemoteHealthCardRepositoriesTest {
         }
 
     @Test
-    fun agreeing_sendsCurrentDocumentVersion() =
+    fun agreeing_sendsVersionReadBefore() =
         runTest {
             answer(
                 "GET /consent-docs",
@@ -139,20 +139,20 @@ class RemoteHealthCardRepositoriesTest {
             )
             answer("POST /me/consents", "[]")
 
-            assertEquals(ApiResult.Success(Unit), sharing.agreeToDoctorView())
+            assertEquals(ApiResult.Success("2026-12-05"), sharing.getConsentDocumentVersion())
+            assertEquals(ApiResult.Success(ConsentSaveResult.SAVED), sharing.agreeToDoctorView("2026-12-05"))
 
             assertChanges("POST /me/consents" to """{"items":[{"type":"DOCTOR_VIEW","doc_version":"2026-12-05"}]}""")
         }
 
     @Test
-    fun agreeingWithoutDocument_failsWithoutSaving() =
+    fun consentDocument_failsWhenMissing() =
         runTest {
             answer("GET /consent-docs", "[]")
-            assertIs<ApiResult.UnknownError>(sharing.agreeToDoctorView())
+            assertIs<ApiResult.UnknownError>(sharing.getConsentDocumentVersion())
 
             answer("GET /consent-docs", ERROR, HttpStatusCode.InternalServerError)
-            assertIs<ApiResult.ServerError>(sharing.agreeToDoctorView())
-            assertTrue(changes.isEmpty())
+            assertIs<ApiResult.ServerError>(sharing.getConsentDocumentVersion())
         }
 
     @Test

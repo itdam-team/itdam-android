@@ -6,6 +6,7 @@ import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeHealthCardSharingRepository
 import com.itdam.app.data.fake.FakeHealthCardSharingStore
+import com.itdam.app.domain.model.ConsentSaveResult
 import com.itdam.app.domain.model.HealthCardSharingItem
 import com.itdam.app.domain.model.HealthCardSharingSettings
 import com.itdam.app.domain.repository.HealthCardSharingRepository
@@ -247,10 +248,10 @@ class HealthCardSharingViewModelTest {
             // 동의 요청의 응답이 늦는 저장소
             val slow =
                 object : HealthCardSharingRepository by repository {
-                    override suspend fun agreeToDoctorView(): ApiResult<Unit> {
+                    override suspend fun agreeToDoctorView(documentVersion: String): ApiResult<ConsentSaveResult> {
                         agreeCount++
                         response.await()
-                        return repository.agreeToDoctorView()
+                        return repository.agreeToDoctorView(documentVersion)
                     }
                 }
             val viewModel = HealthCardSharingViewModel(slow)
@@ -275,8 +276,8 @@ class HealthCardSharingViewModelTest {
             var fails = true
             val flaky =
                 object : HealthCardSharingRepository by repository {
-                    override suspend fun agreeToDoctorView(): ApiResult<Unit> =
-                        if (fails) ApiResult.NetworkError(IllegalStateException()) else repository.agreeToDoctorView()
+                    override suspend fun agreeToDoctorView(documentVersion: String): ApiResult<ConsentSaveResult> =
+                        if (fails) ApiResult.NetworkError(IllegalStateException()) else repository.agreeToDoctorView(documentVersion)
                 }
             val viewModel = HealthCardSharingViewModel(flaky)
 

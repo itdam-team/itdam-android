@@ -39,11 +39,13 @@ import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.component.contentPressToggleable
 import com.itdam.app.designsystem.component.showSaveFailedToast
+import com.itdam.app.designsystem.component.showToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.HealthCardSharingItem
 import com.itdam.app.domain.model.HealthCardSharingSettings
 import com.itdam.app.feature.questionnaire.LoadState
 import com.itdam.app.feature.settings.HealthCardSharingSkeleton
+import com.itdam.app.feature.signup.DOCUMENTS_CHANGED_TOAST
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
@@ -68,6 +70,8 @@ internal fun HealthCardSharingScreen(
         viewModel.events.collect { event ->
             when (event) {
                 HealthCardSharingEvent.Agreed -> onBack()
+
+                HealthCardSharingEvent.DocumentsChanged -> launch { toastHostState.showToast(DOCUMENTS_CHANGED_TOAST) }
 
                 // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
                 HealthCardSharingEvent.SaveFailed -> launch { toastHostState.showSaveFailedToast() }

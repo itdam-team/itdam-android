@@ -51,7 +51,7 @@ class FakeHealthCardSharingRepositoryTest {
             assertEquals(ApiResult.Success(ShareLinkIssue.ConsentRequired), shareLinkRepository.issueShareLink())
 
             timeProvider.instant += 1.days
-            repository.agreeToDoctorView()
+            repository.agreeToDoctorView("mock")
             assertEquals(LocalDate(2026, 12, 23), repository.getSharingSettings().getOrNull()?.consentedOn)
             assertIs<ShareLinkIssue.Issued>(shareLinkRepository.issueShareLink().getOrNull())
         }

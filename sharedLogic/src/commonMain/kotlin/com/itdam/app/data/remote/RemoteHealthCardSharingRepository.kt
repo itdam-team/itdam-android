@@ -3,6 +3,7 @@ package com.itdam.app.data.remote
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.map
 import com.itdam.app.core.result.safeApiCall
+import com.itdam.app.domain.model.ConsentSaveResult
 import com.itdam.app.domain.model.HealthCardSharingItem
 import com.itdam.app.domain.model.HealthCardSharingSettings
 import com.itdam.app.domain.repository.HealthCardSharingRepository
@@ -23,15 +24,21 @@ internal class RemoteHealthCardSharingRepository(
     override suspend fun saveVisibleItems(items: Set<HealthCardSharingItem>): ApiResult<Unit> =
         safeApiCall<Unit> { client.put(SHARE_SETTINGS_PATH) { setBody(items.toDto()) } }
 
-    /** 열람 동의 저장, 서버는 현재 문서의 버전만 받아 동의할 때마다 버전을 조회 */
-    override suspend fun agreeToDoctorView(): ApiResult<Unit> {
+    override suspend fun getConsentDocumentVersion(): ApiResult<String> {
         val documents = safeApiCall<List<ConsentDocResponse>> { client.get(CONSENT_DOCS_PATH) }
-        if (documents !is ApiResult.Success) return documents.map { }
-        val version =
-            documents.data.firstOrNull { it.type == DOCTOR_VIEW }?.version
-                ?: return ApiResult.UnknownError(IllegalStateException(NO_DOCUMENT_MESSAGE))
-        val request = ConsentsRequest(items = listOf(ConsentItem(type = DOCTOR_VIEW, docVersion = version)))
-        return safeApiCall<Unit> { client.post(CONSENTS_PATH) { setBody(request) } }
+        if (documents !is ApiResult.Success) return documents.map { "" }
+        val version = documents.data.firstOrNull { it.type == DOCTOR_VIEW }?.version
+        return if (version != null) ApiResult.Success(version) else ApiResult.UnknownError(IllegalStateException(NO_DOCUMENT_MESSAGE))
+    }
+
+    override suspend fun agreeToDoctorView(documentVersion: String): ApiResult<ConsentSaveResult> {
+        val request = ConsentsRequest(items = listOf(ConsentItem(type = DOCTOR_VIEW, docVersion = documentVersion)))
+        val result = safeApiCall<Unit> { client.post(CONSENTS_PATH) { setBody(request) } }
+        return if (result is ApiResult.ServerError && result.error.isConsentDocumentChanged) {
+            ApiResult.Success(ConsentSaveResult.DOCUMENTS_CHANGED)
+        } else {
+            result.map { ConsentSaveResult.SAVED }
+        }
     }
 
     override suspend fun withdrawDoctorViewConsent(): ApiResult<Unit> = safeApiCall<Unit> { client.delete("$CONSENTS_PATH/$DOCTOR_VIEW") }

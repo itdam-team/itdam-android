@@ -1,5 +1,6 @@
 package com.itdam.app.data.remote
 
+import com.itdam.app.core.error.ApiError
 import com.itdam.app.domain.model.AboBloodType
 import com.itdam.app.domain.model.BasicInfo
 import com.itdam.app.domain.model.ConsentDocument
@@ -50,6 +51,10 @@ internal fun ServiceConsent.toRequest(documents: List<ConsentDocument>): Consent
     return ConsentsRequest(items = listOfNotNull(ageItem) + documentItems)
 }
 
+/** 동의한 문서 버전이 서버의 현재 버전이 아니라 거절됐는지 */
+internal val ApiError.isConsentDocumentChanged: Boolean
+    get() = code == VALIDATION_FAILED && NOT_CURRENT_VERSION in fields.values
+
 private val ConsentDocumentType.serverName: String
     get() =
         when (this) {
@@ -58,6 +63,8 @@ private val ConsentDocumentType.serverName: String
             ConsentDocumentType.HEALTH_INFORMATION -> "HEALTH_DATA"
         }
 
+private const val VALIDATION_FAILED = "VALIDATION_FAILED"
+private const val NOT_CURRENT_VERSION = "not_current"
 private const val AGE_CONSENT = "AGE_OVER_14"
 private const val NO_DOCUMENT_VERSION = "n/a"
 

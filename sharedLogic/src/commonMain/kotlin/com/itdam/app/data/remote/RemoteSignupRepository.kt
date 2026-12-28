@@ -1,6 +1,5 @@
 package com.itdam.app.data.remote
 
-import com.itdam.app.core.error.ApiError
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.map
 import com.itdam.app.core.result.safeApiCall
@@ -28,7 +27,7 @@ internal class RemoteSignupRepository(
         documents: List<ConsentDocument>,
     ): ApiResult<ConsentSaveResult> {
         val result = safeApiCall<Unit> { client.post(CONSENTS_PATH) { setBody(consent.toRequest(documents)) } }
-        return if (result is ApiResult.ServerError && result.error.isDocumentChanged) {
+        return if (result is ApiResult.ServerError && result.error.isConsentDocumentChanged) {
             ApiResult.Success(ConsentSaveResult.DOCUMENTS_CHANGED)
         } else {
             result.map { ConsentSaveResult.SAVED }
@@ -41,16 +40,10 @@ internal class RemoteSignupRepository(
     override suspend fun getBasicInfo(): ApiResult<BasicInfo?> =
         safeApiCall<MyProfileResponse> { client.get(ME_PATH) }.map { it.profile?.toBasicInfo() }
 
-    /** 보낸 문서 버전이 서버의 현재 버전이 아니라 거절됐는지 */
-    private val ApiError.isDocumentChanged: Boolean
-        get() = code == VALIDATION_FAILED && NOT_CURRENT_VERSION in fields.values
-
     private companion object {
         const val CONSENT_DOCS_PATH = "consent-docs"
         const val CONSENTS_PATH = "me/consents"
         const val PROFILE_PATH = "me/profile"
         const val ME_PATH = "me"
-        const val VALIDATION_FAILED = "VALIDATION_FAILED"
-        const val NOT_CURRENT_VERSION = "not_current"
     }
 }
