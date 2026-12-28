@@ -11,6 +11,8 @@ import com.itdam.app.domain.model.HealthCardSection
 import com.itdam.app.domain.model.HospitalizationRecord
 import com.itdam.app.domain.model.MedicalDeviceRecord
 import com.itdam.app.domain.model.MedicalHistoryItem
+import com.itdam.app.domain.model.Medication
+import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationTimeSlot
@@ -19,6 +21,7 @@ import com.itdam.app.domain.model.RecordAnswer
 import com.itdam.app.domain.model.RecordPeriod
 import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.model.SurgeryRecord
+import com.itdam.app.domain.repository.MedicationBundleRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -171,6 +174,22 @@ class FakeHealthCardRepositoryTest {
             val emptyAccountRepository = FakeHealthCardRepository(FakeSignupRepository(FakeAccount()), questionnaire, bundles, timeProvider)
 
             assertIs<ApiResult.UnknownError>(emptyAccountRepository.getHealthCard())
+        }
+
+    @Test
+    fun medications_comeFromBundleRepository_andFailTogether() =
+        runTest {
+            var response: ApiResult<List<MedicationBundle>> = ApiResult.NetworkError(IllegalStateException())
+            val server =
+                object : MedicationBundleRepository by bundles {
+                    override suspend fun getBundles(): ApiResult<List<MedicationBundle>> = response
+                }
+            val serverRepository = FakeHealthCardRepository(FakeSignupRepository(account), questionnaire, server, timeProvider)
+            assertIs<ApiResult.UnknownError>(serverRepository.getHealthCard())
+
+            val medication = Medication("70", "가상약Z정", "1정", setOf(MedicationTimeSlot.MORNING))
+            response = ApiResult.Success(listOf(MedicationBundle("7", "새 약", LocalDate(2026, 12, 6), true, listOf(medication))))
+            assertEquals(listOf("가상약Z정"), assertNotNull(serverRepository.getHealthCard().getOrNull()).medications.items)
         }
 
     private suspend fun card(): HealthCard = assertNotNull(repository.getHealthCard().getOrNull())

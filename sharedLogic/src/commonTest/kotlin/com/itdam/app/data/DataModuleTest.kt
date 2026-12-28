@@ -43,6 +43,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodedPath
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import org.koin.core.Koin
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
@@ -115,6 +116,25 @@ class DataModuleTest {
             }
         }
 
+    @Test
+    fun useServer_registeredBundleAppearsInMedicationChecks() =
+        runTest {
+            val server =
+                module {
+                    single<HttpClientEngine> {
+                        MockEngine { request ->
+                            assertEquals("/med-bundles", request.url.encodedPath)
+                            respond(BUNDLES_RESPONSE, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+                        }
+                    }
+                }
+            withKoin(dataModule(config(useMock = false)), server) { koin ->
+                val checks = koin.get<MedicationCheckRepository>().getDailyChecks(LocalDate(2026, 11, 21)).getOrNull()!!
+
+                assertEquals(listOf("감기약"), checks.timeSlots.flatMap { slot -> slot.bundles.map { it.name } })
+            }
+        }
+
     /** 로그인은 토큰을 돌려주고 나머지 요청은 본문 없이 받아 주는 가짜 서버 */
     private fun loginServerModule(): Module =
         module {
@@ -178,6 +198,9 @@ class DataModuleTest {
         const val TEST_BASE_URL = "https://example.invalid/"
         const val LOGIN_RESPONSE =
             """{"access_token":"access-1","refresh_token":"refresh-1","expires_in":3600,"refresh_expires_in":5184000,"signup_step":"DONE"}"""
+        const val BUNDLES_RESPONSE =
+            """[{"id":7,"name":"감기약","start_date":"2026-11-20","notify":true,"medications":[{"id":70,"name":"가상약X정",
+            "dose_text":"1정","duration_days":7,"slots":["MORNING"]}]}]"""
 
         val allAgreed =
             ServiceConsent(isFourteenOrOlder = true, termsOfService = true, privacyPolicy = true, healthInformation = true)
