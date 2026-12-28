@@ -11,6 +11,7 @@ import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.repository.MedicationBundleRepository
+import com.itdam.app.domain.rule.toInput
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -281,6 +282,52 @@ class MedicationListViewModelTest {
             viewModel.enableNotification()
             assertNull(viewModel.uiState.value.notificationAskedBundleId)
             assertTrue(viewModel.spare.isNotificationEnabled)
+        }
+
+    @Test
+    fun enablingNotification_keepsChangesFromOtherDevice() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.changeSpareTimeSlot(MedicationTimeSlot.MORNING)
+            val spare = viewModel.spare
+            val added = MedicationInput(name = "가상약Z정", dose = "1정", timeSlots = setOf(MedicationTimeSlot.DINNER))
+            val changed = MedicationBundleInput("바꾼 이름", spare.startDate, false, spare.medications.map { it.toInput() } + added)
+            repository.updateBundle(spare.id, changed)
+
+            viewModel.enableNotification()
+
+            val saved = assertNotNull(repository.getBundle(spare.id).getOrNull())
+            assertTrue(saved.isNotificationEnabled)
+            assertEquals("바꾼 이름", saved.name)
+            assertEquals(listOf("예시진통정", "가상약Z정"), saved.medications.map { it.name })
+            assertTrue(saved in viewModel.uiState.value.bundles)
+        }
+
+    @Test
+    fun enablingNotification_withoutLatestBundle_savesNothing() =
+        runTest {
+            var updateCount = 0
+            val failing =
+                object : MedicationBundleRepository by repository {
+                    override suspend fun getBundle(bundleId: String): ApiResult<MedicationBundle> =
+                        ApiResult.NetworkError(IllegalStateException())
+
+                    override suspend fun updateBundle(
+                        bundleId: String,
+                        input: MedicationBundleInput,
+                    ): ApiResult<MedicationBundle> {
+                        updateCount++
+                        return repository.updateBundle(bundleId, input)
+                    }
+                }
+            val viewModel = viewModel(failing)
+            viewModel.changeSpareTimeSlot(MedicationTimeSlot.MORNING)
+
+            viewModel.enableNotification()
+
+            assertEquals(MedicationListEvent.NotificationSaveFailed, viewModel.events.first())
+            assertEquals(0, updateCount)
+            assertEquals(viewModel.spare.id, viewModel.uiState.value.notificationAskedBundleId)
         }
 
     @Test
