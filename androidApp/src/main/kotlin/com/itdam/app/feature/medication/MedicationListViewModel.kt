@@ -136,14 +136,23 @@ internal class MedicationListViewModel(
         }
     }
 
-    /** 복약 알림 팝업의 [받을게요], 그 약봉투의 알림을 켜서 저장하고 닫음, 이미 삭제된 약봉투면 안내 팝업으로 바꿈 */
+    /**
+     * 복약 알림 팝업의 [받을게요], 그 약봉투의 알림을 켜서 저장하고 닫음, 이미 삭제된 약봉투면 안내 팝업으로 바꿈
+     * 묶음 전체를 저장하므로, 다른 기기에서 고친 내용이 되돌아가지 않도록 최신 내용을 먼저 조회
+     */
     fun enableNotification() {
         val state = mutableUiState.value
-        val bundle = state.bundles.find { it.id == state.notificationAskedBundleId } ?: return
+        val bundleId = state.notificationAskedBundleId ?: return
         if (state.isSaving) return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            val result = medicationBundleRepository.updateBundle(bundle.id, bundle.toNotifiedInput())
+            val latest = medicationBundleRepository.getBundle(bundleId)
+            val result =
+                if (latest is ApiResult.Success) {
+                    medicationBundleRepository.updateBundle(bundleId, latest.data.toNotifiedInput())
+                } else {
+                    latest
+                }
             if (result is ApiResult.Success) {
                 mutableUiState.update { current ->
                     current.copy(
