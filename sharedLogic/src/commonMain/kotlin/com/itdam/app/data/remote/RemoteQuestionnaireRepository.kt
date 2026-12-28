@@ -19,14 +19,9 @@ import io.ktor.client.request.get
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 
-/**
- * 서버에 문진 항목의 답과 기록 저장 · 조회
- *
- * @param onBundlesCleared 서버에서 약 묶음을 모두 지운 뒤 할 일
- */
+/** 서버에 문진 항목의 답과 기록 저장 · 조회 */
 internal class RemoteQuestionnaireRepository(
     private val client: HttpClient,
-    private val onBundlesCleared: () -> Unit,
 ) : QuestionnaireRepository {
     // 병명으로 병 코드를 찾는 표, 병명 목록을 조회할 때마다 새로 채움
     private var diseaseCodes: Map<String, String>? = null
@@ -126,7 +121,7 @@ internal class RemoteQuestionnaireRepository(
     override suspend fun clearCurrentMedications(): ApiResult<Unit> =
         safeApiCall<Unit> {
             client.put(CURRENT_MEDS_PATH) { setBody(CurrentMedsRequest(IntakeAnswerDto.NO, deletesBundles = true)) }
-        }.map { onBundlesCleared() }
+        }
 
     /**
      * 기록 저장, 서버에 없는 기록이 있어 거절되면 모두 새 기록으로 한 번 더 저장

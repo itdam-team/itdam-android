@@ -7,10 +7,7 @@ import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.repository.MedicationBundleRepository
 
-/**
- * 가짜 약 묶음 저장소, 묶음은 [FakeMedicationStore]에 두어 복약 체크와 함께 씀
- * 임시 - 약 묶음 API 배포되면 실제 저장소로 교체
- */
+/** mock 저장소를 쓸 때의 약 묶음, [FakeMedicationStore]에 두어 복약 체크와 함께 씀 */
 public class FakeMedicationBundleRepository(
     private val store: FakeMedicationStore,
 ) : MedicationBundleRepository {

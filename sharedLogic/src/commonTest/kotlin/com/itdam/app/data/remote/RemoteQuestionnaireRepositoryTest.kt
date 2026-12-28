@@ -37,7 +37,6 @@ class RemoteQuestionnaireRepositoryTest {
     // 다음 요청의 응답, 테스트마다 바꿈
     private var status = HttpStatusCode.OK
     private var body = ""
-    private var clearedCount = 0
 
     // 저장된 기록의 id가 든 요청을 없는 기록으로 보고 거절할지
     private var rejectsSavedIds = false
@@ -52,7 +51,6 @@ class RemoteQuestionnaireRepositoryTest {
     private val repository =
         RemoteQuestionnaireRepository(
             client = createHttpClient(engine = engine, config = AppConfig(baseUrl = "https://example.invalid/", useMock = false)),
-            onBundlesCleared = { clearedCount++ },
         )
 
     private val lastRequest: HttpRequestData
@@ -275,22 +273,19 @@ class RemoteQuestionnaireRepositoryTest {
             assertEquals(HttpMethod.Put, lastRequest.method)
             assertEquals("/intake/current-meds", lastRequest.url.encodedPath)
             assertRequest("""{"answer":"YES"}""")
-            assertEquals(0, clearedCount)
         }
 
     @Test
-    fun clearingMedications_isOneRequestAndNotifiesOnlyOnSuccess() =
+    fun clearingMedications_isOneRequest() =
         runTest {
             status = HttpStatusCode.InternalServerError
             assertIs<ApiResult.ServerError>(repository.clearCurrentMedications())
-            assertEquals(0, clearedCount)
 
             status = HttpStatusCode.NoContent
             assertEquals(ApiResult.Success(Unit), repository.clearCurrentMedications())
 
             assertRequest("""{"answer":"NO","delete_registered_bundles":true}""")
             assertEquals(2, engine.requestHistory.size)
-            assertEquals(1, clearedCount)
         }
 
     @Test

@@ -18,6 +18,7 @@ import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.data.remote.RemoteAuthRepository
+import com.itdam.app.data.remote.RemoteMedicationBundleRepository
 import com.itdam.app.data.remote.RemoteQuestionnaireRepository
 import com.itdam.app.data.remote.RemoteSignupRepository
 import com.itdam.app.domain.model.LoginProvider
@@ -57,11 +58,12 @@ class DataModuleTest {
     }
 
     @Test
-    fun useServer_usesServerForLoginSignupAndQuestionnaireAndKeepsMockForOthers() {
+    fun useServer_usesServerForConnectedFeaturesAndKeepsMockForOthers() {
         withKoin(dataModule(config(useMock = false))) { koin ->
             assertIs<RemoteAuthRepository>(koin.get<AuthRepository>())
             assertIs<RemoteSignupRepository>(koin.get<SignupRepository>())
             assertIs<RemoteQuestionnaireRepository>(koin.get<QuestionnaireRepository>())
+            assertIs<RemoteMedicationBundleRepository>(koin.get<MedicationBundleRepository>())
             assertMockWithoutServer(koin)
         }
     }
@@ -101,25 +103,15 @@ class DataModuleTest {
         runTest {
             withKoin(dataModule(config(useMock = false)), loginServerModule()) { koin ->
                 val auth = koin.get<AuthRepository>()
-                val medications = koin.get<MedicationBundleRepository>()
-                val initialBundles = medications.getBundles().getOrNull()!!
+                val visits = koin.get<VisitRepository>()
+                val initialCards = visits.getAllVisitCards().getOrNull()!!
 
                 auth.login(LoginProvider.KAKAO, "social-token")
-                medications.deleteBundle(initialBundles.first().id)
+                visits.deleteVisitSchedule(initialCards.first().id)
                 assertEquals(ApiResult.Success(Unit), auth.logout())
 
                 assertEquals(ApiResult.Success(SignupStage.COMPLETED), auth.login(LoginProvider.GOOGLE, "social-token"))
-                assertEquals(initialBundles, medications.getBundles().getOrNull())
-            }
-        }
-
-    @Test
-    fun useServer_clearingMedicationsAlsoClearsFakeBundles() =
-        runTest {
-            withKoin(dataModule(config(useMock = false)), loginServerModule()) { koin ->
-                assertEquals(ApiResult.Success(Unit), koin.get<QuestionnaireRepository>().clearCurrentMedications())
-
-                assertEquals(ApiResult.Success(emptyList()), koin.get<MedicationBundleRepository>().getBundles())
+                assertEquals(initialCards, visits.getAllVisitCards().getOrNull())
             }
         }
 
@@ -141,12 +133,12 @@ class DataModuleTest {
         assertIs<FakeAuthRepository>(koin.get<AuthRepository>())
         assertIs<FakeSignupRepository>(koin.get<SignupRepository>())
         assertIs<FakeQuestionnaireRepository>(koin.get<QuestionnaireRepository>())
+        assertIs<FakeMedicationBundleRepository>(koin.get<MedicationBundleRepository>())
         assertMockWithoutServer(koin)
     }
 
     /** 서버 저장소가 아직 없는 기능 */
     private fun assertMockWithoutServer(koin: Koin) {
-        assertIs<FakeMedicationBundleRepository>(koin.get<MedicationBundleRepository>())
         assertIs<FakeVisitRepository>(koin.get<VisitRepository>())
         assertIs<FakeMedicationCheckRepository>(koin.get<MedicationCheckRepository>())
         assertIs<FakeEnvelopeReadRepository>(koin.get<EnvelopeReadRepository>())

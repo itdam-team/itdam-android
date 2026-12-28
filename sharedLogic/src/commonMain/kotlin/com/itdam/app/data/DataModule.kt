@@ -18,6 +18,7 @@ import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.data.fake.ResettableFakeData
 import com.itdam.app.data.remote.RemoteAuthRepository
+import com.itdam.app.data.remote.RemoteMedicationBundleRepository
 import com.itdam.app.data.remote.RemoteQuestionnaireRepository
 import com.itdam.app.data.remote.RemoteSignupRepository
 import com.itdam.app.domain.repository.AuthRepository
@@ -71,17 +72,20 @@ public fun dataModule(config: AppConfig): Module =
         repository<QuestionnaireRepository>(
             config,
             mock = { FakeQuestionnaireRepository(medicationStore = get()) },
-            remote = {
-                RemoteQuestionnaireRepository(
-                    client = get(),
-                    // 임시 - 약 묶음이 서버 저장소로 바뀌면 삭제, 서버에서 지운 약봉투가 mock 약 묶음에 남아 보이지 않게 함
-                    onBundlesCleared = { get<FakeMedicationStore>().clearBundles() },
-                )
-            },
+            remote = { RemoteQuestionnaireRepository(client = get()) },
         )
-        repository<MedicationBundleRepository>(config, mock = { FakeMedicationBundleRepository(store = get()) })
+        repository<MedicationBundleRepository>(
+            config,
+            mock = { FakeMedicationBundleRepository(store = get()) },
+            remote = { RemoteMedicationBundleRepository(client = get()) },
+        )
         repository<VisitRepository>(config, mock = { FakeVisitRepository(timeProvider = get()) })
-        repository<MedicationCheckRepository>(config, mock = { FakeMedicationCheckRepository(store = get()) })
+        repository<MedicationCheckRepository>(
+            config,
+            mock = { FakeMedicationCheckRepository(store = get()) },
+            // 임시 - 복약 API 배포되면 서버 저장소로 교체, 서버에 등록한 약이 홈과 복약 기록에 보이게 함
+            remote = { FakeMedicationCheckRepository(bundleRepository = get()) },
+        )
         repository<EnvelopeReadRepository>(config, mock = { FakeEnvelopeReadRepository() })
         repository<HealthCardRepository>(
             config,

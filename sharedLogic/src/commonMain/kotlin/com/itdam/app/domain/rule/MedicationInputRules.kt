@@ -11,10 +11,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 
-/**
- * 약 등록 칸의 최대 글자 수와 투약일수 범위
- * 임시 - 약 묶음 API 배포되면 교체, 지금 값은 API 명세 v0.3.1 `BundleInput` · `MedicationInput`
- */
+/** 약 등록 칸의 최대 글자 수와 투약일수 범위, 서버가 받는 값과 같음 */
 public object MedicationLimits {
     /** 04-04 묶음 이름 */
     public const val BUNDLE_NAME_MAX_LENGTH: Int = 30
