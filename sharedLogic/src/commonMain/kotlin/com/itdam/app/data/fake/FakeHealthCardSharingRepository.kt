@@ -1,14 +1,12 @@
 package com.itdam.app.data.fake
 
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.domain.model.ConsentSaveResult
 import com.itdam.app.domain.model.HealthCardSharingItem
 import com.itdam.app.domain.model.HealthCardSharingSettings
 import com.itdam.app.domain.repository.HealthCardSharingRepository
 
-/**
- * 가짜 공개 설정 저장소, 값은 [FakeHealthCardSharingStore]에 두어 QR 발급과 함께 씀
- * 임시 - 공개 설정 API 배포되면 실제 저장소로 교체
- */
+/** mock 저장소를 쓸 때의 공개 설정, 값은 [FakeHealthCardSharingStore]에 두어 QR 발급과 함께 씀 */
 public class FakeHealthCardSharingRepository(
     private val store: FakeHealthCardSharingStore,
 ) : HealthCardSharingRepository {
@@ -27,9 +25,11 @@ public class FakeHealthCardSharingRepository(
         return ApiResult.Success(Unit)
     }
 
-    override suspend fun agreeToDoctorView(): ApiResult<Unit> {
+    override suspend fun getConsentDocumentVersion(): ApiResult<String> = ApiResult.Success(FAKE_DOCUMENT_VERSION)
+
+    override suspend fun agreeToDoctorView(documentVersion: String): ApiResult<ConsentSaveResult> {
         store.agree()
-        return ApiResult.Success(Unit)
+        return ApiResult.Success(ConsentSaveResult.SAVED)
     }
 
     override suspend fun withdrawDoctorViewConsent(): ApiResult<Unit> {
@@ -37,3 +37,5 @@ public class FakeHealthCardSharingRepository(
         return ApiResult.Success(Unit)
     }
 }
+
+private const val FAKE_DOCUMENT_VERSION = "mock"

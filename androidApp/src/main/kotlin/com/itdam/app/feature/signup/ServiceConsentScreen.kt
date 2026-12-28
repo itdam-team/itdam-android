@@ -383,8 +383,8 @@ private const val START = "약관 동의하고 시작하기"
 private const val SHEET_TITLE = "서비스 이용 약관"
 private const val AGREE_ALL = "전체 동의하기"
 
-// 임시 - 문구 확정되면 교체
-private const val DOCUMENTS_CHANGED_TOAST = "약관이 바뀌었어요. 다시 확인해 주세요"
+/** 01-02 · 05-03에서 동의하는 사이 문서가 바뀌었을 때의 토스트, 임시 - 문구 확정되면 교체 */
+internal const val DOCUMENTS_CHANGED_TOAST = "약관이 바뀌었어요. 다시 확인해 주세요"
 
 private const val REQUIRED_SUFFIX = " (필수)"
 private const val SUBMIT = "동의하고 시작하기"

@@ -9,7 +9,6 @@ import kotlin.time.Duration.Companion.minutes
 /**
  * mock 저장소들이 함께 보는 공개 설정, 05-03에서 바꾼 동의와 항목이 QR 발급에도 바로 반영됨
  * 오늘 열람에 동의하고 항목을 모두 켠 상태로 시작
- * 임시 - 공개 설정 · 열람 링크 API 배포되면 실제 저장소로 교체
  */
 public class FakeHealthCardSharingStore(
     private val timeProvider: TimeProvider,

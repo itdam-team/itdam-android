@@ -1,6 +1,6 @@
 package com.itdam.app.domain.model
 
-/** 01-02 동의 저장을 서버가 처리한 결과 */
+/** 01-02 · 05-03 동의 저장을 서버가 처리한 결과 */
 public enum class ConsentSaveResult {
     /** 동의를 저장함 */
     SAVED,

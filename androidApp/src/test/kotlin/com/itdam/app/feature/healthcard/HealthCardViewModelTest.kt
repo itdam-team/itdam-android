@@ -4,7 +4,6 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.data.fake.FakeHealthCardRepository
-import com.itdam.app.data.fake.FakeHealthCardSharingRepository
 import com.itdam.app.data.fake.FakeHealthCardSharingStore
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationStore
@@ -17,7 +16,6 @@ import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.repository.HealthCardRepository
-import com.itdam.app.domain.repository.HealthCardSharingRepository
 import com.itdam.app.domain.rule.QuestionnaireStatusLoader
 import com.itdam.app.feature.questionnaire.LoadState
 import com.itdam.app.feature.questionnaire.skip
@@ -44,8 +42,8 @@ class HealthCardViewModelTest {
     private val medicationStore = FakeMedicationStore(timeProvider)
     private val questionnaire = FakeQuestionnaireRepository(medicationStore)
     private val bundles = FakeMedicationBundleRepository(medicationStore)
-    private val sharing = FakeHealthCardSharingRepository(FakeHealthCardSharingStore(timeProvider))
-    private val healthCard = FakeHealthCardRepository(FakeSignupRepository(account), questionnaire, bundles, timeProvider)
+    private val sharing = FakeHealthCardSharingStore(timeProvider)
+    private val healthCard = FakeHealthCardRepository(FakeSignupRepository(account), questionnaire, bundles, sharing, timeProvider)
 
     @BeforeTest
     fun setUp() {
@@ -57,14 +55,11 @@ class HealthCardViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(
-        healthCardRepository: HealthCardRepository = healthCard,
-        sharingRepository: HealthCardSharingRepository = sharing,
-    ) = HealthCardViewModel(
-        healthCardRepository = healthCardRepository,
-        sharingRepository = sharingRepository,
-        statusLoader = QuestionnaireStatusLoader(questionnaire, bundles),
-    )
+    private fun viewModel(healthCardRepository: HealthCardRepository = healthCard) =
+        HealthCardViewModel(
+            healthCardRepository = healthCardRepository,
+            statusLoader = QuestionnaireStatusLoader(questionnaire, bundles),
+        )
 
     @Test
     fun load_showsCardAndFirstUnansweredItem() =
@@ -101,7 +96,7 @@ class HealthCardViewModelTest {
             assertFalse(viewModel.uiState.value.isPrivate(HealthCardSharingItem.DISEASES))
 
             questionnaire.saveDiagnosedDiseases(PresenceAnswer.NO, emptyList())
-            sharing.saveVisibleItems(setOf(HealthCardSharingItem.MEDICATIONS))
+            sharing.visibleItems = setOf(HealthCardSharingItem.MEDICATIONS)
             viewModel.load()
 
             val state = viewModel.uiState.value
@@ -136,19 +131,6 @@ class HealthCardViewModelTest {
         viewModel.load()
         assertEquals(LoadState.Loaded, viewModel.uiState.value.loadState)
         assertEquals(card, viewModel.uiState.value.card)
-    }
-
-    @Test
-    fun sharingFailure_doesNotShowCardWithoutPrivateMarks() {
-        val failing =
-            object : HealthCardSharingRepository by sharing {
-                override suspend fun getSharingSettings() = ApiResult.NetworkError(IllegalStateException())
-            }
-        val viewModel = viewModel(sharingRepository = failing)
-
-        viewModel.load()
-
-        assertEquals(LoadState.LoadFailed, viewModel.uiState.value.loadState)
     }
 
     @Test

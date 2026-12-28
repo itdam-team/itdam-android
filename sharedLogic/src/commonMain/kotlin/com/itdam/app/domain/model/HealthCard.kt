@@ -11,6 +11,7 @@ import kotlinx.datetime.LocalDate
  * @param medicalHistory 수술 · 입원 · 몸속 기구
  * @param medications 지금 먹는 약 이름, 끝난 약은 뺌
  * @param lastModifiedOn 본인이 마지막으로 고친 날
+ * @param visibleItems 05-03에서 QR로 보여 주도록 켠 항목, 나머지 구역에는 "비공개" 표시
  */
 public data class HealthCard(
     public val basicInfo: BasicInfo,
@@ -20,6 +21,7 @@ public data class HealthCard(
     public val medicalHistory: HealthCardSection<MedicalHistoryItem>,
     public val medications: HealthCardSection<String>,
     public val lastModifiedOn: LocalDate,
+    public val visibleItems: Set<HealthCardSharingItem>,
 )
 
 /** 건강 카드의 한 구역, [HealthCardEntryState.ENTERED]가 아니면 [items]는 비어 있음 */

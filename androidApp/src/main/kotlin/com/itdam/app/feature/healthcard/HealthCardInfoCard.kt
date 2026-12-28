@@ -199,13 +199,13 @@ internal val PreviewHealthCard =
         medicalHistory = HealthCardSection(HealthCardEntryState.ENTERED, listOf(MedicalHistoryItem("스텐트", RecordPeriod.Year(2021)))),
         medications = HealthCardSection(HealthCardEntryState.ENTERED, List(size = 9) { "가상약${it}정" }),
         lastModifiedOn = LocalDate(2026, 11, 20),
+        visibleItems = HealthCardSharingItem.entries.toSet() - HealthCardSharingItem.MEDICAL_HISTORY,
     )
 
 internal val PreviewHealthCardUiState =
     HealthCardUiState(
         loadState = LoadState.Loaded,
         card = PreviewHealthCard,
-        visibleItems = HealthCardSharingItem.entries.toSet() - HealthCardSharingItem.MEDICAL_HISTORY,
         answeredCount = 3,
         firstUnansweredItem = QuestionnaireItem.DRUG_REACTION,
     )

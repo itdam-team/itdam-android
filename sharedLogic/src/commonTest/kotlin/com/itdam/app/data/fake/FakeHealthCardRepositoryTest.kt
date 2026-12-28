@@ -8,6 +8,7 @@ import com.itdam.app.domain.model.DrugReactionRecord
 import com.itdam.app.domain.model.HealthCard
 import com.itdam.app.domain.model.HealthCardEntryState
 import com.itdam.app.domain.model.HealthCardSection
+import com.itdam.app.domain.model.HealthCardSharingItem
 import com.itdam.app.domain.model.HospitalizationRecord
 import com.itdam.app.domain.model.MedicalDeviceRecord
 import com.itdam.app.domain.model.MedicalHistoryItem
@@ -37,7 +38,8 @@ class FakeHealthCardRepositoryTest {
     private val store = FakeMedicationStore(timeProvider)
     private val questionnaire = FakeQuestionnaireRepository(store)
     private val bundles = FakeMedicationBundleRepository(store)
-    private val repository = FakeHealthCardRepository(FakeSignupRepository(account), questionnaire, bundles, timeProvider)
+    private val sharingStore = FakeHealthCardSharingStore(timeProvider)
+    private val repository = FakeHealthCardRepository(FakeSignupRepository(account), questionnaire, bundles, sharingStore, timeProvider)
 
     @Test
     fun beforeAnswering_everySectionIsNotEntered() =
@@ -164,6 +166,11 @@ class FakeHealthCardRepositoryTest {
             timeProvider.instant += 1.days
             assertEquals(LocalDate(2026, 12, 22), card().lastModifiedOn)
 
+            // 공개 항목은 건강정보가 아니라 고친 날을 바꾸지 않음
+            sharingStore.visibleItems = setOf(HealthCardSharingItem.MEDICATIONS)
+            assertEquals(setOf(HealthCardSharingItem.MEDICATIONS), card().visibleItems)
+            assertEquals(LocalDate(2026, 12, 22), card().lastModifiedOn)
+
             questionnaire.saveDiagnosedDiseases(PresenceAnswer.NO, emptyList())
             assertEquals(LocalDate(2026, 12, 23), card().lastModifiedOn)
         }
@@ -171,7 +178,8 @@ class FakeHealthCardRepositoryTest {
     @Test
     fun withoutBasicInfo_fails() =
         runTest {
-            val emptyAccountRepository = FakeHealthCardRepository(FakeSignupRepository(FakeAccount()), questionnaire, bundles, timeProvider)
+            val emptyAccountRepository =
+                FakeHealthCardRepository(FakeSignupRepository(FakeAccount()), questionnaire, bundles, sharingStore, timeProvider)
 
             assertIs<ApiResult.UnknownError>(emptyAccountRepository.getHealthCard())
         }
@@ -184,7 +192,8 @@ class FakeHealthCardRepositoryTest {
                 object : MedicationBundleRepository by bundles {
                     override suspend fun getBundles(): ApiResult<List<MedicationBundle>> = response
                 }
-            val serverRepository = FakeHealthCardRepository(FakeSignupRepository(account), questionnaire, server, timeProvider)
+            val serverRepository =
+                FakeHealthCardRepository(FakeSignupRepository(account), questionnaire, server, sharingStore, timeProvider)
             assertIs<ApiResult.UnknownError>(serverRepository.getHealthCard())
 
             val medication = Medication("70", "가상약Z정", "1정", setOf(MedicationTimeSlot.MORNING))

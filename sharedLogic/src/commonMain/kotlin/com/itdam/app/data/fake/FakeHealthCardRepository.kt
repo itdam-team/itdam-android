@@ -21,15 +21,14 @@ import com.itdam.app.domain.rule.isEndedOn
 import kotlinx.datetime.LocalDate
 
 /**
- * 가짜 건강 카드 저장소, 저장한 기본 정보와 문진 답, 등록한 약으로 카드를 만듦
- * 서버를 쓰는 앱에서도 저장한 값이 보이도록 기본 정보는 가입 저장소, 문진 답은 문진 저장소, 약은 약 묶음 저장소에서 조회
+ * mock 저장소를 쓸 때의 건강 카드, 가입 · 문진 · 약 묶음 저장소에 저장한 기본 정보와 답, 약으로 카드를 만듦
  * 마지막으로 고친 날은 앞서 조회했을 때와 내용이 달라진 날
- * 임시 - 건강 카드 API 배포되면 실제 저장소로 교체
  */
 public class FakeHealthCardRepository(
     private val signupRepository: SignupRepository,
     private val questionnaireRepository: QuestionnaireRepository,
     private val medicationBundleRepository: MedicationBundleRepository,
+    private val sharingStore: FakeHealthCardSharingStore,
     private val timeProvider: TimeProvider,
 ) : HealthCardRepository,
     ResettableFakeData {
@@ -95,8 +94,11 @@ public class FakeHealthCardRepository(
                 medicalHistory = medicalHistory,
                 medications = medications,
                 lastModifiedOn = lastCard?.lastModifiedOn ?: today,
+                visibleItems = sharingStore.visibleItems,
             )
-        return if (lastCard == null || card == lastCard) card else card.copy(lastModifiedOn = today)
+        // 공개 항목만 바꾼 것은 건강정보를 고친 것이 아님
+        val isUnchanged = lastCard?.copy(visibleItems = card.visibleItems)?.let { it == card } ?: true
+        return if (isUnchanged) card else card.copy(lastModifiedOn = today)
     }
 }
 
