@@ -89,6 +89,10 @@ internal data class HomeUiState(
     val hasNoMedication: Boolean
         get() = dailyChecks?.timeSlots.isNullOrEmpty()
 
+    /** 등록한 약은 있지만 그 날짜에 먹는 약이 없는지, 먹기 시작한 날 전이거나 모두 끝난 뒤 */
+    val hasOnlyOtherDayMedication: Boolean
+        get() = hasNoMedication && dailyChecks?.hasRegisteredMedication == true
+
     /** 지금 띄울 02-03 팝업, 여러 묶음이면 차례로 */
     val currentConfirmation: AsNeededConfirmation?
         get() = pendingConfirmations.firstOrNull()

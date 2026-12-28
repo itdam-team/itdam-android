@@ -276,7 +276,11 @@ private fun RecordContent(
                             .background(ItdamTheme.colors.bgSurface, RoundedCornerShape(ItdamTheme.radius.xxl))
                             .padding(ItdamTheme.spacing.xl),
                 ) {
-                    NoMedicationContent(onRegister = actions.onRegister)
+                    if (uiState.hasOnlyOtherDayMedication) {
+                        NoMedicationOnDayText()
+                    } else {
+                        NoMedicationContent(onRegister = actions.onRegister)
+                    }
                 }
             }
 
@@ -377,6 +381,14 @@ private fun MedicationRecordScreenLargeFontPreview() {
 @Preview
 @Composable
 private fun MedicationRecordScreenEmptyPreview() {
+    MedicationRecordPreviewContent(
+        PreviewUiState.copy(loadedChecks = PreviewDailyChecks.copy(timeSlots = emptyList(), hasRegisteredMedication = false)),
+    )
+}
+
+@Preview
+@Composable
+private fun MedicationRecordScreenOtherDayMedicationPreview() {
     MedicationRecordPreviewContent(PreviewUiState.copy(loadedChecks = PreviewDailyChecks.copy(timeSlots = emptyList())))
 }
 

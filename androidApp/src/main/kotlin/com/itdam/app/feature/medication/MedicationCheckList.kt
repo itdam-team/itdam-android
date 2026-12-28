@@ -404,6 +404,18 @@ internal fun NoMedicationContent(onRegister: () -> Unit) {
     }
 }
 
+/** 등록한 약은 있지만 그 날짜에 먹는 약이 없을 때, 등록은 이미 했으므로 버튼 없이 문구만 */
+@Composable
+internal fun NoMedicationOnDayText(modifier: Modifier = Modifier) {
+    Text(
+        text = NO_MEDICATION_ON_DAY_TEXT,
+        style = ItdamTheme.typography.regular16,
+        color = ItdamTheme.colors.textSecondary,
+        textAlign = TextAlign.Center,
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
 /** 펼친 묶음을 가리키는 값, 같은 묶음이 여러 시간대에 있어 시간대와 함께 씀 */
 internal fun expandedKey(
     timeSlot: MedicationTimeSlot,
@@ -413,6 +425,10 @@ internal fun expandedKey(
 private const val EXPANDED_KEY_SEPARATOR = "/"
 private const val NO_MEDICATION_TEXT = "등록한 약이 없어요"
 private const val REGISTER_TEXT = "약 등록"
+
+// 임시 - 화면정의서에 문구 없음, 문구 확정되면 교체
+private const val NO_MEDICATION_ON_DAY_TEXT = "이날은 먹을 약이 없어요"
+
 private const val ALL_TAKEN_TEXT = "다 먹었어요"
 private const val EXPAND_TEXT = "전체보기"
 private const val COLLAPSE_TEXT = "접기"

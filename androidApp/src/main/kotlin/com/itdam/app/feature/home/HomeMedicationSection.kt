@@ -27,6 +27,7 @@ import com.itdam.app.domain.rule.weekStartOf
 import com.itdam.app.feature.medication.MedicationCheckActions
 import com.itdam.app.feature.medication.MedicationCheckList
 import com.itdam.app.feature.medication.NoMedicationContent
+import com.itdam.app.feature.medication.NoMedicationOnDayText
 import com.itdam.app.feature.medication.PreviewDailyChecks
 import com.itdam.app.feature.medication.PreviewMedicationCheckActions
 import com.itdam.app.feature.medication.PreviewMedicationDate
@@ -95,6 +96,10 @@ internal fun HomeMedicationSection(
 
                 uiState.medicationLoadState == LoadState.LoadFailed -> {
                     ItdamLoadError(onRetry = actions.onRetry, modifier = Modifier.fillMaxWidth())
+                }
+
+                uiState.hasOnlyOtherDayMedication -> {
+                    NoMedicationOnDayText()
                 }
 
                 uiState.hasNoMedication -> {
@@ -178,6 +183,17 @@ private fun HomeMedicationSectionPreview() {
 private fun HomeMedicationSectionEmptyTimeSlotPreview() {
     ComponentPreviewSurface {
         HomeMedicationSection(uiState = PreviewUiState.copy(currentTimeSlot = MedicationTimeSlot.BEDTIME), actions = PreviewActions)
+    }
+}
+
+@ComponentPreviews
+@Composable
+private fun HomeMedicationSectionOtherDayMedicationPreview() {
+    ComponentPreviewSurface {
+        HomeMedicationSection(
+            uiState = PreviewUiState.copy(loadedChecks = PreviewDailyChecks.copy(timeSlots = emptyList())),
+            actions = PreviewActions,
+        )
     }
 }
 
