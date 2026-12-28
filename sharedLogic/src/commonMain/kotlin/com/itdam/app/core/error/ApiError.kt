@@ -26,6 +26,9 @@ public data class ApiError(
         /** 등록한 약 묶음이 있는데 지금 먹는 약이 없다고 저장할 때의 코드 */
         public const val BUNDLES_EXIST: String = "BUNDLES_EXIST"
 
+        /** 오늘보다 지난 날짜라 진료 일정을 저장할 수 없음 */
+        public const val PAST_DATE: String = "PAST_DATE"
+
         private val EMPTY_DETAILS: JsonObject = JsonObject(emptyMap())
 
         public fun fallback(httpStatus: Int): ApiError = ApiError(code = "$FALLBACK_CODE_PREFIX$httpStatus", message = "")

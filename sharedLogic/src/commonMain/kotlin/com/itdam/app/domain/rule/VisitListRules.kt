@@ -52,10 +52,7 @@ public data class VisitListResult(
 public val VisitCard.isPast: Boolean
     get() = status == VisitCardStatus.COMPLETED
 
-/**
- * 기간과 탭을 함께 적용한 진료 목록, 다가오는 진료는 가까운 순 · 지난 진료는 최근 순
- * 임시 - 진료 목록 API 정해지면 교체, 서버가 거르지 않는 동안 앱에서 거름
- */
+/** 기간과 탭을 함께 적용한 진료 목록, 다가오는 진료는 가까운 순 · 지난 진료는 최근 순, 서버는 기간으로 거르지 않아 앱에서 거름 */
 public fun visitList(
     cards: List<VisitCard>,
     period: VisitPeriod,

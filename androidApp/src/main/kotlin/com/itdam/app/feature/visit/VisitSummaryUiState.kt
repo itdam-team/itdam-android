@@ -18,6 +18,7 @@ import kotlinx.datetime.LocalTime
  * @param disease 이 진료의 병, 수치 칸을 정함
  * @param saved 불러온 요약, 저장한 적이 없으면 03-05에서 적은 수치만 채워진 값
  * @param nextVisitDate [있어요]를 골랐을 때의 다음 예약 날짜, 다른 답으로 바꿔도 화면에 있는 동안은 남김
+ * @param isMissingDialogOpen 이미 삭제된 진료라 안내 팝업을 띄웠는지
  * @param leaveTarget 저장하지 않은 입력이 있어 "저장하지 않고 나갈까요?" 팝업을 띄운 나가기 버튼
  */
 internal data class VisitSummaryUiState(
@@ -35,6 +36,7 @@ internal data class VisitSummaryUiState(
     val isTimeChipsOpen: Boolean = false,
     val isEndDialogOpen: Boolean = false,
     val isDeleteDialogOpen: Boolean = false,
+    val isMissingDialogOpen: Boolean = false,
     val leaveTarget: VisitSummaryLeaveTarget? = null,
     val isLoading: Boolean = true,
     val isLoadFailed: Boolean = false,
@@ -49,7 +51,7 @@ internal data class VisitSummaryUiState(
     val canEditNextVisit: Boolean get() = isNextVisitEditable(savedNextVisitDate = saved.nextVisitDate, today = today)
 
     /** 수치 칸 때문에 [저장하기]를 누를 수 없는 이유, 버튼 위에 한 줄로 표시 */
-    val vitalsProblem: VitalsInputProblem? get() = vitals.problem(disease)
+    val vitalsProblem: VitalsInputProblem? get() = vitals.problem(disease, savedBloodPressure = saved.bloodPressure)
 
     /** 확인 팝업이 하나라도 열려 있는지, 버튼을 거의 동시에 눌러도 팝업이 뜬 채 저장되지 않게 하는 데 씀 */
     val isAnyDialogOpen: Boolean
@@ -99,6 +101,9 @@ internal sealed interface VisitSummaryEvent {
 
     /** 진료 기록이 지워짐, 03-01 진료 전체보기로 이동 */
     data object Deleted : VisitSummaryEvent
+
+    /** 고른 다음 예약 날짜가 지나 저장이 거절됨, 날짜를 비우고 다시 고르라는 토스트 표시 */
+    data object NextVisitDatePassed : VisitSummaryEvent
 
     /** 저장이나 삭제에 실패해 이 화면에 머물고 "저장하지 못했어요" 토스트 표시 */
     data object SaveFailed : VisitSummaryEvent

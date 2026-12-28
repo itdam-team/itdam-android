@@ -5,6 +5,7 @@ import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.model.BloodPressure
+import com.itdam.app.domain.model.BloodSugar
 import com.itdam.app.domain.model.BloodSugarTiming
 import com.itdam.app.domain.model.VisitCardStatus
 import com.itdam.app.domain.model.VisitDisease
@@ -176,6 +177,23 @@ class CheatSheetViewModelTest {
         }
 
     @Test
+    fun savedVitals_bloodPressureCannotBeClearedButBloodSugarCan() =
+        runTest {
+            val pressureId = createVisit(disease = VisitDisease.HYPERTENSION)
+            repository.saveVisitMemo(pressureId, VisitMemo(bloodPressure = BloodPressure(systolic = 128, diastolic = 78)))
+            val pressure = viewModel(visitId = pressureId)
+            pressure.changeVitals { it.withSystolic("").withDiastolic("") }
+            assertEquals(VitalsInputProblem.BLOOD_PRESSURE_CLEARED, pressure.uiState.value.vitalsProblem)
+            assertFalse(pressure.uiState.value.canSave)
+
+            val sugarId = createVisit(disease = VisitDisease.DIABETES)
+            repository.saveVisitMemo(sugarId, VisitMemo(bloodSugar = BloodSugar(value = 110, timing = BloodSugarTiming.FASTING)))
+            val sugar = viewModel(visitId = sugarId)
+            sugar.changeVitals { VitalsInput() }
+            assertTrue(sugar.uiState.value.canSave)
+        }
+
+    @Test
     fun save_storesRemainingItemsAndVitalsThenSendsSaved() =
         runTest {
             val id = createVisit(disease = VisitDisease.HYPERTENSION)
@@ -202,6 +220,32 @@ class CheatSheetViewModelTest {
             viewModel.save()
 
             assertEquals(CheatSheetEvent.SaveFailed, viewModel.events.first())
+        }
+
+    @Test
+    fun failedSave_blocksClearingBloodPressureThatWasStored() =
+        runTest {
+            val id = createVisit(disease = VisitDisease.HYPERTENSION)
+            // 혈압은 저장하고 나머지는 실패하는 저장소
+            val partlySaving =
+                object : VisitRepository by repository {
+                    override suspend fun saveVisitMemo(
+                        visitId: String,
+                        memo: VisitMemo,
+                    ): ApiResult<Unit> {
+                        repository.saveVisitMemo(visitId, VisitMemo(bloodPressure = memo.bloodPressure))
+                        return ApiResult.NetworkError(IllegalStateException())
+                    }
+                }
+            val viewModel = CheatSheetViewModel(visitId = id, isWritingAhead = true, visitRepository = partlySaving)
+            viewModel.changeItem(MemoItemTarget(MemoSection.QUESTION, 0), "질문")
+            viewModel.changeVitals { it.withSystolic("130").withDiastolic("85") }
+
+            viewModel.save()
+            viewModel.changeVitals { VitalsInput() }
+
+            assertEquals(VitalsInputProblem.BLOOD_PRESSURE_CLEARED, viewModel.uiState.value.vitalsProblem)
+            assertEquals(listOf("질문"), viewModel.uiState.value.questions)
         }
 
     @Test

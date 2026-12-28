@@ -5,10 +5,7 @@ import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.model.VisitSummary
 import kotlinx.datetime.LocalDate
 
-/**
- * 03-09 진료 요약 칸의 최대 글자 수
- * 임시 - 진료 요약 API 배포되면 교체, 지금 값은 API 명세 v0.3.1 `VisitSummaryInput`
- */
+/** 03-09 진료 요약 칸의 최대 글자 수, 서버가 받는 값과 같음 */
 public object VisitSummaryLimits {
     /** 들은 설명 */
     public const val HEARD_EXPLANATION_MAX_LENGTH: Int = 2000

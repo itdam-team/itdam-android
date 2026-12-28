@@ -2,15 +2,12 @@ package com.itdam.app.domain.rule
 
 import com.itdam.app.domain.model.VisitMemo
 
-/**
- * 03-05 커닝페이퍼 미리 적는 화면의 입력 한도
- * 임시 - 진료 메모 API 배포되면 교체, 수치 범위는 API 명세 v0.3.1 `BloodPressure` · `Glucose`
- */
+/** 03-05 커닝페이퍼 미리 적는 화면의 입력 한도, 수치 범위는 서버가 받는 값과 같음 */
 public object VisitMemoLimits {
     /** 질문 · 메모 각각의 최대 항목 수 */
     public const val MAX_ITEMS: Int = 10
 
-    /** 항목 하나의 최대 글자 수, 10개를 줄바꿈으로 이어도 API 명세 `Memo` 1000자 안 */
+    /** 항목 하나의 최대 글자 수, 10개를 줄바꿈으로 이어도 서버가 받는 1000자 안 */
     public const val ITEM_MAX_LENGTH: Int = 90
 
     /** 수축기 범위 */
@@ -46,17 +43,21 @@ public enum class VitalsInputProblem {
     /** 수축기나 이완기가 범위 밖 */
     BLOOD_PRESSURE_OUT_OF_RANGE,
 
+    /** 저장한 혈압을 비움, 서버에서 혈압은 고칠 수만 있고 지울 수 없음 */
+    BLOOD_PRESSURE_CLEARED,
+
     /** 혈당이 범위 밖 */
     BLOOD_SUGAR_OUT_OF_RANGE,
 }
 
-/** 혈압 칸의 문제, 둘 다 비었거나 둘 다 범위 안이면 null */
+/** 혈압 칸의 문제, 둘 다 범위 안이면 null, 둘 다 비었으면 저장한 혈압이 없을 때([isSaved]가 거짓)만 null */
 public fun bloodPressureProblem(
     systolic: Int?,
     diastolic: Int?,
+    isSaved: Boolean,
 ): VitalsInputProblem? =
     when {
-        systolic == null && diastolic == null -> null
+        systolic == null && diastolic == null -> if (isSaved) VitalsInputProblem.BLOOD_PRESSURE_CLEARED else null
         systolic == null || diastolic == null -> VitalsInputProblem.BLOOD_PRESSURE_INCOMPLETE
         systolic !in VisitMemoLimits.SYSTOLIC_MIN..VisitMemoLimits.SYSTOLIC_MAX -> VitalsInputProblem.BLOOD_PRESSURE_OUT_OF_RANGE
         diastolic !in VisitMemoLimits.DIASTOLIC_MIN..VisitMemoLimits.DIASTOLIC_MAX -> VitalsInputProblem.BLOOD_PRESSURE_OUT_OF_RANGE

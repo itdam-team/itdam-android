@@ -42,6 +42,7 @@ internal data class DayProgressDto(
     val date: LocalDate,
     @SerialName("due_count") val dueCount: Int,
     @SerialName("checked_count") val checkedCount: Int,
+    @SerialName("has_appointment") val hasAppointment: Boolean,
 ) {
     fun toProgress(): DailyMedicationProgress = DailyMedicationProgress(date = date, plannedCount = dueCount, checkedCount = checkedCount)
 }

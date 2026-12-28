@@ -75,6 +75,7 @@ internal fun VisitSummaryScreen(
     showsDelete: Boolean,
     onSaved: () -> Unit,
     onDeleted: () -> Unit,
+    onMissing: () -> Unit,
     onRegisterMedication: () -> Unit,
     onClose: () -> Unit,
     onBack: () -> Unit,
@@ -98,6 +99,8 @@ internal fun VisitSummaryScreen(
                 VisitSummaryEvent.Saved -> onSaved()
 
                 VisitSummaryEvent.Deleted -> onDeleted()
+
+                VisitSummaryEvent.NextVisitDatePassed -> scope.launch { toastHostState.showPastDateToast() }
 
                 // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
                 VisitSummaryEvent.SaveFailed -> scope.launch { toastHostState.showSaveFailedToast() }
@@ -159,6 +162,14 @@ internal fun VisitSummaryScreen(
                 onConfirm = viewModel::delete,
             )
         }
+    }
+    if (uiState.isMissingDialogOpen) {
+        MissingVisitDialog(
+            onConfirm = {
+                viewModel.dismissMissingDialog()
+                onMissing()
+            },
+        )
     }
     // 임시 - 기기 임시저장 나오면 교체, 화면정의서 03-09는 팝업 없이 나가고 적던 내용을 기기에 남김
     uiState.leaveTarget?.let { target ->

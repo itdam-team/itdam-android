@@ -29,22 +29,31 @@ class VisitMemoRulesTest {
 
     @Test
     fun bloodPressure_bothOrNeither() {
-        assertNull(bloodPressureProblem(systolic = null, diastolic = null))
-        assertNull(bloodPressureProblem(systolic = 128, diastolic = 78))
-        assertEquals(VitalsInputProblem.BLOOD_PRESSURE_INCOMPLETE, bloodPressureProblem(systolic = 128, diastolic = null))
-        assertEquals(VitalsInputProblem.BLOOD_PRESSURE_INCOMPLETE, bloodPressureProblem(systolic = null, diastolic = 78))
+        assertNull(bloodPressureProblem(systolic = null, diastolic = null, isSaved = false))
+        assertNull(bloodPressureProblem(systolic = 128, diastolic = 78, isSaved = false))
+        assertEquals(VitalsInputProblem.BLOOD_PRESSURE_INCOMPLETE, bloodPressureProblem(systolic = 128, diastolic = null, isSaved = false))
+        assertEquals(VitalsInputProblem.BLOOD_PRESSURE_INCOMPLETE, bloodPressureProblem(systolic = null, diastolic = 78, isSaved = false))
+    }
+
+    @Test
+    fun savedBloodPressure_canBeChangedButNotCleared() {
+        assertEquals(VitalsInputProblem.BLOOD_PRESSURE_CLEARED, bloodPressureProblem(systolic = null, diastolic = null, isSaved = true))
+        assertEquals(VitalsInputProblem.BLOOD_PRESSURE_INCOMPLETE, bloodPressureProblem(systolic = 128, diastolic = null, isSaved = true))
+        assertNull(bloodPressureProblem(systolic = 130, diastolic = 80, isSaved = true))
     }
 
     @Test
     fun bloodPressure_outOfRange() {
-        assertNull(bloodPressureProblem(systolic = VisitMemoLimits.SYSTOLIC_MIN, diastolic = VisitMemoLimits.DIASTOLIC_MAX))
-        assertEquals(
-            VitalsInputProblem.BLOOD_PRESSURE_OUT_OF_RANGE,
-            bloodPressureProblem(systolic = VisitMemoLimits.SYSTOLIC_MAX + 1, diastolic = 78),
+        assertNull(
+            bloodPressureProblem(systolic = VisitMemoLimits.SYSTOLIC_MIN, diastolic = VisitMemoLimits.DIASTOLIC_MAX, isSaved = false),
         )
         assertEquals(
             VitalsInputProblem.BLOOD_PRESSURE_OUT_OF_RANGE,
-            bloodPressureProblem(systolic = 128, diastolic = VisitMemoLimits.DIASTOLIC_MIN - 1),
+            bloodPressureProblem(systolic = VisitMemoLimits.SYSTOLIC_MAX + 1, diastolic = 78, isSaved = false),
+        )
+        assertEquals(
+            VitalsInputProblem.BLOOD_PRESSURE_OUT_OF_RANGE,
+            bloodPressureProblem(systolic = 128, diastolic = VisitMemoLimits.DIASTOLIC_MIN - 1, isSaved = false),
         )
     }
 

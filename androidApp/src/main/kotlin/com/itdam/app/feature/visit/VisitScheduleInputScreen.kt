@@ -93,6 +93,8 @@ internal fun VisitScheduleInputScreen(
 
                 VisitScheduleInputEvent.Updated, VisitScheduleInputEvent.Deleted -> onUpdatedOrDeleted()
 
+                VisitScheduleInputEvent.DatePassed -> scope.launch { toastHostState.showPastDateToast() }
+
                 // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
                 VisitScheduleInputEvent.SaveFailed -> scope.launch { toastHostState.showSaveFailedToast() }
             }
@@ -145,6 +147,14 @@ internal fun VisitScheduleInputScreen(
                 onConfirm = viewModel::delete,
             )
         }
+    }
+    if (uiState.isMissingDialogOpen) {
+        MissingVisitDialog(
+            onConfirm = {
+                viewModel.dismissMissingDialog()
+                onBack()
+            },
+        )
     }
     if (uiState.isLeaveDialogOpen) {
         ItdamUnsavedChangesDialog(

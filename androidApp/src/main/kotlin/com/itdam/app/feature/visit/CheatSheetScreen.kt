@@ -155,6 +155,14 @@ internal fun CheatSheetScreen(
         )
     }
 
+    if (uiState.isMissingDialogOpen) {
+        MissingVisitDialog(
+            onConfirm = {
+                viewModel.dismissMissingDialog()
+                onBack()
+            },
+        )
+    }
     uiState.leaveTarget?.let { target ->
         ItdamUnsavedChangesDialog(
             onDismiss = viewModel::dismissLeaveDialog,

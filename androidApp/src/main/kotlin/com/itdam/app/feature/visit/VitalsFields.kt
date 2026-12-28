@@ -160,6 +160,10 @@ private fun VitalsInputProblem.text(): String =
                 "$DIASTOLIC_RANGE_PREFIX${VisitMemoLimits.DIASTOLIC_MIN}$RANGE_DASH${VisitMemoLimits.DIASTOLIC_MAX}$RANGE_SUFFIX"
         }
 
+        VitalsInputProblem.BLOOD_PRESSURE_CLEARED -> {
+            BLOOD_PRESSURE_CLEARED_TEXT
+        }
+
         VitalsInputProblem.BLOOD_SUGAR_OUT_OF_RANGE -> {
             "$BLOOD_SUGAR_RANGE_PREFIX${VisitMemoLimits.BLOOD_SUGAR_MIN}$RANGE_DASH${VisitMemoLimits.BLOOD_SUGAR_MAX}$RANGE_SUFFIX"
         }
@@ -178,6 +182,7 @@ private const val SAVE = "저장하기"
 
 // 임시 - 수치 안내 문구 정해지면 교체
 private const val BLOOD_PRESSURE_INCOMPLETE_TEXT = "수축기와 이완기를 모두 적어 주세요"
+private const val BLOOD_PRESSURE_CLEARED_TEXT = "저장한 혈압은 지울 수 없어요. 값을 적어 주세요"
 private const val SYSTOLIC_RANGE_PREFIX = "수축기는 "
 private const val DIASTOLIC_RANGE_PREFIX = "이완기는 "
 private const val BLOOD_SUGAR_RANGE_PREFIX = "혈당은 "
@@ -195,5 +200,6 @@ private fun VitalsFieldsPreview() {
         BloodPressureFields(vitals = VitalsInput(systolicText = "128"), onChange = {})
         BloodSugarFields(vitals = VitalsInput(bloodSugarText = "110", bloodSugarTiming = BloodSugarTiming.FASTING), onChange = {})
         VitalsSaveBar(problem = VitalsInputProblem.BLOOD_PRESSURE_INCOMPLETE, enabled = false, onSave = {})
+        VitalsSaveBar(problem = VitalsInputProblem.BLOOD_PRESSURE_CLEARED, enabled = false, onSave = {})
     }
 }
