@@ -121,7 +121,13 @@ internal class HomeViewModel(
     fun selectDate(date: LocalDate) {
         if (date == mutableUiState.value.selectedDate) return
         mutableUiState.update {
-            it.copy(selectedDate = date, loadedChecks = null, expandedBundleKeys = emptySet(), medicationLoadState = LoadState.Loading)
+            it.copy(
+                selectedDate = date,
+                loadedChecks = null,
+                leftChecks = it.keptLeftChecks(),
+                expandedBundleKeys = emptySet(),
+                medicationLoadState = LoadState.Loading,
+            )
         }
         viewModelScope.launch { fetchDailyChecks(date) }
     }

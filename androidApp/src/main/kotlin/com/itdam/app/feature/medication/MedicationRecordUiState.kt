@@ -31,15 +31,21 @@ internal data class MedicationRecordUiState(
     val loadedChecks: DailyMedicationChecks? = null,
     /** 눌렀지만 아직 저장이 끝나지 않은 체크, [dailyChecks]에 미리 반영 */
     val pendingChecks: List<PendingCheck> = emptyList(),
+    /** 저장이 끝나기 전에 다른 날짜로 옮긴 날의 체크, 저장하는 동안 그날의 고리를 누른 대로 보이는 데 씀 */
+    val leftChecks: Map<LocalDate, DailyMedicationChecks> = emptyMap(),
     val expandedBundleKeys: Set<String> = emptySet(),
     val pendingConfirmations: List<AsNeededConfirmation> = emptyList(),
 ) {
     /** 화면에 보일 체크, 저장이 끝나지 않은 것까지 반영 */
     val dailyChecks: DailyMedicationChecks? = loadedChecks?.withChanges(pendingChecks.map { it.change })
 
-    /** 달력에 보일 진행도, 고른 날짜는 보이는 체크와 같게 맞춤 */
+    /** 달력에 보일 진행도, 고른 날짜와 저장이 끝나지 않은 날짜는 누른 체크와 같게 맞춤 */
     val progress: Map<LocalDate, DailyMedicationProgress>
-        get() = dailyChecks?.let { loadedProgress + (it.date to it.progress) } ?: loadedProgress
+        get() {
+            val changes = pendingChecks.map { it.change }
+            val left = leftChecks.mapValues { (_, checks) -> checks.withChanges(changes).progress }
+            return loadedProgress + left + listOfNotNull(dailyChecks).associate { it.date to it.progress }
+        }
 
     /** 주간 띠에 보이는 일요일부터 토요일까지 */
     val weekDates: List<LocalDate>
@@ -106,6 +112,7 @@ internal fun MedicationRecordUiState.movedToToday(newToday: LocalDate): Medicati
                 weekStart = weekStartOf(newToday),
                 expandedMonth = expandedMonth?.let { newToday.yearMonth },
                 loadedChecks = null,
+                leftChecks = keptLeftChecks(),
                 expandedBundleKeys = emptySet(),
                 pendingConfirmations = emptyList(),
                 loadState = if (loadState == LoadState.Loaded) LoadState.Loading else loadState,
@@ -116,8 +123,29 @@ internal fun MedicationRecordUiState.movedToToday(newToday: LocalDate): Medicati
 /** 체크 저장이 끝난 뒤의 상태, 저장했으면 응답에 온 그날의 체크와 진행도로 바꾸고 실패했으면 누르기 전으로 되돌림 */
 internal fun MedicationRecordUiState.finished(event: MedicationCheckSaveEvent.Finished): MedicationRecordUiState {
     val saved = event.saved
-    val remaining = copy(pendingChecks = pendingChecks.filterNot { it.id in event.ids })
+    val stillPending = pendingChecks.filterNot { it.id in event.ids }
+    val remaining =
+        copy(
+            pendingChecks = stillPending,
+            leftChecks =
+                leftChecks.filterKeys { date ->
+                    stillPending.any {
+                        it.change.date ==
+                            date
+                    }
+                },
+        )
     if (saved == null) return remaining
-    val withProgress = remaining.copy(loadedProgress = loadedProgress + (saved.date to saved.progress))
+    val withProgress =
+        remaining.copy(
+            loadedProgress = loadedProgress + (saved.date to saved.progress),
+            leftChecks = remaining.leftChecks.mapValues { (date, checks) -> if (date == saved.date) saved else checks },
+        )
     return if (saved.date == selectedDate) withProgress.copy(loadedChecks = saved, loadState = LoadState.Loaded) else withProgress
+}
+
+/** 고른 날짜를 떠날 때 남길 체크, 저장이 끝나지 않은 체크가 있는 날만 남김 */
+internal fun MedicationRecordUiState.keptLeftChecks(): Map<LocalDate, DailyMedicationChecks> {
+    val current = loadedChecks?.takeIf { checks -> pendingChecks.any { it.change.date == checks.date } } ?: return leftChecks
+    return leftChecks + (current.date to current)
 }

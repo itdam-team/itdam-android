@@ -97,7 +97,13 @@ internal class MedicationRecordViewModel(
         if (state.expandedMonth != null) showDates { it.copy(expandedMonth = date.yearMonth) }
         if (date == state.selectedDate) return
         mutableUiState.update {
-            it.copy(selectedDate = date, loadedChecks = null, expandedBundleKeys = emptySet(), loadState = LoadState.Loading)
+            it.copy(
+                selectedDate = date,
+                loadedChecks = null,
+                leftChecks = it.keptLeftChecks(),
+                expandedBundleKeys = emptySet(),
+                loadState = LoadState.Loading,
+            )
         }
         viewModelScope.launch { fetchDailyChecks(date) }
     }
