@@ -3,9 +3,11 @@ package com.itdam.app.feature.healthcard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.result.getOrNull
 import com.itdam.app.domain.model.HealthCardSharingItem
 import com.itdam.app.domain.repository.HealthCardSharingRepository
 import com.itdam.app.feature.questionnaire.LoadState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +26,8 @@ internal class HealthCardSharingViewModel(
 
     private val eventChannel = Channel<HealthCardSharingEvent>(Channel.BUFFERED)
     val events: Flow<HealthCardSharingEvent> = eventChannel.receiveAsFlow()
+
+    private var refreshJob: Job? = null
 
     init {
         load()
@@ -44,7 +48,7 @@ internal class HealthCardSharingViewModel(
         }
     }
 
-    /** 항목 토글, 누르는 대로 바로 바꿔 보여 주고 저장하지 못하면 되돌림 */
+    /** 항목 토글, 누르는 대로 바로 바꿔 보여 주고 저장하지 못하면 되돌린 뒤 서버의 값으로 맞춤 */
     fun toggleItem(item: HealthCardSharingItem) {
         val state = mutableUiState.value
         val settings = state.settings
@@ -95,6 +99,7 @@ internal class HealthCardSharingViewModel(
         leavesScreen: Boolean = false,
         request: suspend () -> ApiResult<Unit>,
     ) {
+        refreshJob?.cancel()
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val isSaved = request() is ApiResult.Success
@@ -105,6 +110,19 @@ internal class HealthCardSharingViewModel(
                 eventChannel.send(HealthCardSharingEvent.SaveFailed)
             }
             if (!isSaved || !leavesScreen) mutableUiState.update { it.copy(isSaving = false) }
+            if (!isSaved) refreshSettings()
         }
+    }
+
+    /**
+     * 저장에 실패한 뒤 서버의 공개 설정을 다시 조회, 조회하지 못하면 그대로 둠
+     * 응답만 받지 못하고 저장됐으면 꺼진 것으로 보이는 항목이 공개될 수 있고, 다른 기기에서 동의를 철회했으면 계속 실패함
+     */
+    private fun refreshSettings() {
+        refreshJob =
+            viewModelScope.launch {
+                val settings = sharingRepository.getSharingSettings().getOrNull() ?: return@launch
+                mutableUiState.update { it.copy(settings = settings) }
+            }
     }
 }
