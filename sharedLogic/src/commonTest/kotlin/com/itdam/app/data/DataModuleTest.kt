@@ -22,6 +22,7 @@ import com.itdam.app.data.remote.RemoteMedicationBundleRepository
 import com.itdam.app.data.remote.RemoteMedicationCheckRepository
 import com.itdam.app.data.remote.RemoteQuestionnaireRepository
 import com.itdam.app.data.remote.RemoteSignupRepository
+import com.itdam.app.data.remote.RemoteVisitRepository
 import com.itdam.app.domain.model.LoginProvider
 import com.itdam.app.domain.model.ServiceConsent
 import com.itdam.app.domain.model.SignupStage
@@ -66,6 +67,7 @@ class DataModuleTest {
             assertIs<RemoteQuestionnaireRepository>(koin.get<QuestionnaireRepository>())
             assertIs<RemoteMedicationBundleRepository>(koin.get<MedicationBundleRepository>())
             assertIs<RemoteMedicationCheckRepository>(koin.get<MedicationCheckRepository>())
+            assertIs<RemoteVisitRepository>(koin.get<VisitRepository>())
             assertMockWithoutServer(koin)
         }
     }
@@ -105,15 +107,15 @@ class DataModuleTest {
         runTest {
             withKoin(dataModule(config(useMock = false)), loginServerModule()) { koin ->
                 val auth = koin.get<AuthRepository>()
-                val visits = koin.get<VisitRepository>()
-                val initialCards = visits.getAllVisitCards().getOrNull()!!
+                val sharing = koin.get<HealthCardSharingRepository>()
+                val initialSettings = sharing.getSharingSettings().getOrNull()!!
 
                 auth.login(LoginProvider.KAKAO, "social-token")
-                visits.deleteVisitSchedule(initialCards.first().id)
+                sharing.saveVisibleItems(emptySet())
                 assertEquals(ApiResult.Success(Unit), auth.logout())
 
                 assertEquals(ApiResult.Success(SignupStage.COMPLETED), auth.login(LoginProvider.GOOGLE, "social-token"))
-                assertEquals(initialCards, visits.getAllVisitCards().getOrNull())
+                assertEquals(initialSettings, sharing.getSharingSettings().getOrNull())
             }
         }
 
@@ -137,12 +139,12 @@ class DataModuleTest {
         assertIs<FakeQuestionnaireRepository>(koin.get<QuestionnaireRepository>())
         assertIs<FakeMedicationBundleRepository>(koin.get<MedicationBundleRepository>())
         assertIs<FakeMedicationCheckRepository>(koin.get<MedicationCheckRepository>())
+        assertIs<FakeVisitRepository>(koin.get<VisitRepository>())
         assertMockWithoutServer(koin)
     }
 
     /** 서버 저장소가 아직 없는 기능 */
     private fun assertMockWithoutServer(koin: Koin) {
-        assertIs<FakeVisitRepository>(koin.get<VisitRepository>())
         assertIs<FakeEnvelopeReadRepository>(koin.get<EnvelopeReadRepository>())
         assertIs<FakeHealthCardRepository>(koin.get<HealthCardRepository>())
         assertIs<FakeHealthCardSharingRepository>(koin.get<HealthCardSharingRepository>())

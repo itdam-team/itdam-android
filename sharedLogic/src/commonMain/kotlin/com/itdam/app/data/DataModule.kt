@@ -22,6 +22,7 @@ import com.itdam.app.data.remote.RemoteMedicationBundleRepository
 import com.itdam.app.data.remote.RemoteMedicationCheckRepository
 import com.itdam.app.data.remote.RemoteQuestionnaireRepository
 import com.itdam.app.data.remote.RemoteSignupRepository
+import com.itdam.app.data.remote.RemoteVisitRepository
 import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
 import com.itdam.app.domain.repository.HealthCardRepository
@@ -80,7 +81,11 @@ public fun dataModule(config: AppConfig): Module =
             mock = { FakeMedicationBundleRepository(store = get()) },
             remote = { RemoteMedicationBundleRepository(client = get()) },
         )
-        repository<VisitRepository>(config, mock = { FakeVisitRepository(timeProvider = get()) })
+        repository<VisitRepository>(
+            config,
+            mock = { FakeVisitRepository(timeProvider = get()) },
+            remote = { RemoteVisitRepository(client = get(), timeProvider = get()) },
+        )
         repository<MedicationCheckRepository>(
             config,
             mock = { FakeMedicationCheckRepository(store = get()) },
