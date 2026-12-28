@@ -36,6 +36,13 @@ class VisitMemoRulesTest {
     }
 
     @Test
+    fun savedBloodPressure_canBeChangedButNotCleared() {
+        assertEquals(VitalsInputProblem.BLOOD_PRESSURE_CLEARED, bloodPressureProblem(systolic = null, diastolic = null, isSaved = true))
+        assertEquals(VitalsInputProblem.BLOOD_PRESSURE_INCOMPLETE, bloodPressureProblem(systolic = 128, diastolic = null, isSaved = true))
+        assertNull(bloodPressureProblem(systolic = 130, diastolic = 80, isSaved = true))
+    }
+
+    @Test
     fun bloodPressure_outOfRange() {
         assertNull(
             bloodPressureProblem(systolic = VisitMemoLimits.SYSTOLIC_MIN, diastolic = VisitMemoLimits.DIASTOLIC_MAX, isSaved = false),

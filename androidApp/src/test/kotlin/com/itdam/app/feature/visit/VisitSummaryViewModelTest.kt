@@ -224,6 +224,20 @@ class VisitSummaryViewModelTest {
         }
 
     @Test
+    fun savedBloodPressure_cannotBeCleared() =
+        runTest {
+            val id = createTodayVisit()
+            repository.saveVisitMemo(id, VisitMemo(bloodPressure = BloodPressure(systolic = 128, diastolic = 78)))
+            val viewModel = viewModel(id)
+
+            viewModel.changeVitals { it.withSystolic("").withDiastolic("") }
+
+            assertEquals(VitalsInputProblem.BLOOD_PRESSURE_CLEARED, viewModel.uiState.value.vitalsProblem)
+            viewModel.requestSave()
+            assertFalse(viewModel.uiState.value.isEndDialogOpen)
+        }
+
+    @Test
     fun leave_asksOnlyWhenSomethingChanged() =
         runTest {
             val viewModel = viewModel(createTodayVisit())

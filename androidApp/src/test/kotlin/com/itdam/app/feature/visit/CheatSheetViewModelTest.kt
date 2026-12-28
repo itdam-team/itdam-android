@@ -5,6 +5,7 @@ import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.domain.model.BloodPressure
+import com.itdam.app.domain.model.BloodSugar
 import com.itdam.app.domain.model.BloodSugarTiming
 import com.itdam.app.domain.model.VisitCardStatus
 import com.itdam.app.domain.model.VisitDisease
@@ -173,6 +174,23 @@ class CheatSheetViewModelTest {
             viewModel.changeVitals { it.withDiastolic("78") }
             assertNull(viewModel.uiState.value.vitalsProblem)
             assertTrue(viewModel.uiState.value.canSave)
+        }
+
+    @Test
+    fun savedVitals_bloodPressureCannotBeClearedButBloodSugarCan() =
+        runTest {
+            val pressureId = createVisit(disease = VisitDisease.HYPERTENSION)
+            repository.saveVisitMemo(pressureId, VisitMemo(bloodPressure = BloodPressure(systolic = 128, diastolic = 78)))
+            val pressure = viewModel(visitId = pressureId)
+            pressure.changeVitals { it.withSystolic("").withDiastolic("") }
+            assertEquals(VitalsInputProblem.BLOOD_PRESSURE_CLEARED, pressure.uiState.value.vitalsProblem)
+            assertFalse(pressure.uiState.value.canSave)
+
+            val sugarId = createVisit(disease = VisitDisease.DIABETES)
+            repository.saveVisitMemo(sugarId, VisitMemo(bloodSugar = BloodSugar(value = 110, timing = BloodSugarTiming.FASTING)))
+            val sugar = viewModel(visitId = sugarId)
+            sugar.changeVitals { VitalsInput() }
+            assertTrue(sugar.uiState.value.canSave)
         }
 
     @Test
