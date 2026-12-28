@@ -32,7 +32,7 @@ internal class MedicationRegisterViewModel :
         mutableUiState.update { it.copy(bundleName = limitedInput(it.bundleName, name, MedicationLimits.BUNDLE_NAME_MAX_LENGTH)) }
     }
 
-    /** 저장된 묶음을 그대로 카드로 쌓고 이름 칸을 비움, 이미 있는 묶음이면 카드를 더 쌓지 않음 */
+    /** 저장된 묶음을 그대로 카드로 쌓고 이름 칸을 비움, 이미 있는 묶음이면 그 카드를 바꿈 */
     override fun onBundleSaved(bundle: MedicationBundle) {
         mutableUiState.update { it.copy(bundleName = "", savedBundles = it.savedBundles.withSaved(bundle)) }
     }

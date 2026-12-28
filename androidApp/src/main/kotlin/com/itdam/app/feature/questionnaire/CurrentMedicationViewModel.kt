@@ -123,7 +123,7 @@ internal class CurrentMedicationViewModel(
         capturedEnvelope = null
     }
 
-    /** 저장된 묶음을 카드로 쌓고(이미 있는 묶음이면 그대로) 이름 칸을 비움, 약을 등록하면 [있어요] 답도 함께 저장되어 저장된 답으로 봄 */
+    /** 저장된 묶음을 카드로 쌓고(이미 있는 묶음이면 그 카드를 바꿈) 이름 칸을 비움, 약을 등록하면 [있어요] 답도 함께 저장되어 저장된 답으로 봄 */
     override fun onBundleSaved(bundle: MedicationBundle) {
         updateLoaded {
             it.copy(

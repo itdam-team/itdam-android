@@ -9,6 +9,7 @@ import com.itdam.app.core.time.today
 import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.repository.MedicationBundleRepository
+import com.itdam.app.domain.rule.MedicationBundleRegistrar
 import com.itdam.app.domain.rule.MedicationDraft
 import com.itdam.app.domain.rule.MedicationLimits
 import com.itdam.app.domain.rule.asksMedicationNotification
@@ -53,6 +54,9 @@ internal class MedicationConfirmViewModel(
 
     private val eventChannel = Channel<MedicationConfirmEvent>(Channel.BUFFERED)
     val events: Flow<MedicationConfirmEvent> = eventChannel.receiveAsFlow()
+
+    // 저장에 실패한 뒤 다시 저장할 때 앞의 등록이 서버에 있는지 확인하도록 화면이 열려 있는 동안 유지
+    private val registrar = MedicationBundleRegistrar(medicationBundleRepository)
 
     init {
         envelope?.let(::applyEnvelope)
@@ -211,7 +215,7 @@ internal class MedicationConfirmViewModel(
         request {
             val result =
                 if (editingBundleId == null) {
-                    medicationBundleRepository.createBundle(input)
+                    registrar.register(input)
                 } else {
                     medicationBundleRepository.updateBundle(editingBundleId, input)
                 }

@@ -4,20 +4,19 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.result.isNotFound
 import com.itdam.app.core.result.map
+import com.itdam.app.core.result.mayHaveBeenSaved
 import com.itdam.app.core.result.safeApiCall
 import com.itdam.app.domain.model.Medication
 import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.repository.MedicationBundleRepository
-import com.itdam.app.domain.rule.asksMedicationNotification
-import com.itdam.app.domain.rule.toInput
+import com.itdam.app.domain.rule.isSavedFrom
 import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.put
-import io.ktor.http.HttpStatusCode
 
 /** 서버에 등록한 약 묶음과 약 저장 · 조회 */
 internal class RemoteMedicationBundleRepository(
@@ -86,19 +85,3 @@ internal class RemoteMedicationBundleRepository(
         const val MEDICATIONS_PATH = "medications"
     }
 }
-
-/** 응답을 받지 못했거나 서버 앞단에서 끊겨 저장됐는지 알 수 없는 실패인지, 서버가 거절한 요청은 저장되지 않음 */
-private val ApiResult<*>.mayHaveBeenSaved: Boolean
-    get() =
-        when (this) {
-            is ApiResult.Success -> false
-            is ApiResult.ServerError -> httpStatus >= HttpStatusCode.InternalServerError.value
-            is ApiResult.NetworkError, is ApiResult.UnknownError -> true
-        }
-
-/** [input]을 저장한 묶음인지, 필요할 때 먹는 약만 든 묶음은 서버가 알림을 끄고 저장함 */
-private fun MedicationBundle.isSavedFrom(input: MedicationBundleInput): Boolean =
-    name == input.name &&
-        startDate == input.startDate &&
-        isNotificationEnabled == (input.isNotificationEnabled && asksMedicationNotification(input.medications)) &&
-        medications.map { it.toInput().copy(id = null) } == input.medications.map { it.copy(id = null) }
