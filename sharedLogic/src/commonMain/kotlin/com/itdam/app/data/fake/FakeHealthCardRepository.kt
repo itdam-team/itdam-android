@@ -30,6 +30,7 @@ public class FakeHealthCardRepository(
     private val signupRepository: SignupRepository,
     private val questionnaireRepository: QuestionnaireRepository,
     private val medicationBundleRepository: MedicationBundleRepository,
+    private val sharingStore: FakeHealthCardSharingStore,
     private val timeProvider: TimeProvider,
 ) : HealthCardRepository,
     ResettableFakeData {
@@ -95,8 +96,11 @@ public class FakeHealthCardRepository(
                 medicalHistory = medicalHistory,
                 medications = medications,
                 lastModifiedOn = lastCard?.lastModifiedOn ?: today,
+                visibleItems = sharingStore.visibleItems,
             )
-        return if (lastCard == null || card == lastCard) card else card.copy(lastModifiedOn = today)
+        // 공개 항목만 바꾼 것은 건강정보를 고친 것이 아님
+        val isUnchanged = lastCard?.copy(visibleItems = card.visibleItems)?.let { it == card } ?: true
+        return if (isUnchanged) card else card.copy(lastModifiedOn = today)
     }
 }
 

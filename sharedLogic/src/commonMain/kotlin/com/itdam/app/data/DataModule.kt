@@ -99,6 +99,7 @@ public fun dataModule(config: AppConfig): Module =
                     signupRepository = get(),
                     questionnaireRepository = get(),
                     medicationBundleRepository = get(),
+                    sharingStore = get(),
                     timeProvider = get(),
                 )
             },
