@@ -28,9 +28,8 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
 /**
- * 가짜 진료 저장소, 오늘 기준 다가오는 진료 두 개와 지난 진료 두 개로 시작하고 저장 · 수정 · 삭제를 메모리에 반영
+ * mock 저장소를 쓸 때의 진료, 오늘 기준 다가오는 진료 두 개와 지난 진료 두 개로 시작하고 저장 · 수정 · 삭제를 메모리에 반영
  * 병원 이름과 남은 날 · 시각은 화면정의서 02-01 · 03-01 그림, 첫 진료의 질문 · 메모는 03-05 그림, 요약의 혈압은 03-09 그림의 예시 값
- * 임시 - 진료 API 명세 확정되면 실제 저장소로 교체
  */
 public class FakeVisitRepository(
     private val timeProvider: TimeProvider,

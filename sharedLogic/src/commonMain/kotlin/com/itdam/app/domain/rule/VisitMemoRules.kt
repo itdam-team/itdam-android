@@ -2,15 +2,12 @@ package com.itdam.app.domain.rule
 
 import com.itdam.app.domain.model.VisitMemo
 
-/**
- * 03-05 커닝페이퍼 미리 적는 화면의 입력 한도
- * 임시 - 진료 메모 API 배포되면 교체, 수치 범위는 API 명세 v0.3.1 `BloodPressure` · `Glucose`
- */
+/** 03-05 커닝페이퍼 미리 적는 화면의 입력 한도, 수치 범위는 서버가 받는 값과 같음 */
 public object VisitMemoLimits {
     /** 질문 · 메모 각각의 최대 항목 수 */
     public const val MAX_ITEMS: Int = 10
 
-    /** 항목 하나의 최대 글자 수, 10개를 줄바꿈으로 이어도 API 명세 `Memo` 1000자 안 */
+    /** 항목 하나의 최대 글자 수, 10개를 줄바꿈으로 이어도 서버가 받는 1000자 안 */
     public const val ITEM_MAX_LENGTH: Int = 90
 
     /** 수축기 범위 */

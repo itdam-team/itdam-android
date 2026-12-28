@@ -5,10 +5,7 @@ import com.itdam.app.domain.model.VisitSchedule
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
-/**
- * 03-02 진료 일정 입력 칸의 최대 글자 수
- * 임시 - 진료 일정 API 배포되면 교체, 지금 값은 API 명세 v0.3.1 `AppointmentInput`
- */
+/** 03-02 진료 일정 입력 칸의 최대 글자 수, 서버가 받는 값과 같음 */
 public object VisitScheduleLimits {
     /** 병원 또는 진료과 */
     public const val HOSPITAL_TEXT_MAX_LENGTH: Int = 100
