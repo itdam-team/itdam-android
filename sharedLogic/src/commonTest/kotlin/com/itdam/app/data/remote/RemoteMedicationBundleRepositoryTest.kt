@@ -29,7 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** 응답 본문은 서버 명세 0.3.1의 예시를 따름 */
+/** 응답 본문은 서버 명세 0.3.1의 예시를 따르고 약 이름은 가상 이름으로 바꿈 */
 class RemoteMedicationBundleRepositoryTest {
     // 차례로 돌려줄 응답, null이면 응답을 받지 못한 것으로 처리
     private val responses = ArrayDeque<Response?>()
@@ -98,7 +98,7 @@ class RemoteMedicationBundleRepositoryTest {
             respondWith(COLD_BUNDLE, HttpStatusCode.Created)
             val daily =
                 MedicationInput(
-                    name = "가스티인씨알정",
+                    name = "가상약X정",
                     dose = "1정",
                     // 고른 순서와 상관없이 아침부터 보냄
                     timeSlots = linkedSetOf(MedicationTimeSlot.DINNER, MedicationTimeSlot.MORNING),
@@ -119,7 +119,7 @@ class RemoteMedicationBundleRepositoryTest {
             assertEquals(listOf("POST /med-bundles"), requests)
             assertRequest(
                 """{"name":"감기약","start_date":"2026-11-20","notify":true,"source":"MANUAL","medications":[
-                {"name":"가스티인씨알정","dose_text":"1정","duration_days":7,"continuous":false,"slots":["MORNING","DINNER"],
+                {"name":"가상약X정","dose_text":"1정","duration_days":7,"continuous":false,"slots":["MORNING","DINNER"],
                 "meal_relation":"BEFORE","storage":null,"caution":null},
                 {"name":"예시진통정","dose_text":"1정","duration_days":null,"continuous":true,"slots":["PRN"],
                 "meal_relation":null,"storage":"ROOM_TEMP","caution":"졸음이 올 수 있음"}]}""",
@@ -308,9 +308,9 @@ class RemoteMedicationBundleRepositoryTest {
     private companion object {
         const val MISSING = """{"code":"NOT_FOUND","message":"없거나 본인 기록이 아닌 묶음"}"""
         const val COLD_MEDICATION =
-            """{"id":70,"name":"가스티인씨알정","dose_text":"1정","daily_times":3,"duration_days":7,"continuous":false,
+            """{"id":70,"name":"가상약X정","dose_text":"1정","daily_times":3,"duration_days":7,"continuous":false,
             "end_date":"2026-11-26","ended":false,"slots":["MORNING","LUNCH","DINNER"],"meal_relation":"BEFORE","storage":null,
-            "caution":null,"is_prn":false,"image_url":"https://nedrug.example/img/200000002"}"""
+            "caution":null,"is_prn":false,"image_url":"https://example.invalid/img/1"}"""
         const val COLD_BUNDLE =
             """{"id":7,"name":"감기약","start_date":"2026-11-20","notify":true,"source":"PHOTO","medication_count":2,"medications":[
             $COLD_MEDICATION,
@@ -327,7 +327,7 @@ class RemoteMedicationBundleRepositoryTest {
                     listOf(
                         Medication(
                             id = "70",
-                            name = "가스티인씨알정",
+                            name = "가상약X정",
                             dose = "1정",
                             timeSlots = setOf(MedicationTimeSlot.MORNING, MedicationTimeSlot.LUNCH, MedicationTimeSlot.DINNER),
                             timing = MedicationTiming.BEFORE_MEAL,
