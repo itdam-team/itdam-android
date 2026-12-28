@@ -40,7 +40,7 @@ internal data class CheatSheetUiState(
     val canAddNote: Boolean get() = canAddMemoItem(notes.size)
 
     /** 수치 칸 때문에 [저장하기]를 누를 수 없는 이유, 버튼 위에 한 줄로 표시 */
-    val vitalsProblem: VitalsInputProblem? get() = vitals.problem(disease)
+    val vitalsProblem: VitalsInputProblem? get() = vitals.problem(disease, savedBloodPressure = memo.bloodPressure)
 
     val canSave: Boolean get() = vitalsProblem == null && !isSaving
 

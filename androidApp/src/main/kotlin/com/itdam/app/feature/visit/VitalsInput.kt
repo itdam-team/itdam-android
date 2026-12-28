@@ -29,12 +29,27 @@ internal data class VitalsInput(
     val bloodSugar: BloodSugar?
         get() = bloodSugarText.toIntOrNull()?.let { BloodSugar(value = it, timing = bloodSugarTiming) }
 
-    /** 고른 병의 수치 칸 때문에 저장할 수 없는 이유, 문제가 없으면 null */
-    fun problem(disease: VisitDisease?): VitalsInputProblem? =
+    /** 고른 병의 수치 칸 때문에 저장할 수 없는 이유, 문제가 없으면 null, [savedBloodPressure]는 불러온 혈압 */
+    fun problem(
+        disease: VisitDisease?,
+        savedBloodPressure: BloodPressure?,
+    ): VitalsInputProblem? =
         when (disease) {
-            VisitDisease.HYPERTENSION -> bloodPressureProblem(systolicText.toIntOrNull(), diastolicText.toIntOrNull())
-            VisitDisease.DIABETES -> bloodSugarProblem(bloodSugarText.toIntOrNull())
-            VisitDisease.OTHER, null -> null
+            VisitDisease.HYPERTENSION -> {
+                bloodPressureProblem(
+                    systolic = systolicText.toIntOrNull(),
+                    diastolic = diastolicText.toIntOrNull(),
+                    isSaved = savedBloodPressure != null,
+                )
+            }
+
+            VisitDisease.DIABETES -> {
+                bloodSugarProblem(bloodSugarText.toIntOrNull())
+            }
+
+            VisitDisease.OTHER, null -> {
+                null
+            }
         }
 
     fun withSystolic(text: String): VitalsInput = copy(systolicText = digitsInput(systolicText, text, VisitMemoLimits.SYSTOLIC_MAX))

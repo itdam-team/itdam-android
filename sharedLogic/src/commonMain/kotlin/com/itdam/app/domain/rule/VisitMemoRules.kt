@@ -46,17 +46,21 @@ public enum class VitalsInputProblem {
     /** 수축기나 이완기가 범위 밖 */
     BLOOD_PRESSURE_OUT_OF_RANGE,
 
+    /** 저장한 혈압을 비움, 서버에서 혈압은 고칠 수만 있고 지울 수 없음 */
+    BLOOD_PRESSURE_CLEARED,
+
     /** 혈당이 범위 밖 */
     BLOOD_SUGAR_OUT_OF_RANGE,
 }
 
-/** 혈압 칸의 문제, 둘 다 비었거나 둘 다 범위 안이면 null */
+/** 혈압 칸의 문제, 둘 다 범위 안이면 null, 둘 다 비었으면 저장한 혈압이 없을 때([isSaved]가 거짓)만 null */
 public fun bloodPressureProblem(
     systolic: Int?,
     diastolic: Int?,
+    isSaved: Boolean,
 ): VitalsInputProblem? =
     when {
-        systolic == null && diastolic == null -> null
+        systolic == null && diastolic == null -> if (isSaved) VitalsInputProblem.BLOOD_PRESSURE_CLEARED else null
         systolic == null || diastolic == null -> VitalsInputProblem.BLOOD_PRESSURE_INCOMPLETE
         systolic !in VisitMemoLimits.SYSTOLIC_MIN..VisitMemoLimits.SYSTOLIC_MAX -> VitalsInputProblem.BLOOD_PRESSURE_OUT_OF_RANGE
         diastolic !in VisitMemoLimits.DIASTOLIC_MIN..VisitMemoLimits.DIASTOLIC_MAX -> VitalsInputProblem.BLOOD_PRESSURE_OUT_OF_RANGE
