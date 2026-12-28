@@ -89,7 +89,7 @@ public fun dataModule(config: AppConfig): Module =
                 FakeHealthCardRepository(
                     signupRepository = get(),
                     questionnaireRepository = get(),
-                    medicationStore = get(),
+                    medicationBundleRepository = get(),
                     timeProvider = get(),
                 )
             },

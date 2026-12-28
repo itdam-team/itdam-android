@@ -33,7 +33,8 @@ class FakeHealthCardRepositoryTest {
     private val account = FakeAccount().apply { changeStage(SignupStage.COMPLETED) }
     private val store = FakeMedicationStore(timeProvider)
     private val questionnaire = FakeQuestionnaireRepository(store)
-    private val repository = FakeHealthCardRepository(FakeSignupRepository(account), questionnaire, store, timeProvider)
+    private val bundles = FakeMedicationBundleRepository(store)
+    private val repository = FakeHealthCardRepository(FakeSignupRepository(account), questionnaire, bundles, timeProvider)
 
     @Test
     fun beforeAnswering_everySectionIsNotEntered() =
@@ -167,7 +168,7 @@ class FakeHealthCardRepositoryTest {
     @Test
     fun withoutBasicInfo_fails() =
         runTest {
-            val emptyAccountRepository = FakeHealthCardRepository(FakeSignupRepository(FakeAccount()), questionnaire, store, timeProvider)
+            val emptyAccountRepository = FakeHealthCardRepository(FakeSignupRepository(FakeAccount()), questionnaire, bundles, timeProvider)
 
             assertIs<ApiResult.UnknownError>(emptyAccountRepository.getHealthCard())
         }
