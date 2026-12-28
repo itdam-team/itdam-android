@@ -3,6 +3,7 @@ package com.itdam.app.feature.visit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.result.isNotFound
 import com.itdam.app.domain.model.VisitMemo
 import com.itdam.app.domain.model.VisitMemoNote
 import com.itdam.app.domain.repository.VisitRepository
@@ -51,7 +52,9 @@ internal class CheatSheetViewModel(
             val memo = async { visitRepository.getVisitMemo(visitId) }
             val scheduleResult = schedule.await()
             val memoResult = memo.await()
-            if (scheduleResult is ApiResult.Success && memoResult is ApiResult.Success) {
+            if (scheduleResult.isNotFound || memoResult.isNotFound) {
+                mutableUiState.update { it.copy(isMissingDialogOpen = true) }
+            } else if (scheduleResult is ApiResult.Success && memoResult is ApiResult.Success) {
                 mutableUiState.update {
                     it
                         .copy(hospitalText = scheduleResult.data.hospitalText, disease = scheduleResult.data.disease, isLoading = false)
@@ -162,6 +165,11 @@ internal class CheatSheetViewModel(
         mutableUiState.update { it.copy(leaveTarget = null) }
     }
 
+    /** 이미 삭제된 진료 안내 팝업을 닫음, 이어서 들어온 화면으로 돌아감 */
+    fun dismissMissingDialog() {
+        mutableUiState.update { it.copy(isMissingDialogOpen = false) }
+    }
+
     // 저장 중에 고친 값은 저장되지 않으므로, 저장이 끝날 때까지 입력을 받지 않음
     private fun updateInput(change: (CheatSheetUiState) -> CheatSheetUiState) {
         mutableUiState.update { state -> if (state.isSaving) state else change(state) }
@@ -173,11 +181,12 @@ internal class CheatSheetViewModel(
         if (!state.canSave || state.leaveTarget != null) return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            val event =
-                when (visitRepository.saveVisitMemo(visitId, state.editedMemo)) {
-                    is ApiResult.Success -> CheatSheetEvent.Saved
-                    else -> CheatSheetEvent.SaveFailed
-                }
+            val result = visitRepository.saveVisitMemo(visitId, state.editedMemo)
+            if (result.isNotFound) {
+                mutableUiState.update { it.copy(isMissingDialogOpen = true) }
+                return@launch
+            }
+            val event = if (result is ApiResult.Success) CheatSheetEvent.Saved else CheatSheetEvent.SaveFailed
             // 성공하면 화면을 떠날 때까지 저장 중으로 두어 두 번 저장되지 않게 함
             if (event == CheatSheetEvent.SaveFailed) mutableUiState.update { it.copy(isSaving = false) }
             eventChannel.send(event)

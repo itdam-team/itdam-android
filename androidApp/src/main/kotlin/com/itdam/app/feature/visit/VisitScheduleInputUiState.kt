@@ -8,7 +8,7 @@ import kotlinx.datetime.LocalTime
 
 /**
  * 03-02 진료 일정 입력 화면 상태, 달력 시트 · 시간 칩 · 준비할 것 시트 · 나가기 확인 팝업 · 삭제 확인 팝업도 이 화면의 상태로 둠
- * [isEditing]이면 수정 상태이고 [savedSchedule]은 불러온 저장 값
+ * [isEditing]이면 수정 상태이고 [savedSchedule]은 불러온 저장 값, 이미 삭제된 일정이면 [isMissingDialogOpen]으로 안내 팝업을 띄움
  */
 internal data class VisitScheduleInputUiState(
     val today: LocalDate,
@@ -27,6 +27,7 @@ internal data class VisitScheduleInputUiState(
     val isPrepNoteSheetOpen: Boolean = false,
     val isLeaveDialogOpen: Boolean = false,
     val isDeleteDialogOpen: Boolean = false,
+    val isMissingDialogOpen: Boolean = false,
     val isSaving: Boolean = false,
 ) {
     /** 저장하지 않은 입력이 있는지, 새 일정은 하나라도 입력했으면 참이고 수정 상태는 저장 값과 다르면 참 */

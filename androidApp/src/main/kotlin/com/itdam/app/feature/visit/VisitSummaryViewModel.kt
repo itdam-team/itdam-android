@@ -3,6 +3,7 @@ package com.itdam.app.feature.visit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.result.isNotFound
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
 import com.itdam.app.domain.model.MedicationChange
@@ -55,7 +56,9 @@ internal class VisitSummaryViewModel(
             val summaryRequest = async { visitRepository.getVisitSummary(visitId) }
             val scheduleResult = scheduleRequest.await()
             val summaryResult = summaryRequest.await()
-            if (scheduleResult is ApiResult.Success && summaryResult is ApiResult.Success) {
+            if (scheduleResult.isNotFound || summaryResult.isNotFound) {
+                mutableUiState.update { it.copy(isMissingDialogOpen = true) }
+            } else if (scheduleResult is ApiResult.Success && summaryResult is ApiResult.Success) {
                 schedule = scheduleResult.data
                 mutableUiState.update {
                     it.copy(disease = scheduleResult.data.disease, isLoading = false).filledWith(summaryResult.data)
@@ -187,6 +190,11 @@ internal class VisitSummaryViewModel(
         submit(success = VisitSummaryEvent.Deleted) { visitRepository.deleteVisitSchedule(visitId) }
     }
 
+    /** 이미 삭제된 진료 안내 팝업을 닫음, 이어서 들어온 화면으로 돌아감 */
+    fun dismissMissingDialog() {
+        mutableUiState.update { it.copy(isMissingDialogOpen = false) }
+    }
+
     // 저장 중에 고친 값은 저장되지 않으므로, 저장이나 삭제가 끝날 때까지 입력을 받지 않음
     private fun updateInput(change: (VisitSummaryUiState) -> VisitSummaryUiState) {
         mutableUiState.update { state -> if (state.isSaving) state else change(state) }
@@ -198,7 +206,12 @@ internal class VisitSummaryViewModel(
     ) {
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            val event = if (request() is ApiResult.Success) success else VisitSummaryEvent.SaveFailed
+            val result = request()
+            if (result.isNotFound) {
+                mutableUiState.update { it.copy(isMissingDialogOpen = true) }
+                return@launch
+            }
+            val event = if (result is ApiResult.Success) success else VisitSummaryEvent.SaveFailed
             // 성공하면 화면을 떠날 때까지 저장 중으로 두어 두 번 저장되지 않게 함
             if (event == VisitSummaryEvent.SaveFailed) mutableUiState.update { it.copy(isSaving = false) }
             eventChannel.send(event)

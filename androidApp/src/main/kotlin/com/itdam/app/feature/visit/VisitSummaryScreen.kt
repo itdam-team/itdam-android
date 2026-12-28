@@ -160,6 +160,14 @@ internal fun VisitSummaryScreen(
             )
         }
     }
+    if (uiState.isMissingDialogOpen) {
+        MissingVisitDialog(
+            onConfirm = {
+                viewModel.dismissMissingDialog()
+                onBack()
+            },
+        )
+    }
     // 임시 - 기기 임시저장 나오면 교체, 화면정의서 03-09는 팝업 없이 나가고 적던 내용을 기기에 남김
     uiState.leaveTarget?.let { target ->
         ItdamUnsavedChangesDialog(

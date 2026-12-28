@@ -3,6 +3,7 @@ package com.itdam.app.feature.visit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.result.isNotFound
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
 import com.itdam.app.domain.model.VisitDisease
@@ -53,9 +54,13 @@ internal class VisitScheduleInputViewModel(
         val visitId = editingVisitId ?: return
         mutableUiState.update { it.copy(isLoading = true, isLoadFailed = false) }
         viewModelScope.launch {
-            when (val result = visitRepository.getVisitSchedule(visitId)) {
-                is ApiResult.Success -> mutableUiState.update { it.filledWith(result.data) }
-                else -> mutableUiState.update { it.copy(isLoading = false, isLoadFailed = true) }
+            val result = visitRepository.getVisitSchedule(visitId)
+            mutableUiState.update {
+                when {
+                    result is ApiResult.Success -> it.filledWith(result.data)
+                    result.isNotFound -> it.copy(isMissingDialogOpen = true)
+                    else -> it.copy(isLoading = false, isLoadFailed = true)
+                }
             }
         }
     }
@@ -183,13 +188,20 @@ internal class VisitScheduleInputViewModel(
                         else -> VisitScheduleInputEvent.SaveFailed
                     }
                 } else {
-                    when (visitRepository.updateVisitSchedule(editingVisitId, schedule)) {
-                        is ApiResult.Success -> VisitScheduleInputEvent.Updated
-                        else -> VisitScheduleInputEvent.SaveFailed
+                    val result = visitRepository.updateVisitSchedule(editingVisitId, schedule)
+                    if (result.isNotFound) {
+                        mutableUiState.update { it.copy(isMissingDialogOpen = true) }
+                        return@launch
                     }
+                    if (result is ApiResult.Success) VisitScheduleInputEvent.Updated else VisitScheduleInputEvent.SaveFailed
                 }
             finishSaving(event)
         }
+    }
+
+    /** 이미 삭제된 진료 안내 팝업을 닫음, 이어서 들어온 화면으로 돌아감 */
+    fun dismissMissingDialog() {
+        mutableUiState.update { it.copy(isMissingDialogOpen = false) }
     }
 
     // 저장 중에 고친 값은 저장되지 않으므로, 저장이나 삭제가 끝날 때까지 입력을 받지 않음

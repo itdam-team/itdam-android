@@ -18,6 +18,7 @@ import kotlinx.datetime.LocalTime
  * @param disease 이 진료의 병, 수치 칸을 정함
  * @param saved 불러온 요약, 저장한 적이 없으면 03-05에서 적은 수치만 채워진 값
  * @param nextVisitDate [있어요]를 골랐을 때의 다음 예약 날짜, 다른 답으로 바꿔도 화면에 있는 동안은 남김
+ * @param isMissingDialogOpen 이미 삭제된 진료라 안내 팝업을 띄웠는지
  * @param leaveTarget 저장하지 않은 입력이 있어 "저장하지 않고 나갈까요?" 팝업을 띄운 나가기 버튼
  */
 internal data class VisitSummaryUiState(
@@ -35,6 +36,7 @@ internal data class VisitSummaryUiState(
     val isTimeChipsOpen: Boolean = false,
     val isEndDialogOpen: Boolean = false,
     val isDeleteDialogOpen: Boolean = false,
+    val isMissingDialogOpen: Boolean = false,
     val leaveTarget: VisitSummaryLeaveTarget? = null,
     val isLoading: Boolean = true,
     val isLoadFailed: Boolean = false,

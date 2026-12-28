@@ -146,6 +146,14 @@ internal fun VisitScheduleInputScreen(
             )
         }
     }
+    if (uiState.isMissingDialogOpen) {
+        MissingVisitDialog(
+            onConfirm = {
+                viewModel.dismissMissingDialog()
+                onBack()
+            },
+        )
+    }
     if (uiState.isLeaveDialogOpen) {
         ItdamUnsavedChangesDialog(
             onDismiss = viewModel::dismissLeaveDialog,
