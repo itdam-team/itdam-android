@@ -29,6 +29,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -345,6 +346,40 @@ class MedicationConfirmViewModelTest {
 
             assertEquals(LoadState.Loaded, viewModel.uiState.value.loadState)
             assertEquals("감기약", viewModel.uiState.value.form.name)
+        }
+
+    @Test
+    fun openingMissingBundle_showsDialogInsteadOfRetryAndLeaves() =
+        runTest {
+            val bundle = savedBundle(daily)
+            repository.deleteBundle(bundle.id)
+
+            val viewModel = editingViewModel(bundle.id)
+            assertTrue(viewModel.uiState.value.isMissingDialogOpen)
+            assertNotEquals(LoadState.LoadFailed, viewModel.uiState.value.loadState)
+
+            viewModel.confirmMissing()
+            assertFalse(viewModel.uiState.value.isMissingDialogOpen)
+            assertEquals(MedicationConfirmEvent.Deleted(bundle.id), viewModel.events.first())
+        }
+
+    @Test
+    fun savingMissingBundle_showsDialogWithoutFailureToast() =
+        runTest {
+            val bundle = savedBundle(daily)
+            val viewModel = editingViewModel(bundle.id)
+            viewModel.changeBundleName("바꾼 이름")
+            repository.deleteBundle(bundle.id)
+
+            viewModel.save()
+            assertTrue(viewModel.uiState.value.isMissingDialogOpen)
+            assertFalse(viewModel.uiState.value.isSaving)
+            // 적던 이름은 확인할 때까지 그대로 보임
+            assertEquals("바꾼 이름", viewModel.uiState.value.form.name)
+
+            // 저장 실패를 먼저 알리지 않고 확인한 뒤 바로 나감
+            viewModel.confirmMissing()
+            assertEquals(MedicationConfirmEvent.Deleted(bundle.id), viewModel.events.first())
         }
 
     @Test

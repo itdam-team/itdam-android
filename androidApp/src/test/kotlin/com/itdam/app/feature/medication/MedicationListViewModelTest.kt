@@ -156,6 +156,46 @@ class MedicationListViewModelTest {
         }
 
     @Test
+    fun savingMissingMedication_showsDialogThenClosesSheetAndReloads() =
+        runTest {
+            val viewModel = viewModel()
+            val cold = viewModel.cold
+            viewModel.editMedication(cold, cold.medications.first().id)
+            viewModel.changeDraft(assertNotNull(viewModel.uiState.value.editing).sheet.draft.copy(dose = "2정"))
+            repository.deleteBundle(cold.id)
+
+            viewModel.confirmMedication()
+            assertEquals(MissingMedication.MEDICATION, viewModel.uiState.value.missing)
+            assertFalse(viewModel.uiState.value.isSaving)
+            assertNotNull(viewModel.uiState.value.editing)
+
+            viewModel.confirmMissing()
+            val state = viewModel.uiState.value
+            assertNull(state.missing)
+            assertNull(state.editing)
+            assertEquals(listOf("고혈압약", "상비약"), state.bundles.map { it.name })
+        }
+
+    @Test
+    fun enablingNotificationOfMissingBundle_replacesDialog() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.changeSpareTimeSlot(MedicationTimeSlot.MORNING)
+            repository.deleteBundle(viewModel.spare.id)
+
+            viewModel.enableNotification()
+            assertNull(viewModel.uiState.value.notificationAskedBundleId)
+            assertEquals(MissingMedication.BUNDLE, viewModel.uiState.value.missing)
+
+            viewModel.confirmMissing()
+            assertEquals(
+                listOf("감기약", "고혈압약"),
+                viewModel.uiState.value.bundles
+                    .map { it.name },
+            )
+        }
+
+    @Test
     fun firstDailyMedication_asksNotificationAndSavesAnswer() =
         runTest {
             val viewModel = viewModel()
