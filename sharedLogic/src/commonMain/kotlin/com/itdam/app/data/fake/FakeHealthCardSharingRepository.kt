@@ -5,10 +5,7 @@ import com.itdam.app.domain.model.HealthCardSharingItem
 import com.itdam.app.domain.model.HealthCardSharingSettings
 import com.itdam.app.domain.repository.HealthCardSharingRepository
 
-/**
- * 가짜 공개 설정 저장소, 값은 [FakeHealthCardSharingStore]에 두어 QR 발급과 함께 씀
- * 임시 - 공개 설정 API 배포되면 실제 저장소로 교체
- */
+/** mock 저장소를 쓸 때의 공개 설정, 값은 [FakeHealthCardSharingStore]에 두어 QR 발급과 함께 씀 */
 public class FakeHealthCardSharingRepository(
     private val store: FakeHealthCardSharingStore,
 ) : HealthCardSharingRepository {

@@ -8,9 +8,8 @@ import com.itdam.app.domain.repository.ShareLinkRepository
 import kotlin.random.Random
 
 /**
- * 가짜 열람 링크 저장소, API 명세 v0.3.1 `/share-links` 예시 형식의 주소를 발급
+ * mock 저장소를 쓸 때의 열람 링크, API 명세 v0.3.1 `/share-links` 예시 형식의 주소를 발급
  * 열람 동의와 QR로 보여 줄 항목은 [FakeHealthCardSharingStore]를 따름
- * 임시 - 열람 링크 API 배포되면 교체
  */
 public class FakeShareLinkRepository(
     private val sharingStore: FakeHealthCardSharingStore,
