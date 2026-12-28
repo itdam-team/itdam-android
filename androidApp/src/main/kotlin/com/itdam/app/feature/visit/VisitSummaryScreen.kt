@@ -75,6 +75,7 @@ internal fun VisitSummaryScreen(
     showsDelete: Boolean,
     onSaved: () -> Unit,
     onDeleted: () -> Unit,
+    onMissing: () -> Unit,
     onRegisterMedication: () -> Unit,
     onClose: () -> Unit,
     onBack: () -> Unit,
@@ -166,7 +167,7 @@ internal fun VisitSummaryScreen(
         MissingVisitDialog(
             onConfirm = {
                 viewModel.dismissMissingDialog()
-                onBack()
+                onMissing()
             },
         )
     }

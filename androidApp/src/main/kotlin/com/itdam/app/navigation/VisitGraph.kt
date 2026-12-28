@@ -1,7 +1,9 @@
 package com.itdam.app.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
@@ -102,6 +104,7 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
             onSaved = { navController.navigateOrReturn(VisitDoneRoute) },
             // 일정 입력의 수정 · 삭제와 같게, 삭제를 마친 화면이 아래에 남지 않도록 닫고 들어온 화면으로 돌아감
             onDeleted = { navController.leave(entry) },
+            onMissing = { navController.leaveMissingVisit(entry) },
             onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
             // 화면정의서 03-09: [×]는 진료 흐름을 닫고 홈, [뒤로]는 들어온 화면
             onClose = { navController.navigateToHome() },
@@ -111,5 +114,15 @@ internal fun NavGraphBuilder.visitGraph(navController: NavController) {
     composable<VisitDoneRoute> {
         // 화면정의서 03-10: 뒤로 가면 03-09 진료 요약이 아닌 홈으로 이동
         VisitDoneScreen(onGoHome = { navController.navigateToHome() })
+    }
+}
+
+/** 이미 삭제된 진료의 03-09를 닫음, 03-05에서 들어왔으면 같은 진료의 03-05까지 닫고 03-05를 연 화면으로 돌아감 */
+private fun NavController.leaveMissingVisit(entry: NavBackStackEntry) {
+    if (!isOnTop(entry)) return
+    if (previousBackStackEntry?.destination?.hasRoute<CheatSheetRoute>() == true) {
+        popBackStack(CheatSheetRoute::class, inclusive = true)
+    } else {
+        popBackStack()
     }
 }
