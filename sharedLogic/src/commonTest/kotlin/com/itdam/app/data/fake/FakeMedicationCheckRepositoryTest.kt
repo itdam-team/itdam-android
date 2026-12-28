@@ -1,116 +1,71 @@
 package com.itdam.app.data.fake
 
-import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
-import com.itdam.app.domain.model.DailyMedicationProgress
-import com.itdam.app.domain.model.Medication
-import com.itdam.app.domain.model.MedicationBundle
+import com.itdam.app.domain.model.DailyMedicationChecks
+import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.model.MedicationCheckKey
+import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationTimeSlot
-import com.itdam.app.domain.model.ScheduledMedication
-import com.itdam.app.domain.repository.MedicationBundleRepository
+import com.itdam.app.domain.model.MedicationTiming
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** 서버에 등록한 약 묶음으로 복약 체크를 만드는 경우 확인 */
 class FakeMedicationCheckRepositoryTest {
     private val today = LocalDate(2026, 12, 22)
-    private val yesterday = LocalDate(2026, 12, 21)
-    private val dayBefore = LocalDate(2026, 12, 20)
-    private val bundles = ServerBundles()
-    private val checks = FakeMedicationCheckRepository(bundleRepository = bundles)
+    private val store =
+        FakeMedicationStore(FixedTimeProvider(Instant.parse("2026-12-22T01:00:00Z"))).apply { bundles.forEach { delete(it.id) } }
+    private val checks = FakeMedicationCheckRepository(store)
 
-    private val bundle =
-        MedicationBundle(
-            id = "7",
-            name = "감기약",
-            startDate = yesterday,
-            isNotificationEnabled = true,
-            medications =
-                listOf(
-                    Medication("70", "가상약X정", "1정", setOf(MedicationTimeSlot.MORNING, MedicationTimeSlot.DINNER), days = 2),
-                    Medication("72", "예시진통정", "1정", setOf(MedicationTimeSlot.AS_NEEDED)),
-                ),
-        )
+    private val daily = MedicationInput("가상약X정", "1정", setOf(MedicationTimeSlot.MORNING), MedicationTiming.AFTER_MEAL)
+    private val asNeeded = MedicationInput("예시진통정", "1정", setOf(MedicationTimeSlot.AS_NEEDED), MedicationTiming.BEFORE_MEAL)
 
     @Test
-    fun registeredEditedAndDeletedBundles_appearInChecks() =
+    fun saving_returnsDayWithNewProgress() =
         runTest {
-            assertTrue(medicationsOn(today).isEmpty())
+            val bundle = register(daily, asNeeded)
+            val key = MedicationCheckKey(MedicationTimeSlot.MORNING, bundle.id, bundle.medications.first().id)
 
-            bundles.saved = listOf(bundle)
-            assertEquals(setOf("70", "72"), medicationsOn(today).map { it.id }.toSet())
-            // 먹기 시작한 날 전에는 나오지 않음
-            assertTrue(medicationsOn(dayBefore).isEmpty())
+            val saved = checks.setChecked(today, listOf(key), checked = true).getOrNull()
 
-            bundles.saved = listOf(bundle.copy(medications = bundle.medications.take(1)))
-            assertEquals(setOf("70"), medicationsOn(today).map { it.id }.toSet())
-
-            bundles.saved = emptyList()
-            assertTrue(medicationsOn(today).isEmpty())
+            assertEquals(1, assertNotNull(saved).progress.checkedCount)
+            assertEquals(checksOn(today), saved)
         }
 
     @Test
-    fun checks_startEmptyAndAreCountedInProgress() =
+    fun timings_leaveOutAsNeededMedications() =
         runTest {
-            bundles.saved = listOf(bundle)
-            val morning = MedicationCheckKey(MedicationTimeSlot.MORNING, bundleId = "7", medicationId = "70")
+            register(daily, asNeeded)
+            register(asNeeded)
 
-            assertEquals(ApiResult.Success(Unit), checks.setChecked(today, listOf(morning), checked = true))
+            val timings = checksOn(today).timeSlots.associate { slot -> slot.timeSlot to slot.bundles.single().timings }
 
-            assertEquals(1, medicationsOn(today).count { it.isChecked })
-            bundles.loadCount = 0
             assertEquals(
-                listOf(
-                    DailyMedicationProgress(dayBefore, plannedCount = 0, checkedCount = 0),
-                    DailyMedicationProgress(yesterday, plannedCount = 2, checkedCount = 0),
-                    DailyMedicationProgress(today, plannedCount = 2, checkedCount = 1),
-                ),
-                checks.getProgress(dayBefore, today).getOrNull(),
+                mapOf(MedicationTimeSlot.MORNING to listOf(MedicationTiming.AFTER_MEAL), MedicationTimeSlot.AS_NEEDED to emptyList()),
+                timings,
             )
-            // 날짜마다 조회하지 않음
-            assertEquals(1, bundles.loadCount)
-
-            checks.reset()
-            assertEquals(0, medicationsOn(today).count { it.isChecked })
         }
 
     @Test
-    fun bundleLoadFailure_failsChecks() =
+    fun registeredMedication_isKnownOnDaysWithoutMedication() =
         runTest {
-            bundles.isFailing = true
-            val key = MedicationCheckKey(MedicationTimeSlot.MORNING, bundleId = "7", medicationId = "70")
+            assertFalse(checksOn(today).hasRegisteredMedication)
 
-            assertIs<ApiResult.NetworkError>(checks.getDailyChecks(today))
-            assertIs<ApiResult.NetworkError>(checks.getProgress(yesterday, today))
-            assertIs<ApiResult.NetworkError>(checks.setChecked(today, listOf(key), checked = true))
+            register(daily)
+            // 가상 약봉투도 시작하기 전이라 먹던 약이 하나도 없는 날
+            val beforeStart = checksOn(LocalDate(2026, 10, 1))
+            assertTrue(beforeStart.timeSlots.isEmpty())
+            assertTrue(beforeStart.hasRegisteredMedication)
         }
 
-    private suspend fun medicationsOn(date: LocalDate): List<ScheduledMedication> =
-        checks
-            .getDailyChecks(date)
-            .getOrNull()!!
-            .timeSlots
-            .flatMap { slot -> slot.bundles.flatMap { it.medications } }
+    private suspend fun checksOn(date: LocalDate): DailyMedicationChecks = assertNotNull(checks.getDailyChecks(date).getOrNull())
 
-    /** 서버에 저장된 묶음 목록, 조회만 사용 */
-    private class ServerBundles :
-        MedicationBundleRepository by FakeMedicationBundleRepository(
-            FakeMedicationStore(FixedTimeProvider(Instant.parse("2026-12-22T01:00:00Z"))),
-        ) {
-        var saved: List<MedicationBundle> = emptyList()
-        var isFailing = false
-        var loadCount = 0
-
-        override suspend fun getBundles(): ApiResult<List<MedicationBundle>> {
-            loadCount++
-            return if (isFailing) ApiResult.NetworkError(IllegalStateException()) else ApiResult.Success(saved)
-        }
-    }
+    private fun register(vararg medications: MedicationInput) =
+        store.create(MedicationBundleInput("감기약", startDate = today, isNotificationEnabled = false, medications = medications.toList()))
 }

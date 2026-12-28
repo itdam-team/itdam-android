@@ -1,7 +1,6 @@
 package com.itdam.app.data.fake
 
 import com.itdam.app.core.result.ApiResult
-import com.itdam.app.core.result.map
 import com.itdam.app.domain.model.DailyMedicationChecks
 import com.itdam.app.domain.model.DailyMedicationProgress
 import com.itdam.app.domain.model.Medication
@@ -11,75 +10,60 @@ import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.ScheduledBundle
 import com.itdam.app.domain.model.ScheduledMedication
 import com.itdam.app.domain.model.TimeSlotMedications
-import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
-/** 날짜에 먹던 묶음을 찾는 함수 */
-private typealias BundlesByDate = (LocalDate) -> List<MedicationBundle>
-
 /**
- * 가짜 복약 체크 저장소, 등록한 묶음으로 날짜마다 먹을 약을 만들고 체크는 메모리에만 둠
- * 임시 - 복약 API 배포되면 실제 저장소로 교체
- *
- * @param loadBundles 묶음 조회
- * @param seedChecks 처음부터 체크해 둘 약
+ * mock 저장소를 쓸 때의 복약 체크, [FakeMedicationStore]의 묶음으로 날짜마다 먹을 약을 만들고 체크는 메모리에만 둠
+ * 고치거나 지운 묶음도 그 전 날짜에는 고치기 전 내용으로 나옴
+ * 지난 일주일은 체크해 둔 상태로 시작하고, 그저께는 아침만 체크해 일부만 먹은 날을 보여 줌
  */
-public class FakeMedicationCheckRepository private constructor(
-    private val loadBundles: suspend () -> ApiResult<BundlesByDate>,
-    private val seedChecks: () -> Set<Pair<LocalDate, MedicationCheckKey>>,
+public class FakeMedicationCheckRepository(
+    private val store: FakeMedicationStore,
 ) : MedicationCheckRepository,
     ResettableFakeData {
-    /**
-     * mock 묶음을 쓰는 저장소, 고치거나 지운 묶음도 그 전 날짜에는 고치기 전 내용으로 나옴
-     * 지난 일주일은 체크해 둔 상태로 시작하고, 그저께는 아침만 체크해 일부만 먹은 날을 보여 줌
-     */
-    public constructor(store: FakeMedicationStore) : this(
-        loadBundles = { ApiResult.Success(store::bundlesOn) },
-        seedChecks = { sampleChecks(store) },
-    )
+    private val checked: MutableSet<Pair<LocalDate, MedicationCheckKey>> by lazy { sampleChecks(store).toMutableSet() }
 
-    /** 서버에 등록한 묶음을 쓰는 저장소, 고치기 전 내용은 알 수 없어 지난 날짜에도 지금 묶음이 나오고 체크는 비어 있음 */
-    internal constructor(bundleRepository: MedicationBundleRepository) : this(
-        loadBundles = {
-            bundleRepository.getBundles().map { bundles -> { date -> bundles.filter { date >= it.startDate } } }
-        },
-        seedChecks = { emptySet() },
-    )
-
-    private val checked: MutableSet<Pair<LocalDate, MedicationCheckKey>> by lazy { seedChecks().toMutableSet() }
-
-    override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> =
-        loadBundles().map { bundlesOn -> DailyMedicationChecks(date = date, timeSlots = timeSlotsOn(date, bundlesOn(date))) }
+    override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> = ApiResult.Success(dailyChecksOn(date))
 
     override suspend fun getProgress(
         from: LocalDate,
         to: LocalDate,
     ): ApiResult<List<DailyMedicationProgress>> =
-        loadBundles().map { bundlesOn ->
+        ApiResult.Success(
             generateSequence(from) { it.plus(1, DateTimeUnit.DAY) }
                 .takeWhile { it <= to }
-                .map { date -> progressOn(date, bundlesOn(date)) }
-                .toList()
-        }
+                .map { date -> progressOn(date, store.bundlesOn(date)) }
+                .toList(),
+        )
 
     override suspend fun setChecked(
         date: LocalDate,
         keys: List<MedicationCheckKey>,
         checked: Boolean,
-    ): ApiResult<Unit> =
-        loadBundles().map { bundlesOn ->
-            val entries = keys.map { date to storedKey(it, bundlesOn(date)) }.toSet()
-            if (checked) this.checked.addAll(entries) else this.checked.removeAll(entries)
-        }
+    ): ApiResult<DailyMedicationChecks> {
+        val entries = keys.map { date to it }.toSet()
+        if (checked) this.checked.addAll(entries) else this.checked.removeAll(entries)
+        return ApiResult.Success(dailyChecksOn(date))
+    }
 
     // 가상 체크는 가상 묶음으로 만들어, 묶음을 되돌린 뒤에 불러야 함
     override fun reset() {
         checked.clear()
-        checked += seedChecks()
+        checked += sampleChecks(store)
+    }
+
+    private fun dailyChecksOn(date: LocalDate): DailyMedicationChecks {
+        val bundles = store.bundlesOn(date)
+        return DailyMedicationChecks(
+            date = date,
+            timeSlots = timeSlotsOn(date, bundles),
+            progress = progressOn(date, bundles),
+            hasRegisteredMedication = bundles.isNotEmpty() || store.bundles.isNotEmpty(),
+        )
     }
 
     private fun timeSlotsOn(
@@ -108,7 +92,17 @@ public class FakeMedicationCheckRepository private constructor(
                 if (inSlot.isEmpty()) emptyList() else medications.filter { it in inSlot || it.isAsNeeded }
             }
         if (shown.isEmpty()) return null
-        return ScheduledBundle(id = id, name = name, medications = shown.map { it.scheduledOn(date, slot, bundleId = id) })
+        return ScheduledBundle(
+            id = id,
+            name = name,
+            timings =
+                shown
+                    .filterNot { it.isAsNeeded }
+                    .mapNotNull { it.timing }
+                    .distinct()
+                    .sorted(),
+            medications = shown.map { it.scheduledOn(date, slot, bundleId = id) },
+        )
     }
 
     private fun Medication.scheduledOn(
@@ -120,7 +114,6 @@ public class FakeMedicationCheckRepository private constructor(
             id = id,
             name = name,
             dose = dose,
-            timing = timing,
             isAsNeeded = isAsNeeded,
             isChecked = (date to checkKeyOf(slot, bundleId)) in checked,
         )
@@ -130,17 +123,6 @@ public class FakeMedicationCheckRepository private constructor(
         slot: MedicationTimeSlot,
         bundleId: String,
     ): MedicationCheckKey = MedicationCheckKey(if (isAsNeeded) MedicationTimeSlot.AS_NEEDED else slot, bundleId, id)
-
-    private fun storedKey(
-        key: MedicationCheckKey,
-        bundles: List<MedicationBundle>,
-    ): MedicationCheckKey =
-        bundles
-            .firstOrNull { it.id == key.bundleId }
-            ?.medications
-            ?.firstOrNull { it.id == key.medicationId }
-            ?.checkKeyOf(key.timeSlot, key.bundleId)
-            ?: key
 
     // 서버가 계산하는 값, 약 하나와 시간대 하나를 한 칸으로 세고 필요할 때 먹는 약은 세지 않음
     private fun progressOn(

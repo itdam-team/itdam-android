@@ -16,8 +16,10 @@ import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.daysLeft
 import com.itdam.app.domain.rule.isChecked
+import com.itdam.app.feature.medication.MedicationCheckSaver
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -61,6 +63,7 @@ class HomeViewModelTest {
     ) = HomeViewModel(
         visitRepository = visitRepository,
         medicationCheckRepository = repository,
+        medicationCheckSaver = MedicationCheckSaver(repository, CoroutineScope(UnconfinedTestDispatcher())),
         signupRepository = FakeSignupRepository(FakeAccount()),
         timeProvider = timeProvider,
     )
@@ -320,17 +323,34 @@ class HomeViewModelTest {
         assertNull(state.emptyTimeSlot)
     }
 
+    /** 그날 먹을 약이 없는 하루만 돌려주는 저장소 */
+    private fun emptyDayRepository(hasRegisteredMedication: Boolean) =
+        object : MedicationCheckRepository by FakeMedicationCheckRepository(FakeMedicationStore(timeProvider)) {
+            override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> =
+                ApiResult.Success(
+                    DailyMedicationChecks(
+                        date = date,
+                        timeSlots = emptyList(),
+                        progress = DailyMedicationProgress(date, plannedCount = 0, checkedCount = 0),
+                        hasRegisteredMedication = hasRegisteredMedication,
+                    ),
+                )
+        }
+
     @Test
     fun noMedicationAtAll_doesNotShowTimeSlotGuide() {
-        val repository =
-            object : MedicationCheckRepository by FakeMedicationCheckRepository(FakeMedicationStore(timeProvider)) {
-                override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> =
-                    ApiResult.Success(DailyMedicationChecks(date = date, timeSlots = emptyList()))
-            }
-
-        val state = viewModel(repository).uiState.value
+        val state = viewModel(emptyDayRepository(hasRegisteredMedication = false)).uiState.value
 
         assertTrue(state.hasNoMedication)
+        assertFalse(state.hasOnlyOtherDayMedication)
+        assertNull(state.emptyTimeSlot)
+    }
+
+    @Test
+    fun registeredMedicationOnlyOnOtherDays_isDistinguished() {
+        val state = viewModel(emptyDayRepository(hasRegisteredMedication = true)).uiState.value
+
+        assertTrue(state.hasOnlyOtherDayMedication)
         assertNull(state.emptyTimeSlot)
     }
 
@@ -343,6 +363,8 @@ class HomeViewModelTest {
     ) : MedicationCheckRepository by delegate {
         var loadGate: CompletableDeferred<Unit>? = null
         var saveGate: CompletableDeferred<Unit>? = null
+        var isSaveFailing = false
+        var isProgressFailing = false
 
         override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> {
             val gate = loadGate
@@ -355,6 +377,7 @@ class HomeViewModelTest {
             from: LocalDate,
             to: LocalDate,
         ): ApiResult<List<DailyMedicationProgress>> {
+            if (isProgressFailing) return ApiResult.NetworkError(IllegalStateException())
             val gate = loadGate
             val result = delegate.getProgress(from, to)
             gate?.await()
@@ -365,9 +388,9 @@ class HomeViewModelTest {
             date: LocalDate,
             keys: List<MedicationCheckKey>,
             checked: Boolean,
-        ): ApiResult<Unit> {
+        ): ApiResult<DailyMedicationChecks> {
             saveGate?.await()
-            return delegate.setChecked(date, keys, checked)
+            return if (isSaveFailing) ApiResult.NetworkError(IllegalStateException()) else delegate.setChecked(date, keys, checked)
         }
     }
 
@@ -405,7 +428,10 @@ class HomeViewModelTest {
 
         assertTrue(viewModel.isColdChecked)
         assertEquals(ring, viewModel.uiState.value.progress[today])
-        assertFalse(viewModel.uiState.value.isSaving)
+        assertTrue(
+            viewModel.uiState.value.pendingChecks
+                .isEmpty(),
+        )
     }
 
     @Test
@@ -425,7 +451,113 @@ class HomeViewModelTest {
         loadGate.complete(Unit)
 
         assertTrue(viewModel.isColdChecked)
-        assertFalse(viewModel.uiState.value.isSaving)
+        assertTrue(
+            viewModel.uiState.value.pendingChecks
+                .isEmpty(),
+        )
+    }
+
+    @Test
+    fun check_isShownBeforeSaveAndRevertedOnFailure() {
+        val repository = slowCheckRepository()
+        val viewModel = viewModel(repository)
+        val saveGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+        val ringBefore = assertNotNull(viewModel.uiState.value.progress[viewModel.uiState.value.today]).checkedCount
+
+        viewModel.checkCold()
+        assertTrue(viewModel.isColdChecked)
+        assertEquals(
+            ringBefore + 2,
+            viewModel.uiState.value.progress[viewModel.uiState.value.today]
+                ?.checkedCount,
+        )
+        // 저장하는 동안에도 이어서 누를 수 있음
+        assertTrue(viewModel.uiState.value.canEditChecks)
+
+        repository.isSaveFailing = true
+        saveGate.complete(Unit)
+        assertFalse(viewModel.isColdChecked)
+        assertEquals(
+            ringBefore,
+            viewModel.uiState.value.progress[viewModel.uiState.value.today]
+                ?.checkedCount,
+        )
+        assertTrue(
+            viewModel.uiState.value.pendingChecks
+                .isEmpty(),
+        )
+    }
+
+    @Test
+    fun severalTapsDuringSave_areAllKept() {
+        val repository = slowCheckRepository()
+        val viewModel = viewModel(repository)
+        val saveGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+
+        // 체크했다가 풀고 다시 체크
+        repeat(3) { viewModel.checkCold() }
+        assertTrue(viewModel.isColdChecked)
+        saveGate.complete(Unit)
+
+        assertTrue(viewModel.isColdChecked)
+        assertTrue(
+            viewModel.uiState.value.pendingChecks
+                .isEmpty(),
+        )
+    }
+
+    @Test
+    fun ringOfLeftDate_followsPendingCheckUntilSaved() {
+        val repository = slowCheckRepository()
+        val viewModel = viewModel(repository)
+        val today = viewModel.uiState.value.today
+        val ringBefore = assertNotNull(viewModel.uiState.value.progress[today]).checkedCount
+        val saveGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+        viewModel.checkCold()
+
+        viewModel.selectDate(LocalDate(2026, 12, 23))
+        assertEquals(
+            ringBefore + 2,
+            viewModel.uiState.value.progress[today]
+                ?.checkedCount,
+        )
+
+        saveGate.complete(Unit)
+        assertEquals(
+            ringBefore + 2,
+            viewModel.uiState.value.progress[today]
+                ?.checkedCount,
+        )
+        assertTrue(
+            viewModel.uiState.value.leftChecks
+                .isEmpty(),
+        )
+    }
+
+    @Test
+    fun ringOfLeftDate_isRevertedWhenSaveAndReloadFail() {
+        val repository = slowCheckRepository()
+        val viewModel = viewModel(repository)
+        val today = viewModel.uiState.value.today
+        val ringBefore = assertNotNull(viewModel.uiState.value.progress[today]).checkedCount
+        val saveGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+        viewModel.checkCold()
+        viewModel.selectDate(LocalDate(2026, 12, 23))
+
+        // 연결이 끊겨 달력도 다시 조회하지 못함
+        repository.isSaveFailing = true
+        repository.isProgressFailing = true
+        saveGate.complete(Unit)
+
+        assertEquals(
+            ringBefore,
+            viewModel.uiState.value.progress[today]
+                ?.checkedCount,
+        )
     }
 
     @Test

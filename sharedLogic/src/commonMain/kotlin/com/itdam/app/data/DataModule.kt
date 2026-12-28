@@ -19,6 +19,7 @@ import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.data.fake.ResettableFakeData
 import com.itdam.app.data.remote.RemoteAuthRepository
 import com.itdam.app.data.remote.RemoteMedicationBundleRepository
+import com.itdam.app.data.remote.RemoteMedicationCheckRepository
 import com.itdam.app.data.remote.RemoteQuestionnaireRepository
 import com.itdam.app.data.remote.RemoteSignupRepository
 import com.itdam.app.domain.repository.AuthRepository
@@ -83,8 +84,7 @@ public fun dataModule(config: AppConfig): Module =
         repository<MedicationCheckRepository>(
             config,
             mock = { FakeMedicationCheckRepository(store = get()) },
-            // 임시 - 복약 API 배포되면 서버 저장소로 교체, 서버에 등록한 약이 홈과 복약 기록에 보이게 함
-            remote = { FakeMedicationCheckRepository(bundleRepository = get()) },
+            remote = { RemoteMedicationCheckRepository(client = get()) },
         )
         repository<EnvelopeReadRepository>(config, mock = { FakeEnvelopeReadRepository() })
         repository<HealthCardRepository>(

@@ -6,6 +6,7 @@ import com.itdam.app.feature.healthcard.HealthCardSharingViewModel
 import com.itdam.app.feature.healthcard.HealthCardViewModel
 import com.itdam.app.feature.home.HomeViewModel
 import com.itdam.app.feature.medication.EnvelopeCaptureViewModel
+import com.itdam.app.feature.medication.MedicationCheckSaver
 import com.itdam.app.feature.medication.MedicationConfirmViewModel
 import com.itdam.app.feature.medication.MedicationListViewModel
 import com.itdam.app.feature.medication.MedicationRecordViewModel
@@ -41,6 +42,9 @@ import com.itdam.app.platform.KakaoTokenClient
 import com.itdam.app.platform.NetworkStatus
 import com.itdam.app.platform.SdkSocialTokenProvider
 import com.itdam.app.platform.SocialTokenProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -80,6 +84,13 @@ internal val appModule: Module =
         viewModelOf(::CurrentMedicationViewModel)
         viewModelOf(::HealthCardSharingViewModel)
         viewModelOf(::HealthCardViewModel)
+        // 홈과 복약 기록이 같은 저장 차례를 쓰고, 화면을 떠나도 저장이 이어지도록 앱에 하나만 둠
+        single {
+            MedicationCheckSaver(
+                medicationCheckRepository = get(),
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            )
+        }
         viewModelOf(::HomeViewModel)
         viewModelOf(::MedicationRecordViewModel)
         viewModelOf(::MedicationListViewModel)

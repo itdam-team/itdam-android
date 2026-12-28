@@ -102,7 +102,7 @@ class FakeMedicationStoreTest {
             val created = create(daily, asNeeded)
             val asNeededId = created.medications.last().id
 
-            checks.setChecked(today, listOf(MedicationCheckKey(MedicationTimeSlot.MORNING, created.id, asNeededId)), checked = true)
+            checks.setChecked(today, listOf(MedicationCheckKey(MedicationTimeSlot.AS_NEEDED, created.id, asNeededId)), checked = true)
 
             val dinner = assertNotNull(created.on(today, MedicationTimeSlot.DINNER))
             assertTrue(dinner.medications.single { it.id == asNeededId }.isChecked)

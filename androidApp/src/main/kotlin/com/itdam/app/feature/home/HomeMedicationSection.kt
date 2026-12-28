@@ -27,6 +27,7 @@ import com.itdam.app.domain.rule.weekStartOf
 import com.itdam.app.feature.medication.MedicationCheckActions
 import com.itdam.app.feature.medication.MedicationCheckList
 import com.itdam.app.feature.medication.NoMedicationContent
+import com.itdam.app.feature.medication.NoMedicationOnDayText
 import com.itdam.app.feature.medication.PreviewDailyChecks
 import com.itdam.app.feature.medication.PreviewMedicationCheckActions
 import com.itdam.app.feature.medication.PreviewMedicationDate
@@ -97,6 +98,10 @@ internal fun HomeMedicationSection(
                     ItdamLoadError(onRetry = actions.onRetry, modifier = Modifier.fillMaxWidth())
                 }
 
+                uiState.hasOnlyOtherDayMedication -> {
+                    NoMedicationOnDayText()
+                }
+
                 uiState.hasNoMedication -> {
                     NoMedicationContent(onRegister = actions.onRegister)
                 }
@@ -152,7 +157,7 @@ private val PreviewUiState =
         selectedDate = PreviewMedicationDate,
         currentTimeSlot = MedicationTimeSlot.MORNING,
         medicationLoadState = LoadState.Loaded,
-        dailyChecks = PreviewDailyChecks,
+        loadedChecks = PreviewDailyChecks,
         expandedBundleKeys =
             setOf(
                 expandedKey(
@@ -183,10 +188,21 @@ private fun HomeMedicationSectionEmptyTimeSlotPreview() {
 
 @ComponentPreviews
 @Composable
+private fun HomeMedicationSectionOtherDayMedicationPreview() {
+    ComponentPreviewSurface {
+        HomeMedicationSection(
+            uiState = PreviewUiState.copy(loadedChecks = PreviewDailyChecks.copy(timeSlots = emptyList())),
+            actions = PreviewActions,
+        )
+    }
+}
+
+@ComponentPreviews
+@Composable
 private fun HomeMedicationSectionOtherDatePreview() {
     ComponentPreviewSurface {
         HomeMedicationSection(
-            uiState = PreviewUiState.copy(selectedDate = LocalDate(2026, 11, 16), dailyChecks = null),
+            uiState = PreviewUiState.copy(selectedDate = LocalDate(2026, 11, 16), loadedChecks = null),
             actions = PreviewActions,
         )
     }

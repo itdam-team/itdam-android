@@ -65,12 +65,8 @@ internal fun MedicationRecordScreen(
     val toastHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            when (event) {
-                // 토스트가 떠 있는 동안에도 다음 알림을 받도록 따로 띄움
-                MedicationRecordEvent.SaveFailed -> launch { toastHostState.showSaveFailedToast() }
-            }
-        }
+        // 토스트가 떠 있는 동안에도 다음 알림을 받도록 따로 띄움
+        viewModel.saveFailures.collect { launch { toastHostState.showSaveFailedToast() } }
     }
     // 약을 등록하고 돌아오면 다시 불러옴
     LifecycleResumeEffect(viewModel) {
@@ -280,7 +276,11 @@ private fun RecordContent(
                             .background(ItdamTheme.colors.bgSurface, RoundedCornerShape(ItdamTheme.radius.xxl))
                             .padding(ItdamTheme.spacing.xl),
                 ) {
-                    NoMedicationContent(onRegister = actions.onRegister)
+                    if (uiState.hasOnlyOtherDayMedication) {
+                        NoMedicationOnDayText()
+                    } else {
+                        NoMedicationContent(onRegister = actions.onRegister)
+                    }
                 }
             }
 
@@ -333,12 +333,12 @@ private val PreviewUiState =
             weekStart = weekStart,
             selectedDate = PreviewMedicationDate,
             visitDays = setOf(weekDatesOf(weekStart).last()),
-            progress =
+            loadedProgress =
                 weekDatesOf(weekStart).withIndex().associate { (index, date) ->
                     date to DailyMedicationProgress(date, plannedCount = PREVIEW_PLANNED, checkedCount = index)
                 },
             loadState = LoadState.Loaded,
-            dailyChecks = PreviewDailyChecks,
+            loadedChecks = PreviewDailyChecks,
             expandedBundleKeys =
                 PreviewDailyChecks.timeSlots.first().let { slot -> setOf(expandedKey(slot.timeSlot, slot.bundles.last())) },
         )
@@ -381,7 +381,15 @@ private fun MedicationRecordScreenLargeFontPreview() {
 @Preview
 @Composable
 private fun MedicationRecordScreenEmptyPreview() {
-    MedicationRecordPreviewContent(PreviewUiState.copy(dailyChecks = PreviewDailyChecks.copy(timeSlots = emptyList())))
+    MedicationRecordPreviewContent(
+        PreviewUiState.copy(loadedChecks = PreviewDailyChecks.copy(timeSlots = emptyList(), hasRegisteredMedication = false)),
+    )
+}
+
+@Preview
+@Composable
+private fun MedicationRecordScreenOtherDayMedicationPreview() {
+    MedicationRecordPreviewContent(PreviewUiState.copy(loadedChecks = PreviewDailyChecks.copy(timeSlots = emptyList())))
 }
 
 @Preview

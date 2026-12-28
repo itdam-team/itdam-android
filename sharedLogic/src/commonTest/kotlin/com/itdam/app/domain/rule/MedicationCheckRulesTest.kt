@@ -1,8 +1,10 @@
 package com.itdam.app.domain.rule
 
+import com.itdam.app.domain.model.DailyMedicationChecks
 import com.itdam.app.domain.model.DailyMedicationProgress
+import com.itdam.app.domain.model.MedicationCheckChange
+import com.itdam.app.domain.model.MedicationCheckKey
 import com.itdam.app.domain.model.MedicationTimeSlot
-import com.itdam.app.domain.model.MedicationTiming
 import com.itdam.app.domain.model.ScheduledBundle
 import com.itdam.app.domain.model.ScheduledMedication
 import com.itdam.app.domain.model.TimeSlotMedications
@@ -98,6 +100,12 @@ class MedicationCheckRulesTest {
     }
 
     @Test
+    fun asNeededMedication_isCheckedOncePerDayWhicheverTimeSlotIsTapped() {
+        assertEquals(MedicationTimeSlot.AS_NEEDED, asNeeded("x").checkKey(slot, "b").timeSlot)
+        assertEquals(slot, daily("a").checkKey(slot, "b").timeSlot)
+    }
+
+    @Test
     fun timeSlotTap_savesPlainBundlesAndAsksPerAsNeededBundle() {
         val plain = bundle("plain", daily("a"))
         val withAsNeeded1 = bundle("n1", daily("b"), asNeeded("x"))
@@ -130,6 +138,56 @@ class MedicationCheckRulesTest {
     }
 
     @Test
+    fun pendingChanges_updateChecksAndProgressInOrder() {
+        val date = LocalDate(2026, 11, 22)
+        val bundle = bundle("b", daily("a"), daily("c", checked = true), asNeeded("x"))
+        val checks =
+            DailyMedicationChecks(
+                date = date,
+                timeSlots =
+                    listOf(
+                        TimeSlotMedications(MedicationTimeSlot.MORNING, listOf(bundle)),
+                        TimeSlotMedications(MedicationTimeSlot.DINNER, listOf(bundle)),
+                    ),
+                progress = DailyMedicationProgress(date, plannedCount = 4, checkedCount = 2),
+                hasRegisteredMedication = true,
+            )
+
+        fun change(
+            id: String,
+            checked: Boolean,
+            timeSlot: MedicationTimeSlot = MedicationTimeSlot.MORNING,
+            on: LocalDate = date,
+        ) = MedicationCheckChange(on, listOf(MedicationCheckKey(timeSlot, "b", id)), checked)
+
+        fun DailyMedicationChecks.checkedIn(slotIndex: Int) =
+            timeSlots[slotIndex]
+                .bundles
+                .single()
+                .medications
+                .filter { it.isChecked }
+                .map { it.id }
+
+        val changed =
+            checks.withChanges(
+                listOf(
+                    change("a", checked = true),
+                    change("c", checked = false),
+                    change("c", checked = true),
+                    change("c", checked = false),
+                    change("x", checked = true, timeSlot = MedicationTimeSlot.AS_NEEDED),
+                    change("a", checked = true, timeSlot = MedicationTimeSlot.DINNER, on = LocalDate(2026, 11, 21)),
+                ),
+            )
+
+        // 필요할 때 먹는 약은 모든 시간대에 함께 체크되고 진행도에는 세지 않음
+        assertEquals(listOf("a", "x"), changed.checkedIn(0))
+        assertEquals(listOf("c", "x"), changed.checkedIn(1))
+        assertEquals(2, changed.progress.checkedCount)
+        assertEquals(checks, checks.withChanges(emptyList()))
+    }
+
+    @Test
     fun editable_onlyPastAndToday() {
         val today = LocalDate(2026, 11, 22)
 
@@ -149,7 +207,7 @@ class MedicationCheckRulesTest {
     private fun bundle(
         id: String,
         vararg medications: ScheduledMedication,
-    ) = ScheduledBundle(id = id, name = "묶음 $id", medications = medications.toList())
+    ) = ScheduledBundle(id = id, name = "묶음 $id", timings = emptyList(), medications = medications.toList())
 
     private fun daily(
         id: String,
@@ -169,7 +227,6 @@ class MedicationCheckRulesTest {
         id = id,
         name = "가상약 $id",
         dose = "1정",
-        timing = MedicationTiming.AFTER_MEAL,
         isAsNeeded = isAsNeeded,
         isChecked = checked,
     )

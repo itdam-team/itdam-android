@@ -15,6 +15,7 @@ import com.itdam.app.domain.rule.AsNeededAnswer
 import com.itdam.app.domain.rule.isChecked
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -53,6 +54,7 @@ class MedicationRecordViewModelTest {
     private fun viewModel(repository: MedicationCheckRepository = checkRepository) =
         MedicationRecordViewModel(
             medicationCheckRepository = repository,
+            medicationCheckSaver = MedicationCheckSaver(repository, CoroutineScope(UnconfinedTestDispatcher())),
             visitRepository = visitRepository,
             timeProvider = timeProvider,
         )
@@ -159,7 +161,7 @@ class MedicationRecordViewModelTest {
                 .isChecked,
         )
         assertEquals(checkedBefore + 2, viewModel.state.progress[today]?.checkedCount)
-        assertFalse(viewModel.state.isSaving)
+        assertTrue(viewModel.state.pendingChecks.isEmpty())
     }
 
     @Test
@@ -213,6 +215,18 @@ class MedicationRecordViewModelTest {
         gate.complete(Unit)
 
         assertEquals(laterDate, viewModel.state.dailyChecks?.date)
+    }
+
+    @Test
+    fun dayBeforeAnyMedication_isDistinguishedFromNoRegistration() {
+        val viewModel = viewModel()
+        assertFalse(viewModel.state.hasOnlyOtherDayMedication)
+
+        // 가상 약봉투가 모두 시작하기 전
+        viewModel.selectDate(LocalDate(2026, 10, 1))
+
+        assertTrue(viewModel.state.hasNoMedication)
+        assertTrue(viewModel.state.hasOnlyOtherDayMedication)
     }
 
     @Test
@@ -423,6 +437,8 @@ class MedicationRecordViewModelTest {
     ) : MedicationCheckRepository by delegate {
         var loadGate: CompletableDeferred<Unit>? = null
         var saveGate: CompletableDeferred<Unit>? = null
+        var isSaveFailing = false
+        var isProgressFailing = false
 
         override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> {
             val gate = loadGate
@@ -435,6 +451,7 @@ class MedicationRecordViewModelTest {
             from: LocalDate,
             to: LocalDate,
         ): ApiResult<List<DailyMedicationProgress>> {
+            if (isProgressFailing) return ApiResult.NetworkError(IllegalStateException())
             val gate = loadGate
             val result = delegate.getProgress(from, to)
             gate?.await()
@@ -445,9 +462,9 @@ class MedicationRecordViewModelTest {
             date: LocalDate,
             keys: List<MedicationCheckKey>,
             checked: Boolean,
-        ): ApiResult<Unit> {
+        ): ApiResult<DailyMedicationChecks> {
             saveGate?.await()
-            return delegate.setChecked(date, keys, checked)
+            return if (isSaveFailing) ApiResult.NetworkError(IllegalStateException()) else delegate.setChecked(date, keys, checked)
         }
     }
 
@@ -473,7 +490,7 @@ class MedicationRecordViewModelTest {
 
         assertTrue(viewModel.isColdChecked)
         assertEquals(ring, viewModel.state.progress[today])
-        assertFalse(viewModel.state.isSaving)
+        assertTrue(viewModel.state.pendingChecks.isEmpty())
     }
 
     @Test
@@ -493,7 +510,79 @@ class MedicationRecordViewModelTest {
         loadGate.complete(Unit)
 
         assertTrue(viewModel.isColdChecked)
-        assertFalse(viewModel.state.isSaving)
+        assertTrue(viewModel.state.pendingChecks.isEmpty())
+    }
+
+    @Test
+    fun check_isShownBeforeSaveAndRevertedOnFailure() {
+        val repository = SlowCheckRepository(checkRepository)
+        val viewModel = viewModel(repository)
+        val saveGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+        val ringBefore = assertNotNull(viewModel.state.progress[today]).checkedCount
+
+        viewModel.checkCold()
+        assertTrue(viewModel.isColdChecked)
+        assertEquals(ringBefore + 2, viewModel.state.progress[today]?.checkedCount)
+        // 저장하는 동안에도 이어서 누를 수 있음
+        assertTrue(viewModel.state.canEditChecks)
+
+        repository.isSaveFailing = true
+        saveGate.complete(Unit)
+        assertFalse(viewModel.isColdChecked)
+        assertEquals(ringBefore, viewModel.state.progress[today]?.checkedCount)
+        assertTrue(viewModel.state.pendingChecks.isEmpty())
+    }
+
+    @Test
+    fun severalTapsDuringSave_areAllKept() {
+        val repository = SlowCheckRepository(checkRepository)
+        val viewModel = viewModel(repository)
+        val saveGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+
+        // 체크했다가 풀고 다시 체크
+        repeat(3) { viewModel.checkCold() }
+        assertTrue(viewModel.isColdChecked)
+        saveGate.complete(Unit)
+
+        assertTrue(viewModel.isColdChecked)
+        assertTrue(viewModel.state.pendingChecks.isEmpty())
+    }
+
+    @Test
+    fun ringOfLeftDate_followsPendingCheckUntilSaved() {
+        val repository = SlowCheckRepository(checkRepository)
+        val viewModel = viewModel(repository)
+        val ringBefore = assertNotNull(viewModel.state.progress[today]).checkedCount
+        val saveGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+        viewModel.checkCold()
+
+        viewModel.selectDate(LocalDate(2026, 12, 23))
+        assertEquals(ringBefore + 2, viewModel.state.progress[today]?.checkedCount)
+
+        saveGate.complete(Unit)
+        assertEquals(ringBefore + 2, viewModel.state.progress[today]?.checkedCount)
+        assertTrue(viewModel.state.leftChecks.isEmpty())
+    }
+
+    @Test
+    fun ringOfLeftDate_isRevertedWhenSaveAndReloadFail() {
+        val repository = SlowCheckRepository(checkRepository)
+        val viewModel = viewModel(repository)
+        val ringBefore = assertNotNull(viewModel.state.progress[today]).checkedCount
+        val saveGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+        viewModel.checkCold()
+        viewModel.selectDate(LocalDate(2026, 12, 23))
+
+        // 연결이 끊겨 달력도 다시 조회하지 못함
+        repository.isSaveFailing = true
+        repository.isProgressFailing = true
+        saveGate.complete(Unit)
+
+        assertEquals(ringBefore, viewModel.state.progress[today]?.checkedCount)
     }
 
     @Test
