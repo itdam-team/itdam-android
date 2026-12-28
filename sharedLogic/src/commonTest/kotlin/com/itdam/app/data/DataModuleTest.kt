@@ -18,9 +18,12 @@ import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.data.remote.RemoteAuthRepository
+import com.itdam.app.data.remote.RemoteHealthCardRepository
+import com.itdam.app.data.remote.RemoteHealthCardSharingRepository
 import com.itdam.app.data.remote.RemoteMedicationBundleRepository
 import com.itdam.app.data.remote.RemoteMedicationCheckRepository
 import com.itdam.app.data.remote.RemoteQuestionnaireRepository
+import com.itdam.app.data.remote.RemoteShareLinkRepository
 import com.itdam.app.data.remote.RemoteSignupRepository
 import com.itdam.app.data.remote.RemoteVisitRepository
 import com.itdam.app.domain.model.LoginProvider
@@ -68,6 +71,9 @@ class DataModuleTest {
             assertIs<RemoteMedicationBundleRepository>(koin.get<MedicationBundleRepository>())
             assertIs<RemoteMedicationCheckRepository>(koin.get<MedicationCheckRepository>())
             assertIs<RemoteVisitRepository>(koin.get<VisitRepository>())
+            assertIs<RemoteHealthCardRepository>(koin.get<HealthCardRepository>())
+            assertIs<RemoteHealthCardSharingRepository>(koin.get<HealthCardSharingRepository>())
+            assertIs<RemoteShareLinkRepository>(koin.get<ShareLinkRepository>())
             assertMockWithoutServer(koin)
         }
     }
@@ -107,15 +113,15 @@ class DataModuleTest {
         runTest {
             withKoin(dataModule(config(useMock = false)), loginServerModule()) { koin ->
                 val auth = koin.get<AuthRepository>()
-                val sharing = koin.get<HealthCardSharingRepository>()
-                val initialSettings = sharing.getSharingSettings().getOrNull()!!
+                val notifications = koin.get<NotificationRepository>()
+                val initialSettings = notifications.getNotificationSettings().getOrNull()!!
 
                 auth.login(LoginProvider.KAKAO, "social-token")
-                sharing.saveVisibleItems(emptySet())
+                notifications.saveNotificationSettings(isMedicationEnabled = false, isVisitEnabled = false)
                 assertEquals(ApiResult.Success(Unit), auth.logout())
 
                 assertEquals(ApiResult.Success(SignupStage.COMPLETED), auth.login(LoginProvider.GOOGLE, "social-token"))
-                assertEquals(initialSettings, sharing.getSharingSettings().getOrNull())
+                assertEquals(initialSettings, notifications.getNotificationSettings().getOrNull())
             }
         }
 
@@ -140,15 +146,15 @@ class DataModuleTest {
         assertIs<FakeMedicationBundleRepository>(koin.get<MedicationBundleRepository>())
         assertIs<FakeMedicationCheckRepository>(koin.get<MedicationCheckRepository>())
         assertIs<FakeVisitRepository>(koin.get<VisitRepository>())
+        assertIs<FakeHealthCardRepository>(koin.get<HealthCardRepository>())
+        assertIs<FakeHealthCardSharingRepository>(koin.get<HealthCardSharingRepository>())
+        assertIs<FakeShareLinkRepository>(koin.get<ShareLinkRepository>())
         assertMockWithoutServer(koin)
     }
 
     /** 서버 저장소가 아직 없는 기능 */
     private fun assertMockWithoutServer(koin: Koin) {
         assertIs<FakeEnvelopeReadRepository>(koin.get<EnvelopeReadRepository>())
-        assertIs<FakeHealthCardRepository>(koin.get<HealthCardRepository>())
-        assertIs<FakeHealthCardSharingRepository>(koin.get<HealthCardSharingRepository>())
-        assertIs<FakeShareLinkRepository>(koin.get<ShareLinkRepository>())
         assertIs<FakeNotificationRepository>(koin.get<NotificationRepository>())
     }
 
