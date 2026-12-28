@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.result.isNotFound
+import com.itdam.app.core.result.isPastDate
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
 import com.itdam.app.domain.model.MedicationChange
@@ -215,11 +216,20 @@ internal class VisitSummaryViewModel(
                 mutableUiState.update { it.copy(isMissingDialogOpen = true) }
                 return@launch
             }
-            val event = if (result is ApiResult.Success) success else VisitSummaryEvent.SaveFailed
+            val event =
+                when {
+                    result is ApiResult.Success -> success
+                    result.isPastDate -> VisitSummaryEvent.NextVisitDatePassed
+                    else -> VisitSummaryEvent.SaveFailed
+                }
             // 성공하면 화면을 떠날 때까지 저장 중으로 두어 두 번 저장되지 않게 함
-            if (event == VisitSummaryEvent.SaveFailed) mutableUiState.update { it.copy(isSaving = false) }
+            if (event != success) mutableUiState.update { it.copy(isSaving = false) }
+            if (event == VisitSummaryEvent.NextVisitDatePassed) {
+                // 자정을 넘겨 지난 날짜가 된 것이라, 달력의 오늘도 새로 맞춤
+                mutableUiState.update { it.copy(nextVisitDate = null, today = timeProvider.today()) }
+            }
             eventChannel.send(event)
-            if (event == VisitSummaryEvent.SaveFailed) refreshSavedVitals()
+            if (event != success) refreshSavedVitals()
         }
     }
 

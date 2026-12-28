@@ -84,6 +84,9 @@ internal sealed interface VisitScheduleInputEvent {
     /** 수정 상태에서 일정을 지움 */
     data object Deleted : VisitScheduleInputEvent
 
+    /** 고른 방문일이 지나 저장이 거절됨, 방문일을 비우고 다시 고르라는 토스트 표시 */
+    data object DatePassed : VisitScheduleInputEvent
+
     /** 저장이나 삭제에 실패해 이 화면에 머물고 "저장하지 못했어요" 토스트 표시 */
     data object SaveFailed : VisitScheduleInputEvent
 }

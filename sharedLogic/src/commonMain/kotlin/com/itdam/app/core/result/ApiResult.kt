@@ -44,6 +44,10 @@ public val ApiResult<*>.isNotFound: Boolean
 public val ApiResult<*>.isBundlesExist: Boolean
     get() = this is ApiResult.ServerError && error.code == ApiError.BUNDLES_EXIST
 
+/** 고른 날짜가 지나 저장이 거절됐는지, 날짜를 다시 골라야 저장할 수 있음 */
+public val ApiResult<*>.isPastDate: Boolean
+    get() = this is ApiResult.ServerError && error.code == ApiError.PAST_DATE
+
 /** 응답을 받지 못했거나 서버 앞단에서 끊겨 저장됐는지 알 수 없는 실패인지, 서버가 거절한 요청은 저장되지 않음 */
 internal val ApiResult<*>.mayHaveBeenSaved: Boolean
     get() =

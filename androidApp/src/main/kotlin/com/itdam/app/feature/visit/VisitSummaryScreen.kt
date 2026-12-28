@@ -99,6 +99,8 @@ internal fun VisitSummaryScreen(
 
                 VisitSummaryEvent.Deleted -> onDeleted()
 
+                VisitSummaryEvent.NextVisitDatePassed -> scope.launch { toastHostState.showPastDateToast() }
+
                 // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
                 VisitSummaryEvent.SaveFailed -> scope.launch { toastHostState.showSaveFailedToast() }
             }

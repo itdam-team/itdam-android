@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.isNotFound
+import com.itdam.app.core.result.isPastDate
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
 import com.itdam.app.domain.model.VisitDisease
@@ -31,7 +32,7 @@ import kotlinx.datetime.LocalTime
 internal class VisitScheduleInputViewModel(
     private val editingVisitId: String?,
     private val visitRepository: VisitRepository,
-    timeProvider: TimeProvider,
+    private val timeProvider: TimeProvider,
 ) : ViewModel() {
     private val mutableUiState =
         MutableStateFlow(
@@ -186,9 +187,19 @@ internal class VisitScheduleInputViewModel(
         viewModelScope.launch {
             val event =
                 if (editingVisitId == null) {
-                    when (val result = registrar.register(schedule)) {
-                        is ApiResult.Success -> VisitScheduleInputEvent.Created(result.data, isToday = schedule.date == state.today)
-                        else -> VisitScheduleInputEvent.SaveFailed
+                    val result = registrar.register(schedule)
+                    when {
+                        result is ApiResult.Success -> {
+                            VisitScheduleInputEvent.Created(result.data, isToday = schedule.date == timeProvider.today())
+                        }
+
+                        result.isPastDate -> {
+                            VisitScheduleInputEvent.DatePassed
+                        }
+
+                        else -> {
+                            VisitScheduleInputEvent.SaveFailed
+                        }
                     }
                 } else {
                     val result = visitRepository.updateVisitSchedule(editingVisitId, schedule)
@@ -196,7 +207,11 @@ internal class VisitScheduleInputViewModel(
                         mutableUiState.update { it.copy(isMissingDialogOpen = true) }
                         return@launch
                     }
-                    if (result is ApiResult.Success) VisitScheduleInputEvent.Updated else VisitScheduleInputEvent.SaveFailed
+                    when {
+                        result is ApiResult.Success -> VisitScheduleInputEvent.Updated
+                        result.isPastDate -> VisitScheduleInputEvent.DatePassed
+                        else -> VisitScheduleInputEvent.SaveFailed
+                    }
                 }
             finishSaving(event)
         }
@@ -215,6 +230,10 @@ internal class VisitScheduleInputViewModel(
     // 성공하면 화면을 떠날 때까지 저장 중으로 두어 같은 일정이 두 번 저장되지 않게 하고, 실패하면 다시 누를 수 있게 켬
     private suspend fun finishSaving(event: VisitScheduleInputEvent) {
         if (event == VisitScheduleInputEvent.SaveFailed) mutableUiState.update { it.copy(isSaving = false) }
+        if (event == VisitScheduleInputEvent.DatePassed) {
+            // 자정을 넘겨 지난 날짜가 된 것이라, 달력의 오늘도 새로 맞춤
+            mutableUiState.update { it.copy(isSaving = false, date = null, today = timeProvider.today()) }
+        }
         eventChannel.send(event)
     }
 }

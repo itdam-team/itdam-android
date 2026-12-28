@@ -102,6 +102,9 @@ internal sealed interface VisitSummaryEvent {
     /** 진료 기록이 지워짐, 03-01 진료 전체보기로 이동 */
     data object Deleted : VisitSummaryEvent
 
+    /** 고른 다음 예약 날짜가 지나 저장이 거절됨, 날짜를 비우고 다시 고르라는 토스트 표시 */
+    data object NextVisitDatePassed : VisitSummaryEvent
+
     /** 저장이나 삭제에 실패해 이 화면에 머물고 "저장하지 못했어요" 토스트 표시 */
     data object SaveFailed : VisitSummaryEvent
 }
