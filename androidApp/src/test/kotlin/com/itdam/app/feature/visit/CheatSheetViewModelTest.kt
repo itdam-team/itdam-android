@@ -223,6 +223,32 @@ class CheatSheetViewModelTest {
         }
 
     @Test
+    fun failedSave_blocksClearingBloodPressureThatWasStored() =
+        runTest {
+            val id = createVisit(disease = VisitDisease.HYPERTENSION)
+            // 혈압은 저장하고 나머지는 실패하는 저장소
+            val partlySaving =
+                object : VisitRepository by repository {
+                    override suspend fun saveVisitMemo(
+                        visitId: String,
+                        memo: VisitMemo,
+                    ): ApiResult<Unit> {
+                        repository.saveVisitMemo(visitId, VisitMemo(bloodPressure = memo.bloodPressure))
+                        return ApiResult.NetworkError(IllegalStateException())
+                    }
+                }
+            val viewModel = CheatSheetViewModel(visitId = id, isWritingAhead = true, visitRepository = partlySaving)
+            viewModel.changeItem(MemoItemTarget(MemoSection.QUESTION, 0), "질문")
+            viewModel.changeVitals { it.withSystolic("130").withDiastolic("85") }
+
+            viewModel.save()
+            viewModel.changeVitals { VitalsInput() }
+
+            assertEquals(VitalsInputProblem.BLOOD_PRESSURE_CLEARED, viewModel.uiState.value.vitalsProblem)
+            assertEquals(listOf("질문"), viewModel.uiState.value.questions)
+        }
+
+    @Test
     fun save_sendsSavedOnceAndCanBeTriedAgainAfterFailure() =
         runTest(UnconfinedTestDispatcher()) {
             var saveCount = 0

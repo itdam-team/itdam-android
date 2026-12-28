@@ -199,6 +199,49 @@ class RemoteVisitRepositoryTest {
         }
 
     @Test
+    fun revertedVitalsAfterLostResponse_areSentAgain() =
+        runTest {
+            answer("GET /appointments/31", visit(disease = "\"HTN\"", vitals = BLOOD_PRESSURE))
+            val pressure = repository.getVisitMemo("31").getOrNull()!!
+            // 서버는 130/80을 저장했지만 응답을 받지 못함
+            answer("PUT /appointments/31/vitals/bp", ERROR, HttpStatusCode.GatewayTimeout)
+            assertIs<ApiResult.ServerError>(repository.saveVisitMemo("31", pressure.copy(bloodPressure = BloodPressure(130, 80))))
+            answer("GET /appointments/31", visit(disease = "\"HTN\"", vitals = BLOOD_PRESSURE.replace("128", "130").replace("78", "80")))
+            answer("PUT /appointments/31/vitals/bp", "{}")
+            assertEquals(ApiResult.Success(Unit), repository.saveVisitMemo("31", pressure))
+
+            answer("GET /appointments/31", visit(disease = "\"DM\""))
+            val sugar = repository.getVisitMemo("31").getOrNull()!!
+            answer("PUT /appointments/31/vitals/glucose", ERROR, HttpStatusCode.GatewayTimeout)
+            repository.saveVisitMemo("31", sugar.copy(bloodSugar = BloodSugar(110)))
+            answer("GET /appointments/31", visit(disease = "\"DM\"", vitals = """{"bp":null,"glucose":{"glucose":110,"context":null}}"""))
+            answer("PUT /appointments/31/vitals/glucose", "{}")
+            assertEquals(ApiResult.Success(Unit), repository.saveVisitMemo("31", sugar))
+
+            assertRequests(
+                "PUT /appointments/31/vitals/bp" to """{"systolic":130,"diastolic":80,"measured_at":"2026-11-22T04:50:00Z"}""",
+                "PUT /appointments/31/vitals/bp" to """{"systolic":128,"diastolic":78,"measured_at":"2026-11-22T04:50:00Z"}""",
+                "PUT /appointments/31/memo" to EMPTY_MEMO,
+                "PUT /appointments/31/vitals/glucose" to """{"glucose":110,"context":null}""",
+                "PUT /appointments/31/vitals/glucose" to """{"glucose":null,"context":null}""",
+                "PUT /appointments/31/memo" to EMPTY_MEMO,
+            )
+        }
+
+    @Test
+    fun clearingStoredBloodPressure_isNotTreatedAsSaved() =
+        runTest {
+            answerEmptyVisit()
+            val empty = repository.getVisitMemo("31").getOrNull()!!
+            // 혈압만 저장되고 질문 · 메모는 실패
+            answer("PUT /appointments/31/memo", ERROR, HttpStatusCode.InternalServerError)
+            repository.saveVisitMemo("31", empty.copy(bloodPressure = BloodPressure(130, 80)))
+            answer("PUT /appointments/31/memo", "{}")
+
+            assertIs<ApiResult.UnknownError>(repository.saveVisitMemo("31", empty))
+        }
+
+    @Test
     fun summary_isFilledWithCurrentNextVisit() =
         runTest {
             answer("GET /appointments/31", visit(vitals = BLOOD_PRESSURE, summary = SUMMARY))
