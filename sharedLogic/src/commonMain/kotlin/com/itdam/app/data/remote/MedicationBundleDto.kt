@@ -157,7 +157,7 @@ internal fun MedicationInput.toRequest(): MedicationRequest =
         caution = caution,
     )
 
-private fun MedicationTimeSlot.toDto(): SlotDto =
+internal fun MedicationTimeSlot.toDto(): SlotDto =
     when (this) {
         MedicationTimeSlot.MORNING -> SlotDto.MORNING
         MedicationTimeSlot.LUNCH -> SlotDto.LUNCH
