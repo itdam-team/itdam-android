@@ -33,6 +33,7 @@ internal data class MedicationConfirmUiState(
     val isCalendarOpen: Boolean = false,
     val isLeaveDialogOpen: Boolean = false,
     val isRetakeDialogOpen: Boolean = false,
+    val isMissingDialogOpen: Boolean = false,
     val isSaving: Boolean = false,
 ) {
     /** 약봉투 사진으로 들어온 상태인지, [다시 촬영하기]를 보임 */
@@ -59,7 +60,7 @@ internal data class MedicationConfirmUiState(
 
     /** 확인 팝업이 하나라도 열려 있는지, 버튼을 거의 동시에 눌러도 팝업이 뜬 채 저장되지 않게 하는 데 씀 */
     val isAnyDialogOpen: Boolean
-        get() = isLeaveDialogOpen || isDeleteDialogOpen || isDeleteBundleDialogOpen || isRetakeDialogOpen
+        get() = isLeaveDialogOpen || isDeleteDialogOpen || isDeleteBundleDialogOpen || isRetakeDialogOpen || isMissingDialogOpen
 
     /** [저장하기]를 누를 수 있는지 */
     val canSave: Boolean
@@ -123,7 +124,7 @@ internal sealed interface MedicationConfirmEvent {
         val bundle: MedicationBundle,
     ) : MedicationConfirmEvent
 
-    /** 약봉투를 삭제함, 들어온 화면으로 돌아감 */
+    /** 약봉투를 삭제했거나 이미 삭제된 약봉투임, 들어온 화면으로 돌아감 */
     data class Deleted(
         val bundleId: String,
     ) : MedicationConfirmEvent

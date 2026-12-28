@@ -1,5 +1,6 @@
 package com.itdam.app.data.fake
 
+import com.itdam.app.core.error.ApiError
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.domain.model.Medication
 import com.itdam.app.domain.model.MedicationBundle
@@ -34,6 +35,8 @@ public class FakeMedicationBundleRepository(
     }
 }
 
-private fun <T> notFound(): ApiResult<T> = ApiResult.UnknownError(NoSuchElementException(NOT_FOUND_MESSAGE))
+private fun notFound(): ApiResult<Nothing> =
+    ApiResult.ServerError(ApiError(code = ApiError.NOT_FOUND, message = NOT_FOUND_MESSAGE), httpStatus = NOT_FOUND_STATUS)
 
 private const val NOT_FOUND_MESSAGE = "약 묶음이나 약을 찾을 수 없음"
+private const val NOT_FOUND_STATUS = 404

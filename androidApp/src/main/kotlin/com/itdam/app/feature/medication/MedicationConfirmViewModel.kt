@@ -3,6 +3,7 @@ package com.itdam.app.feature.medication
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.result.isNotFound
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
 import com.itdam.app.domain.model.MedicationBundle
@@ -84,15 +85,20 @@ internal class MedicationConfirmViewModel(
         mutableUiState.update { it.copy(isRetakeDialogOpen = false) }
     }
 
-    /** 고치는 상태면 저장된 약봉투를 불러와 채움, 불러오기 실패 뒤 [다시 시도]도 이 함수 */
+    /** 고치는 상태면 저장된 약봉투를 불러와 채움, 불러오기 실패 뒤 [다시 시도]도 이 함수, 이미 삭제된 약봉투면 안내 팝업 */
     fun load() {
         val bundleId = editingBundleId ?: return
         mutableUiState.update { it.copy(loadState = LoadState.Loading) }
         viewModelScope.launch {
-            when (val result = medicationBundleRepository.getBundle(bundleId)) {
-                is ApiResult.Success -> {
+            val result = medicationBundleRepository.getBundle(bundleId)
+            when {
+                result is ApiResult.Success -> {
                     val form = result.data.toForm()
                     mutableUiState.update { it.copy(loadState = LoadState.Loaded, form = form, initialForm = form) }
+                }
+
+                result.isNotFound -> {
+                    mutableUiState.update { it.copy(isMissingDialogOpen = true) }
                 }
 
                 else -> {
@@ -190,7 +196,7 @@ internal class MedicationConfirmViewModel(
 
     /**
      * [저장하기], 묶음 · 약 · 알림 여부를 한 번에 저장, 고치는 상태면 그 약봉투를 고쳐 저장
-     * 확인 팝업이 열려 있으면 저장하지 않음
+     * 확인 팝업이 열려 있으면 저장하지 않고, 이미 삭제된 약봉투면 안내 팝업
      */
     fun save() {
         val state = mutableUiState.value
@@ -209,8 +215,28 @@ internal class MedicationConfirmViewModel(
                 } else {
                     medicationBundleRepository.updateBundle(editingBundleId, input)
                 }
-            (result as? ApiResult.Success)?.let { MedicationConfirmEvent.Saved(it.data) }
+            when {
+                result is ApiResult.Success -> {
+                    MedicationConfirmEvent.Saved(result.data)
+                }
+
+                editingBundleId != null && result.isNotFound -> {
+                    mutableUiState.update { it.copy(isMissingDialogOpen = true) }
+                    null
+                }
+
+                else -> {
+                    MedicationConfirmEvent.SaveFailed
+                }
+            }
         }
+    }
+
+    /** 이미 삭제된 약봉투 안내 팝업의 [확인]이나 바깥, 고치던 내용을 버리고 들어온 화면에서 그 약봉투를 없앰 */
+    fun confirmMissing() {
+        val bundleId = editingBundleId ?: return
+        mutableUiState.update { it.copy(isMissingDialogOpen = false) }
+        viewModelScope.launch { eventChannel.send(MedicationConfirmEvent.Deleted(bundleId)) }
     }
 
     /** [약봉투 삭제], 확인 팝업을 띄움 */
@@ -229,7 +255,10 @@ internal class MedicationConfirmViewModel(
         mutableUiState.update { it.copy(isDeleteBundleDialogOpen = false) }
         if (mutableUiState.value.isSaving) return
         request {
-            (medicationBundleRepository.deleteBundle(bundleId) as? ApiResult.Success)?.let { MedicationConfirmEvent.Deleted(bundleId) }
+            when (medicationBundleRepository.deleteBundle(bundleId)) {
+                is ApiResult.Success -> MedicationConfirmEvent.Deleted(bundleId)
+                else -> MedicationConfirmEvent.SaveFailed
+            }
         }
     }
 
@@ -247,13 +276,13 @@ internal class MedicationConfirmViewModel(
         mutableUiState.update { it.copy(isLeaveDialogOpen = false) }
     }
 
-    // 성공하면 화면을 떠날 때까지 버튼을 꺼 두어 두 번 저장되지 않게 하고, 실패하면 다시 누를 수 있게 켬
+    // 성공하면 화면을 떠날 때까지 버튼을 꺼 두어 두 번 저장되지 않게 하고, 실패하거나 알릴 일 없이 끝나면 다시 누를 수 있게 켬
     private fun request(block: suspend () -> MedicationConfirmEvent?) {
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val event = block()
-            if (event == null) mutableUiState.update { it.copy(isSaving = false) }
-            eventChannel.send(event ?: MedicationConfirmEvent.SaveFailed)
+            if (event == null || event == MedicationConfirmEvent.SaveFailed) mutableUiState.update { it.copy(isSaving = false) }
+            event?.let { eventChannel.send(it) }
         }
     }
 
