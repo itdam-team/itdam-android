@@ -438,6 +438,7 @@ class MedicationRecordViewModelTest {
         var loadGate: CompletableDeferred<Unit>? = null
         var saveGate: CompletableDeferred<Unit>? = null
         var isSaveFailing = false
+        var isProgressFailing = false
 
         override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> {
             val gate = loadGate
@@ -450,6 +451,7 @@ class MedicationRecordViewModelTest {
             from: LocalDate,
             to: LocalDate,
         ): ApiResult<List<DailyMedicationProgress>> {
+            if (isProgressFailing) return ApiResult.NetworkError(IllegalStateException())
             val gate = loadGate
             val result = delegate.getProgress(from, to)
             gate?.await()
@@ -546,6 +548,41 @@ class MedicationRecordViewModelTest {
 
         assertTrue(viewModel.isColdChecked)
         assertTrue(viewModel.state.pendingChecks.isEmpty())
+    }
+
+    @Test
+    fun ringOfLeftDate_followsPendingCheckUntilSaved() {
+        val repository = SlowCheckRepository(checkRepository)
+        val viewModel = viewModel(repository)
+        val ringBefore = assertNotNull(viewModel.state.progress[today]).checkedCount
+        val saveGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+        viewModel.checkCold()
+
+        viewModel.selectDate(LocalDate(2026, 12, 23))
+        assertEquals(ringBefore + 2, viewModel.state.progress[today]?.checkedCount)
+
+        saveGate.complete(Unit)
+        assertEquals(ringBefore + 2, viewModel.state.progress[today]?.checkedCount)
+        assertTrue(viewModel.state.leftChecks.isEmpty())
+    }
+
+    @Test
+    fun ringOfLeftDate_isRevertedWhenSaveAndReloadFail() {
+        val repository = SlowCheckRepository(checkRepository)
+        val viewModel = viewModel(repository)
+        val ringBefore = assertNotNull(viewModel.state.progress[today]).checkedCount
+        val saveGate = CompletableDeferred<Unit>()
+        repository.saveGate = saveGate
+        viewModel.checkCold()
+        viewModel.selectDate(LocalDate(2026, 12, 23))
+
+        // 연결이 끊겨 달력도 다시 조회하지 못함
+        repository.isSaveFailing = true
+        repository.isProgressFailing = true
+        saveGate.complete(Unit)
+
+        assertEquals(ringBefore, viewModel.state.progress[today]?.checkedCount)
     }
 
     @Test
