@@ -97,6 +97,12 @@ class MedicationCheckRulesTest {
     }
 
     @Test
+    fun asNeededMedication_isCheckedOncePerDayWhicheverTimeSlotIsTapped() {
+        assertEquals(MedicationTimeSlot.AS_NEEDED, asNeeded("x").checkKey(slot, "b").timeSlot)
+        assertEquals(slot, daily("a").checkKey(slot, "b").timeSlot)
+    }
+
+    @Test
     fun timeSlotTap_savesPlainBundlesAndAsksPerAsNeededBundle() {
         val plain = bundle("plain", daily("a"))
         val withAsNeeded1 = bundle("n1", daily("b"), asNeeded("x"))
