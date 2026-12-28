@@ -10,6 +10,7 @@ import kotlinx.datetime.LocalDate
  * 04-02 먹는 약 화면 상태, 등록한 약봉투와 펼친 약봉투 · 고치는 중인 약
  *
  * @param notificationAskedBundleId 복약 알림을 받을지 묻고 있는 약봉투, 묻지 않으면 null
+ * @param missing 이미 삭제됐다고 안내하고 있는 것, 안내하지 않으면 null
  */
 internal data class MedicationListUiState(
     val today: LocalDate,
@@ -19,6 +20,7 @@ internal data class MedicationListUiState(
     val editing: EditingListMedication? = null,
     val isSaving: Boolean = false,
     val notificationAskedBundleId: String? = null,
+    val missing: MissingMedication? = null,
 ) {
     /** 먹는 약봉투와 모두 끝난 약봉투, 제목 옆에 쓸 약의 수 */
     val list: MedicationList

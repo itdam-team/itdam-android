@@ -3,6 +3,7 @@ package com.itdam.app.feature.medication
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.result.isNotFound
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
 import com.itdam.app.domain.model.MedicationBundle
@@ -100,7 +101,7 @@ internal class MedicationListViewModel(
         mutableUiState.update { it.copy(editing = null) }
     }
 
-    /** 04-06의 [약 수정하기], 그 약만 바로 저장하고 시트를 닫음, 고친 것이 없으면 저장 없이 닫음 */
+    /** 04-06의 [약 수정하기], 그 약만 바로 저장하고 시트를 닫음, 고친 것이 없으면 저장 없이 닫고 이미 삭제된 약이면 안내 팝업 */
     fun confirmMedication() {
         val state = mutableUiState.value
         val editing = state.editing ?: return
@@ -126,6 +127,8 @@ internal class MedicationListViewModel(
                     )
                 }
                 restartLoadingAfterSave()
+            } else if (result.isNotFound) {
+                mutableUiState.update { it.copy(isSaving = false, missing = MissingMedication.MEDICATION) }
             } else {
                 mutableUiState.update { it.copy(isSaving = false) }
                 eventChannel.send(MedicationListEvent.SaveFailed)
@@ -133,14 +136,23 @@ internal class MedicationListViewModel(
         }
     }
 
-    /** 복약 알림 팝업의 [받을게요], 그 약봉투의 알림을 켜서 저장하고 닫음 */
+    /**
+     * 복약 알림 팝업의 [받을게요], 그 약봉투의 알림을 켜서 저장하고 닫음, 이미 삭제된 약봉투면 안내 팝업으로 바꿈
+     * 묶음 전체를 저장하므로, 다른 기기에서 고친 내용이 되돌아가지 않도록 최신 내용을 먼저 조회
+     */
     fun enableNotification() {
         val state = mutableUiState.value
-        val bundle = state.bundles.find { it.id == state.notificationAskedBundleId } ?: return
+        val bundleId = state.notificationAskedBundleId ?: return
         if (state.isSaving) return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            val result = medicationBundleRepository.updateBundle(bundle.id, bundle.toNotifiedInput())
+            val latest = medicationBundleRepository.getBundle(bundleId)
+            val result =
+                if (latest is ApiResult.Success) {
+                    medicationBundleRepository.updateBundle(bundleId, latest.data.toNotifiedInput())
+                } else {
+                    latest
+                }
             if (result is ApiResult.Success) {
                 mutableUiState.update { current ->
                     current.copy(
@@ -150,6 +162,10 @@ internal class MedicationListViewModel(
                     )
                 }
                 restartLoadingAfterSave()
+            } else if (result.isNotFound) {
+                mutableUiState.update {
+                    it.copy(isSaving = false, notificationAskedBundleId = null, missing = MissingMedication.BUNDLE)
+                }
             } else {
                 mutableUiState.update { it.copy(isSaving = false) }
                 eventChannel.send(MedicationListEvent.NotificationSaveFailed)
@@ -160,6 +176,12 @@ internal class MedicationListViewModel(
     /** 복약 알림 팝업의 [안 받을게요]나 닫기, 알림 없이 저장된 그대로 둠 */
     fun dismissNotificationDialog() {
         mutableUiState.update { if (it.isSaving) it else it.copy(notificationAskedBundleId = null) }
+    }
+
+    /** 이미 삭제된 약 안내 팝업의 [확인]이나 바깥, 열려 있던 시트를 닫고 목록을 다시 조회 */
+    fun confirmMissing() {
+        mutableUiState.update { it.copy(missing = null, editing = null) }
+        refresh()
     }
 
     // 저장 전에 시작한 조회는 저장한 내용을 옛 값으로 되돌릴 수 있어 멈추고 다시 조회

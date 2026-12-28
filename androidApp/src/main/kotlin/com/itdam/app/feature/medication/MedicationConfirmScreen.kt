@@ -169,6 +169,9 @@ private fun MedicationConfirmOverlays(
             )
         }
     }
+    if (uiState.isMissingDialogOpen) {
+        MissingMedicationDialog(missing = MissingMedication.BUNDLE, onConfirm = viewModel::confirmMissing)
+    }
     if (uiState.isLeaveDialogOpen) {
         ItdamUnsavedChangesDialog(
             onDismiss = viewModel::dismissLeaveDialog,

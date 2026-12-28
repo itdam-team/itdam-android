@@ -20,7 +20,6 @@ import kotlinx.datetime.minus
  * 묶음을 등록하면 어느 화면에서 등록했든 문진의 지금 먹는 약 답도 [있어요]로 바뀜
  * 처음 쓸 때의 오늘을 기준으로 가상 묶음 세 개로 시작
  * 묶음 이름은 화면정의서 02-01 그림의 예시 값, 약 이름은 실제 약이 아닌 가상 이름
- * 임시 - 약 묶음 · 복약 API 배포되면 실제 저장소로 교체
  */
 public class FakeMedicationStore(
     private val timeProvider: TimeProvider,

@@ -1,5 +1,6 @@
 package com.itdam.app.feature.questionnaire
 
+import com.itdam.app.core.error.ApiError
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
@@ -185,6 +186,21 @@ class CurrentMedicationViewModelTest {
         }
 
     @Test
+    fun bundleAlreadyStacked_isNotStackedAgain() =
+        runTest {
+            val viewModel = viewModel()
+            val bundle = registerBundle("감기약")
+
+            repeat(2) { viewModel.onBundleSaved(bundle) }
+
+            assertEquals(
+                1,
+                viewModel.uiState.value.bundles
+                    .count { it.id == bundle.id },
+            )
+        }
+
+    @Test
     fun editedAndDeletedBundles_updateCardsAndKeepName() =
         runTest {
             deleteAllBundles()
@@ -353,6 +369,86 @@ class CurrentMedicationViewModelTest {
             assertEquals(PresenceAnswer.YES, viewModel.uiState.value.presence)
             assertEquals(sampleBundles, viewModel.uiState.value.bundles)
             assertFalse(viewModel.uiState.value.isSaving)
+        }
+
+    /** 등록한 약봉투가 있으면 [없어요]를 거절하는 서버 */
+    private fun rejectingQuestionnaire() =
+        object : QuestionnaireRepository by questionnaire {
+            override suspend fun saveCurrentMedicationAnswer(presence: PresenceAnswer): ApiResult<Unit> =
+                if (presence == PresenceAnswer.NO &&
+                    bundles
+                        .getBundles()
+                        .getOrNull()
+                        .orEmpty()
+                        .isNotEmpty()
+                ) {
+                    ApiResult.ServerError(ApiError(ApiError.BUNDLES_EXIST, ""), httpStatus = 409)
+                } else {
+                    questionnaire.saveCurrentMedicationAnswer(presence)
+                }
+        }
+
+    @Test
+    fun noRejectedByUnseenBundle_asksToClearAndCanSave() =
+        runTest {
+            deleteAllBundles()
+            val viewModel = viewModel(questionnaireRepository = rejectingQuestionnaire())
+            // 화면을 연 뒤 다른 기기에서 등록
+            val unseen = registerBundle("다른 기기 약")
+            viewModel.selectPresence(PresenceAnswer.NO)
+
+            viewModel.goNext()
+            val state = viewModel.uiState.value
+            assertTrue(state.isClearDialogOpen)
+            assertEquals(listOf(unseen), state.bundles)
+            assertFalse(state.isSaving)
+
+            viewModel.confirmClearBundles()
+            assertTrue(assertNotNull(bundles.getBundles().getOrNull()).isEmpty())
+            viewModel.goNext()
+            // 거절됐을 때 저장 실패를 알리지 않아 첫 알림이 저장
+            assertEquals(CurrentMedicationEvent.Saved, viewModel.events.first())
+            assertEquals(PresenceAnswer.NO, savedAnswer())
+        }
+
+    @Test
+    fun noRejectedByUnseenBundle_cancelShowsBundleWithYes() =
+        runTest {
+            deleteAllBundles()
+            val viewModel = viewModel(questionnaireRepository = rejectingQuestionnaire())
+            val unseen = registerBundle("다른 기기 약")
+            viewModel.selectPresence(PresenceAnswer.NO)
+            viewModel.goNext()
+
+            viewModel.dismissClearBundles()
+
+            val state = viewModel.uiState.value
+            assertEquals(PresenceAnswer.YES, state.presence)
+            assertEquals(listOf(unseen), state.bundles)
+            assertTrue(state.canGoNext)
+            assertFalse(viewModel.requestLeave())
+        }
+
+    @Test
+    fun noRejectedByUnseenBundle_withoutBundleList_notifiesFailure() =
+        runTest {
+            deleteAllBundles()
+            var isFailing = false
+            val flaky =
+                object : MedicationBundleRepository by bundles {
+                    override suspend fun getBundles(): ApiResult<List<MedicationBundle>> =
+                        if (isFailing) ApiResult.NetworkError(IllegalStateException()) else bundles.getBundles()
+                }
+            val viewModel = viewModel(questionnaireRepository = rejectingQuestionnaire(), bundleRepository = flaky)
+            registerBundle("다른 기기 약")
+            viewModel.selectPresence(PresenceAnswer.NO)
+            isFailing = true
+
+            viewModel.goNext()
+
+            assertEquals(CurrentMedicationEvent.SaveFailed, viewModel.events.first())
+            assertEquals(PresenceAnswer.NO, viewModel.uiState.value.presence)
+            assertFalse(viewModel.uiState.value.isClearDialogOpen)
         }
 
     @Test

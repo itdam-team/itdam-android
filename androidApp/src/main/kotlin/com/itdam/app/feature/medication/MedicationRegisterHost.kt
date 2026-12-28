@@ -28,3 +28,7 @@ internal interface MedicationRegisterHost {
     /** 카드의 연필로 들어간 04-05에서 삭제함 */
     fun onBundleDeleted(bundleId: String)
 }
+
+/** 저장된 묶음을 맨 아래에 더함, 응답을 받지 못한 등록을 목록에서 찾으면 이미 카드가 있는 묶음이 올 수 있어 겹치면 그 카드를 바꿈 */
+internal fun List<MedicationBundle>.withSaved(bundle: MedicationBundle): List<MedicationBundle> =
+    if (any { it.id == bundle.id }) map { if (it.id == bundle.id) bundle else it } else this + bundle

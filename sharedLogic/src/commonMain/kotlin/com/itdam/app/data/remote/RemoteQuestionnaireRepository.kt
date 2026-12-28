@@ -1,7 +1,7 @@
 package com.itdam.app.data.remote
 
-import com.itdam.app.core.network.AppJson
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.result.isNotFound
 import com.itdam.app.core.result.map
 import com.itdam.app.core.result.safeApiCall
 import com.itdam.app.domain.model.DiseaseRecord
@@ -15,22 +15,13 @@ import com.itdam.app.domain.model.RecordAnswer
 import com.itdam.app.domain.model.SurgeryRecord
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import io.ktor.client.HttpClient
-import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.encodeToJsonElement
 
-/**
- * 서버에 문진 항목의 답과 기록 저장 · 조회
- *
- * @param onBundlesCleared 서버에서 약 묶음을 모두 지운 뒤 할 일
- */
+/** 서버에 문진 항목의 답과 기록 저장 · 조회 */
 internal class RemoteQuestionnaireRepository(
     private val client: HttpClient,
-    private val onBundlesCleared: () -> Unit,
 ) : QuestionnaireRepository {
     // 병명으로 병 코드를 찾는 표, 병명 목록을 조회할 때마다 새로 채움
     private var diseaseCodes: Map<String, String>? = null
@@ -130,7 +121,7 @@ internal class RemoteQuestionnaireRepository(
     override suspend fun clearCurrentMedications(): ApiResult<Unit> =
         safeApiCall<Unit> {
             client.put(CURRENT_MEDS_PATH) { setBody(CurrentMedsRequest(IntakeAnswerDto.NO, deletesBundles = true)) }
-        }.map { onBundlesCleared() }
+        }
 
     /**
      * 기록 저장, 서버에 없는 기록이 있어 거절되면 모두 새 기록으로 한 번 더 저장
@@ -142,13 +133,7 @@ internal class RemoteQuestionnaireRepository(
         save: suspend (RecordAnswer<T>) -> ApiResult<R>,
     ): ApiResult<R> {
         val result = save(answer)
-        val isRecordMissing = result is ApiResult.ServerError && result.error.code == NOT_FOUND
-        return if (isRecordMissing) save(answer.copy(records = answer.records.map(withoutId))) else result
-    }
-
-    /** 비운 칸을 null로 담음, 보내지 않은 칸은 서버가 앞서 저장한 값을 그대로 두어 지워지지 않음 */
-    private inline fun <reified T> HttpRequestBuilder.setBodyWithNulls(body: T) {
-        setBody<JsonElement>(ExplicitNullJson.encodeToJsonElement(body))
+        return if (result.isNotFound) save(answer.copy(records = answer.records.map(withoutId))) else result
     }
 
     private companion object {
@@ -160,8 +145,5 @@ internal class RemoteQuestionnaireRepository(
         const val ADMISSIONS_PATH = "intake/admissions"
         const val IMPLANTS_PATH = "intake/implants"
         const val CURRENT_MEDS_PATH = "intake/current-meds"
-        const val NOT_FOUND = "NOT_FOUND"
-
-        val ExplicitNullJson = Json(AppJson) { explicitNulls = true }
     }
 }

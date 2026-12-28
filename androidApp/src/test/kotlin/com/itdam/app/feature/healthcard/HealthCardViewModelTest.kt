@@ -43,8 +43,9 @@ class HealthCardViewModelTest {
     private val account = FakeAccount().apply { changeStage(SignupStage.COMPLETED) }
     private val medicationStore = FakeMedicationStore(timeProvider)
     private val questionnaire = FakeQuestionnaireRepository(medicationStore)
+    private val bundles = FakeMedicationBundleRepository(medicationStore)
     private val sharing = FakeHealthCardSharingRepository(FakeHealthCardSharingStore(timeProvider))
-    private val healthCard = FakeHealthCardRepository(FakeSignupRepository(account), questionnaire, medicationStore, timeProvider)
+    private val healthCard = FakeHealthCardRepository(FakeSignupRepository(account), questionnaire, bundles, timeProvider)
 
     @BeforeTest
     fun setUp() {
@@ -62,7 +63,7 @@ class HealthCardViewModelTest {
     ) = HealthCardViewModel(
         healthCardRepository = healthCardRepository,
         sharingRepository = sharingRepository,
-        statusLoader = QuestionnaireStatusLoader(questionnaire, FakeMedicationBundleRepository(medicationStore)),
+        statusLoader = QuestionnaireStatusLoader(questionnaire, bundles),
     )
 
     @Test

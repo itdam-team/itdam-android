@@ -137,6 +137,9 @@ internal fun MedicationListScreen(
             )
         }
     }
+    uiState.missing?.let { missing ->
+        MissingMedicationDialog(missing = missing, onConfirm = viewModel::confirmMissing)
+    }
 }
 
 /** 04-02에서 사용자가 누르는 일 묶음 */

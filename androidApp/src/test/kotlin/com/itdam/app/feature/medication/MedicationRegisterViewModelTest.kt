@@ -76,6 +76,17 @@ class MedicationRegisterViewModelTest {
     }
 
     @Test
+    fun bundleAlreadyStacked_isNotStackedAgain() =
+        runTest {
+            val bundle = saveBundle("감기약", medication())
+
+            viewModel.onBundleSaved(bundle)
+            viewModel.onBundleSaved(bundle.copy(name = "바꾼 이름"))
+
+            assertEquals(listOf(bundle.copy(name = "바꾼 이름")), viewModel.uiState.value.savedBundles)
+        }
+
+    @Test
     fun bundleName_isRequiredAndLimited() {
         assertFalse(viewModel.uiState.value.canRegister)
 

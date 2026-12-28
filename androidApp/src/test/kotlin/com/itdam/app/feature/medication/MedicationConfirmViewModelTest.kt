@@ -29,6 +29,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -214,6 +215,36 @@ class MedicationConfirmViewModelTest {
         }
 
     @Test
+    fun saveAfterLostResponse_doesNotRegisterTwice() =
+        runTest {
+            var isConnected = false
+            val unstable =
+                object : MedicationBundleRepository by repository {
+                    override suspend fun createBundle(input: MedicationBundleInput): ApiResult<MedicationBundle> {
+                        val result = repository.createBundle(input)
+                        return if (isConnected) result else ApiResult.NetworkError(IllegalStateException())
+                    }
+
+                    override suspend fun getBundles(): ApiResult<List<MedicationBundle>> =
+                        if (isConnected) repository.getBundles() else ApiResult.NetworkError(IllegalStateException())
+                }
+            val countBefore = assertNotNull(repository.getBundles().getOrNull()).size
+            val viewModel = viewModel(unstable)
+            viewModel.add(daily)
+            viewModel.selectNotification(true)
+            viewModel.save()
+            assertEquals(MedicationConfirmEvent.SaveFailed, viewModel.events.first())
+
+            isConnected = true
+            viewModel.selectNotification(false)
+            viewModel.save()
+
+            val saved = assertIs<MedicationConfirmEvent.Saved>(viewModel.events.first()).bundle
+            assertFalse(saved.isNotificationEnabled)
+            assertEquals(countBefore + 1, repository.getBundles().getOrNull()?.size)
+        }
+
+    @Test
     fun leave_asksOnlyWithInput() {
         val viewModel = viewModel()
         assertFalse(viewModel.requestLeave())
@@ -345,6 +376,40 @@ class MedicationConfirmViewModelTest {
 
             assertEquals(LoadState.Loaded, viewModel.uiState.value.loadState)
             assertEquals("감기약", viewModel.uiState.value.form.name)
+        }
+
+    @Test
+    fun openingMissingBundle_showsDialogInsteadOfRetryAndLeaves() =
+        runTest {
+            val bundle = savedBundle(daily)
+            repository.deleteBundle(bundle.id)
+
+            val viewModel = editingViewModel(bundle.id)
+            assertTrue(viewModel.uiState.value.isMissingDialogOpen)
+            assertNotEquals(LoadState.LoadFailed, viewModel.uiState.value.loadState)
+
+            viewModel.confirmMissing()
+            assertFalse(viewModel.uiState.value.isMissingDialogOpen)
+            assertEquals(MedicationConfirmEvent.Deleted(bundle.id), viewModel.events.first())
+        }
+
+    @Test
+    fun savingMissingBundle_showsDialogWithoutFailureToast() =
+        runTest {
+            val bundle = savedBundle(daily)
+            val viewModel = editingViewModel(bundle.id)
+            viewModel.changeBundleName("바꾼 이름")
+            repository.deleteBundle(bundle.id)
+
+            viewModel.save()
+            assertTrue(viewModel.uiState.value.isMissingDialogOpen)
+            assertFalse(viewModel.uiState.value.isSaving)
+            // 적던 이름은 확인할 때까지 그대로 보임
+            assertEquals("바꾼 이름", viewModel.uiState.value.form.name)
+
+            // 저장 실패를 먼저 알리지 않고 확인한 뒤 바로 나감
+            viewModel.confirmMissing()
+            assertEquals(MedicationConfirmEvent.Deleted(bundle.id), viewModel.events.first())
         }
 
     @Test

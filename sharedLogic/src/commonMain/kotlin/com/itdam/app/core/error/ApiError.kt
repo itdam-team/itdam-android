@@ -20,6 +20,12 @@ public data class ApiError(
         /** 에러 응답 본문이 공통 형식이 아닐 때 쓰는 대체 코드의 접두사 (예: HTTP_502) */
         public const val FALLBACK_CODE_PREFIX: String = "HTTP_"
 
+        /** 없거나 본인 것이 아닌 기록을 조회하거나 고칠 때의 코드 */
+        public const val NOT_FOUND: String = "NOT_FOUND"
+
+        /** 등록한 약 묶음이 있는데 지금 먹는 약이 없다고 저장할 때의 코드 */
+        public const val BUNDLES_EXIST: String = "BUNDLES_EXIST"
+
         private val EMPTY_DETAILS: JsonObject = JsonObject(emptyMap())
 
         public fun fallback(httpStatus: Int): ApiError = ApiError(code = "$FALLBACK_CODE_PREFIX$httpStatus", message = "")

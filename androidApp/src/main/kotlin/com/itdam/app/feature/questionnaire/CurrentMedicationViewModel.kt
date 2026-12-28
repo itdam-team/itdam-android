@@ -3,6 +3,8 @@ package com.itdam.app.feature.questionnaire
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.result.getOrNull
+import com.itdam.app.core.result.isBundlesExist
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
 import com.itdam.app.domain.model.MedicationBundle
@@ -13,6 +15,7 @@ import com.itdam.app.domain.rule.MedicationLimits
 import com.itdam.app.domain.rule.limitedInput
 import com.itdam.app.feature.medication.CapturedEnvelope
 import com.itdam.app.feature.medication.MedicationRegisterHost
+import com.itdam.app.feature.medication.withSaved
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -122,12 +125,12 @@ internal class CurrentMedicationViewModel(
         capturedEnvelope = null
     }
 
-    /** 저장된 묶음을 그대로 카드로 쌓고 이름 칸을 비움, 약을 등록하면 [있어요] 답도 함께 저장되어 저장된 답으로 봄 */
+    /** 저장된 묶음을 카드로 쌓고(이미 있는 묶음이면 그 카드를 바꿈) 이름 칸을 비움, 약을 등록하면 [있어요] 답도 함께 저장되어 저장된 답으로 봄 */
     override fun onBundleSaved(bundle: MedicationBundle) {
         updateLoaded {
             it.copy(
                 bundleName = "",
-                bundles = it.bundles + bundle,
+                bundles = it.bundles.withSaved(bundle),
                 hadBundles = true,
                 presence = PresenceAnswer.YES,
                 savedPresence = PresenceAnswer.YES,
@@ -145,18 +148,26 @@ internal class CurrentMedicationViewModel(
         updateLoaded { state -> state.copy(bundles = state.bundles.filterNot { it.id == bundleId }) }
     }
 
-    /** [다음으로], 고른 답 저장, 확인 팝업이 열려 있으면 저장하지 않음 */
+    /**
+     * [다음으로], 고른 답 저장, 확인 팝업이 열려 있으면 저장하지 않음
+     * 화면에 없던 약봉투가 서버에 있어 [없어요]가 거절되면 카드를 다시 불러와 지울지 물음
+     */
     fun goNext() {
         val state = mutableUiState.value
         if (!state.canGoNext || state.isAnyDialogOpen) return
         val presence = state.presence ?: return
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
+            val result = questionnaireRepository.saveCurrentMedicationAnswer(presence)
             val event =
-                when (questionnaireRepository.saveCurrentMedicationAnswer(presence)) {
-                    is ApiResult.Success -> {
+                when {
+                    result is ApiResult.Success -> {
                         mutableUiState.update { it.copy(savedPresence = presence) }
                         CurrentMedicationEvent.Saved
+                    }
+
+                    result.isBundlesExist && askToClearSavedBundles() -> {
+                        null
                     }
 
                     else -> {
@@ -164,7 +175,7 @@ internal class CurrentMedicationViewModel(
                     }
                 }
             mutableUiState.update { it.copy(isSaving = false) }
-            eventChannel.send(event)
+            event?.let { eventChannel.send(it) }
         }
     }
 
@@ -204,6 +215,22 @@ internal class CurrentMedicationViewModel(
     /** 04-05의 결과 반영, 앱이 종료됐다 다시 열려 아직 불러오는 중이면 바뀐 묶음이 빠지지 않도록 다시 조회 */
     private fun updateLoaded(change: (CurrentMedicationUiState) -> CurrentMedicationUiState) {
         if (mutableUiState.value.loadState == LoadState.Loaded) mutableUiState.update(change) else load()
+    }
+
+    /** 서버에 있는 약봉투로 카드를 채우고 지울지 묻는 팝업을 띄움, [취소]하면 카드가 보이도록 답은 [있어요]로 되돌림, 불러오지 못하면 거짓 */
+    private suspend fun askToClearSavedBundles(): Boolean {
+        val bundles = medicationBundleRepository.getBundles().getOrNull().orEmpty()
+        if (bundles.isEmpty()) return false
+        mutableUiState.update {
+            it.copy(
+                bundles = bundles,
+                hadBundles = true,
+                presence = PresenceAnswer.YES,
+                savedPresence = PresenceAnswer.YES,
+                isClearDialogOpen = true,
+            )
+        }
+        return true
     }
 
     /** 응답만 받지 못하고 삭제는 됐을 수 있어 묶음 목록을 다시 맞추고 저장 실패 토스트 */
