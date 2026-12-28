@@ -1,6 +1,8 @@
 package com.itdam.app.domain.rule
 
+import com.itdam.app.domain.model.DailyMedicationChecks
 import com.itdam.app.domain.model.DailyMedicationProgress
+import com.itdam.app.domain.model.MedicationCheckChange
 import com.itdam.app.domain.model.MedicationCheckKey
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.ScheduledBundle
@@ -47,6 +49,29 @@ public val DailyMedicationProgress.hasPlannedMedication: Boolean
 /** 진행도 고리를 채울 비율, 먹을 약이 없는 날은 0 */
 public val DailyMedicationProgress.filledFraction: Float
     get() = if (plannedCount <= 0) 0f else checkedCount.coerceAtMost(plannedCount).toFloat() / plannedCount
+
+/** 아직 저장하지 않은 [changes]를 누른 순서대로 반영한 체크와 진행도, 다른 날짜의 것은 반영하지 않음 */
+public fun DailyMedicationChecks.withChanges(changes: List<MedicationCheckChange>): DailyMedicationChecks {
+    val checkedByKey = changes.filter { it.date == date }.flatMap { change -> change.keys.map { it to change.checked } }.toMap()
+    if (checkedByKey.isEmpty()) return this
+    val changed = timeSlots.map { it.withChecks(checkedByKey) }
+    val difference = changed.checkedDailyCount - timeSlots.checkedDailyCount
+    return copy(timeSlots = changed, progress = progress.copy(checkedCount = progress.checkedCount + difference))
+}
+
+private fun TimeSlotMedications.withChecks(checkedByKey: Map<MedicationCheckKey, Boolean>): TimeSlotMedications =
+    copy(
+        bundles =
+            bundles.map { bundle ->
+                bundle.copy(
+                    medications =
+                        bundle.medications.map { it.copy(isChecked = checkedByKey[it.checkKey(timeSlot, bundle.id)] ?: it.isChecked) },
+                )
+            },
+    )
+
+private val List<TimeSlotMedications>.checkedDailyCount: Int
+    get() = sumOf { slot -> slot.bundles.sumOf { bundle -> bundle.medications.count { !it.isAsNeeded && it.isChecked } } }
 
 /** 02-03 필요할 때 먹는 약 확인 팝업 하나, 묶음 하나에 대한 질문 */
 public data class AsNeededConfirmation(

@@ -152,7 +152,7 @@ private val PreviewUiState =
         selectedDate = PreviewMedicationDate,
         currentTimeSlot = MedicationTimeSlot.MORNING,
         medicationLoadState = LoadState.Loaded,
-        dailyChecks = PreviewDailyChecks,
+        loadedChecks = PreviewDailyChecks,
         expandedBundleKeys =
             setOf(
                 expandedKey(
@@ -186,7 +186,7 @@ private fun HomeMedicationSectionEmptyTimeSlotPreview() {
 private fun HomeMedicationSectionOtherDatePreview() {
     ComponentPreviewSurface {
         HomeMedicationSection(
-            uiState = PreviewUiState.copy(selectedDate = LocalDate(2026, 11, 16), dailyChecks = null),
+            uiState = PreviewUiState.copy(selectedDate = LocalDate(2026, 11, 16), loadedChecks = null),
             actions = PreviewActions,
         )
     }

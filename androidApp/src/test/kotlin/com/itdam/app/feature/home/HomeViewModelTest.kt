@@ -16,8 +16,10 @@ import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.daysLeft
 import com.itdam.app.domain.rule.isChecked
+import com.itdam.app.feature.medication.MedicationCheckSaver
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -61,6 +63,7 @@ class HomeViewModelTest {
     ) = HomeViewModel(
         visitRepository = visitRepository,
         medicationCheckRepository = repository,
+        medicationCheckSaver = MedicationCheckSaver(repository, CoroutineScope(UnconfinedTestDispatcher())),
         signupRepository = FakeSignupRepository(FakeAccount()),
         timeProvider = timeProvider,
     )
@@ -412,7 +415,10 @@ class HomeViewModelTest {
 
         assertTrue(viewModel.isColdChecked)
         assertEquals(ring, viewModel.uiState.value.progress[today])
-        assertFalse(viewModel.uiState.value.isSaving)
+        assertTrue(
+            viewModel.uiState.value.pendingChecks
+                .isEmpty(),
+        )
     }
 
     @Test
@@ -432,7 +438,10 @@ class HomeViewModelTest {
         loadGate.complete(Unit)
 
         assertTrue(viewModel.isColdChecked)
-        assertFalse(viewModel.uiState.value.isSaving)
+        assertTrue(
+            viewModel.uiState.value.pendingChecks
+                .isEmpty(),
+        )
     }
 
     @Test

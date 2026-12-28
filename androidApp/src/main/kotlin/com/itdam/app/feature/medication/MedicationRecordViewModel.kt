@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
+import com.itdam.app.domain.model.MedicationCheckChange
 import com.itdam.app.domain.model.MedicationCheckKey
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.ScheduledBundle
@@ -22,12 +23,10 @@ import com.itdam.app.domain.rule.planTimeSlotTap
 import com.itdam.app.domain.rule.weekStartOf
 import com.itdam.app.domain.rule.weekToCollapse
 import com.itdam.app.feature.questionnaire.LoadState
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
@@ -38,6 +37,7 @@ import kotlinx.datetime.yearMonth
 /** 04-01 복약 기록, 주 · 달 넘기기와 달력 펼치기, 고른 날짜의 복약 체크 조회와 저장, 02-03 팝업 차례 관리 */
 internal class MedicationRecordViewModel(
     private val medicationCheckRepository: MedicationCheckRepository,
+    private val medicationCheckSaver: MedicationCheckSaver,
     private val visitRepository: VisitRepository,
     private val timeProvider: TimeProvider,
 ) : ViewModel() {
@@ -49,13 +49,14 @@ internal class MedicationRecordViewModel(
         )
     val uiState: StateFlow<MedicationRecordUiState> = mutableUiState.asStateFlow()
 
-    private val eventChannel = Channel<MedicationRecordEvent>(Channel.BUFFERED)
-    val events: Flow<MedicationRecordEvent> = eventChannel.receiveAsFlow()
+    /** 체크를 저장하지 못함, 「저장하지 못했어요」 토스트 */
+    val saveFailures: Flow<Unit> = medicationCheckSaver.failures
 
     private val checksOrder = LoadOrder()
     private val calendarOrder = LoadOrder()
 
     init {
+        viewModelScope.launch { medicationCheckSaver.events.collect(::onSaveEvent) }
         load()
     }
 
@@ -96,7 +97,7 @@ internal class MedicationRecordViewModel(
         if (state.expandedMonth != null) showDates { it.copy(expandedMonth = date.yearMonth) }
         if (date == state.selectedDate) return
         mutableUiState.update {
-            it.copy(selectedDate = date, dailyChecks = null, expandedBundleKeys = emptySet(), loadState = LoadState.Loading)
+            it.copy(selectedDate = date, loadedChecks = null, expandedBundleKeys = emptySet(), loadState = LoadState.Loading)
         }
         viewModelScope.launch { fetchDailyChecks(date) }
     }
@@ -181,21 +182,27 @@ internal class MedicationRecordViewModel(
         if (plan.keys.isNotEmpty()) save(plan.keys, plan.checked)
     }
 
-    // 저장한 뒤 고른 날짜의 체크와 달력의 고리를 다시 조회, 고리는 서버가 계산
+    // 저장을 기다리지 않고 바로 화면에 반영하도록 저장할 차례에 넣기만 함
     private fun save(
         keys: List<MedicationCheckKey>,
         checked: Boolean,
     ) {
-        val date = mutableUiState.value.selectedDate
-        mutableUiState.update { it.copy(isSaving = true) }
-        viewModelScope.launch {
-            val result = medicationCheckRepository.setChecked(date, keys, checked)
-            if (result !is ApiResult.Success) eventChannel.send(MedicationRecordEvent.SaveFailed)
-            // 저장하는 사이 다른 날짜를 골랐으면 그 날짜의 조회를 따름
-            if (mutableUiState.value.selectedDate == date) fetchDailyChecks(date)
-            fetchVisibleDates()
-            mutableUiState.update { it.copy(isSaving = false) }
+        medicationCheckSaver.save(MedicationCheckChange(date = mutableUiState.value.selectedDate, keys = keys, checked = checked))
+    }
+
+    private fun onSaveEvent(event: MedicationCheckSaveEvent) {
+        when (event) {
+            is MedicationCheckSaveEvent.Added -> mutableUiState.update { it.copy(pendingChecks = it.pendingChecks + event.checks) }
+            is MedicationCheckSaveEvent.Finished -> onSaveFinished(event)
         }
+    }
+
+    // 저장하기 전에 시작한 조회가 늦게 와 방금 저장한 체크를 되돌리지 않게 함, 고리는 서버가 계산하므로 모두 저장한 뒤 다시 조회
+    private fun onSaveFinished(event: MedicationCheckSaveEvent.Finished) {
+        if (event.saved?.date == mutableUiState.value.selectedDate) checksOrder.tryApply(checksOrder.start())
+        mutableUiState.update { it.finished(event) }
+        if (event.saved == null) viewModelScope.launch { fetchDailyChecks(mutableUiState.value.selectedDate) }
+        if (mutableUiState.value.pendingChecks.isEmpty()) viewModelScope.launch { fetchVisibleDates() }
     }
 
     // 달력에 보이는 기간이 바뀌면 그 기간의 고리와 진료 있는 날을 조회
@@ -225,7 +232,7 @@ internal class MedicationRecordViewModel(
         mutableUiState.update { state ->
             state.copy(
                 visitDays = state.visitDays.filterNot { it in range }.toSet() + visitDays.data,
-                progress = state.progress + progress.data.associateBy { it.date },
+                loadedProgress = state.loadedProgress + progress.data.associateBy { it.date },
                 isCalendarLoadFailed = if (state.visibleDates == range) false else state.isCalendarLoadFailed,
             )
         }
@@ -238,7 +245,7 @@ internal class MedicationRecordViewModel(
         // 응답이 오는 사이 다른 날짜를 골랐으면 버림
         if (mutableUiState.value.selectedDate != date) return
         if (result is ApiResult.Success) {
-            if (checksOrder.tryApply(order)) mutableUiState.update { it.copy(dailyChecks = result.data, loadState = LoadState.Loaded) }
+            if (checksOrder.tryApply(order)) mutableUiState.update { it.copy(loadedChecks = result.data, loadState = LoadState.Loaded) }
         } else if (checksOrder.isLatest(order)) {
             mutableUiState.update { if (it.loadState == LoadState.Loaded) it else it.copy(loadState = LoadState.LoadFailed) }
         }

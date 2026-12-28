@@ -90,12 +90,8 @@ internal fun HomeScreen(
     val toastHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            when (event) {
-                // 토스트가 떠 있는 동안에도 다음 실패를 받아 새 토스트로 바꾸도록 따로 띄움
-                HomeEvent.SaveFailed -> launch { toastHostState.showSaveFailedToast() }
-            }
-        }
+        // 토스트가 떠 있는 동안에도 다음 실패를 받아 새 토스트로 바꾸도록 따로 띄움
+        viewModel.saveFailures.collect { launch { toastHostState.showSaveFailedToast() } }
     }
     // 다른 화면에서 진료 · 약을 바꾸고 돌아오면 다시 불러옴
     LifecycleResumeEffect(viewModel) {

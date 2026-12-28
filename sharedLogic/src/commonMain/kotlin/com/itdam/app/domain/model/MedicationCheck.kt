@@ -72,6 +72,13 @@ public data class MedicationCheckKey(
     public val medicationId: String,
 )
 
+/** 동그라미나 체크 상자를 한 번 눌러 바꾸는 체크, [date]의 [keys]를 [checked]로 바꿈 */
+public data class MedicationCheckChange(
+    public val date: LocalDate,
+    public val keys: List<MedicationCheckKey>,
+    public val checked: Boolean,
+)
+
 /** 날짜별 복용 진행도, 그날 먹을 약 수와 체크한 약 수 (필요할 때 먹는 약은 뺌) */
 public data class DailyMedicationProgress(
     public val date: LocalDate,

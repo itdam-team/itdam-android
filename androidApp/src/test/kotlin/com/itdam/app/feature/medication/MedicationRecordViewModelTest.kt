@@ -15,6 +15,7 @@ import com.itdam.app.domain.rule.AsNeededAnswer
 import com.itdam.app.domain.rule.isChecked
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -53,6 +54,7 @@ class MedicationRecordViewModelTest {
     private fun viewModel(repository: MedicationCheckRepository = checkRepository) =
         MedicationRecordViewModel(
             medicationCheckRepository = repository,
+            medicationCheckSaver = MedicationCheckSaver(repository, CoroutineScope(UnconfinedTestDispatcher())),
             visitRepository = visitRepository,
             timeProvider = timeProvider,
         )
@@ -159,7 +161,7 @@ class MedicationRecordViewModelTest {
                 .isChecked,
         )
         assertEquals(checkedBefore + 2, viewModel.state.progress[today]?.checkedCount)
-        assertFalse(viewModel.state.isSaving)
+        assertTrue(viewModel.state.pendingChecks.isEmpty())
     }
 
     @Test
@@ -473,7 +475,7 @@ class MedicationRecordViewModelTest {
 
         assertTrue(viewModel.isColdChecked)
         assertEquals(ring, viewModel.state.progress[today])
-        assertFalse(viewModel.state.isSaving)
+        assertTrue(viewModel.state.pendingChecks.isEmpty())
     }
 
     @Test
@@ -493,7 +495,7 @@ class MedicationRecordViewModelTest {
         loadGate.complete(Unit)
 
         assertTrue(viewModel.isColdChecked)
-        assertFalse(viewModel.state.isSaving)
+        assertTrue(viewModel.state.pendingChecks.isEmpty())
     }
 
     @Test
