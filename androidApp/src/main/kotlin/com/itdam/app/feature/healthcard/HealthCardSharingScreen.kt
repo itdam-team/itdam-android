@@ -186,8 +186,10 @@ private fun SharingContent(
         // High fi에 그림이 없어 항목 토글과 같은 카드 모양으로 둠
         ItdamSettingCard {
             SharingTimeRow(label = LINK_VALID_TIME, minutes = settings.linkValidFor.inWholeMinutes)
-            ItdamSettingDivider()
-            SharingTimeRow(label = VIEWABLE_TIME, minutes = settings.viewableFor.inWholeMinutes)
+            settings.viewableFor?.let { viewableFor ->
+                ItdamSettingDivider()
+                SharingTimeRow(label = VIEWABLE_TIME, minutes = viewableFor.inWholeMinutes)
+            }
         }
         Text(text = MEMO_NOTICE, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
     }
@@ -282,10 +284,13 @@ private fun SharingTimeRow(
 private fun minutesText(minutes: Long): String = "${minutes}분"
 
 // 임시 - 열람 동의 안내 문구 확정되면 교체
-private fun consentGuide(settings: HealthCardSharingSettings): String =
-    "QR을 찍은 의료진이 켜 둔 항목을 볼 수 있어요. " +
-        "QR은 ${minutesText(settings.linkValidFor.inWholeMinutes)} 안에 찍어야 하고, " +
-        "연 페이지는 ${minutesText(settings.viewableFor.inWholeMinutes)} 동안 열려요."
+internal fun consentGuide(settings: HealthCardSharingSettings): String {
+    val linkValidFor = minutesText(settings.linkValidFor.inWholeMinutes)
+    val timeGuide =
+        settings.viewableFor?.let { "QR은 $linkValidFor 안에 찍어야 하고, 연 페이지는 ${minutesText(it.inWholeMinutes)} 동안 열려요." }
+            ?: "QR은 $linkValidFor 안에 찍어야 해요."
+    return "QR을 찍은 의료진이 켜 둔 항목을 볼 수 있어요. $timeGuide"
+}
 
 private const val TITLE = "공개 설정"
 private const val CONSENT_TITLE = "의료진 열람 동의"
@@ -339,6 +344,12 @@ private fun HealthCardSharingScreenPreview() {
 @Composable
 private fun HealthCardSharingScreenBeforeConsentPreview() {
     HealthCardSharingPreviewContent(PreviewSettings.copy(consentedOn = null))
+}
+
+@Preview
+@Composable
+private fun HealthCardSharingScreenWithoutViewableTimePreview() {
+    HealthCardSharingPreviewContent(PreviewSettings.copy(consentedOn = null, viewableFor = null))
 }
 
 @Preview(fontScale = LARGE_FONT_SCALE)
