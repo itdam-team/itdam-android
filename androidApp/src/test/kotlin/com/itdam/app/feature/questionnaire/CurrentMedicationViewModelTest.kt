@@ -185,6 +185,21 @@ class CurrentMedicationViewModelTest {
         }
 
     @Test
+    fun bundleAlreadyStacked_isNotStackedAgain() =
+        runTest {
+            val viewModel = viewModel()
+            val bundle = registerBundle("감기약")
+
+            repeat(2) { viewModel.onBundleSaved(bundle) }
+
+            assertEquals(
+                1,
+                viewModel.uiState.value.bundles
+                    .count { it.id == bundle.id },
+            )
+        }
+
+    @Test
     fun editedAndDeletedBundles_updateCardsAndKeepName() =
         runTest {
             deleteAllBundles()
