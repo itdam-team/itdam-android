@@ -17,10 +17,13 @@ public interface MedicationCheckRepository {
         to: LocalDate,
     ): ApiResult<List<DailyMedicationProgress>>
 
-    /** [date]의 [keys] 약들을 [checked]로 저장, 거짓이면 체크 취소 */
+    /**
+     * [date]의 [keys] 약들을 [checked]로 저장하고 저장한 뒤의 그날 체크를 돌려줌, 거짓이면 체크 취소
+     * 한 묶음의 매일 먹는 약은 하나만 담거나 그 시간대의 것을 모두 담음
+     */
     public suspend fun setChecked(
         date: LocalDate,
         keys: List<MedicationCheckKey>,
         checked: Boolean,
-    ): ApiResult<Unit>
+    ): ApiResult<DailyMedicationChecks>
 }

@@ -42,6 +42,7 @@ import com.itdam.app.designsystem.component.iconPressIndication
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.DailyMedicationChecks
+import com.itdam.app.domain.model.DailyMedicationProgress
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.MedicationTiming
 import com.itdam.app.domain.model.ScheduledBundle
@@ -438,7 +439,6 @@ private fun previewMedication(
     id = id,
     name = "가상약$id",
     dose = "1정",
-    timing = MedicationTiming.AFTER_MEAL,
     isAsNeeded = asNeeded,
     isChecked = checked,
 )
@@ -452,10 +452,11 @@ internal val PreviewDailyChecks =
                 TimeSlotMedications(
                     MedicationTimeSlot.MORNING,
                     listOf(
-                        ScheduledBundle("cold", "감기약", listOf(previewMedication("A", checked = true))),
+                        ScheduledBundle("cold", "감기약", listOf(MedicationTiming.AFTER_MEAL), listOf(previewMedication("A", checked = true))),
                         ScheduledBundle(
                             "bp",
                             "고혈압약",
+                            listOf(MedicationTiming.AFTER_MEAL),
                             listOf(previewMedication("C", checked = true), previewMedication("D", checked = false)) +
                                 previewMedication("E", checked = false, asNeeded = true),
                         ),
@@ -463,9 +464,11 @@ internal val PreviewDailyChecks =
                 ),
                 TimeSlotMedications(
                     MedicationTimeSlot.AS_NEEDED,
-                    listOf(ScheduledBundle("spare", "상비약", listOf(previewMedication("F", checked = false, asNeeded = true)))),
+                    listOf(ScheduledBundle("spare", "상비약", emptyList(), listOf(previewMedication("F", checked = false, asNeeded = true)))),
                 ),
             ),
+        progress = DailyMedicationProgress(PreviewMedicationDate, plannedCount = 3, checkedCount = 2),
+        hasRegisteredMedication = true,
     )
 
 internal val PreviewMedicationCheckActions =

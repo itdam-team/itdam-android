@@ -7,7 +7,6 @@ import com.itdam.app.designsystem.component.ItdamDialog
 import com.itdam.app.designsystem.component.ItdamDialogButtons
 import com.itdam.app.designsystem.component.ItdamDialogContent
 import com.itdam.app.domain.model.MedicationTimeSlot
-import com.itdam.app.domain.model.MedicationTiming
 import com.itdam.app.domain.model.ScheduledMedication
 import com.itdam.app.domain.rule.AsNeededAnswer
 import com.itdam.app.domain.rule.AsNeededConfirmation
@@ -63,7 +62,6 @@ private val PreviewConfirmation =
                     id = "fever",
                     name = "예시해열정",
                     dose = "1정",
-                    timing = MedicationTiming.AFTER_MEAL,
                     isAsNeeded = true,
                     isChecked = false,
                 ),

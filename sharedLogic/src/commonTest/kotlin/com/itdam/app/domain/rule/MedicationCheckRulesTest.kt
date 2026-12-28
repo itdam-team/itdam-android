@@ -2,7 +2,6 @@ package com.itdam.app.domain.rule
 
 import com.itdam.app.domain.model.DailyMedicationProgress
 import com.itdam.app.domain.model.MedicationTimeSlot
-import com.itdam.app.domain.model.MedicationTiming
 import com.itdam.app.domain.model.ScheduledBundle
 import com.itdam.app.domain.model.ScheduledMedication
 import com.itdam.app.domain.model.TimeSlotMedications
@@ -149,7 +148,7 @@ class MedicationCheckRulesTest {
     private fun bundle(
         id: String,
         vararg medications: ScheduledMedication,
-    ) = ScheduledBundle(id = id, name = "묶음 $id", medications = medications.toList())
+    ) = ScheduledBundle(id = id, name = "묶음 $id", timings = emptyList(), medications = medications.toList())
 
     private fun daily(
         id: String,
@@ -169,7 +168,6 @@ class MedicationCheckRulesTest {
         id = id,
         name = "가상약 $id",
         dose = "1정",
-        timing = MedicationTiming.AFTER_MEAL,
         isAsNeeded = isAsNeeded,
         isChecked = checked,
     )

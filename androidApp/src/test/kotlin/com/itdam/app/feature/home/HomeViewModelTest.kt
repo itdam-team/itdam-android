@@ -325,7 +325,14 @@ class HomeViewModelTest {
         val repository =
             object : MedicationCheckRepository by FakeMedicationCheckRepository(FakeMedicationStore(timeProvider)) {
                 override suspend fun getDailyChecks(date: LocalDate): ApiResult<DailyMedicationChecks> =
-                    ApiResult.Success(DailyMedicationChecks(date = date, timeSlots = emptyList()))
+                    ApiResult.Success(
+                        DailyMedicationChecks(
+                            date = date,
+                            timeSlots = emptyList(),
+                            progress = DailyMedicationProgress(date, plannedCount = 0, checkedCount = 0),
+                            hasRegisteredMedication = false,
+                        ),
+                    )
             }
 
         val state = viewModel(repository).uiState.value
@@ -365,7 +372,7 @@ class HomeViewModelTest {
             date: LocalDate,
             keys: List<MedicationCheckKey>,
             checked: Boolean,
-        ): ApiResult<Unit> {
+        ): ApiResult<DailyMedicationChecks> {
             saveGate?.await()
             return delegate.setChecked(date, keys, checked)
         }

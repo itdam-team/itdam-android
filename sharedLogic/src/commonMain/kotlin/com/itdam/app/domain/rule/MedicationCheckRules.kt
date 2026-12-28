@@ -27,11 +27,12 @@ public val ScheduledBundle.isChecked: Boolean
 public val TimeSlotMedications.isChecked: Boolean
     get() = bundles.isNotEmpty() && bundles.all { it.isChecked }
 
-/** 약 하나의 체크를 저장할 자리 */
+/** 약 하나의 체크를 저장할 자리, [timeSlot]은 그 약을 누른 시간대 */
 public fun ScheduledMedication.checkKey(
     timeSlot: MedicationTimeSlot,
     bundleId: String,
-): MedicationCheckKey = MedicationCheckKey(timeSlot = timeSlot, bundleId = bundleId, medicationId = id)
+): MedicationCheckKey =
+    MedicationCheckKey(timeSlot = if (isAsNeeded) MedicationTimeSlot.AS_NEEDED else timeSlot, bundleId = bundleId, medicationId = id)
 
 /** 지난 날짜와 오늘의 체크만 고칠 수 있음, 앞으로의 날짜는 보기만 됨 */
 public fun isCheckEditable(

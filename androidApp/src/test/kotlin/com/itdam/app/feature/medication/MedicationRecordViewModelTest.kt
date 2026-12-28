@@ -445,7 +445,7 @@ class MedicationRecordViewModelTest {
             date: LocalDate,
             keys: List<MedicationCheckKey>,
             checked: Boolean,
-        ): ApiResult<Unit> {
+        ): ApiResult<DailyMedicationChecks> {
             saveGate?.await()
             return delegate.setChecked(date, keys, checked)
         }

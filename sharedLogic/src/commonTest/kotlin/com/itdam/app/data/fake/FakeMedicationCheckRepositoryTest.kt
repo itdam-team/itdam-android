@@ -62,8 +62,9 @@ class FakeMedicationCheckRepositoryTest {
             bundles.saved = listOf(bundle)
             val morning = MedicationCheckKey(MedicationTimeSlot.MORNING, bundleId = "7", medicationId = "70")
 
-            assertEquals(ApiResult.Success(Unit), checks.setChecked(today, listOf(morning), checked = true))
+            val saved = checks.setChecked(today, listOf(morning), checked = true)
 
+            assertEquals(checks.getDailyChecks(today), saved)
             assertEquals(1, medicationsOn(today).count { it.isChecked })
             bundles.loadCount = 0
             assertEquals(
