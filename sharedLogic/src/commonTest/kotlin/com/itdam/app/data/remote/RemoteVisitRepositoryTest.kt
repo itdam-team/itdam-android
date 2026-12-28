@@ -189,6 +189,7 @@ class RemoteVisitRepositoryTest {
     @Test
     fun failedVitals_stopBeforeSavingTheRest() =
         runTest {
+            answerEmptyVisit()
             answer("PUT /appointments/31/vitals/bp", ERROR, HttpStatusCode.InternalServerError)
 
             assertIs<ApiResult.ServerError>(repository.saveVisitMemo("31", VisitMemo(bloodPressure = BloodPressure(130, 80))))
@@ -264,6 +265,7 @@ class RemoteVisitRepositoryTest {
     @Test
     fun nextVisitAnswers_areSavedInServerValues() =
         runTest {
+            answerEmptyVisit()
             repository.saveVisitSummary(
                 "31",
                 VisitSummary(
@@ -296,6 +298,9 @@ class RemoteVisitRepositoryTest {
             assertEquals(ApiResult.Success(Unit), repository.startVisit("31"))
             assertEquals(listOf("POST /appointments/31/start"), requests.map { it.first })
         }
+
+    /** 수치를 저장할 때 먼저 읽는 진료, 저장한 수치 없음 */
+    private fun answerEmptyVisit() = answer("GET /appointments/31", visit())
 
     private fun answer(
         request: String,

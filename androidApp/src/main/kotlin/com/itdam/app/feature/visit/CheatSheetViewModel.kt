@@ -3,6 +3,7 @@ package com.itdam.app.feature.visit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.result.isNotFound
 import com.itdam.app.domain.model.VisitMemo
 import com.itdam.app.domain.model.VisitMemoNote
@@ -10,6 +11,7 @@ import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitMemoLimits
 import com.itdam.app.domain.rule.limitedInput
 import com.itdam.app.domain.rule.removesMemoItemRow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +36,8 @@ internal class CheatSheetViewModel(
 
     private val eventChannel = Channel<CheatSheetEvent>(Channel.BUFFERED)
     val events: Flow<CheatSheetEvent> = eventChannel.receiveAsFlow()
+
+    private var vitalsRefresh: Job? = null
 
     init {
         if (!isWritingAhead) {
@@ -179,6 +183,7 @@ internal class CheatSheetViewModel(
     fun save() {
         val state = mutableUiState.value
         if (!state.canSave || state.leaveTarget != null) return
+        vitalsRefresh?.cancel()
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val result = visitRepository.saveVisitMemo(visitId, state.editedMemo)
@@ -190,7 +195,17 @@ internal class CheatSheetViewModel(
             // 성공하면 화면을 떠날 때까지 저장 중으로 두어 두 번 저장되지 않게 함
             if (event == CheatSheetEvent.SaveFailed) mutableUiState.update { it.copy(isSaving = false) }
             eventChannel.send(event)
+            if (event == CheatSheetEvent.SaveFailed) refreshSavedVitals()
         }
+    }
+
+    /** 저장에 실패해도 수치는 저장됐을 수 있어, 비울 수 있는지 판단하는 저장된 수치를 다시 읽음. 읽지 못하면 그대로 둠 */
+    private fun refreshSavedVitals() {
+        vitalsRefresh =
+            viewModelScope.launch {
+                val memo = visitRepository.getVisitMemo(visitId).getOrNull() ?: return@launch
+                mutableUiState.update { it.copy(memo = it.memo.copy(bloodPressure = memo.bloodPressure, bloodSugar = memo.bloodSugar)) }
+            }
     }
 }
 

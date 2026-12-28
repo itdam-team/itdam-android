@@ -28,7 +28,7 @@ internal class RemoteVisitRepository(
     private val client: HttpClient,
     private val timeProvider: TimeProvider,
 ) : VisitRepository {
-    // 마지막으로 연 진료, 저장할 때 고친 수치만 보내는 데 씀
+    // 마지막으로 연 진료, 저장할 때 고친 수치만 보내는 데 씀. 수치 저장에 실패하면 서버의 값을 알 수 없어 비움
     private var opened: AppointmentResponse? = null
 
     override suspend fun getUpcomingVisitCards(): ApiResult<List<VisitCard>> = getCards(UPCOMING_SCOPE)
@@ -127,17 +127,29 @@ internal class RemoteVisitRepository(
         bloodPressure: BloodPressure?,
         bloodSugar: BloodSugar?,
     ): ApiResult<Unit> {
-        val saved = opened?.takeIf { it.id.toString() == visitId }?.toMemo() ?: VisitMemo()
+        val visit =
+            opened?.takeIf { it.id.toString() == visitId } ?: when (val result = open(visitId)) {
+                is ApiResult.Success -> result.data
+                else -> return result.map { }
+            }
+        val saved = visit.toMemo()
+        // 앞의 저장에서 혈압만 저장된 줄 모르고 비운 경우, 서버에서 지울 수 없어 저장된 것처럼 넘기지 않음
+        if (bloodPressure == null && saved.bloodPressure != null) {
+            return ApiResult.UnknownError(IllegalStateException(CLEARED_BLOOD_PRESSURE_MESSAGE))
+        }
         if (bloodPressure != null && bloodPressure != saved.bloodPressure) {
             val request = BloodPressureRequest(bloodPressure.systolic, bloodPressure.diastolic, measuredAt = timeProvider.now())
             val result = safeApiCall<Unit> { client.put("${pathOf(visitId)}/vitals/bp") { setBodyWithNulls(request) } }
-            if (result !is ApiResult.Success) return result
+            if (result !is ApiResult.Success) {
+                opened = null
+                return result
+            }
             rememberVitals(visitId) { it.copy(bloodPressure = BloodPressureResponse(bloodPressure.systolic, bloodPressure.diastolic)) }
         }
         if (bloodSugar == saved.bloodSugar) return ApiResult.Success(Unit)
         val request = bloodSugar.toDto()
         return safeApiCall<Unit> { client.put("${pathOf(visitId)}/vitals/glucose") { setBodyWithNulls(request) } }
-            .also { result -> if (result is ApiResult.Success) rememberVitals(visitId) { it.copy(glucose = request) } }
+            .also { result -> if (result is ApiResult.Success) rememberVitals(visitId) { it.copy(glucose = request) } else opened = null }
     }
 
     // 수치는 저장되고 질문이나 요약만 실패했을 때, 수치를 되돌려 다시 저장하면 다시 보내도록 저장한 값을 기억
@@ -166,5 +178,6 @@ internal class RemoteVisitRepository(
         const val PROGRESS_PATH = "doses/progress"
         const val UPCOMING_SCOPE = "upcoming"
         const val PAST_SCOPE = "past"
+        const val CLEARED_BLOOD_PRESSURE_MESSAGE = "저장된 혈압은 지울 수 없음"
     }
 }

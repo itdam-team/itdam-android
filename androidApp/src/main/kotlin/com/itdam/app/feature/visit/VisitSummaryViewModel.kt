@@ -3,6 +3,7 @@ package com.itdam.app.feature.visit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.result.isNotFound
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
@@ -15,6 +16,7 @@ import com.itdam.app.domain.rule.VisitSummaryLimits
 import com.itdam.app.domain.rule.asksToEndVisit
 import com.itdam.app.domain.rule.isSelectableVisitDate
 import com.itdam.app.domain.rule.limitedInput
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +45,7 @@ internal class VisitSummaryViewModel(
     val events: Flow<VisitSummaryEvent> = eventChannel.receiveAsFlow()
 
     private var schedule: VisitSchedule? = null
+    private var vitalsRefresh: Job? = null
 
     init {
         load()
@@ -204,6 +207,7 @@ internal class VisitSummaryViewModel(
         success: VisitSummaryEvent,
         request: suspend () -> ApiResult<Unit>,
     ) {
+        vitalsRefresh?.cancel()
         mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val result = request()
@@ -215,7 +219,17 @@ internal class VisitSummaryViewModel(
             // 성공하면 화면을 떠날 때까지 저장 중으로 두어 두 번 저장되지 않게 함
             if (event == VisitSummaryEvent.SaveFailed) mutableUiState.update { it.copy(isSaving = false) }
             eventChannel.send(event)
+            if (event == VisitSummaryEvent.SaveFailed) refreshSavedVitals()
         }
+    }
+
+    /** 저장에 실패해도 수치는 저장됐을 수 있어, 비울 수 있는지 판단하는 저장된 수치를 다시 읽음. 읽지 못하면 그대로 둠 */
+    private fun refreshSavedVitals() {
+        vitalsRefresh =
+            viewModelScope.launch {
+                val memo = visitRepository.getVisitMemo(visitId).getOrNull() ?: return@launch
+                mutableUiState.update { it.copy(saved = it.saved.copy(bloodPressure = memo.bloodPressure, bloodSugar = memo.bloodSugar)) }
+            }
     }
 }
 
