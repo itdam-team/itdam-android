@@ -80,9 +80,10 @@ class MedicationRegisterViewModelTest {
         runTest {
             val bundle = saveBundle("감기약", medication())
 
-            repeat(2) { viewModel.onBundleSaved(bundle) }
+            viewModel.onBundleSaved(bundle)
+            viewModel.onBundleSaved(bundle.copy(name = "바꾼 이름"))
 
-            assertEquals(listOf(bundle), viewModel.uiState.value.savedBundles)
+            assertEquals(listOf(bundle.copy(name = "바꾼 이름")), viewModel.uiState.value.savedBundles)
         }
 
     @Test

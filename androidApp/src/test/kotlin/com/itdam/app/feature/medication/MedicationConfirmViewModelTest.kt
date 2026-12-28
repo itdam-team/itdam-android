@@ -215,6 +215,36 @@ class MedicationConfirmViewModelTest {
         }
 
     @Test
+    fun saveAfterLostResponse_doesNotRegisterTwice() =
+        runTest {
+            var isConnected = false
+            val unstable =
+                object : MedicationBundleRepository by repository {
+                    override suspend fun createBundle(input: MedicationBundleInput): ApiResult<MedicationBundle> {
+                        val result = repository.createBundle(input)
+                        return if (isConnected) result else ApiResult.NetworkError(IllegalStateException())
+                    }
+
+                    override suspend fun getBundles(): ApiResult<List<MedicationBundle>> =
+                        if (isConnected) repository.getBundles() else ApiResult.NetworkError(IllegalStateException())
+                }
+            val countBefore = assertNotNull(repository.getBundles().getOrNull()).size
+            val viewModel = viewModel(unstable)
+            viewModel.add(daily)
+            viewModel.selectNotification(true)
+            viewModel.save()
+            assertEquals(MedicationConfirmEvent.SaveFailed, viewModel.events.first())
+
+            isConnected = true
+            viewModel.selectNotification(false)
+            viewModel.save()
+
+            val saved = assertIs<MedicationConfirmEvent.Saved>(viewModel.events.first()).bundle
+            assertFalse(saved.isNotificationEnabled)
+            assertEquals(countBefore + 1, repository.getBundles().getOrNull()?.size)
+        }
+
+    @Test
     fun leave_asksOnlyWithInput() {
         val viewModel = viewModel()
         assertFalse(viewModel.requestLeave())
