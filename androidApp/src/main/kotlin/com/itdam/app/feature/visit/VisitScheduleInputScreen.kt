@@ -61,6 +61,8 @@ import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitDisease
+import com.itdam.app.feature.settings.PhoneNotificationGuide
+import com.itdam.app.feature.settings.rememberIsNotificationAllowed
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -119,6 +121,7 @@ internal fun VisitScheduleInputScreen(
                 onSave = viewModel::save,
             ),
         toastHostState = toastHostState,
+        isAllowedOnPhone = rememberIsNotificationAllowed(),
         modifier = modifier,
     )
 
@@ -188,6 +191,7 @@ private fun VisitScheduleInputScreen(
     actions: VisitScheduleInputActions,
     toastHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    isAllowedOnPhone: Boolean = true,
 ) {
     Scaffold(
         // 키보드가 떠도 머리글과 아래 버튼이 보이도록 키보드 위 자리만 씀
@@ -209,7 +213,12 @@ private fun VisitScheduleInputScreen(
             }
 
             else -> {
-                VisitScheduleForm(uiState = uiState, actions = actions, modifier = Modifier.padding(innerPadding))
+                VisitScheduleForm(
+                    uiState = uiState,
+                    actions = actions,
+                    isAllowedOnPhone = isAllowedOnPhone,
+                    modifier = Modifier.padding(innerPadding),
+                )
             }
         }
     }
@@ -219,6 +228,7 @@ private fun VisitScheduleInputScreen(
 private fun VisitScheduleForm(
     uiState: VisitScheduleInputUiState,
     actions: VisitScheduleInputActions,
+    isAllowedOnPhone: Boolean,
     modifier: Modifier = Modifier,
 ) {
     // High fi 칸 사이 14를 디자인 시스템 lg로 맞춤
@@ -269,6 +279,8 @@ private fun VisitScheduleForm(
             onCustomDiseaseNameChange = actions.onCustomDiseaseNameChange,
         )
         PrepNoteField(prepNote = uiState.prepNote, onClick = actions.onOpenPrepNote)
+        // 저장은 막지 않고 진료 알림이 오지 않는다는 것만 알림
+        if (!isAllowedOnPhone) PhoneNotificationGuide()
         if (uiState.isEditing) {
             ItdamButton(
                 text = DELETE_SCHEDULE,

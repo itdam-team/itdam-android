@@ -19,7 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -46,10 +49,15 @@ import com.itdam.app.domain.rule.MedicationDraft
 import com.itdam.app.domain.rule.toDraft
 import com.itdam.app.feature.questionnaire.DeleteConfirmDialog
 import com.itdam.app.feature.questionnaire.LoadState
+import com.itdam.app.feature.settings.PhoneNotificationGuide
+import com.itdam.app.feature.settings.rememberIsNotificationAllowed
 import com.itdam.app.feature.visit.VisitDateSheet
+import com.itdam.app.platform.NotificationPermission
+import com.itdam.app.platform.rememberNotificationPermissionRequest
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -71,9 +79,13 @@ internal fun MedicationConfirmScreen(
     envelope: CapturedEnvelope? = null,
     onRetake: () -> Unit = {},
     viewModel: MedicationConfirmViewModel = koinViewModel { parametersOf(bundleName, editingBundleId, envelope) },
+    notificationPermission: NotificationPermission = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val toastHostState = remember { SnackbarHostState() }
+    var isAskingPermission by rememberSaveable { mutableStateOf(false) }
+    val requestPermission = rememberNotificationPermissionRequest(notificationPermission) { isAskingPermission = false }
+    val isAllowedOnPhone = rememberIsNotificationAllowed()
     val requestBack: () -> Unit = { if (!viewModel.requestLeave()) onBack() }
 
     LaunchedEffect(viewModel) {
@@ -98,7 +110,13 @@ internal fun MedicationConfirmScreen(
                 onRetryLoad = viewModel::load,
                 onBundleNameChange = viewModel::changeBundleName,
                 onOpenCalendar = viewModel::openCalendar,
-                onNotificationSelect = viewModel::selectNotification,
+                onNotificationSelect = { isEnabled ->
+                    viewModel.selectNotification(isEnabled)
+                    if (isEnabled && notificationPermission.needsAnswer) {
+                        isAskingPermission = true
+                        requestPermission()
+                    }
+                },
                 onEdit = viewModel::editMedication,
                 onAdd = viewModel::addMedication,
                 onRetake = { if (!viewModel.requestRetake()) onRetake() },
@@ -106,6 +124,8 @@ internal fun MedicationConfirmScreen(
                 onSave = viewModel::save,
             ),
         toastHostState = toastHostState,
+        // 권한 창이 떠 있는 동안은 아직 답하기 전이라 뒤에 안내를 두지 않음
+        showsPhoneGuide = !isAllowedOnPhone && !isAskingPermission,
         modifier = modifier,
     )
 
@@ -203,6 +223,7 @@ private fun MedicationConfirmScreen(
     actions: MedicationConfirmActions,
     toastHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    showsPhoneGuide: Boolean = false,
 ) {
     Scaffold(
         // 키보드가 떠도 머리글과 아래 버튼이 보이도록 키보드 위 자리만 씀
@@ -236,7 +257,7 @@ private fun MedicationConfirmScreen(
             }
 
             LoadState.Loaded -> {
-                ConfirmForm(uiState = uiState, actions = actions, modifier = contentModifier)
+                ConfirmForm(uiState = uiState, actions = actions, showsPhoneGuide = showsPhoneGuide, modifier = contentModifier)
             }
         }
     }
@@ -246,6 +267,7 @@ private fun MedicationConfirmScreen(
 private fun ConfirmForm(
     uiState: MedicationConfirmUiState,
     actions: MedicationConfirmActions,
+    showsPhoneGuide: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val form = uiState.form
@@ -279,6 +301,8 @@ private fun ConfirmForm(
         )
         if (uiState.asksNotification) {
             NotificationQuestion(selected = form.isNotificationEnabled, onSelect = actions.onNotificationSelect)
+            // 저장은 막지 않고 알림이 오지 않는다는 것만 알림
+            if (form.isNotificationEnabled == true && showsPhoneGuide) PhoneNotificationGuide()
         }
         MedicationSection(
             medications = form.medications,

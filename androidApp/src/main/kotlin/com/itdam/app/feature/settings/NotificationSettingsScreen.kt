@@ -1,8 +1,5 @@
 package com.itdam.app.feature.settings
 
-import android.content.Context
-import android.content.Intent
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,19 +17,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.core.app.NotificationManagerCompat
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
-import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamSettingCard
 import com.itdam.app.designsystem.component.ItdamSettingDivider
@@ -64,8 +55,6 @@ internal fun NotificationSettingsScreen(
     val uiState by viewModel.uiState.collectAsState()
     val toastHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    var isAllowedOnPhone by remember { mutableStateOf(context.areNotificationsAllowed()) }
     val requestBack: () -> Unit = { if (!viewModel.requestLeave()) onBack() }
 
     LaunchedEffect(viewModel) {
@@ -75,20 +64,15 @@ internal fun NotificationSettingsScreen(
             }
         }
     }
-    LifecycleResumeEffect(context) {
-        isAllowedOnPhone = context.areNotificationsAllowed()
-        onPauseOrDispose {}
-    }
     BackHandler(onBack = requestBack)
 
     NotificationSettingsScreen(
         uiState = uiState,
-        isAllowedOnPhone = isAllowedOnPhone,
+        isAllowedOnPhone = rememberIsNotificationAllowed(),
         actions =
             NotificationSettingsActions(
                 onBack = requestBack,
                 onRetry = viewModel::load,
-                onOpenPhoneSettings = context::openNotificationSettings,
                 onToggleMedication = viewModel::toggleMedication,
                 onToggleVisit = viewModel::toggleVisit,
             ),
@@ -101,7 +85,6 @@ internal fun NotificationSettingsScreen(
 private class NotificationSettingsActions(
     val onBack: () -> Unit,
     val onRetry: () -> Unit,
-    val onOpenPhoneSettings: () -> Unit,
     val onToggleMedication: () -> Unit,
     val onToggleVisit: () -> Unit,
 )
@@ -132,7 +115,7 @@ private fun NotificationSettingsScreen(
                     modifier = contentModifier.verticalScroll(rememberScrollState()).padding(ItdamTheme.spacing.xl),
                     verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xl),
                 ) {
-                    if (!isAllowedOnPhone) PhoneSettingsGuide(onOpen = actions.onOpenPhoneSettings)
+                    if (!isAllowedOnPhone) PhoneNotificationGuide()
                     if (uiState.loadState == LoadState.Loading || settings == null) {
                         NotificationSettingsSkeleton()
                         return@Column
@@ -154,20 +137,6 @@ private fun NotificationSettingsScreen(
                     }
                 }
             }
-        }
-    }
-}
-
-/** 휴대폰에서 알림이 꺼져 있을 때의 안내와 [설정 열기], High fi에 그림이 없어 토글과 같은 카드 모양으로 둠 */
-@Composable
-private fun PhoneSettingsGuide(onOpen: () -> Unit) {
-    ItdamSettingCard {
-        Column(
-            modifier = Modifier.padding(vertical = ItdamTheme.spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
-        ) {
-            Text(text = PHONE_SETTINGS_GUIDE, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textPrimary)
-            ItdamButton(text = OPEN_PHONE_SETTINGS, onClick = onOpen, modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -214,12 +183,6 @@ private fun NotificationToggleRow(
     }
 }
 
-private fun Context.areNotificationsAllowed(): Boolean = NotificationManagerCompat.from(this).areNotificationsEnabled()
-
-private fun Context.openNotificationSettings() {
-    startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
-}
-
 /** 예: "아침 08:00 · 점심 12:30 · 저녁 18:30 · 취침 전 22:00" */
 private fun Map<MedicationTimeSlot, LocalTime>.toText(): String =
     MedicationTimeSlot.entries.mapNotNull { slot -> this[slot]?.let { "${slot.text()} ${it.toText()}" } }.joinToString(TIME_SEPARATOR)
@@ -233,8 +196,6 @@ private const val MEDICATION_TITLE = "복약 알림"
 private const val MEDICATION_DESCRIPTION = "개인 맞춤형으로 정해진 시간에 복약 알림을 드려요"
 private const val VISIT_TITLE = "진료 관련 알림"
 private const val VISIT_DESCRIPTION = "진료 당일 알림 드려요"
-private const val PHONE_SETTINGS_GUIDE = "휴대폰 설정에서 알림을 켜야 받을 수 있어요"
-private const val OPEN_PHONE_SETTINGS = "설정 열기"
 private const val TIME_SEPARATOR = " · "
 private const val TWO_DIGITS = 2
 private const val ZERO_PAD = '0'
@@ -264,7 +225,7 @@ private fun NotificationSettingsPreviewContent(isAllowedOnPhone: Boolean) {
         NotificationSettingsScreen(
             uiState = PreviewUiState,
             isAllowedOnPhone = isAllowedOnPhone,
-            actions = NotificationSettingsActions({}, {}, {}, {}, {}),
+            actions = NotificationSettingsActions({}, {}, {}, {}),
             toastHostState = remember { SnackbarHostState() },
         )
     }
