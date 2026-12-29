@@ -118,7 +118,7 @@ class NotificationsViewModelTest {
             viewModel.load()
             lateAnswer.complete(oldResult)
 
-            assertEquals(emptyList(), viewModel.uiState.value.notifications)
+            assertEquals(emptyList(), viewModel.uiState.value.visibleNotifications)
         }
 
     @Test
