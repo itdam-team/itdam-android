@@ -50,7 +50,6 @@ import com.itdam.app.designsystem.component.ItdamPickerIcon
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.ItdamTopBar
-import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.pressColorClickable
 import com.itdam.app.designsystem.component.showSaveFailedToast
@@ -58,6 +57,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.MedicationChange
 import com.itdam.app.domain.model.NextVisitAnswer
 import com.itdam.app.domain.model.VisitDisease
+import com.itdam.app.feature.draft.DraftRestoredNotice
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -66,6 +66,7 @@ import org.koin.core.parameter.parametersOf
 
 /**
  * 03-09 진료 요약, 수치 · 들은 설명 · 약 변경 여부 · 다음 예약을 적고 [저장하기]로 저장한 뒤 03-10
+ * [뒤로]나 [×]로 나가도 적던 내용은 기기에 남아, 다시 열면 이어서 적음
  * 오늘 진료의 요약을 처음 저장할 때는 "진료를 종료하시겠어요?"를 물음 (High fi 종료 팝업)
  * [showsDelete]면 03-01의 지난 진료 카드로 들어온 것이라 [이 진료 기록 삭제]를 보여 줌
  */
@@ -85,13 +86,7 @@ internal fun VisitSummaryScreen(
     val uiState by viewModel.uiState.collectAsState()
     val toastHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val leave: (VisitSummaryLeaveTarget) -> Unit = { target ->
-        when (target) {
-            VisitSummaryLeaveTarget.BACK -> onBack()
-            VisitSummaryLeaveTarget.CLOSE -> onClose()
-        }
-    }
-    val requestLeave: (VisitSummaryLeaveTarget) -> Unit = { target -> if (!viewModel.requestLeave(target)) leave(target) }
+    val requestBack: () -> Unit = { if (!viewModel.requestLeave()) onBack() }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -107,15 +102,15 @@ internal fun VisitSummaryScreen(
             }
         }
     }
-    BackHandler { requestLeave(VisitSummaryLeaveTarget.BACK) }
+    BackHandler(onBack = requestBack)
 
     VisitSummaryScreen(
         uiState = uiState,
         showsDelete = showsDelete,
         actions =
             VisitSummaryActions(
-                onBack = { requestLeave(VisitSummaryLeaveTarget.BACK) },
-                onClose = { requestLeave(VisitSummaryLeaveTarget.CLOSE) },
+                onBack = requestBack,
+                onClose = { if (!viewModel.requestLeave()) onClose() },
                 onRetry = viewModel::load,
                 onChangeVitals = viewModel::changeVitals,
                 onChangeHeardExplanation = viewModel::changeHeardExplanation,
@@ -168,16 +163,6 @@ internal fun VisitSummaryScreen(
             onConfirm = {
                 viewModel.dismissMissingDialog()
                 onMissing()
-            },
-        )
-    }
-    // 임시 - 기기 임시저장 나오면 교체, 화면정의서 03-09는 팝업 없이 나가고 적던 내용을 기기에 남김
-    uiState.leaveTarget?.let { target ->
-        ItdamUnsavedChangesDialog(
-            onDismiss = viewModel::dismissLeaveDialog,
-            onLeave = {
-                viewModel.dismissLeaveDialog()
-                leave(target)
             },
         )
     }
@@ -263,6 +248,7 @@ private fun VisitSummaryForm(
                 modifier = Modifier.semantics { heading() },
             )
             Text(text = GUIDE, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textTertiary)
+            if (uiState.isDraftRestored) DraftRestoredNotice()
         }
         if (uiState.showsBloodPressure) BloodPressureFields(vitals = uiState.vitals, onChange = actions.onChangeVitals)
         if (uiState.showsBloodSugar) BloodSugarFields(vitals = uiState.vitals, onChange = actions.onChangeVitals)

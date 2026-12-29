@@ -132,7 +132,9 @@ internal val appModule: Module =
         viewModel { params ->
             CheatSheetViewModel(visitId = params[0], isWritingAhead = params[1], visitRepository = get(), inputDraftSaver = get())
         }
-        viewModel { params -> VisitSummaryViewModel(visitId = params.get(), visitRepository = get(), timeProvider = get()) }
+        viewModel { params ->
+            VisitSummaryViewModel(visitId = params.get(), visitRepository = get(), timeProvider = get(), inputDraftSaver = get())
+        }
         viewModel { params ->
             VisitScheduleInputViewModel(
                 editingVisitId = params.getOrNull(),

@@ -18,8 +18,8 @@ import kotlinx.datetime.LocalTime
  * @param disease 이 진료의 병, 수치 칸을 정함
  * @param saved 불러온 요약, 저장한 적이 없으면 03-05에서 적은 수치만 채워진 값
  * @param nextVisitDate [있어요]를 골랐을 때의 다음 예약 날짜, 다른 답으로 바꿔도 화면에 있는 동안은 남김
+ * @param isDraftRestored 저장하기 전에 적던 내용으로 칸을 채웠는지, 안내 한 줄을 보임
  * @param isMissingDialogOpen 이미 삭제된 진료라 안내 팝업을 띄웠는지
- * @param leaveTarget 저장하지 않은 입력이 있어 "저장하지 않고 나갈까요?" 팝업을 띄운 나가기 버튼
  */
 internal data class VisitSummaryUiState(
     val today: LocalDate,
@@ -37,7 +37,7 @@ internal data class VisitSummaryUiState(
     val isEndDialogOpen: Boolean = false,
     val isDeleteDialogOpen: Boolean = false,
     val isMissingDialogOpen: Boolean = false,
-    val leaveTarget: VisitSummaryLeaveTarget? = null,
+    val isDraftRestored: Boolean = false,
     val isLoading: Boolean = true,
     val isLoadFailed: Boolean = false,
     val isSaving: Boolean = false,
@@ -55,7 +55,7 @@ internal data class VisitSummaryUiState(
 
     /** 확인 팝업이 하나라도 열려 있는지, 버튼을 거의 동시에 눌러도 팝업이 뜬 채 저장되지 않게 하는 데 씀 */
     val isAnyDialogOpen: Boolean
-        get() = leaveTarget != null || isDeleteDialogOpen || isEndDialogOpen
+        get() = isDeleteDialogOpen || isEndDialogOpen
 
     val canSave: Boolean get() = vitalsProblem == null && !isSaving
 
@@ -84,15 +84,6 @@ internal data class VisitSummaryUiState(
 }
 
 private fun VisitSummary.withoutVitals(): VisitSummary = copy(bloodPressure = null, bloodSugar = null, savedAt = null)
-
-/** 03-09에서 화면을 나가는 버튼 */
-internal enum class VisitSummaryLeaveTarget {
-    /** [뒤로] · 시스템 뒤로 가기, 들어온 화면으로 이동 */
-    BACK,
-
-    /** [×], 진료 흐름을 닫고 홈 */
-    CLOSE,
-}
 
 /** 03-09 진료 요약에서 화면 밖으로 알리는 일 */
 internal sealed interface VisitSummaryEvent {

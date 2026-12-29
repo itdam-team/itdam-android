@@ -83,7 +83,13 @@ class PastVisitDateTest {
     fun nextVisitDate_isClearedAndCanBeChosenAgain() =
         runTest {
             val id = repository.createVisitSchedule(VisitSchedule(hospitalText = "예시내과", date = today)).getOrNull()!!
-            val viewModel = VisitSummaryViewModel(visitId = id, visitRepository = repository, timeProvider = timeProvider)
+            val viewModel =
+                VisitSummaryViewModel(
+                    visitId = id,
+                    visitRepository = repository,
+                    timeProvider = timeProvider,
+                    inputDraftSaver = testInputDraftSaver(),
+                )
             viewModel.toggleNextVisit(NextVisitAnswer.SCHEDULED)
             viewModel.selectNextVisitDate(today)
             passMidnight()

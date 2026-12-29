@@ -8,15 +8,18 @@ import com.itdam.app.core.result.isNotFound
 import com.itdam.app.core.result.isPastDate
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
+import com.itdam.app.domain.model.InputDraftKey
 import com.itdam.app.domain.model.MedicationChange
 import com.itdam.app.domain.model.NextVisitAnswer
 import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.model.VisitSummary
+import com.itdam.app.domain.model.VisitSummaryDraft
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitSummaryLimits
 import com.itdam.app.domain.rule.asksToEndVisit
 import com.itdam.app.domain.rule.isSelectableVisitDate
 import com.itdam.app.domain.rule.limitedInput
+import com.itdam.app.feature.draft.InputDraftSaver
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -33,11 +36,13 @@ import kotlinx.datetime.LocalTime
 /**
  * 03-09 진료 요약, 수치 · 들은 설명 · 약 변경 여부 · 다음 예약 입력과 [저장하기] · [이 진료 기록 삭제] 처리
  * 저장한 요약을 다시 열면 값이 채워진 같은 화면
+ * 저장하기 전에 적던 내용은 나가도 기기에 남겨 두고, 다시 열면 저장된 값보다 먼저 보여 줌
  */
 internal class VisitSummaryViewModel(
     private val visitId: String,
     private val visitRepository: VisitRepository,
     private val timeProvider: TimeProvider,
+    private val inputDraftSaver: InputDraftSaver,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(VisitSummaryUiState(today = timeProvider.today()))
     val uiState: StateFlow<VisitSummaryUiState> = mutableUiState.asStateFlow()
@@ -47,6 +52,7 @@ internal class VisitSummaryViewModel(
 
     private var schedule: VisitSchedule? = null
     private var vitalsRefresh: Job? = null
+    private val draftKey = InputDraftKey.Summary(visitId)
 
     init {
         load()
@@ -61,12 +67,15 @@ internal class VisitSummaryViewModel(
             val scheduleResult = scheduleRequest.await()
             val summaryResult = summaryRequest.await()
             if (scheduleResult.isNotFound || summaryResult.isNotFound) {
-                mutableUiState.update { it.copy(isMissingDialogOpen = true) }
+                showMissing()
             } else if (scheduleResult is ApiResult.Success && summaryResult is ApiResult.Success) {
                 schedule = scheduleResult.data
+                val draft = inputDraftSaver.getDraft(draftKey) as? VisitSummaryDraft
                 mutableUiState.update {
-                    it.copy(disease = scheduleResult.data.disease, isLoading = false).filledWith(summaryResult.data)
+                    it.copy(disease = scheduleResult.data.disease, isLoading = false).filledWith(summaryResult.data).restoredWith(draft)
                 }
+                // 저장된 값과 같으면 더 남길 것이 없음
+                if (draft != null && !mutableUiState.value.isDraftRestored) inputDraftSaver.delete(draftKey)
             } else {
                 mutableUiState.update { it.copy(isLoading = false, isLoadFailed = true) }
             }
@@ -162,20 +171,10 @@ internal class VisitSummaryViewModel(
     }
 
     /**
-     * [뒤로] · [×], 저장하지 않은 입력이 있으면 팝업을 띄우고 참을 돌려줌
-     * 저장 · 삭제 중에 나가면 처리가 취소될 수 있어, 팝업 없이 참을 돌려주고 화면에 머묾
+     * [뒤로] · [×], 적던 내용은 기기에 남으므로 묻지 않고 나감
+     * 저장 · 삭제 중에 나가면 처리가 취소될 수 있어, 참을 돌려주고 화면에 머묾
      */
-    fun requestLeave(target: VisitSummaryLeaveTarget): Boolean {
-        val state = mutableUiState.value
-        if (state.isSaving) return true
-        if (!state.hasUnsavedChanges) return false
-        mutableUiState.update { it.copy(leaveTarget = target) }
-        return true
-    }
-
-    fun dismissLeaveDialog() {
-        mutableUiState.update { it.copy(leaveTarget = null) }
-    }
+    fun requestLeave(): Boolean = mutableUiState.value.isSaving
 
     /** [이 진료 기록 삭제], 삭제 확인 팝업을 띄움 */
     fun requestDelete() {
@@ -202,6 +201,18 @@ internal class VisitSummaryViewModel(
     // 저장 중에 고친 값은 저장되지 않으므로, 저장이나 삭제가 끝날 때까지 입력을 받지 않음
     private fun updateInput(change: (VisitSummaryUiState) -> VisitSummaryUiState) {
         mutableUiState.update { state -> if (state.isSaving) state else change(state) }
+        if (!mutableUiState.value.isSaving) keepDraft()
+    }
+
+    /** 저장된 값과 다르면 적던 내용을 기기에 남기고, 같아졌으면 지움 */
+    private fun keepDraft() {
+        val state = mutableUiState.value
+        if (state.hasUnsavedChanges) inputDraftSaver.save(state.toDraft(visitId)) else inputDraftSaver.delete(draftKey)
+    }
+
+    private fun showMissing() {
+        inputDraftSaver.deleteVisit(visitId)
+        mutableUiState.update { it.copy(isMissingDialogOpen = true) }
     }
 
     private fun submit(
@@ -213,7 +224,7 @@ internal class VisitSummaryViewModel(
         viewModelScope.launch {
             val result = request()
             if (result.isNotFound) {
-                mutableUiState.update { it.copy(isMissingDialogOpen = true) }
+                showMissing()
                 return@launch
             }
             val event =
@@ -222,11 +233,23 @@ internal class VisitSummaryViewModel(
                     result.isPastDate -> VisitSummaryEvent.NextVisitDatePassed
                     else -> VisitSummaryEvent.SaveFailed
                 }
+            when (event) {
+                VisitSummaryEvent.Saved -> {
+                    inputDraftSaver.delete(draftKey)
+                }
+
+                VisitSummaryEvent.Deleted -> {
+                    inputDraftSaver.deleteVisit(visitId)
+                }
+
+                else -> {}
+            }
             // 성공하면 화면을 떠날 때까지 저장 중으로 두어 두 번 저장되지 않게 함
             if (event != success) mutableUiState.update { it.copy(isSaving = false) }
             if (event == VisitSummaryEvent.NextVisitDatePassed) {
                 // 자정을 넘겨 지난 날짜가 된 것이라, 달력의 오늘도 새로 맞춤
                 mutableUiState.update { it.copy(nextVisitDate = null, today = timeProvider.today()) }
+                keepDraft()
             }
             eventChannel.send(event)
             if (event != success) refreshSavedVitals()
@@ -253,4 +276,40 @@ private fun VisitSummaryUiState.filledWith(summary: VisitSummary): VisitSummaryU
         nextVisitDate = summary.nextVisitDate,
         nextVisitTime = summary.nextVisitTime,
         nextVisitPrepNote = summary.nextVisitPrepNote.orEmpty(),
+    )
+
+/** 적던 내용으로 칸을 채움, 없거나 저장된 값과 같으면 그대로, 그사이 고칠 수 없게 된 다음 예약과 지난 날짜는 채우지 않음 */
+private fun VisitSummaryUiState.restoredWith(draft: VisitSummaryDraft?): VisitSummaryUiState {
+    if (draft == null) return this
+    val withoutNextVisit =
+        copy(
+            vitals = vitals.restoredWith(draft.vitals, disease),
+            heardExplanation = draft.heardExplanation,
+            medicationChange = draft.medicationChange,
+            isDraftRestored = true,
+        )
+    val restored =
+        if (canEditNextVisit) {
+            withoutNextVisit.copy(
+                nextVisit = draft.nextVisit,
+                nextVisitDate = draft.nextVisitDate?.takeIf { isSelectableVisitDate(it, today) },
+                nextVisitTime = draft.nextVisitTime,
+                nextVisitPrepNote = draft.nextVisitPrepNote,
+            )
+        } else {
+            withoutNextVisit
+        }
+    return if (restored.hasUnsavedChanges) restored else this
+}
+
+private fun VisitSummaryUiState.toDraft(visitId: String): VisitSummaryDraft =
+    VisitSummaryDraft(
+        visitId = visitId,
+        vitals = vitals.toDraft(),
+        heardExplanation = heardExplanation,
+        medicationChange = medicationChange,
+        nextVisit = nextVisit,
+        nextVisitDate = nextVisitDate,
+        nextVisitTime = nextVisitTime,
+        nextVisitPrepNote = nextVisitPrepNote,
     )

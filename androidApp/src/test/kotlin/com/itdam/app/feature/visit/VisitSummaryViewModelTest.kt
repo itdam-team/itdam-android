@@ -14,6 +14,7 @@ import com.itdam.app.domain.model.VisitSummary
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitSummaryLimits
 import com.itdam.app.domain.rule.VitalsInputProblem
+import com.itdam.app.feature.testInputDraftSaver
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,7 +57,12 @@ class VisitSummaryViewModelTest {
     }
 
     private fun viewModel(visitId: String) =
-        VisitSummaryViewModel(visitId = visitId, visitRepository = repository, timeProvider = timeProvider)
+        VisitSummaryViewModel(
+            visitId = visitId,
+            visitRepository = repository,
+            timeProvider = timeProvider,
+            inputDraftSaver = testInputDraftSaver(),
+        )
 
     private suspend fun createTodayVisit(disease: VisitDisease? = VisitDisease.HYPERTENSION): String =
         repository.createVisitSchedule(VisitSchedule(hospitalText = "예시내과", date = today, disease = disease)).getOrNull()!!
@@ -238,21 +244,14 @@ class VisitSummaryViewModelTest {
         }
 
     @Test
-    fun leave_asksOnlyWhenSomethingChanged() =
+    fun leave_isNeverAsked() =
         runTest {
             val viewModel = viewModel(createTodayVisit())
-            assertFalse(viewModel.requestLeave(VisitSummaryLeaveTarget.BACK))
+            assertFalse(viewModel.requestLeave())
 
-            // 혈압을 하나만 적은 것도 고친 값
-            viewModel.changeVitals { it.withSystolic("128") }
-            assertTrue(viewModel.requestLeave(VisitSummaryLeaveTarget.CLOSE))
-            assertEquals(VisitSummaryLeaveTarget.CLOSE, viewModel.uiState.value.leaveTarget)
-            viewModel.dismissLeaveDialog()
-
-            viewModel.changeVitals { it.withSystolic("") }
-            assertFalse(viewModel.requestLeave(VisitSummaryLeaveTarget.BACK))
             viewModel.changeHeardExplanation("용량 그대로")
-            assertTrue(viewModel.requestLeave(VisitSummaryLeaveTarget.BACK))
+
+            assertFalse(viewModel.requestLeave())
         }
 
     @Test
@@ -338,7 +337,12 @@ class VisitSummaryViewModelTest {
                 }
 
             fun slowViewModel() =
-                VisitSummaryViewModel(visitId = SUMMARIZED_VISIT_ID, visitRepository = slowRepository, timeProvider = timeProvider)
+                VisitSummaryViewModel(
+                    visitId = SUMMARIZED_VISIT_ID,
+                    visitRepository = slowRepository,
+                    timeProvider = timeProvider,
+                    inputDraftSaver = testInputDraftSaver(),
+                )
             val saving = slowViewModel()
             saving.changeHeardExplanation("용량 그대로")
             saving.requestSave()
@@ -347,19 +351,14 @@ class VisitSummaryViewModelTest {
 
             listOf(saving, deleting).forEach { viewModel ->
                 assertTrue(viewModel.uiState.value.isSaving)
-                VisitSummaryLeaveTarget.entries.forEach { target ->
-                    // 참이면 화면에 머묾
-                    assertTrue(viewModel.requestLeave(target))
-                    assertNull(viewModel.uiState.value.leaveTarget)
-                }
+                // 참이면 화면에 머묾
+                assertTrue(viewModel.requestLeave())
             }
 
             response.complete(Unit)
 
-            assertTrue(saving.requestLeave(VisitSummaryLeaveTarget.BACK))
-            assertEquals(VisitSummaryLeaveTarget.BACK, saving.uiState.value.leaveTarget)
-            // 고친 것이 없으면 묻지 않고 나감
-            assertFalse(deleting.requestLeave(VisitSummaryLeaveTarget.BACK))
+            assertFalse(saving.requestLeave())
+            assertFalse(deleting.requestLeave())
         }
 
     @Test
@@ -383,25 +382,6 @@ class VisitSummaryViewModelTest {
             viewModel.requestDelete()
 
             assertEquals(saving, viewModel.uiState.value)
-        }
-
-    @Test
-    fun saveWithLeaveDialogOpen_isIgnoredUntilDismissed() =
-        runTest {
-            val viewModel = savingNeverEndsViewModel()
-            viewModel.changeHeardExplanation("용량 그대로")
-            viewModel.requestLeave(VisitSummaryLeaveTarget.BACK)
-            val asking = viewModel.uiState.value
-            assertEquals(VisitSummaryLeaveTarget.BACK, asking.leaveTarget)
-
-            viewModel.requestSave()
-            viewModel.confirmEnd()
-            assertEquals(asking, viewModel.uiState.value)
-
-            viewModel.dismissLeaveDialog()
-            viewModel.requestSave()
-
-            assertTrue(viewModel.uiState.value.isSaving)
         }
 
     @Test
@@ -430,7 +410,12 @@ class VisitSummaryViewModelTest {
                     summary: VisitSummary,
                 ): ApiResult<Unit> = awaitCancellation()
             }
-        return VisitSummaryViewModel(visitId = SUMMARIZED_VISIT_ID, visitRepository = slowRepository, timeProvider = timeProvider)
+        return VisitSummaryViewModel(
+            visitId = SUMMARIZED_VISIT_ID,
+            visitRepository = slowRepository,
+            timeProvider = timeProvider,
+            inputDraftSaver = testInputDraftSaver(),
+        )
     }
 
     private companion object {

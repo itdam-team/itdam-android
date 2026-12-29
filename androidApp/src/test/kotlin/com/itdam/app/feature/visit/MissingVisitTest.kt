@@ -59,7 +59,12 @@ class MissingVisitTest {
         CheatSheetViewModel(visitId = visitId, isWritingAhead = true, visitRepository = repository, inputDraftSaver = testInputDraftSaver())
 
     private fun summaryViewModel(visitId: String) =
-        VisitSummaryViewModel(visitId = visitId, visitRepository = repository, timeProvider = timeProvider)
+        VisitSummaryViewModel(
+            visitId = visitId,
+            visitRepository = repository,
+            timeProvider = timeProvider,
+            inputDraftSaver = testInputDraftSaver(),
+        )
 
     @Test
     fun openingDeletedVisit_showsDialogInsteadOfRetry() =
