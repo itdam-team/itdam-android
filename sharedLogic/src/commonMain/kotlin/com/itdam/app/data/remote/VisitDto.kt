@@ -16,6 +16,7 @@ import com.itdam.app.domain.model.VisitSummary
 import com.itdam.app.domain.rule.normalized
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -89,9 +90,8 @@ internal data class AppointmentResponse(
 
     fun toMemo(): VisitMemo =
         VisitMemo(
-            questions = memo.questions.toItems(),
-            // 임시 - 메모 항목마다 저장한 시각을 서버가 주면 교체, 지금은 글만 와 시각을 보이지 않음
-            notes = memo.memo.toItems().map { VisitMemoNote(text = it) },
+            questions = memo.questions,
+            notes = memo.notes.map { VisitMemoNote(text = it.text, writtenAt = it.writtenAt?.toLocalDateTime(AppTimeZone)) },
             bloodPressure = vitals.bloodPressure?.toBloodPressure(),
             bloodSugar = vitals.glucose?.toBloodSugar(),
         )
@@ -150,21 +150,30 @@ internal fun VisitSchedule.toRequest(): AppointmentRequest =
         )
     }
 
-/** 질문과 메모, 항목마다 줄을 나눠 글 하나로 담음 */
+/**
+ * 질문과 메모, 적은 순서대로 담은 항목 목록이고 저장하면 목록 전체가 바뀜
+ * 서버는 보내지 않은 칸을 그대로 두므로, 모두 지웠을 때도 빈 목록을 보내도록 기본값을 두지 않음
+ */
 @Serializable
 internal data class AppointmentMemoDto(
-    val questions: String?,
-    val memo: String?,
+    val questions: List<String>,
+    @SerialName("memo") val notes: List<MemoNoteDto>,
+)
+
+/** 메모 항목 하나, [writtenAt]은 처음 저장한 시각이고 새 항목은 보내지 않으면 서버가 채움 */
+@Serializable
+internal data class MemoNoteDto(
+    val text: String,
+    @SerialName("written_at") val writtenAt: Instant? = null,
 )
 
 internal fun VisitMemo.toMemoDto(): AppointmentMemoDto =
     normalized().let { memo ->
-        AppointmentMemoDto(questions = memo.questions.toLines(), memo = memo.notes.map { it.text }.toLines())
+        AppointmentMemoDto(
+            questions = memo.questions,
+            notes = memo.notes.map { MemoNoteDto(text = it.text, writtenAt = it.writtenAt?.toInstant(AppTimeZone)) },
+        )
     }
-
-private fun List<String>.toLines(): String? = joinToString(ITEM_SEPARATOR).ifEmpty { null }
-
-private fun String?.toItems(): List<String> = this?.lines()?.filter { it.isNotBlank() }.orEmpty()
 
 /** 진료의 수치, 고른 병에 맞는 것만 옴 */
 @Serializable
@@ -290,11 +299,9 @@ internal fun VisitSummary.toRequest(): VisitSummaryRequest =
             nextVisitKnown =
                 when (summary.nextVisit) {
                     NextVisitAnswer.SCHEDULED -> NextVisitKnownDto.KNOWN
-
                     NextVisitAnswer.UNDECIDED -> NextVisitKnownDto.UNKNOWN
-
-                    // 임시 - 서버에 [없어요]를 담을 값이 생기면 교체, 지금은 고르지 않은 것으로 저장
-                    NextVisitAnswer.NONE, null -> null
+                    NextVisitAnswer.NONE -> NextVisitKnownDto.NONE
+                    null -> null
                 },
             nextVisitDate = summary.nextVisitDate,
             nextVisitTime = summary.nextVisitTime,
@@ -328,13 +335,13 @@ private fun MedicationChange.toDto(): MedicationChangeDto =
 internal enum class NextVisitKnownDto {
     KNOWN,
     UNKNOWN,
+    NONE,
     ;
 
     fun toAnswer(): NextVisitAnswer =
         when (this) {
             KNOWN -> NextVisitAnswer.SCHEDULED
             UNKNOWN -> NextVisitAnswer.UNDECIDED
+            NONE -> NextVisitAnswer.NONE
         }
 }
-
-private const val ITEM_SEPARATOR = "\n"

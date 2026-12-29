@@ -134,16 +134,31 @@ class RemoteVisitRepositoryTest {
         }
 
     @Test
-    fun memoItems_areStoredAsLines() =
+    fun memoItems_keepFirstWrittenTime() =
         runTest {
-            answer("GET /appointments/31", visit(memo = """{"questions":"질문 하나\n질문 둘","memo":"메모 하나"}"""))
+            answer(
+                "GET /appointments/31",
+                visit(
+                    memo =
+                        """{"questions":["질문 하나","질문 둘"],
+                        "memo":[{"text":"메모 하나","written_at":"2026-11-20T16:32:00+09:00"}]}""",
+                ),
+            )
 
             val memo = repository.getVisitMemo("31").getOrNull()!!
-            // 서버에 항목마다의 시각이 없어 비워 둠
-            assertEquals(VisitMemo(listOf("질문 하나", "질문 둘"), listOf(VisitMemoNote("메모 하나"))), memo)
+            val note = VisitMemoNote("메모 하나", writtenAt = LocalDateTime(2026, 11, 20, 16, 32))
+            assertEquals(VisitMemo(listOf("질문 하나", "질문 둘"), listOf(note)), memo)
 
-            repository.saveVisitMemo("31", VisitMemo(questions = listOf("질문 둘", " "), notes = emptyList()))
-            assertRequests("PUT /appointments/31/memo" to """{"questions":"질문 둘","memo":null}""")
+            // 고친 메모는 처음 적은 시각 그대로, 새 메모는 서버가 시각을 채우도록 보내지 않음, 모두 지우면 빈 목록을 보냄
+            val edited = listOf(note.copy(text = "고친 메모"), VisitMemoNote("새 메모"))
+            repository.saveVisitMemo("31", VisitMemo(questions = listOf("질문 둘", " "), notes = edited))
+            repository.saveVisitMemo("31", VisitMemo())
+            assertRequests(
+                "PUT /appointments/31/memo" to
+                    """{"questions":["질문 둘"],
+                    "memo":[{"text":"고친 메모","written_at":"2026-11-20T07:32:00Z"},{"text":"새 메모"}]}""",
+                "PUT /appointments/31/memo" to """{"questions":[],"memo":[]}""",
+            )
         }
 
     @Test
@@ -291,6 +306,22 @@ class RemoteVisitRepositoryTest {
     }
 
     @Test
+    fun summaryWithoutNextVisit_isNotUnanswered() =
+        runTest {
+            // [있어요]로 만든 다음 진료는 [없어요]로 바꿔 저장해도 서버에 남아 함께 옴
+            answer("GET /appointments/31", visit(summary = SUMMARY.replace("KNOWN", "NONE")))
+            // 쓰지 않는 다음 진료는 읽지 않으므로, 읽을 수 없어도 요약을 엶
+            answer("GET /appointments/40", ERROR, HttpStatusCode.InternalServerError)
+            val answered = repository.getVisitSummary("31").getOrNull()!!
+            assertEquals(NextVisitAnswer.NONE, answered.nextVisit)
+            assertNull(answered.nextVisitDate)
+            assertNull(answered.nextVisitPrepNote)
+
+            answer("GET /appointments/31", visit(summary = SUMMARY.replace("\"KNOWN\"", "null")))
+            assertNull(repository.getVisitSummary("31").getOrNull()!!.nextVisit)
+        }
+
+    @Test
     fun summary_failsWhenNextVisitCannotBeRead() =
         runTest {
             answer("GET /appointments/31", visit(summary = SUMMARY))
@@ -322,6 +353,7 @@ class RemoteVisitRepositoryTest {
             )
             repository.saveVisitSummary("31", VisitSummary(nextVisit = NextVisitAnswer.UNDECIDED))
             repository.saveVisitSummary("31", VisitSummary(nextVisit = NextVisitAnswer.NONE))
+            repository.saveVisitSummary("31", VisitSummary())
 
             fun empty(known: String) =
                 """{"heard_explanation":null,"med_change":null,"next_appt_known":$known,"next_appt_date":null,"next_appt_time":null,
@@ -331,6 +363,7 @@ class RemoteVisitRepositoryTest {
                     """{"heard_explanation":"설명","med_change":"CHANGED","next_appt_known":"KNOWN","next_appt_date":"2027-02-22",
                     "next_appt_time":"10:30","todo_note":"공복"}""",
                 "PUT /appointments/31/summary" to empty("\"UNKNOWN\""),
+                "PUT /appointments/31/summary" to empty("\"NONE\""),
                 "PUT /appointments/31/summary" to empty("null"),
             )
         }
@@ -382,7 +415,7 @@ class RemoteVisitRepositoryTest {
         "started_at":"2026-11-22T13:40:00+09:00","memo":$memo,"vitals":$vitals,"summary":$summary}"""
 
     private companion object {
-        const val EMPTY_MEMO = """{"questions":null,"memo":null}"""
+        const val EMPTY_MEMO = """{"questions":[],"memo":[]}"""
         const val ERROR = """{"code":"INTERNAL_ERROR","message":"확인용 실패"}"""
         const val MISSING = """{"code":"NOT_FOUND","message":"없거나 본인 기록이 아닌 진료"}"""
         const val BLOOD_PRESSURE = """{"bp":{"systolic":128,"diastolic":78,"measured_at":"2026-11-22T13:50:00+09:00"},"glucose":null}"""

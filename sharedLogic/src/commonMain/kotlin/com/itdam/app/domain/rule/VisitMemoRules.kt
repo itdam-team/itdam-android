@@ -7,7 +7,7 @@ public object VisitMemoLimits {
     /** 질문 · 메모 각각의 최대 항목 수 */
     public const val MAX_ITEMS: Int = 10
 
-    /** 항목 하나의 최대 글자 수, 10개를 줄바꿈으로 이어도 서버가 받는 1000자 안 */
+    /** 항목 하나의 최대 글자 수, 서버는 200자까지 받음 */
     public const val ITEM_MAX_LENGTH: Int = 90
 
     /** 수축기 범위 */

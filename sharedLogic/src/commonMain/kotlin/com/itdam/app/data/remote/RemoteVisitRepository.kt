@@ -97,7 +97,8 @@ internal class RemoteVisitRepository(
         var saved = result.data.summary
         var nextPrepNote: String? = null
         // 요약에는 저장할 때의 준비사항만 있어, 일정 화면에서 고친 지금 값을 다음 진료에서 읽음
-        saved?.nextAppointment?.let { nextVisit ->
+        // 다른 답으로 바꿔도 앞서 만든 다음 진료가 함께 오므로 [있어요]일 때만 읽음
+        saved?.takeIf { it.nextVisitKnown == NextVisitKnownDto.KNOWN }?.nextAppointment?.let { nextVisit ->
             val next = fetch(nextVisit.id.toString())
             when {
                 next is ApiResult.Success -> nextPrepNote = next.data.prepNote
