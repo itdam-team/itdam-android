@@ -106,6 +106,7 @@ internal fun MedicationBundle.startText(): String {
 }
 
 // 임시 - 약봉투 글자 읽기 API가 연결되면 참으로 교체, 그 전에는 사진을 찍어도 가상의 약이 채워짐
+// 참으로 바꿀 때 AndroidManifest에 카메라 권한(CAMERA)과 필수가 아닌 카메라 기능 선언(android.hardware.camera)도 함께 추가
 private const val SHOWS_ENVELOPE_CAPTURE = false
 
 private const val CAPTURE = "약봉투 사진으로 등록하기"
