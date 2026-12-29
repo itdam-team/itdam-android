@@ -1,5 +1,6 @@
 package com.itdam.app.domain.rule
 
+import com.itdam.app.domain.model.DrugCandidate
 import com.itdam.app.domain.model.MedicationField
 import com.itdam.app.domain.model.MedicationInput
 import com.itdam.app.domain.model.MedicationStorage
@@ -30,6 +31,29 @@ class MedicationInputRulesTest {
         assertNull(filled.copy(days = 0).endDate(startDate))
         assertNull(filled.copy(isContinuous = true).endDate(startDate))
         assertNull(filled.toggleTimeSlot(MedicationTimeSlot.AS_NEEDED).endDate(startDate))
+    }
+
+    @Test
+    fun chosenDrug_isKeptUntilNameChanges() {
+        val candidate = DrugCandidate(code = "200000000", name = "가상약B정", imageUrl = "https://example.invalid/img/1")
+        val chosen = filled.withCandidate(candidate)
+        assertEquals(filled.copy(name = "가상약B정", drugCode = candidate.code, imageUrl = candidate.imageUrl), chosen)
+        assertEquals(candidate.code, chosen.toInput().drugCode)
+        // 저장된 약을 다시 열어도 고른 약을 유지
+        assertEquals(chosen, chosen.toInput().toDraft())
+        assertEquals(chosen, chosen.withName("가상약B정"))
+
+        val edited = chosen.withName("가상약C정")
+        assertEquals("가상약C정", edited.name)
+        assertNull(edited.drugCode)
+        assertNull(edited.imageUrl)
+    }
+
+    @Test
+    fun chosenDrugName_isCutAtMaxLength() {
+        val longName = "가".repeat(MedicationLimits.NAME_MAX_LENGTH + 1)
+        val chosen = filled.withCandidate(DrugCandidate(code = "1", name = longName, imageUrl = null))
+        assertEquals(MedicationLimits.NAME_MAX_LENGTH, chosen.name.length)
     }
 
     @Test

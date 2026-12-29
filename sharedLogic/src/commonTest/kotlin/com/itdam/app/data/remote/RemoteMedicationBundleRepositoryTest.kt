@@ -161,6 +161,20 @@ class RemoteMedicationBundleRepositoryTest {
         }
 
     @Test
+    fun chosenDrug_isSentByCodeWithoutImage() =
+        runTest {
+            respondWith(COLD_MEDICATION)
+
+            val chosen = simpleMedication(id = "70").copy(drugCode = "200000000", imageUrl = "https://example.invalid/img/1")
+            repository.updateMedication("70", chosen)
+
+            assertRequest(
+                """{"name":"가상약","dose_text":"1정","duration_days":null,"continuous":true,"slots":["MORNING"],
+                "meal_relation":null,"storage":null,"caution":null,"mfds_item_seq":"200000000"}""",
+            )
+        }
+
+    @Test
     fun medicationRemovedElsewhere_isSavedAgainAsNewOne() =
         runTest {
             respondWith(MISSING, HttpStatusCode.NotFound)
@@ -220,9 +234,10 @@ class RemoteMedicationBundleRepositoryTest {
             assertEquals(ApiResult.Success(coldBundle.copy(id = "8")), repository.createBundle(input))
             assertEquals(listOf("POST /med-bundles", "GET /med-bundles"), requests)
 
+            // 서버가 사진을 찾지 못해 사진 없이 저장됐어도 같은 약봉투
             respondWith("", HttpStatusCode.GatewayTimeout)
-            respondWith("[$COLD_BUNDLE]")
-            assertEquals(ApiResult.Success(coldBundle), repository.createBundle(input))
+            respondWith("[${COLD_BUNDLE.replace("\"https://example.invalid/img/1\"", "null")}]")
+            assertEquals("7", assertIs<ApiResult.Success<MedicationBundle>>(repository.createBundle(input)).data.id)
         }
 
     @Test
