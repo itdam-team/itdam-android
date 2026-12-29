@@ -1,6 +1,5 @@
 package com.itdam.app.navigation
 
-import androidx.activity.compose.BackHandler
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -21,8 +20,8 @@ import com.itdam.app.feature.visit.opensCheatSheetWritingAhead
 /** 03 진료 묶음의 화면 이동 */
 internal fun NavGraphBuilder.visitGraph(navController: NavController) {
     composable<VisitListRoute> {
-        // 화면정의서 03-01: [뒤로]는 홈
-        BackHandler { navController.navigateToHome() }
+        // 화면정의서 03-01: [뒤로]는 홈, 접힌 홈에서만 들어와 시스템 뒤로 가기도 홈이라 따로 받지 않음
+        // BackHandler로 받으면 밀어서 뒤로 갈 때 화면이 손가락을 따라 움직이지 않음
         VisitListScreen(
             onAddSchedule = { navController.navigateOrReturn(VisitScheduleInputRoute()) },
             onEditSchedule = { visitId -> navController.navigateOrReturn(VisitScheduleInputRoute(editingVisitId = visitId)) },
