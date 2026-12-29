@@ -21,6 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,6 +45,7 @@ import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.checkPressToggleable
 import com.itdam.app.designsystem.component.iconPressIndication
 import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.model.DrugCandidate
 import com.itdam.app.domain.model.MedicationField
 import com.itdam.app.domain.model.MedicationStorage
 import com.itdam.app.domain.model.MedicationTimeSlot
@@ -52,12 +56,14 @@ import com.itdam.app.domain.rule.isValidMedicationDays
 import com.itdam.app.domain.rule.limitedInput
 import com.itdam.app.feature.home.monthDayText
 import kotlinx.datetime.LocalDate
+import org.koin.androidx.compose.koinViewModel
 
 /**
  * 04-06 직접 입력 / 수정 시트, 약 하나의 이름 · 투약량 · 시간대 · 용법 · 투약일수 · 주의사항 입력
  * 칸의 순서는 화면정의서 04-06 "칸의 순서"
  * [isNew]면 버튼이 [약 등록하기], 아니면 [약 수정하기], [onDelete]가 있으면 그 왼쪽에 [이 약 삭제]
  * 바로 저장하는 04-02는 저장하는 동안 [isSaving]으로 버튼을 끄고, 실패하면 [toastHostState]로 시트 안에 토스트
+ * 약 이름을 적으면 칸 아래에 검색 후보를 보여 주고, 후보를 고르거나 다른 칸을 고치면 접음
  * 적거나 고친 것이 있으면([hasChanges]) 끌어서는 닫히지 않고, [닫기] · 바깥 · 뒤로 가기는 "저장하지 않고 나갈까요?"를 물은 뒤 닫음
  */
 @Composable
@@ -72,7 +78,11 @@ internal fun MedicationEditSheet(
     onDelete: (() -> Unit)? = null,
     isSaving: Boolean = false,
     toastHostState: SnackbarHostState? = null,
+    searchViewModel: DrugSearchViewModel = koinViewModel(),
 ) {
+    val candidates by searchViewModel.candidates.collectAsState()
+    // 화면에 남아 있는 ViewModel이라, 다음에 연 시트에 앞의 후보가 보이지 않게 함
+    DisposableEffect(searchViewModel) { onDispose { searchViewModel.close() } }
     var isCloseDialogOpen by rememberSaveable { mutableStateOf(false) }
     ItdamBottomSheet(
         onDismiss = onDismiss,
@@ -86,7 +96,20 @@ internal fun MedicationEditSheet(
             startDate = startDate,
             isNew = isNew,
             canConfirm = draft.isComplete && !isSaving,
-            onDraftChange = onDraftChange,
+            candidates = candidates,
+            onNameChange = { name ->
+                searchViewModel.search(name)
+                onDraftChange(draft.withName(name))
+            },
+            onSelectCandidate = { candidate ->
+                searchViewModel.close()
+                onDraftChange(draft.withCandidate(candidate))
+            },
+            onNameFocusLost = searchViewModel::close,
+            onDraftChange = {
+                searchViewModel.close()
+                onDraftChange(it)
+            },
             onConfirm = onConfirm,
             onDelete = onDelete,
         )
@@ -109,6 +132,10 @@ private fun ColumnScope.MedicationEditContent(
     startDate: LocalDate,
     isNew: Boolean,
     canConfirm: Boolean,
+    candidates: List<DrugCandidate>,
+    onNameChange: (String) -> Unit,
+    onSelectCandidate: (DrugCandidate) -> Unit,
+    onNameFocusLost: () -> Unit,
     onDraftChange: (MedicationDraft) -> Unit,
     onConfirm: () -> Unit,
     onDelete: (() -> Unit)?,
@@ -120,13 +147,16 @@ private fun ColumnScope.MedicationEditContent(
     ) {
         // 이름 칸은 High fi처럼 이름표가 없고, 사진에서 읽지 못했을 때만 확인이 필요하다고 표시
         if (draft.isUnread(MedicationField.NAME)) SectionLabel(text = NAME_LABEL, needsCheck = true)
-        ItdamTextField(
-            value = draft.name,
-            onValueChange = { onDraftChange(draft.copy(name = limitedInput(draft.name, it, MedicationLimits.NAME_MAX_LENGTH))) },
-            placeholder = NAME_LABEL,
-            spokenLabel = NAME_LABEL,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
+            ItdamTextField(
+                value = draft.name,
+                onValueChange = { onNameChange(limitedInput(draft.name, it, MedicationLimits.NAME_MAX_LENGTH)) },
+                placeholder = NAME_LABEL,
+                spokenLabel = NAME_LABEL,
+                modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) onNameFocusLost() },
+            )
+            if (candidates.isNotEmpty()) DrugCandidateList(candidates = candidates, onSelect = onSelectCandidate)
+        }
         Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
             SectionLabel(text = DOSE_LABEL, needsCheck = draft.isUnread(MedicationField.DOSE))
             ItdamTextField(
@@ -367,6 +397,7 @@ private val PreviewDraft =
 private fun MedicationEditPreviewContent(
     draft: MedicationDraft,
     onDelete: (() -> Unit)?,
+    candidates: List<DrugCandidate> = emptyList(),
 ) {
     ItdamTheme {
         Box(modifier = Modifier.background(ItdamTheme.colors.bgSurface)) {
@@ -376,6 +407,10 @@ private fun MedicationEditPreviewContent(
                     startDate = LocalDate(2026, 11, 20),
                     isNew = onDelete == null,
                     canConfirm = draft.isComplete,
+                    candidates = candidates,
+                    onNameChange = {},
+                    onSelectCandidate = {},
+                    onNameFocusLost = {},
                     onDraftChange = {},
                     onConfirm = {},
                     onDelete = onDelete,
@@ -389,6 +424,16 @@ private fun MedicationEditPreviewContent(
 @Composable
 private fun MedicationEditSheetNewPreview() {
     MedicationEditPreviewContent(draft = MedicationDraft(), onDelete = null)
+}
+
+@Preview
+@Composable
+private fun MedicationEditSheetCandidatesPreview() {
+    MedicationEditPreviewContent(
+        draft = MedicationDraft(name = "가상약"),
+        onDelete = null,
+        candidates = listOf("가상약A정", "가상약B정").map { DrugCandidate(code = it, name = it, imageUrl = null) },
+    )
 }
 
 @Preview
