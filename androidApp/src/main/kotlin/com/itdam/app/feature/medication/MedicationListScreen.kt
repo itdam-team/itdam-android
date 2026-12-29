@@ -393,7 +393,7 @@ private fun BundleRow(
                 Text(text = bundle.name, style = ItdamTheme.typography.semiBold16, color = colors.textPrimary)
                 bundle.summary.timings.forEach { SmallChip(text = it.text(), isAsNeeded = false) }
             }
-            Text(text = bundle.startText(), style = ItdamTheme.typography.medium12, color = colors.textSecondary)
+            Text(text = bundle.startText(), style = ItdamTheme.typography.medium12, color = colors.textTertiary)
         }
         Box(
             modifier = Modifier.size(MinTouchSize).iconPressClickable(onClick = onEdit),

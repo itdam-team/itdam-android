@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.ItdamDialogBox
 import com.itdam.app.designsystem.component.ItdamDialogButtons
+import com.itdam.app.designsystem.component.ItdamDialogQuestion
 import com.itdam.app.designsystem.component.ItdamDialogWindow
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitCard
@@ -62,7 +63,6 @@ private fun VisitConfirmContent(
     onConfirm: () -> Unit,
     onSelectOther: () -> Unit,
 ) {
-    val spacing = ItdamTheme.spacing
     ItdamDialogBox(
         buttons = {
             ItdamDialogButtons(
@@ -73,32 +73,11 @@ private fun VisitConfirmContent(
             )
         },
     ) {
-        Text(text = QUESTION_TEXT, style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textPrimary)
-        // High fi 질문과 진료 상자 사이 14를 디자인 시스템 lg로 맞춤
-        Spacer(modifier = Modifier.height(spacing.lg))
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(ItdamTheme.colors.bgCanvas, RoundedCornerShape(ItdamTheme.radius.md))
-                    // High fi 위아래 15를 디자인 시스템 lg로 맞춤
-                    .padding(spacing.lg),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
-        ) {
-            Text(
-                text = visit.hospitalName,
-                style = ItdamTheme.typography.semiBold20,
-                color = ItdamTheme.colors.textPrimary,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = visit.visitDateTimeText(separator = VISIT_TIME_SPACE),
-                style = ItdamTheme.typography.medium14,
-                color = ItdamTheme.colors.textTertiary,
-                textAlign = TextAlign.Center,
-            )
-        }
+        ItdamDialogQuestion(
+            question = QUESTION_TEXT,
+            subject = visit.hospitalName,
+            details = listOf(visit.visitDateTimeText(separator = VISIT_TIME_SPACE)),
+        )
     }
 }
 

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.itdam.app.R
 import com.itdam.app.designsystem.component.DragSheetState
+import com.itdam.app.designsystem.component.FabSize
 import com.itdam.app.designsystem.component.ItdamFabButton
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -109,20 +110,19 @@ internal fun HomeBottomBar(
                 isDimmed = isAddMenuOpen,
                 onOpen = onOpenHealthCard,
                 drag = healthCardDrag,
-                modifier = Modifier.padding(top = AddButtonSize / 2),
+                modifier = Modifier.padding(top = FabSize / 2),
             )
             when {
                 isAddMenuOpen -> {
                     ItdamFabButton(
                         description = CLOSE_DESCRIPTION,
                         onClick = onCloseAddMenu,
-                        size = AddButtonSize,
                         iconRotation = CLOSE_ICON_ROTATION,
                     )
                 }
 
                 isAddButtonVisible -> {
-                    ItdamFabButton(description = ADD_DESCRIPTION, onClick = onAddClick, size = AddButtonSize)
+                    ItdamFabButton(description = ADD_DESCRIPTION, onClick = onAddClick)
                 }
             }
         }
@@ -142,7 +142,6 @@ internal fun FadingAddButton(
         ItdamFabButton(
             description = null,
             onClick = null,
-            size = AddButtonSize,
             modifier =
                 Modifier
                     .centerOnSheetTop(sheetState)
@@ -270,9 +269,6 @@ private val PreviewBarDrag = HealthCardBarDrag(onBarMeasured = {}, onDrag = {}, 
 // 바의 보이는 높이와 좌우 여백, High fi 값 (좌우 28은 간격 토큰 20 + 8)
 private val BarVisibleHeight = 73.dp
 private val BarHorizontalPadding = 28.dp
-
-// [+]의 크기, 홈 High fi 값
-private val AddButtonSize = 51.dp
 
 // 시트가 올라오는 거리 가운데 [+]가 완전히 사라지는 지점, 접힘 0 · 펼침 1
 private const val ADD_BUTTON_FADE_END = 0.25f

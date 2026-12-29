@@ -68,7 +68,7 @@ internal fun HomeVisitSection(
             onLinkClick = onViewAll,
             modifier = Modifier.padding(horizontal = spacing.xl),
         )
-        Spacer(modifier = Modifier.height(spacing.lg))
+        Spacer(modifier = Modifier.height(TitleToCardSpacing))
         if (cards.isEmpty()) {
             NoVisitCard(onAddVisit = onAddVisit, modifier = Modifier.padding(horizontal = spacing.xl))
             return@Column

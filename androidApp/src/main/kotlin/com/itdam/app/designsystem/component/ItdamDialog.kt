@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
@@ -115,6 +117,35 @@ internal fun ItdamDialogBox(
             content = content,
         )
         buttons()
+    }
+}
+
+/** 왼쪽에 맞춘 [question]과 그 아래 회색 상자, 상자에는 물어보는 대상의 이름 [subject]와 설명 [details]를 줄마다 표시, [ItdamDialogBox] 안에 씀 */
+@Composable
+internal fun ItdamDialogQuestion(
+    question: String,
+    subject: String,
+    details: List<String>,
+) {
+    val colors = ItdamTheme.colors
+    val spacing = ItdamTheme.spacing
+    Text(text = question, style = ItdamTheme.typography.semiBold16, color = colors.textPrimary)
+    // High fi 질문과 상자 사이 14를 디자인 시스템 lg로 맞춤
+    Spacer(modifier = Modifier.height(spacing.lg))
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(colors.bgCanvas, RoundedCornerShape(ItdamTheme.radius.md))
+                // High fi 위아래 15를 디자인 시스템 lg로 맞춤
+                .padding(spacing.lg),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        Text(text = subject, style = ItdamTheme.typography.semiBold20, color = colors.textPrimary, textAlign = TextAlign.Center)
+        details.forEach { detail ->
+            Text(text = detail, style = ItdamTheme.typography.medium14, color = colors.textTertiary, textAlign = TextAlign.Center)
+        }
     }
 }
 

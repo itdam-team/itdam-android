@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.itdam.app.R
@@ -31,7 +30,7 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
  * 파랑 그라데이션 동그라미 [+] 버튼, 02-01 홈의 추가 메뉴와 03-01 진료 전체보기의 일정 추가에서 씀
- * 크기는 화면마다 High fi 값이 달라 [size]로 받고, 더하기를 45도 돌린 [×]는 [iconRotation]으로 그림
+ * 더하기를 45도 돌린 [×]는 [iconRotation]으로 그림
  * [onClick]이 없으면 모양만 그리고 누를 수 없음
  * 그라데이션 · 그림자는 디자인 시스템에 없는 High fi 값 그대로
  */
@@ -39,14 +38,13 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 internal fun ItdamFabButton(
     description: String?,
     onClick: (() -> Unit)?,
-    size: Dp,
     modifier: Modifier = Modifier,
     iconRotation: Float = 0f,
 ) {
     Box(
         modifier =
             modifier
-                .size(size)
+                .size(FabSize)
                 .dropShadow(
                     CircleShape,
                     Shadow(radius = ShadowBlur, color = ShadowColor, offset = DpOffset(x = 0.dp, y = ShadowY)),
@@ -73,7 +71,6 @@ internal fun ItdamScreenFab(
     ItdamFabButton(
         description = description,
         onClick = onClick,
-        size = FabSize,
         modifier = Modifier.padding(end = ScreenFabEndPadding, bottom = ScreenFabBottomPadding),
     )
 }
@@ -109,8 +106,6 @@ private val ShadowBlur = 13.dp
 private val ShadowY = 5.dp
 
 private const val PREVIEW_DESCRIPTION = "추가"
-private val PreviewSmallSize = 51.dp
-private val PreviewLargeSize = 64.dp
 private const val PREVIEW_CLOSE_ROTATION = 45f
 
 @ComponentPreviews
@@ -118,12 +113,10 @@ private const val PREVIEW_CLOSE_ROTATION = 45f
 private fun ItdamFabButtonPreview() {
     ComponentPreviewSurface {
         Row {
-            ItdamFabButton(description = PREVIEW_DESCRIPTION, onClick = {}, size = PreviewSmallSize)
-            ItdamFabButton(description = PREVIEW_DESCRIPTION, onClick = {}, size = PreviewLargeSize)
+            ItdamFabButton(description = PREVIEW_DESCRIPTION, onClick = {})
             ItdamFabButton(
                 description = PREVIEW_DESCRIPTION,
                 onClick = {},
-                size = PreviewSmallSize,
                 iconRotation = PREVIEW_CLOSE_ROTATION,
             )
         }

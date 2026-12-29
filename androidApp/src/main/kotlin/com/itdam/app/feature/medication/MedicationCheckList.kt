@@ -2,7 +2,6 @@ package com.itdam.app.feature.medication
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -21,13 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -36,7 +33,6 @@ import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.checkPressToggleable
-import com.itdam.app.designsystem.component.collectPressColorAsState
 import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.component.iconPressIndication
 import com.itdam.app.designsystem.theme.ItdamPalette
@@ -119,8 +115,6 @@ private fun TimeSlotGroup(
                     .padding(top = ItdamTheme.spacing.sm, bottom = ItdamTheme.spacing.xl)
             }
         }
-    // 테두리 상자에서는 제목 줄의 누르는 영역 48이 High fi 글자 줄 26보다 커서, 그만큼 위아래 여백을 줄임
-    val titleSpacing = if (layout == MedicationCheckLayout.OutlinedCards) ItdamTheme.spacing.xxs else ItdamTheme.spacing.md
     val interactionSource = remember { MutableInteractionSource() }
     Column(modifier = container) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -148,7 +142,8 @@ private fun TimeSlotGroup(
                 CheckCircle(checked = slot.isChecked, size = BundleCircleSize, pressInteractionSource = interactionSource)
             }
         }
-        Spacer(modifier = Modifier.height(titleSpacing))
+        // 제목 줄의 누르는 영역 48이 High fi 글자 줄 24보다 커서, 그만큼 High fi 간격 12를 줄임
+        Spacer(modifier = Modifier.height(ItdamTheme.spacing.xxs))
         BundleList(slot = slot, expandedBundleKeys = expandedBundleKeys, canEdit = canEdit, actions = actions, layout = layout)
     }
 }
@@ -233,12 +228,12 @@ private fun BundleItem(
             }
             ExpandButton(
                 isExpanded = isExpanded,
-                isOutlined = layout == MedicationCheckLayout.OutlinedCards,
                 onClick = { actions.onToggleExpanded(timeSlot, bundle) },
             )
         }
         if (isExpanded) {
-            Column(modifier = Modifier.padding(horizontal = spacing.xs, vertical = spacing.xs)) {
+            // 약을 묶음보다 들여 씀, High fi 21을 xl로 맞춤
+            Column(modifier = Modifier.padding(start = spacing.xl, top = spacing.xs, end = spacing.xs, bottom = spacing.xs)) {
                 bundle.medications.forEach { medication ->
                     MedicationRow(
                         medication = medication,
@@ -284,51 +279,29 @@ private fun MedicationRow(
     }
 }
 
-/** 『전체보기 ∨』 · 『접기 ∧』, 홈은 작은 회색 상자 · 04-01은 바탕 없이 조금 큰 글자 */
+/** 『전체보기 ∨』 · 『접기 ∧』 */
 @Composable
 private fun ExpandButton(
     isExpanded: Boolean,
-    isOutlined: Boolean,
     onClick: () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectPressColorAsState()
-    val touchModifier = Modifier.heightIn(min = MinTouchSize)
-    Box(
-        modifier =
-            if (isOutlined) {
-                touchModifier.contentPressClickable(onClick = onClick)
-            } else {
-                // 바탕이 있는 홈의 버튼은 물결 효과 대신 바탕색으로 눌림 표시
-                touchModifier.clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
-            },
-        contentAlignment = Alignment.Center,
+    Row(
+        modifier = Modifier.heightIn(min = MinTouchSize).contentPressClickable(onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .background(
-                        when {
-                            isOutlined -> ItdamTheme.colors.bgSurface
-                            isPressed -> ItdamTheme.colors.bgSurfaceSubtle
-                            else -> ItdamTheme.colors.bgCanvas
-                        },
-                        RoundedCornerShape(ItdamTheme.radius.xs),
-                    ).padding(horizontal = ItdamTheme.spacing.sm, vertical = ItdamTheme.spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = if (isExpanded) COLLAPSE_TEXT else EXPAND_TEXT,
-                style = if (isOutlined) ItdamTheme.typography.medium12 else ItdamTheme.typography.medium10,
-                color = ItdamTheme.colors.textSecondary,
-            )
-            Icon(
-                painter = painterResource(R.drawable.ic_expand_small),
-                contentDescription = null,
-                tint = ItdamTheme.colors.iconSecondary,
-                modifier = Modifier.size(ExpandIconSize).rotate(if (isExpanded) HALF_TURN else 0f),
-            )
-        }
+        // High fi 11을 디자인 시스템 12로 맞춤
+        Text(
+            text = if (isExpanded) COLLAPSE_TEXT else EXPAND_TEXT,
+            style = ItdamTheme.typography.medium12,
+            color = ItdamTheme.colors.textSecondary,
+        )
+        Icon(
+            painter = painterResource(R.drawable.ic_expand_small),
+            contentDescription = null,
+            tint = ItdamTheme.colors.iconSecondary,
+            modifier = Modifier.size(ExpandIconSize).rotate(if (isExpanded) HALF_TURN else 0f),
+        )
     }
 }
 
