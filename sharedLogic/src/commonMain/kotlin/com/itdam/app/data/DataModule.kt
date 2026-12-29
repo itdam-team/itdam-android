@@ -1,5 +1,7 @@
 package com.itdam.app.data
 
+import com.itdam.app.core.auth.AccountIdProvider
+import com.itdam.app.core.auth.TokenAccountIdProvider
 import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.di.UnauthenticatedClient
 import com.itdam.app.data.fake.FakeAccount
@@ -19,6 +21,7 @@ import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.data.fake.ResettableFakeData
+import com.itdam.app.data.local.SecureInputDraftRepository
 import com.itdam.app.data.remote.RemoteAuthRepository
 import com.itdam.app.data.remote.RemoteDrugSearchRepository
 import com.itdam.app.data.remote.RemoteHealthCardRepository
@@ -36,6 +39,7 @@ import com.itdam.app.domain.repository.DrugSearchRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
 import com.itdam.app.domain.repository.HealthCardRepository
 import com.itdam.app.domain.repository.HealthCardSharingRepository
+import com.itdam.app.domain.repository.InputDraftRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.NotificationRepository
@@ -139,8 +143,17 @@ public fun dataModule(config: AppConfig): Module =
             remote = { RemotePushTokenRepository(client = get(), tokenStore = get(), deviceIdStore = get()) },
         )
 
+        // 가짜 계정은 하나라 번호를 고정
+        single<AccountIdProvider> {
+            if (config.useMock) AccountIdProvider { FAKE_ACCOUNT_ID } else TokenAccountIdProvider(tokenStore = get(), json = get())
+        }
+        // 기기에만 두는 내용이라 설정과 상관없이 같은 저장소 사용
+        single<InputDraftRepository> { SecureInputDraftRepository(storage = get(), accountIdProvider = get(), json = get()) }
+
         single { QuestionnaireStatusLoader(questionnaireRepository = get(), medicationBundleRepository = get()) }
     }
+
+private const val FAKE_ACCOUNT_ID = "fake"
 
 /** 탈퇴할 때 mock 데이터를 모두 처음 상태로 되돌림, 가상 체크는 가상 묶음으로 만들므로 묶음 뒤에 둠 */
 private fun Scope.resetFakeData() {

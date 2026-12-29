@@ -12,6 +12,7 @@ import com.itdam.app.domain.repository.DrugSearchRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
 import com.itdam.app.domain.repository.HealthCardRepository
 import com.itdam.app.domain.repository.HealthCardSharingRepository
+import com.itdam.app.domain.repository.InputDraftRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.NotificationRepository
@@ -78,6 +79,9 @@ public class SharedContainer(
 
     /** 푸시 토큰 등록 */
     public val pushTokenRepository: PushTokenRepository get() = koin.get()
+
+    /** 저장하기 전에 적던 내용의 기기 보관 */
+    public val inputDraftRepository: InputDraftRepository get() = koin.get()
 
     /** 현재 시각, 오늘 날짜가 필요한 화면은 기기 시계 대신 사용 */
     public val timeProvider: TimeProvider get() = koin.get()
