@@ -17,6 +17,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -103,6 +104,50 @@ class DrugSearchViewModelTest {
             assertEquals(listOf("가상약A", "가상약B"), repository.queries)
         }
 
+    @Test
+    fun changedCandidates_settleBeforeAcceptingTaps() =
+        runTest(dispatcher) {
+            assertFalse(viewModel.isSettling.value)
+
+            // 후보가 뜬 직후
+            viewModel.search("가상약A")
+            passTypingPause()
+            assertTrue(viewModel.isSettling.value)
+            advanceTimeBy(SETTLE_MILLIS)
+            assertTrue(viewModel.isSettling.value)
+            runCurrent()
+            assertFalse(viewModel.isSettling.value)
+
+            // 접힌 직후, 접힌 것을 또 접으면 시간을 다시 세지 않음
+            viewModel.close()
+            advanceTimeBy(SETTLE_MILLIS - 1)
+            assertTrue(viewModel.isSettling.value)
+            viewModel.close()
+            advanceTimeBy(2)
+            assertFalse(viewModel.isSettling.value)
+        }
+
+    @Test
+    fun sameOrNoCandidates_doNotBlockTaps() =
+        runTest(dispatcher) {
+            val same = listOf(DrugCandidate(code = "1", name = "가상약A정", imageUrl = null))
+            repository.result = { ApiResult.Success(same) }
+            viewModel.search("가상약")
+            passTypingPause()
+            advanceTimeBy(SETTLE_MILLIS + 1)
+
+            viewModel.search("가상약A")
+            passTypingPause()
+            assertFalse(viewModel.isSettling.value)
+
+            viewModel.close()
+            advanceTimeBy(SETTLE_MILLIS + 1)
+            repository.result = { ApiResult.Success(emptyList()) }
+            viewModel.search("없는 이름")
+            passTypingPause()
+            assertFalse(viewModel.isSettling.value)
+        }
+
     private class RecordingRepository : DrugSearchRepository {
         val queries = mutableListOf<String>()
         var beforeResult: suspend (String) -> Unit = {}
@@ -120,5 +165,8 @@ class DrugSearchViewModelTest {
     private companion object {
         /** 검색하기 전에 입력이 멈추기를 기다리는 시간 */
         const val TYPING_PAUSE_MILLIS = 300L
+
+        /** 후보가 바뀐 뒤 누르기를 받지 않는 시간 */
+        const val SETTLE_MILLIS = 500L
     }
 }
