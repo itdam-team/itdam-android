@@ -11,6 +11,7 @@ import com.itdam.app.core.network.createHttpClient
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.data.local.testInputDraftRepository
 import com.itdam.app.domain.model.LoginProvider
+import com.itdam.app.domain.model.MedicationBundleDraft
 import com.itdam.app.domain.model.SignupStage
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -24,6 +25,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodedPath
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.io.IOException
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -40,6 +42,13 @@ class RemoteAuthRepositoryTest {
     private val tokenStore = SecureTokenStore(storage, AppJson)
     private val deviceIdStore = DeviceIdStore(storage)
     private val drafts = testInputDraftRepository()
+    private val draft =
+        MedicationBundleDraft(
+            bundleName = "가상 묶음",
+            startDate = LocalDate(2026, 11, 20),
+            isNotificationEnabled = null,
+            medications = emptyList(),
+        )
     private val tokens = AuthTokens(accessToken = "access-1", refreshToken = "refresh-1")
 
     // 요청마다의 응답, 테스트마다 바꿈
@@ -175,6 +184,7 @@ class RemoteAuthRepositoryTest {
     fun logout_sendsDeviceAndRefreshTokenThenRemovesTokens() =
         runTest {
             tokenStore.save(tokens)
+            drafts.saveDraft(draft)
             val deviceId = deviceIdStore.getOrCreate()
             answer = { respond("", HttpStatusCode.NoContent) }
 
@@ -183,6 +193,7 @@ class RemoteAuthRepositoryTest {
             assertEquals("/auth/logout", lastRequest.url.encodedPath)
             assertEquals("""{"device_id":"$deviceId","refresh_token":"refresh-1"}""", lastRequest.bodyText())
             assertNull(tokenStore.load())
+            assertNull(drafts.getDraft(draft.key))
             // 다시 로그인해도 같은 기기로 봄
             assertEquals(deviceId, deviceIdStore.getOrCreate())
         }
@@ -191,6 +202,7 @@ class RemoteAuthRepositoryTest {
     fun failedLogoutOrWithdrawal_keepsLogin() =
         runTest {
             tokenStore.save(tokens)
+            drafts.saveDraft(draft)
             answer = { throw IOException("연결 실패") }
             assertIs<ApiResult.NetworkError>(repository.logout())
 
@@ -198,12 +210,14 @@ class RemoteAuthRepositoryTest {
             assertIs<ApiResult.ServerError>(repository.withdraw())
 
             assertEquals(tokens, tokenStore.load())
+            assertEquals(draft, drafts.getDraft(draft.key))
         }
 
     @Test
     fun withdraw_deletesAccountThenRemovesTokens() =
         runTest {
             tokenStore.save(tokens)
+            drafts.saveDraft(draft)
             answer = { respond("", HttpStatusCode.NoContent) }
 
             assertEquals(ApiResult.Success(Unit), repository.withdraw())
@@ -211,6 +225,7 @@ class RemoteAuthRepositoryTest {
             assertEquals(HttpMethod.Delete, lastRequest.method)
             assertEquals("/me", lastRequest.url.encodedPath)
             assertNull(tokenStore.load())
+            assertNull(drafts.getDraft(draft.key))
         }
 
     private suspend fun HttpRequestData.bodyText(): String = body.toByteArray().decodeToString()
