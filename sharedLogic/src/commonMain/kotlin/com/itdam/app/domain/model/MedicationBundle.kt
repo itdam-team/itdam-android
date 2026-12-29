@@ -24,6 +24,8 @@ public data class MedicationBundle(
  * @param days 투약일수, 계속 먹는 약과 필요할 때 먹는 약은 null
  * @param storage 주의사항 칩, 고르지 않았으면 null
  * @param caution 주의사항 글자, 적은 문장 그대로
+ * @param drugCode 이름 검색에서 고른 약의 번호, 직접 적은 이름이면 null
+ * @param imageUrl 고른 약의 사진 주소, 없으면 null이고 기본 알약 아이콘 표시
  */
 public data class Medication(
     public val id: String,
@@ -34,6 +36,8 @@ public data class Medication(
     public val days: Int? = null,
     public val storage: MedicationStorage? = null,
     public val caution: String? = null,
+    public val drugCode: String? = null,
+    public val imageUrl: String? = null,
 ) {
     /** 필요할 때 먹는 약인지 */
     public val isAsNeeded: Boolean

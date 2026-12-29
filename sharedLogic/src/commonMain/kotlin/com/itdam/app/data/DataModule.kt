@@ -4,6 +4,7 @@ import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.di.UnauthenticatedClient
 import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.data.fake.FakeAuthRepository
+import com.itdam.app.data.fake.FakeDrugSearchRepository
 import com.itdam.app.data.fake.FakeEnvelopeReadRepository
 import com.itdam.app.data.fake.FakeHealthCardRepository
 import com.itdam.app.data.fake.FakeHealthCardSharingRepository
@@ -18,6 +19,7 @@ import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.data.fake.ResettableFakeData
 import com.itdam.app.data.remote.RemoteAuthRepository
+import com.itdam.app.data.remote.RemoteDrugSearchRepository
 import com.itdam.app.data.remote.RemoteHealthCardRepository
 import com.itdam.app.data.remote.RemoteHealthCardSharingRepository
 import com.itdam.app.data.remote.RemoteMedicationBundleRepository
@@ -27,6 +29,7 @@ import com.itdam.app.data.remote.RemoteShareLinkRepository
 import com.itdam.app.data.remote.RemoteSignupRepository
 import com.itdam.app.data.remote.RemoteVisitRepository
 import com.itdam.app.domain.repository.AuthRepository
+import com.itdam.app.domain.repository.DrugSearchRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
 import com.itdam.app.domain.repository.HealthCardRepository
 import com.itdam.app.domain.repository.HealthCardSharingRepository
@@ -93,6 +96,11 @@ public fun dataModule(config: AppConfig): Module =
             config,
             mock = { FakeMedicationCheckRepository(store = get()) },
             remote = { RemoteMedicationCheckRepository(client = get()) },
+        )
+        repository<DrugSearchRepository>(
+            config,
+            mock = { FakeDrugSearchRepository() },
+            remote = { RemoteDrugSearchRepository(client = get()) },
         )
         repository<EnvelopeReadRepository>(config, mock = { FakeEnvelopeReadRepository() })
         repository<HealthCardRepository>(

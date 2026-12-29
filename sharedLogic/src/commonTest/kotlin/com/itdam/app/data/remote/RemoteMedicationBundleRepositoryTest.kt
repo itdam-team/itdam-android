@@ -120,9 +120,9 @@ class RemoteMedicationBundleRepositoryTest {
             assertRequest(
                 """{"name":"감기약","start_date":"2026-11-20","notify":true,"source":"MANUAL","medications":[
                 {"name":"가상약X정","dose_text":"1정","duration_days":7,"continuous":false,"slots":["MORNING","DINNER"],
-                "meal_relation":"BEFORE","storage":null,"caution":null},
+                "meal_relation":"BEFORE","storage":null,"caution":null,"mfds_item_seq":null},
                 {"name":"예시진통정","dose_text":"1정","duration_days":null,"continuous":true,"slots":["PRN"],
-                "meal_relation":null,"storage":"ROOM_TEMP","caution":"졸음이 올 수 있음"}]}""",
+                "meal_relation":null,"storage":"ROOM_TEMP","caution":"졸음이 올 수 있음","mfds_item_seq":null}]}""",
             )
         }
 
@@ -137,9 +137,9 @@ class RemoteMedicationBundleRepositoryTest {
             assertRequest(
                 """{"name":"감기약","start_date":"2026-11-20","notify":true,"medications":[
                 {"id":70,"name":"가상약","dose_text":"1정","duration_days":null,"continuous":true,"slots":["MORNING"],
-                "meal_relation":null,"storage":null,"caution":null},
+                "meal_relation":null,"storage":null,"caution":null,"mfds_item_seq":null},
                 {"name":"가상약","dose_text":"1정","duration_days":null,"continuous":true,"slots":["MORNING"],
-                "meal_relation":null,"storage":null,"caution":null}]}""",
+                "meal_relation":null,"storage":null,"caution":null,"mfds_item_seq":null}]}""",
             )
         }
 
@@ -156,7 +156,21 @@ class RemoteMedicationBundleRepositoryTest {
             assertEquals(listOf("PUT /medications/70"), requests)
             assertRequest(
                 """{"name":"가상약","dose_text":"1정","duration_days":null,"continuous":true,"slots":["MORNING"],
-                "meal_relation":null,"storage":null,"caution":null}""",
+                "meal_relation":null,"storage":null,"caution":null,"mfds_item_seq":null}""",
+            )
+        }
+
+    @Test
+    fun chosenDrug_isSentByCodeWithoutImage() =
+        runTest {
+            respondWith(COLD_MEDICATION)
+
+            val chosen = simpleMedication(id = "70").copy(drugCode = "200000000", imageUrl = "https://example.invalid/img/1")
+            repository.updateMedication("70", chosen)
+
+            assertRequest(
+                """{"name":"가상약","dose_text":"1정","duration_days":null,"continuous":true,"slots":["MORNING"],
+                "meal_relation":null,"storage":null,"caution":null,"mfds_item_seq":"200000000"}""",
             )
         }
 
@@ -220,9 +234,10 @@ class RemoteMedicationBundleRepositoryTest {
             assertEquals(ApiResult.Success(coldBundle.copy(id = "8")), repository.createBundle(input))
             assertEquals(listOf("POST /med-bundles", "GET /med-bundles"), requests)
 
+            // 서버가 사진을 찾지 못해 사진 없이 저장됐어도 같은 약봉투
             respondWith("", HttpStatusCode.GatewayTimeout)
-            respondWith("[$COLD_BUNDLE]")
-            assertEquals(ApiResult.Success(coldBundle), repository.createBundle(input))
+            respondWith("[${COLD_BUNDLE.replace("\"https://example.invalid/img/1\"", "null")}]")
+            assertEquals("7", assertIs<ApiResult.Success<MedicationBundle>>(repository.createBundle(input)).data.id)
         }
 
     @Test
@@ -291,6 +306,8 @@ class RemoteMedicationBundleRepositoryTest {
             days = days,
             storage = storage,
             caution = caution,
+            drugCode = drugCode,
+            imageUrl = imageUrl,
             id = id,
         )
 
@@ -310,7 +327,7 @@ class RemoteMedicationBundleRepositoryTest {
         const val COLD_MEDICATION =
             """{"id":70,"name":"가상약X정","dose_text":"1정","daily_times":3,"duration_days":7,"continuous":false,
             "end_date":"2026-11-26","ended":false,"slots":["MORNING","LUNCH","DINNER"],"meal_relation":"BEFORE","storage":null,
-            "caution":null,"is_prn":false,"image_url":"https://example.invalid/img/1"}"""
+            "caution":null,"is_prn":false,"mfds_item_seq":"200000000","image_url":"https://example.invalid/img/1"}"""
         const val COLD_BUNDLE =
             """{"id":7,"name":"감기약","start_date":"2026-11-20","notify":true,"source":"PHOTO","medication_count":2,"medications":[
             $COLD_MEDICATION,
@@ -332,6 +349,8 @@ class RemoteMedicationBundleRepositoryTest {
                             timeSlots = setOf(MedicationTimeSlot.MORNING, MedicationTimeSlot.LUNCH, MedicationTimeSlot.DINNER),
                             timing = MedicationTiming.BEFORE_MEAL,
                             days = 7,
+                            drugCode = "200000000",
+                            imageUrl = "https://example.invalid/img/1",
                         ),
                         Medication(
                             id = "72",

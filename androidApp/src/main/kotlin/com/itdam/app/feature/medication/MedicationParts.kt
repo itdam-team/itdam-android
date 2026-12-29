@@ -48,7 +48,7 @@ import com.itdam.app.feature.home.monthDayText
 import kotlinx.datetime.LocalDate
 
 /**
- * 약 한 줄, 왼쪽 알약 아이콘 · 이름 · 먹는 양 칩과 아래에 용법 · 시간대 · 보관 · 끝나는 날 칩, 오른쪽 연필
+ * 약 한 줄, 왼쪽 약 사진(없으면 기본 알약 아이콘) · 이름 · 먹는 양 칩과 아래에 용법 · 시간대 · 보관 · 끝나는 날 칩, 오른쪽 연필
  * 끝나는 날은 [startDate]부터 셈, 약봉투 사진에서 읽지 못한 칸이 있으면 아래 칩 맨 앞에 "확인 필요"
  */
 @Composable
@@ -65,6 +65,7 @@ internal fun MedicationInfoRow(
             chipText = medication.amountText(),
             onEdit = onEdit,
             editDescription = "${medication.name} $EDIT_DESCRIPTION",
+            leading = { EnlargeableMedicationThumbnail(imageUrl = medication.imageUrl, medicationName = medication.name) },
         )
         InfoTags(
             tags = listOfNotNull(endedLabel) + medication.tags(startDate),
@@ -73,7 +74,7 @@ internal fun MedicationInfoRow(
     }
 }
 
-/** 알약 아이콘 · 이름 · 작은 회색 칩과 오른쪽 연필, 이름과 칩이 넘치면 칩을 이름 아래로 내림 */
+/** 왼쪽 그림([leading]) · 이름 · 작은 회색 칩과 오른쪽 연필, 이름과 칩이 넘치면 칩을 이름 아래로 내림 */
 @Composable
 internal fun MedicationTitleRow(
     title: String,
@@ -81,18 +82,14 @@ internal fun MedicationTitleRow(
     onEdit: (() -> Unit)?,
     editDescription: String,
     modifier: Modifier = Modifier,
+    leading: @Composable () -> Unit = { PillIcon() },
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.md),
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_pill_outline),
-            contentDescription = null,
-            tint = ItdamTheme.colors.iconSecondary,
-            modifier = Modifier.size(PillIconSize),
-        )
+        leading()
         FlowRow(
             modifier = Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
@@ -127,6 +124,17 @@ internal fun MedicationTitleRow(
             }
         }
     }
+}
+
+/** 약봉투를 나타내는 알약 아이콘 */
+@Composable
+private fun PillIcon() {
+    Icon(
+        painter = painterResource(R.drawable.ic_pill_outline),
+        contentDescription = null,
+        tint = ItdamTheme.colors.iconSecondary,
+        modifier = Modifier.size(PillIconSize),
+    )
 }
 
 /** 회색 정보 칩 여러 개, 넘치면 다음 줄로 내림, [highlight]는 맨 앞에 파랑 칩으로 표시 */

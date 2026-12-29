@@ -1,6 +1,9 @@
 package com.itdam.app
 
 import android.app.Application
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.di.initKoin
 import com.itdam.app.di.appModule
@@ -12,7 +15,9 @@ import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 
 /** 앱 시작 시 빌드 종류별 설정을 공통 계층에 넘기고 의존성 주입 시작 */
-internal class ItdamApplication : Application() {
+internal class ItdamApplication :
+    Application(),
+    SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
 
@@ -39,4 +44,7 @@ internal class ItdamApplication : Application() {
             TokenManagerProvider.instance.manager = MemoryKakaoTokenManager()
         }
     }
+
+    /** 약 사진을 받는 도구, 먹는 약의 사진이 기기에 남지 않도록 파일로 저장하지 않고 앱이 켜져 있는 동안 메모리에만 둠 */
+    override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context).diskCache(null).build()
 }

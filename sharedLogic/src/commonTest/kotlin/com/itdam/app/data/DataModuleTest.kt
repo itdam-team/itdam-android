@@ -7,6 +7,7 @@ import com.itdam.app.core.di.coreModule
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.data.fake.FakeAuthRepository
+import com.itdam.app.data.fake.FakeDrugSearchRepository
 import com.itdam.app.data.fake.FakeEnvelopeReadRepository
 import com.itdam.app.data.fake.FakeHealthCardRepository
 import com.itdam.app.data.fake.FakeHealthCardSharingRepository
@@ -18,6 +19,7 @@ import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
 import com.itdam.app.data.fake.FakeVisitRepository
 import com.itdam.app.data.remote.RemoteAuthRepository
+import com.itdam.app.data.remote.RemoteDrugSearchRepository
 import com.itdam.app.data.remote.RemoteHealthCardRepository
 import com.itdam.app.data.remote.RemoteHealthCardSharingRepository
 import com.itdam.app.data.remote.RemoteMedicationBundleRepository
@@ -30,6 +32,7 @@ import com.itdam.app.domain.model.LoginProvider
 import com.itdam.app.domain.model.ServiceConsent
 import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.repository.AuthRepository
+import com.itdam.app.domain.repository.DrugSearchRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
 import com.itdam.app.domain.repository.HealthCardRepository
 import com.itdam.app.domain.repository.HealthCardSharingRepository
@@ -71,6 +74,7 @@ class DataModuleTest {
             assertIs<RemoteMedicationBundleRepository>(koin.get<MedicationBundleRepository>())
             assertIs<RemoteMedicationCheckRepository>(koin.get<MedicationCheckRepository>())
             assertIs<RemoteVisitRepository>(koin.get<VisitRepository>())
+            assertIs<RemoteDrugSearchRepository>(koin.get<DrugSearchRepository>())
             assertIs<RemoteHealthCardRepository>(koin.get<HealthCardRepository>())
             assertIs<RemoteHealthCardSharingRepository>(koin.get<HealthCardSharingRepository>())
             assertIs<RemoteShareLinkRepository>(koin.get<ShareLinkRepository>())
@@ -146,6 +150,7 @@ class DataModuleTest {
         assertIs<FakeMedicationBundleRepository>(koin.get<MedicationBundleRepository>())
         assertIs<FakeMedicationCheckRepository>(koin.get<MedicationCheckRepository>())
         assertIs<FakeVisitRepository>(koin.get<VisitRepository>())
+        assertIs<FakeDrugSearchRepository>(koin.get<DrugSearchRepository>())
         assertIs<FakeHealthCardRepository>(koin.get<HealthCardRepository>())
         assertIs<FakeHealthCardSharingRepository>(koin.get<HealthCardSharingRepository>())
         assertIs<FakeShareLinkRepository>(koin.get<ShareLinkRepository>())

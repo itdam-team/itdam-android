@@ -65,14 +65,14 @@ internal fun MedicationBundle.isSavedFrom(input: MedicationBundleInput): Boolean
     name == input.name &&
         startDate == input.startDate &&
         isNotificationEnabled == (input.isNotificationEnabled && asksMedicationNotification(input.medications)) &&
-        medications.map { it.toInput().withoutId() } == input.medications.map { it.withoutId() }
+        medications.map { it.toInput().forComparison() } == input.medications.map { it.forComparison() }
 
 /** 저장된 약의 id를 붙임, 그대로인 약부터 짝짓고 고친 약은 남은 약과 순서대로 짝지어 지난 날짜에 같은 약이 두 번 나오지 않게 함 */
 private fun MedicationBundleInput.withIdsOf(saved: MedicationBundle): MedicationBundleInput {
     val remaining = saved.medications.toMutableList()
     val unchangedIds =
         medications.map { medication ->
-            val same = remaining.find { it.toInput().withoutId() == medication.withoutId() }
+            val same = remaining.find { it.toInput().forComparison() == medication.forComparison() }
             same?.also { remaining.remove(it) }?.id
         }
     return copy(
@@ -83,4 +83,5 @@ private fun MedicationBundleInput.withIdsOf(saved: MedicationBundle): Medication
     )
 }
 
-private fun MedicationInput.withoutId(): MedicationInput = copy(id = null)
+// 사진 주소는 서버가 따로 찾아 저장해 보낸 값과 다를 수 있음
+private fun MedicationInput.forComparison(): MedicationInput = copy(id = null, imageUrl = null)
