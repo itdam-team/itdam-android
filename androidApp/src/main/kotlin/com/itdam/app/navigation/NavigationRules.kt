@@ -15,6 +15,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
+import com.itdam.app.domain.model.InputDraftKey
 import com.itdam.app.domain.model.SignupStage
 import kotlinx.datetime.LocalDate
 import kotlin.reflect.KClass
@@ -129,6 +130,25 @@ internal fun NavController.navigateFromPush(date: LocalDate) {
     // 이미 홈이면 navigateToHome이 아무것도 하지 않으므로 여기서 남김
     currentBackStackEntry?.savedStateHandle?.set(HOME_ARRIVAL_KEY, false)
     currentBackStackEntry?.savedStateHandle?.set(HOME_DATE_KEY, date.toString())
+}
+
+/** 02-01 "작성하던 내용이 있어요"의 [이어서 쓰기], 적던 내용으로 채워질 화면을 엶 */
+internal fun NavController.navigateToDraft(draft: InputDraftKey) {
+    when (draft) {
+        is InputDraftKey.Memo -> {
+            navigateOrReturn(CheatSheetRoute(draft.visitId, isWritingAhead = true))
+        }
+
+        is InputDraftKey.Summary -> {
+            navigateOrReturn(VisitSummaryRoute(draft.visitId))
+        }
+
+        InputDraftKey.Medication -> {
+            // 저장하면 카드로 쌓이고 [다음으로]로 마치도록 아래에 04-04를 둠
+            navigateOrReturn(MedicationRegisterRoute)
+            navigate(MedicationConfirmRoute(resumesDraft = true)) { launchSingleTop = true }
+        }
+    }
 }
 
 /** 홈이 쌓여 있는지, 01-04 문진 체크리스트를 가입을 마친 뒤 연 것인지 가르는 데 씀 */

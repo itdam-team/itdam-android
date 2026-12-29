@@ -2,6 +2,7 @@ package com.itdam.app.feature.home
 
 import com.itdam.app.domain.model.DailyMedicationChecks
 import com.itdam.app.domain.model.DailyMedicationProgress
+import com.itdam.app.domain.model.InputDraftKey
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.TimeSlotMedications
 import com.itdam.app.domain.model.VisitCard
@@ -43,6 +44,8 @@ internal data class HomeUiState(
     val expandedBundleKeys: Set<String> = emptySet(),
     val pendingConfirmations: List<AsNeededConfirmation> = emptyList(),
     val userName: String? = null,
+    /** 이어서 쓸지 물을 적던 내용, 있으면 "작성하던 내용이 있어요" 팝업을 띄움 */
+    val draftToResume: InputDraftKey? = null,
 ) {
     /** 화면에 보일 체크, 저장이 끝나지 않은 것까지 반영 */
     val dailyChecks: DailyMedicationChecks? = loadedChecks?.withChanges(pendingChecks.map { it.change })

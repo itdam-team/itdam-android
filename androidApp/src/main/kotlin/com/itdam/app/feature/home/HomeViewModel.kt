@@ -22,6 +22,7 @@ import com.itdam.app.domain.rule.medicationTimeSlotAt
 import com.itdam.app.domain.rule.planBundleTap
 import com.itdam.app.domain.rule.planTimeSlotTap
 import com.itdam.app.domain.rule.weekStartOf
+import com.itdam.app.feature.draft.InputDraftSaver
 import com.itdam.app.feature.medication.LoadOrder
 import com.itdam.app.feature.medication.MedicationCheckSaveEvent
 import com.itdam.app.feature.medication.MedicationCheckSaver
@@ -43,6 +44,7 @@ internal class HomeViewModel(
     private val medicationCheckRepository: MedicationCheckRepository,
     private val medicationCheckSaver: MedicationCheckSaver,
     private val signupRepository: SignupRepository,
+    private val inputDraftSaver: InputDraftSaver,
     private val timeProvider: TimeProvider,
 ) : ViewModel() {
     private val mutableUiState =
@@ -68,7 +70,18 @@ internal class HomeViewModel(
 
     init {
         viewModelScope.launch { medicationCheckSaver.events.collect(::onSaveEvent) }
+        viewModelScope.launch {
+            val draft = inputDraftSaver.takeDraftToAsk()
+            mutableUiState.update { it.copy(draftToResume = draft) }
+        }
         load()
+    }
+
+    /** "작성하던 내용이 있어요"에 답함, [나중에]를 골라도 적던 내용은 남아 그 화면에 들어가면 이어서 적음 */
+    fun answerResume() {
+        val draft = mutableUiState.value.draftToResume ?: return
+        mutableUiState.update { it.copy(draftToResume = null) }
+        inputDraftSaver.markAsked(draft)
     }
 
     /**

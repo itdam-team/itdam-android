@@ -29,6 +29,9 @@ import org.koin.dsl.module
 /** 인증 헤더와 토큰 갱신이 없는 HttpClient, 로그인과 토큰 갱신 요청 전용 */
 internal val UnauthenticatedClient: Qualifier = named("unauthenticated")
 
+/** 저장하기 전에 적던 내용의 암호화 저장소, 자주 쓰는 동안 문제가 생겨도 로그인이 풀리지 않도록 로그인 토큰과 나눔 */
+internal val DraftStorage: Qualifier = named("draft")
+
 /** 공통 계층 Koin 모듈 */
 public fun coreModule(config: AppConfig): Module =
     module {

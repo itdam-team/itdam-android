@@ -142,6 +142,32 @@ class MedicationBundleRegistrarTest {
             assertEquals(listOf("감기약", "혈압약"), store.bundles.map { it.name })
         }
 
+    @Test
+    fun resumedAfterRestart_keepsOneBundle() =
+        runTest {
+            val unconfirmed = mutableListOf<MedicationBundleInput?>()
+            server.losesResponse = true
+            MedicationBundleRegistrar(server, onUnconfirmedChange = unconfirmed::add).register(input)
+            assertEquals(listOf<MedicationBundleInput?>(input), unconfirmed)
+
+            server.losesResponse = false
+            val edited = input.copy(startDate = LocalDate(2026, 12, 22))
+            MedicationBundleRegistrar(server, unconfirmedInput = unconfirmed.last()).register(edited)
+
+            assertEquals(LocalDate(2026, 12, 22), store.bundles.single().startDate)
+        }
+
+    @Test
+    fun rejectedRegistration_isNotLeftUnconfirmed() =
+        runTest {
+            val unconfirmed = mutableListOf<MedicationBundleInput?>()
+            server.rejects = true
+
+            MedicationBundleRegistrar(server, onUnconfirmedChange = unconfirmed::add).register(input)
+
+            assertEquals(listOf(input, null), unconfirmed)
+        }
+
     /** 저장은 했지만 응답을 전하지 못하거나([losesResponse]) 요청을 아예 받지 못하는([isDown]) 서버 */
     private class UnstableServer(
         private val saved: MedicationBundleRepository,

@@ -1,6 +1,7 @@
 package com.itdam.app.data.fake
 
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.data.local.testInputDraftRepository
 import com.itdam.app.domain.model.LoginProvider
 import com.itdam.app.domain.model.SignupStage
 import kotlinx.coroutines.test.runTest
@@ -10,7 +11,7 @@ import kotlin.test.assertTrue
 
 class FakeAuthRepositoryTest {
     private val account = FakeAccount()
-    private val auth = FakeAuthRepository(account)
+    private val auth = FakeAuthRepository(account, testInputDraftRepository())
 
     @Test
     fun appleLogin_returnsSignupStage() =

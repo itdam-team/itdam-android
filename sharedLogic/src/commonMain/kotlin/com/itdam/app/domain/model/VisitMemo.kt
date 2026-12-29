@@ -1,6 +1,7 @@
 package com.itdam.app.domain.model
 
 import kotlinx.datetime.LocalDateTime
+import kotlinx.serialization.Serializable
 
 /**
  * 03-05 커닝페이퍼에 적는 진료 메모, 화면정의서 03-05 데이터 표 기준
@@ -22,6 +23,7 @@ public data class VisitMemo(
  *
  * @param writtenAt 이 항목을 처음 저장한 시각, 고쳐도 바뀌지 않음, 아직 저장하지 않은 새 항목은 null
  */
+@Serializable
 public data class VisitMemoNote(
     public val text: String,
     public val writtenAt: LocalDateTime? = null,

@@ -4,6 +4,7 @@ import com.itdam.app.domain.model.BloodPressure
 import com.itdam.app.domain.model.BloodSugar
 import com.itdam.app.domain.model.BloodSugarTiming
 import com.itdam.app.domain.model.VisitDisease
+import com.itdam.app.domain.model.VitalsDraft
 import com.itdam.app.domain.rule.VisitMemoLimits
 import com.itdam.app.domain.rule.VitalsInputProblem
 import com.itdam.app.domain.rule.bloodPressureProblem
@@ -83,3 +84,21 @@ private fun digitsInput(
     text: String,
     max: Int,
 ): String = limitedInput(previous, text.filter { it.isDigit() }, max.toString().length)
+
+/** 수치 칸에 적힌 글자를 기기에 남길 모양으로 옮김 */
+internal fun VitalsInput.toDraft(): VitalsDraft =
+    VitalsDraft(
+        systolicText = systolicText,
+        diastolicText = diastolicText,
+        bloodSugarText = bloodSugarText,
+        bloodSugarTiming = bloodSugarTiming,
+    )
+
+/** 기기에 남긴 글자를 수치 칸으로 옮김 */
+internal fun VitalsDraft.toInput(): VitalsInput =
+    VitalsInput(
+        systolicText = systolicText,
+        diastolicText = diastolicText,
+        bloodSugarText = bloodSugarText,
+        bloodSugarTiming = bloodSugarTiming,
+    )

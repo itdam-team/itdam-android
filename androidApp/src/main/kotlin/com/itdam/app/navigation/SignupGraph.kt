@@ -114,6 +114,7 @@ internal fun NavGraphBuilder.signupGraph(
             onCapture = { bundleName -> navController.navigateOrReturn(EnvelopeCaptureRoute(bundleName = bundleName)) },
             onEnterDirectly = { bundleName -> navController.navigateOrReturn(MedicationConfirmRoute(bundleName = bundleName)) },
             onEditBundle = { bundleId -> navController.navigateOrReturn(MedicationConfirmRoute(editingBundleId = bundleId)) },
+            onResumeDraft = { navController.navigateOrReturn(MedicationConfirmRoute(resumesDraft = true)) },
             onSaved = { navController.navigateAfterItemFinished(QuestionnaireItem.CURRENT_MEDICATION, route.editing) },
             onSkipped = navController::navigateToQuestionnaireChecklist,
             onBack = { navController.leave(entry) },

@@ -13,6 +13,7 @@ import com.itdam.app.domain.model.LoginProvider
 import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.SignupRepository
+import com.itdam.app.feature.MemoryInputDraftRepository
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +40,7 @@ import kotlin.time.Instant
 class BasicInfoEditViewModelTest {
     private val timeProvider = FixedTimeProvider(Instant.parse("2026-11-20T01:00:00Z"))
     private val account = FakeAccount().apply { changeStage(SignupStage.COMPLETED) }
-    private val auth = FakeAuthRepository(account)
+    private val auth = FakeAuthRepository(account, MemoryInputDraftRepository())
     private val signup = FakeSignupRepository(account)
 
     @BeforeTest

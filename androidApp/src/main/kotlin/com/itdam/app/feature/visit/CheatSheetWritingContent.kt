@@ -24,6 +24,7 @@ import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.rule.VisitMemoLimits
 import com.itdam.app.domain.rule.isMemoItemClearVisible
+import com.itdam.app.feature.draft.DraftRestoredNotice
 
 /** 03-05 미리 적는 상태에서 사용자가 누르고 적는 일 묶음 */
 internal class CheatSheetWritingActions(
@@ -60,6 +61,7 @@ internal fun CheatSheetWritingContent(
             color = ItdamTheme.colors.textPrimary,
             modifier = Modifier.semantics { heading() },
         )
+        if (uiState.isDraftRestored) DraftRestoredNotice(modifier = Modifier.padding(top = spacing.sm))
         Spacer(modifier = Modifier.height(spacing.xl))
         MemoItemSection(
             section = MemoSection.QUESTION,

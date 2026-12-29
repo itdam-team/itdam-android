@@ -3,6 +3,7 @@ package com.itdam.app.data
 import com.itdam.app.core.auth.InMemorySecureStorage
 import com.itdam.app.core.auth.SecureStorage
 import com.itdam.app.core.config.AppConfig
+import com.itdam.app.core.di.DraftStorage
 import com.itdam.app.core.di.coreModule
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
@@ -138,7 +139,11 @@ class DataModuleTest {
     ) {
         // 가짜 저장소가 쓰는 TimeProvider는 공통 계층에서 받음
         // 테스트에는 기기의 암호화 저장소가 없어 메모리 저장소로 바꿈
-        val storage = module { single<SecureStorage> { InMemorySecureStorage() } }
+        val storage =
+            module {
+                single<SecureStorage> { InMemorySecureStorage() }
+                single<SecureStorage>(DraftStorage) { InMemorySecureStorage() }
+            }
         val koin = koinApplication { modules(coreModule(config(useMock = true)), storage, *modules) }.koin
         try {
             block(koin)

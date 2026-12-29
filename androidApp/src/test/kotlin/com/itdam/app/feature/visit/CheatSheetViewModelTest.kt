@@ -14,6 +14,7 @@ import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitMemoLimits
 import com.itdam.app.domain.rule.VitalsInputProblem
+import com.itdam.app.feature.testInputDraftSaver
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,7 +57,12 @@ class CheatSheetViewModelTest {
     private fun viewModel(
         visitId: String = SAMPLE_VISIT_ID,
         isWritingAhead: Boolean = true,
-    ) = CheatSheetViewModel(visitId = visitId, isWritingAhead = isWritingAhead, visitRepository = repository)
+    ) = CheatSheetViewModel(
+        visitId = visitId,
+        isWritingAhead = isWritingAhead,
+        visitRepository = repository,
+        inputDraftSaver = testInputDraftSaver(),
+    )
 
     private suspend fun createVisit(
         date: LocalDate = later,
@@ -237,7 +243,13 @@ class CheatSheetViewModelTest {
                         return ApiResult.NetworkError(IllegalStateException())
                     }
                 }
-            val viewModel = CheatSheetViewModel(visitId = id, isWritingAhead = true, visitRepository = partlySaving)
+            val viewModel =
+                CheatSheetViewModel(
+                    visitId = id,
+                    isWritingAhead = true,
+                    visitRepository = partlySaving,
+                    inputDraftSaver = testInputDraftSaver(),
+                )
             viewModel.changeItem(MemoItemTarget(MemoSection.QUESTION, 0), "질문")
             viewModel.changeVitals { it.withSystolic("130").withDiastolic("85") }
 
@@ -263,7 +275,13 @@ class CheatSheetViewModelTest {
                         return if (isFailing) ApiResult.NetworkError(IllegalStateException()) else repository.saveVisitMemo(visitId, memo)
                     }
                 }
-            val viewModel = CheatSheetViewModel(visitId = SAMPLE_VISIT_ID, isWritingAhead = true, visitRepository = counting)
+            val viewModel =
+                CheatSheetViewModel(
+                    visitId = SAMPLE_VISIT_ID,
+                    isWritingAhead = true,
+                    visitRepository = counting,
+                    inputDraftSaver = testInputDraftSaver(),
+                )
             val events = mutableListOf<CheatSheetEvent>()
             backgroundScope.launch { viewModel.events.toList(events) }
 
@@ -346,7 +364,13 @@ class CheatSheetViewModelTest {
                         memo: VisitMemo,
                     ): ApiResult<Unit> = response.await()
                 }
-            val viewModel = CheatSheetViewModel(visitId = SAMPLE_VISIT_ID, isWritingAhead = true, visitRepository = slowRepository)
+            val viewModel =
+                CheatSheetViewModel(
+                    visitId = SAMPLE_VISIT_ID,
+                    isWritingAhead = true,
+                    visitRepository = slowRepository,
+                    inputDraftSaver = testInputDraftSaver(),
+                )
             viewModel.changeVitals { it.withSystolic("128").withDiastolic("78") }
             viewModel.save()
             assertTrue(viewModel.uiState.value.isSaving)
@@ -408,7 +432,12 @@ class CheatSheetViewModelTest {
                     memo: VisitMemo,
                 ): ApiResult<Unit> = awaitCancellation()
             }
-        return CheatSheetViewModel(visitId = SAMPLE_VISIT_ID, isWritingAhead = true, visitRepository = slowRepository)
+        return CheatSheetViewModel(
+            visitId = SAMPLE_VISIT_ID,
+            isWritingAhead = true,
+            visitRepository = slowRepository,
+            inputDraftSaver = testInputDraftSaver(),
+        )
     }
 
     private companion object {

@@ -17,6 +17,7 @@ import kotlinx.datetime.LocalDate
  * @param initialForm 화면을 열 때의 값, 저장하지 않은 입력이 있는지 견줌
  * @param isEditing 저장된 약봉투를 고치는 상태인지, 묶음 이름 칸과 [약봉투 삭제]를 보임
  * @param readMedications 약봉투 사진에서 읽은 그대로의 약, 사진으로 들어오지 않았으면 null
+ * @param isDraftRestored 저장하기 전에 적던 내용으로 채웠는지, 안내 한 줄을 보임
  * @param isStartDatePicked 먹기 시작한 날을 직접 골랐는지, 골랐으면 다시 촬영해도 그대로 둠
  */
 internal data class MedicationConfirmUiState(
@@ -26,6 +27,7 @@ internal data class MedicationConfirmUiState(
     val isEditing: Boolean = false,
     val readMedications: List<MedicationDraft>? = null,
     val isStartDatePicked: Boolean = false,
+    val isDraftRestored: Boolean = false,
     val loadState: LoadState = LoadState.Loaded,
     val editing: EditingMedication? = null,
     val isDeleteDialogOpen: Boolean = false,
@@ -128,6 +130,9 @@ internal sealed interface MedicationConfirmEvent {
     data class Deleted(
         val bundleId: String,
     ) : MedicationConfirmEvent
+
+    /** 이어서 등록하러 왔는데 적던 내용이 이미 없음, 들어온 화면으로 돌아감 */
+    data object NothingToResume : MedicationConfirmEvent
 
     /** 저장이나 삭제를 하지 못함, 화면과 입력은 그대로 두고 「저장하지 못했어요」 토스트 */
     data object SaveFailed : MedicationConfirmEvent

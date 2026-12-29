@@ -9,6 +9,7 @@ import com.itdam.app.domain.model.VisitMemo
 import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.model.VisitSummary
 import com.itdam.app.domain.repository.VisitRepository
+import com.itdam.app.feature.testInputDraftSaver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
@@ -47,13 +48,23 @@ class MissingVisitTest {
         repository.createVisitSchedule(VisitSchedule(hospitalText = "예시내과", date = LocalDate(2026, 12, 1))).getOrNull()!!
 
     private fun scheduleViewModel(visitId: String) =
-        VisitScheduleInputViewModel(editingVisitId = visitId, visitRepository = repository, timeProvider = timeProvider)
+        VisitScheduleInputViewModel(
+            editingVisitId = visitId,
+            visitRepository = repository,
+            timeProvider = timeProvider,
+            inputDraftSaver = testInputDraftSaver(),
+        )
 
     private fun cheatSheetViewModel(visitId: String) =
-        CheatSheetViewModel(visitId = visitId, isWritingAhead = true, visitRepository = repository)
+        CheatSheetViewModel(visitId = visitId, isWritingAhead = true, visitRepository = repository, inputDraftSaver = testInputDraftSaver())
 
     private fun summaryViewModel(visitId: String) =
-        VisitSummaryViewModel(visitId = visitId, visitRepository = repository, timeProvider = timeProvider)
+        VisitSummaryViewModel(
+            visitId = visitId,
+            visitRepository = repository,
+            timeProvider = timeProvider,
+            inputDraftSaver = testInputDraftSaver(),
+        )
 
     @Test
     fun openingDeletedVisit_showsDialogInsteadOfRetry() =

@@ -11,6 +11,7 @@ import com.itdam.app.domain.model.ReadMedication
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+import kotlinx.serialization.Serializable
 
 /** 약 등록 칸의 최대 글자 수와 투약일수 범위, 서버가 받는 값과 같음 */
 public object MedicationLimits {
@@ -39,6 +40,7 @@ public object MedicationLimits {
  * @param needsCheck 약봉투 사진에서 읽지 못해 확인이 필요한 칸, 사용자가 시트에서 확인하면 비움
  * @param timingText 약봉투에 적힌 복용 시점 글자 그대로, 사진으로 읽은 약에만 있음
  */
+@Serializable
 public data class MedicationDraft(
     public val name: String = "",
     public val dose: String = "",

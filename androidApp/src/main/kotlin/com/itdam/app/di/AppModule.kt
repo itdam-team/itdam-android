@@ -2,6 +2,7 @@ package com.itdam.app.di
 
 import com.itdam.app.BuildConfig
 import com.itdam.app.core.config.AppConfig
+import com.itdam.app.feature.draft.InputDraftSaver
 import com.itdam.app.feature.healthcard.HealthCardSharingViewModel
 import com.itdam.app.feature.healthcard.HealthCardViewModel
 import com.itdam.app.feature.home.HomeViewModel
@@ -106,6 +107,8 @@ internal val appModule: Module =
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             )
         }
+        // 화면을 떠나도 적던 내용을 끝까지 쓰고 지우도록 앱에 하나만 둠
+        single { InputDraftSaver(inputDraftRepository = get(), scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
         viewModelOf(::HomeViewModel)
         viewModelOf(::MedicationRecordViewModel)
         viewModelOf(::MedicationListViewModel)
@@ -121,16 +124,25 @@ internal val appModule: Module =
                 bundleName = params[0],
                 editingBundleId = params[1],
                 envelope = params[2],
+                resumesDraft = params[3],
                 medicationBundleRepository = get(),
+                inputDraftSaver = get(),
                 timeProvider = get(),
             )
         }
         viewModel { params -> VisitScheduleDoneViewModel(visitId = params.get(), visitRepository = get()) }
         viewModel { params ->
-            CheatSheetViewModel(visitId = params[0], isWritingAhead = params[1], visitRepository = get())
+            CheatSheetViewModel(visitId = params[0], isWritingAhead = params[1], visitRepository = get(), inputDraftSaver = get())
         }
-        viewModel { params -> VisitSummaryViewModel(visitId = params.get(), visitRepository = get(), timeProvider = get()) }
         viewModel { params ->
-            VisitScheduleInputViewModel(editingVisitId = params.getOrNull(), visitRepository = get(), timeProvider = get())
+            VisitSummaryViewModel(visitId = params.get(), visitRepository = get(), timeProvider = get(), inputDraftSaver = get())
+        }
+        viewModel { params ->
+            VisitScheduleInputViewModel(
+                editingVisitId = params.getOrNull(),
+                visitRepository = get(),
+                timeProvider = get(),
+                inputDraftSaver = get(),
+            )
         }
     }

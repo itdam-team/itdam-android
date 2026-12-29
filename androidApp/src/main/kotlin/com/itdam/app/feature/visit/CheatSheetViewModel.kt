@@ -5,12 +5,17 @@ import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.result.isNotFound
+import com.itdam.app.domain.model.InputDraftKey
 import com.itdam.app.domain.model.VisitMemo
+import com.itdam.app.domain.model.VisitMemoDraft
+import com.itdam.app.domain.model.VisitMemoInput
 import com.itdam.app.domain.model.VisitMemoNote
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitMemoLimits
 import com.itdam.app.domain.rule.limitedInput
 import com.itdam.app.domain.rule.removesMemoItemRow
+import com.itdam.app.domain.rule.resumedFrom
+import com.itdam.app.feature.draft.InputDraftSaver
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -25,11 +30,13 @@ import kotlinx.coroutines.launch
 /**
  * 03-05 커닝페이퍼, 진료 하나의 일정과 질문 · 메모 · 수치를 불러옴
  * 진료 중 상태로 열면 진료 시작을 기록하고, 미리 적는 상태는 칸마다 고친 값을 [저장하기]로 한 번에 저장
+ * 미리 적는 상태에서 저장하기 전에 적던 내용은 기기에 남겨 두고, 다시 열면 저장된 값보다 먼저 보여 줌
  */
 internal class CheatSheetViewModel(
     private val visitId: String,
     isWritingAhead: Boolean,
     private val visitRepository: VisitRepository,
+    private val inputDraftSaver: InputDraftSaver,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(CheatSheetUiState(isWritingAhead = isWritingAhead))
     val uiState: StateFlow<CheatSheetUiState> = mutableUiState.asStateFlow()
@@ -38,6 +45,10 @@ internal class CheatSheetViewModel(
     val events: Flow<CheatSheetEvent> = eventChannel.receiveAsFlow()
 
     private var vitalsRefresh: Job? = null
+    private val draftKey = InputDraftKey.Memo(visitId)
+
+    // 고친 칸을 가리도록 적던 내용과 함께 남기는, 불러온 값 그대로의 칸
+    private var loadedInput = mutableUiState.value.toInput()
 
     init {
         if (!isWritingAhead) {
@@ -57,13 +68,17 @@ internal class CheatSheetViewModel(
             val scheduleResult = schedule.await()
             val memoResult = memo.await()
             if (scheduleResult.isNotFound || memoResult.isNotFound) {
-                mutableUiState.update { it.copy(isMissingDialogOpen = true) }
+                showMissing()
             } else if (scheduleResult is ApiResult.Success && memoResult is ApiResult.Success) {
-                mutableUiState.update {
-                    it
+                val draft = if (mutableUiState.value.isWritingAhead) inputDraftSaver.getDraft(draftKey) as? VisitMemoDraft else null
+                val filled =
+                    mutableUiState.value
                         .copy(hospitalText = scheduleResult.data.hospitalText, disease = scheduleResult.data.disease, isLoading = false)
                         .filledWith(memoResult.data)
-                }
+                loadedInput = filled.toInput()
+                mutableUiState.value = filled.restoredWith(draft)
+                // 저장된 값과 같으면 더 남길 것이 없음
+                if (draft != null && !mutableUiState.value.isDraftRestored) inputDraftSaver.delete(draftKey)
             } else {
                 mutableUiState.update { it.copy(isLoading = false, isLoadFailed = true) }
             }
@@ -165,6 +180,12 @@ internal class CheatSheetViewModel(
         return true
     }
 
+    /** 나가기 확인 팝업의 [나가기], 적던 내용을 버림 */
+    fun confirmLeave() {
+        dismissLeaveDialog()
+        inputDraftSaver.delete(draftKey)
+    }
+
     fun dismissLeaveDialog() {
         mutableUiState.update { it.copy(leaveTarget = null) }
     }
@@ -177,6 +198,20 @@ internal class CheatSheetViewModel(
     // 저장 중에 고친 값은 저장되지 않으므로, 저장이 끝날 때까지 입력을 받지 않음
     private fun updateInput(change: (CheatSheetUiState) -> CheatSheetUiState) {
         mutableUiState.update { state -> if (state.isSaving) state else change(state) }
+        val state = mutableUiState.value
+        if (state.isSaving) return
+        if (state.hasUnsavedChanges) {
+            inputDraftSaver.save(
+                VisitMemoDraft(visitId = visitId, input = state.toInput(), loaded = loadedInput),
+            )
+        } else {
+            inputDraftSaver.delete(draftKey)
+        }
+    }
+
+    private fun showMissing() {
+        inputDraftSaver.deleteVisit(visitId)
+        mutableUiState.update { it.copy(isMissingDialogOpen = true) }
     }
 
     /** [저장하기], 화면에 남은 질문 · 메모 · 수치를 한 번에 저장, 나가기 확인 팝업이 열려 있으면 저장하지 않음 */
@@ -188,10 +223,11 @@ internal class CheatSheetViewModel(
         viewModelScope.launch {
             val result = visitRepository.saveVisitMemo(visitId, state.editedMemo)
             if (result.isNotFound) {
-                mutableUiState.update { it.copy(isMissingDialogOpen = true) }
+                showMissing()
                 return@launch
             }
             val event = if (result is ApiResult.Success) CheatSheetEvent.Saved else CheatSheetEvent.SaveFailed
+            if (event == CheatSheetEvent.Saved) inputDraftSaver.delete(draftKey)
             // 성공하면 화면을 떠날 때까지 저장 중으로 두어 두 번 저장되지 않게 함
             if (event == CheatSheetEvent.SaveFailed) mutableUiState.update { it.copy(isSaving = false) }
             eventChannel.send(event)
@@ -217,6 +253,15 @@ private fun CheatSheetUiState.filledWith(memo: VisitMemo): CheatSheetUiState =
         notes = memo.notes.ifEmpty { listOf(VisitMemoNote("")) },
         vitals = vitalsInputOf(memo.bloodPressure, memo.bloodSugar),
     )
+
+/** 적던 내용 가운데 직접 고친 칸을 채움, 없거나 저장된 값과 같으면 그대로 */
+private fun CheatSheetUiState.restoredWith(draft: VisitMemoDraft?): CheatSheetUiState {
+    val input = draft?.resumedFrom(current = toInput(), disease = disease) ?: return this
+    val restored = copy(questions = input.questions, notes = input.notes, vitals = input.vitals.toInput(), isDraftRestored = true)
+    return if (restored.hasUnsavedChanges) restored else this
+}
+
+private fun CheatSheetUiState.toInput(): VisitMemoInput = VisitMemoInput(questions = questions, notes = notes, vitals = vitals.toDraft())
 
 private fun <T> List<T>.replaced(
     index: Int,

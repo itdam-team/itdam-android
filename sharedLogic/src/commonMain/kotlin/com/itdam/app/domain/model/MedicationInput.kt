@@ -1,8 +1,10 @@
 package com.itdam.app.domain.model
 
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.Serializable
 
 /** 저장할 약 묶음, 04-05에서 모은 값을 한 번에 저장 */
+@Serializable
 public data class MedicationBundleInput(
     public val name: String,
     public val startDate: LocalDate,
@@ -16,6 +18,7 @@ public data class MedicationBundleInput(
  * @param imageUrl 저장하기 전에 목록에 보여 줄 사진 주소, 서버는 [drugCode]로 사진을 직접 찾아 저장하므로 보내지 않음
  * @param id 이미 저장된 약이면 그 약의 id, 새로 넣은 약이면 null
  */
+@Serializable
 public data class MedicationInput(
     public val name: String,
     public val dose: String,

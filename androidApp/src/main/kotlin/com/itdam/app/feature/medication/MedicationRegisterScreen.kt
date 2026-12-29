@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -22,6 +23,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * 04-04 무슨 약인가요?, 약봉투 이름을 적고 사진으로 읽거나 [직접 등록]으로 04-05에서 약을 넣음
  * 04-05에서 저장 · 수정 · 삭제한 약봉투는 [MedicationRegisterViewModel]로 받아 카드에 반영, 카드의 연필은 그 약봉투를 고치러 감
+ * 저장하지 않고 남은 새 약 등록이 있으면 열릴 때 "등록하던 약이 있어요" 팝업을 띄우고, 이어서 하면 [onResumeDraft]
  * [뒤로]와 시스템 뒤로 가기는 적어 둔 이름이 있으면 "저장하지 않고 나갈까요?" 팝업을 띄움
  */
 @Composable
@@ -29,6 +31,7 @@ internal fun MedicationRegisterScreen(
     onCapture: (bundleName: String) -> Unit,
     onEnterDirectly: (bundleName: String) -> Unit,
     onEditBundle: (bundleId: String) -> Unit,
+    onResumeDraft: () -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -37,6 +40,7 @@ internal fun MedicationRegisterScreen(
     val uiState by viewModel.uiState.collectAsState()
     val requestBack: () -> Unit = { if (!viewModel.requestLeave()) onBack() }
 
+    LaunchedEffect(viewModel) { viewModel.checkDraft() }
     BackHandler(onBack = requestBack)
 
     MedicationRegisterScreen(
@@ -50,6 +54,16 @@ internal fun MedicationRegisterScreen(
         modifier = modifier,
     )
 
+    if (uiState.isResumeDialogOpen) {
+        ResumeMedicationDialog(
+            onStartNew = viewModel::startNew,
+            onResume = {
+                viewModel.dismissResumeDialog()
+                onResumeDraft()
+            },
+            onDismiss = viewModel::dismissResumeDialog,
+        )
+    }
     if (uiState.isLeaveDialogOpen) {
         ItdamUnsavedChangesDialog(
             onDismiss = viewModel::dismissLeaveDialog,

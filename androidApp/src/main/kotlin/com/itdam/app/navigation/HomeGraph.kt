@@ -113,6 +113,7 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             onOpenMedicationList = { navController.navigateToMedicationSchedule(MedicationListRoute) },
             // 화면정의서에 [약 등록]의 이동이 없어 다른 약 추가 버튼과 같은 04-04로 보냄
             onRegisterMedication = { navController.navigateOrReturn(MedicationRegisterRoute) },
+            onResumeDraft = navController::navigateToDraft,
             bottomBar = { barUserName ->
                 HomeBottomBar(
                     userName = barUserName,
