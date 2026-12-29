@@ -31,12 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -227,22 +222,11 @@ private fun FilterChips(
 private fun VisitListTab.label(
     upcomingCount: Int,
     pastCount: Int,
-): AnnotatedString =
+): String =
     when (this) {
-        VisitListTab.ALL -> AnnotatedString(ALL_TAB_TEXT)
-        VisitListTab.UPCOMING -> countLabel(UPCOMING_TAB_TEXT, upcomingCount)
-        VisitListTab.PAST -> countLabel(PAST_TAB_TEXT, pastCount)
-    }
-
-// High fi 칩 글자는 Medium, 건수만 SemiBold
-private fun countLabel(
-    text: String,
-    count: Int,
-): AnnotatedString =
-    buildAnnotatedString {
-        append(text)
-        append(" ")
-        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(count.toString()) }
+        VisitListTab.ALL -> ALL_TAB_TEXT
+        VisitListTab.UPCOMING -> "$UPCOMING_TAB_TEXT $upcomingCount"
+        VisitListTab.PAST -> "$PAST_TAB_TEXT $pastCount"
     }
 
 /**
@@ -284,6 +268,8 @@ private fun VisitListCard(
             // 지난 진료의 날짜 · 병원은 고치지 않아 [일정 변경]은 다가오는 진료에만
             if (!card.isPast) EditScheduleButton(onClick = onEdit)
         }
+        // 다가오는 진료는 [일정 변경]의 높이가 표시와 병원 이름 사이를 벌려, 버튼이 없는 지난 진료에만 같은 간격을 둠
+        if (card.isPast) Spacer(modifier = Modifier.height(spacing.sm))
         Text(text = card.hospitalName, style = ItdamTheme.typography.semiBold24, color = ItdamTheme.colors.textPrimary)
         Spacer(modifier = Modifier.height(spacing.xs))
         Text(text = card.visitDateTimeText(), style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textTertiary)

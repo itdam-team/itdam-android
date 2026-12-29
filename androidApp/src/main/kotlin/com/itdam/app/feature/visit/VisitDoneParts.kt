@@ -102,7 +102,8 @@ private fun SpeechBubble(text: String) {
                 Modifier
                     .background(colors.bgSurface, shape)
                     .border(BorderWidth, colors.borderBrand, shape)
-                    .padding(horizontal = ItdamTheme.spacing.xl, vertical = ItdamTheme.spacing.sm),
+                    // High fi 좌우 27.7을 xl + sm으로 맞춤
+                    .padding(horizontal = ItdamTheme.spacing.xl + ItdamTheme.spacing.sm, vertical = ItdamTheme.spacing.sm),
         )
         // 꼬리를 테두리 한 줄만큼 위로 올려 말풍선 테두리와 이어지게 함
         Canvas(modifier = Modifier.size(width = BubbleTailWidth, height = DoneBubbleTailHeight).offset(y = -BorderWidth)) {

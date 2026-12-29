@@ -26,7 +26,6 @@ import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitSchedule
-import com.itdam.app.feature.home.homeShadow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import org.koin.compose.viewmodel.koinViewModel
@@ -103,13 +102,11 @@ private fun ScheduleCard(schedule: VisitSchedule) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                // High fi 카드 폭 302에 가깝게 화면 여백 안쪽으로 좌우 xl을 더 둠
-                .padding(horizontal = spacing.xl)
-                .homeShadow(shape)
+                // High fi 카드 폭 308에 가깝게 화면 여백 안쪽으로 좌우 xl + sm을 더 둠
+                .padding(horizontal = spacing.xl + spacing.sm)
                 .background(colors.bgCanvas, shape)
-                .padding(all = spacing.xl),
-        // High fi 줄 사이 10을 디자인 시스템 md로 맞춤
-        verticalArrangement = Arrangement.spacedBy(spacing.md),
+                // High fi 좌우 15를 디자인 시스템 lg로 맞춤
+                .padding(horizontal = spacing.lg, vertical = spacing.xl),
     ) {
         Text(
             text = CARD_TAG,
@@ -120,8 +117,15 @@ private fun ScheduleCard(schedule: VisitSchedule) {
                     .background(colors.bgSurface, RoundedCornerShape(ItdamTheme.radius.full))
                     .padding(horizontal = spacing.sm, vertical = spacing.xxs),
         )
-        CardRow(label = HOSPITAL_LABEL, value = schedule.hospitalText)
-        CardRow(label = DATE_LABEL, value = schedule.date.toCardText())
+        // High fi 표시와 병원 줄 사이 30을 xl + sm, 줄 사이 13과 들여쓰기 10을 md와 sm으로 맞춤
+        Spacer(modifier = Modifier.height(spacing.xl + spacing.sm))
+        Column(
+            modifier = Modifier.padding(horizontal = spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            CardRow(label = HOSPITAL_LABEL, value = schedule.hospitalText)
+            CardRow(label = DATE_LABEL, value = schedule.date.toCardText())
+        }
     }
 }
 
