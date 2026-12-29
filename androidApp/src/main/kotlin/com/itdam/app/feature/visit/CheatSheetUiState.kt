@@ -18,6 +18,7 @@ import com.itdam.app.domain.rule.normalized
  * @param notes 미리 적는 상태의 메모 칸, 앞서 저장한 칸은 처음 저장한 시각을 그대로 들고 있음
  * @param vitals 미리 적는 상태의 수치 칸
  * @param focusTarget [+ 추가하기]로 새로 생겨 입력 커서를 둘 칸
+ * @param isDraftRestored 저장하기 전에 적던 내용으로 칸을 채웠는지, 안내 한 줄을 보임
  * @param isMissingDialogOpen 이미 삭제된 진료라 안내 팝업을 띄웠는지
  * @param leaveTarget 저장하지 않은 입력이 있어 "저장하지 않고 나갈까요?" 팝업을 띄운 나가기 버튼
  */
@@ -30,6 +31,7 @@ internal data class CheatSheetUiState(
     val notes: List<VisitMemoNote> = emptyList(),
     val vitals: VitalsInput = VitalsInput(),
     val focusTarget: MemoItemTarget? = null,
+    val isDraftRestored: Boolean = false,
     val isMissingDialogOpen: Boolean = false,
     val leaveTarget: CheatSheetLeaveTarget? = null,
     val isLoading: Boolean = true,

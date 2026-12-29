@@ -8,6 +8,7 @@ import com.itdam.app.domain.model.VisitDisease
 import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitScheduleLimits
+import com.itdam.app.feature.testInputDraftSaver
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,7 +54,12 @@ class VisitScheduleInputViewModelTest {
     private fun newViewModel(
         editingVisitId: String? = null,
         visitRepository: VisitRepository = repository,
-    ) = VisitScheduleInputViewModel(editingVisitId = editingVisitId, visitRepository = visitRepository, timeProvider = timeProvider)
+    ) = VisitScheduleInputViewModel(
+        editingVisitId = editingVisitId,
+        visitRepository = visitRepository,
+        timeProvider = timeProvider,
+        inputDraftSaver = testInputDraftSaver(),
+    )
 
     @Test
     fun insertingIntoFullText_keepsWrittenText() {

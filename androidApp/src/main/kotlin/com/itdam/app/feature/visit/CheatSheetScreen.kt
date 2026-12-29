@@ -167,7 +167,7 @@ internal fun CheatSheetScreen(
         ItdamUnsavedChangesDialog(
             onDismiss = viewModel::dismissLeaveDialog,
             onLeave = {
-                viewModel.dismissLeaveDialog()
+                viewModel.confirmLeave()
                 leave(target)
             },
         )

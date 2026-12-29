@@ -14,6 +14,7 @@ import com.itdam.app.domain.rule.VisitScheduleLimits
 import com.itdam.app.domain.rule.VisitScheduleRegistrar
 import com.itdam.app.domain.rule.isSelectableVisitDate
 import com.itdam.app.domain.rule.limitedInput
+import com.itdam.app.feature.draft.InputDraftSaver
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,7 @@ internal class VisitScheduleInputViewModel(
     private val editingVisitId: String?,
     private val visitRepository: VisitRepository,
     private val timeProvider: TimeProvider,
+    private val inputDraftSaver: InputDraftSaver,
 ) : ViewModel() {
     private val mutableUiState =
         MutableStateFlow(
@@ -59,6 +61,7 @@ internal class VisitScheduleInputViewModel(
         mutableUiState.update { it.copy(isLoading = true, isLoadFailed = false) }
         viewModelScope.launch {
             val result = visitRepository.getVisitSchedule(visitId)
+            if (result.isNotFound) inputDraftSaver.deleteVisit(visitId)
             mutableUiState.update {
                 when {
                     result is ApiResult.Success -> it.filledWith(result.data)
@@ -171,6 +174,8 @@ internal class VisitScheduleInputViewModel(
                     is ApiResult.Success -> VisitScheduleInputEvent.Deleted
                     else -> VisitScheduleInputEvent.SaveFailed
                 }
+            // 지운 진료에서 적던 메모와 요약은 다시 열 곳이 없음
+            if (event == VisitScheduleInputEvent.Deleted) inputDraftSaver.deleteVisit(visitId)
             finishSaving(event)
         }
     }
@@ -204,6 +209,7 @@ internal class VisitScheduleInputViewModel(
                 } else {
                     val result = visitRepository.updateVisitSchedule(editingVisitId, schedule)
                     if (result.isNotFound) {
+                        inputDraftSaver.deleteVisit(editingVisitId)
                         mutableUiState.update { it.copy(isMissingDialogOpen = true) }
                         return@launch
                     }

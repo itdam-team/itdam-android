@@ -10,6 +10,7 @@ import com.itdam.app.domain.model.NextVisitAnswer
 import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.model.VisitSummary
 import com.itdam.app.domain.repository.VisitRepository
+import com.itdam.app.feature.testInputDraftSaver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -53,7 +54,13 @@ class PastVisitDateTest {
     @Test
     fun visitDate_isClearedAndCanBeChosenAgain() =
         runTest {
-            val viewModel = VisitScheduleInputViewModel(editingVisitId = null, visitRepository = repository, timeProvider = timeProvider)
+            val viewModel =
+                VisitScheduleInputViewModel(
+                    editingVisitId = null,
+                    visitRepository = repository,
+                    timeProvider = timeProvider,
+                    inputDraftSaver = testInputDraftSaver(),
+                )
             viewModel.changeHospitalText("예시내과")
             viewModel.selectDate(today)
             passMidnight()

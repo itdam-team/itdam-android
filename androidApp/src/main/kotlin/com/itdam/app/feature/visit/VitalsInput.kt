@@ -4,6 +4,7 @@ import com.itdam.app.domain.model.BloodPressure
 import com.itdam.app.domain.model.BloodSugar
 import com.itdam.app.domain.model.BloodSugarTiming
 import com.itdam.app.domain.model.VisitDisease
+import com.itdam.app.domain.model.VitalsDraft
 import com.itdam.app.domain.rule.VisitMemoLimits
 import com.itdam.app.domain.rule.VitalsInputProblem
 import com.itdam.app.domain.rule.bloodPressureProblem
@@ -83,3 +84,23 @@ private fun digitsInput(
     text: String,
     max: Int,
 ): String = limitedInput(previous, text.filter { it.isDigit() }, max.toString().length)
+
+/** 수치 칸에 적힌 글자를 기기에 남길 모양으로 옮김 */
+internal fun VitalsInput.toDraft(): VitalsDraft =
+    VitalsDraft(
+        systolicText = systolicText,
+        diastolicText = diastolicText,
+        bloodSugarText = bloodSugarText,
+        bloodSugarTiming = bloodSugarTiming,
+    )
+
+/** 적던 수치로 칸을 채움, 그사이 [disease]가 바뀌어 보이지 않는 칸은 불러온 값 그대로 둠 */
+internal fun VitalsInput.restoredWith(
+    draft: VitalsDraft,
+    disease: VisitDisease?,
+): VitalsInput =
+    when (disease) {
+        VisitDisease.HYPERTENSION -> copy(systolicText = draft.systolicText, diastolicText = draft.diastolicText)
+        VisitDisease.DIABETES -> copy(bloodSugarText = draft.bloodSugarText, bloodSugarTiming = draft.bloodSugarTiming)
+        VisitDisease.OTHER, null -> this
+    }
