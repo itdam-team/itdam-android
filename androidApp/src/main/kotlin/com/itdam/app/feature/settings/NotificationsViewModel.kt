@@ -39,10 +39,10 @@ internal class NotificationsViewModel(
         }
         loadJob =
             viewModelScope.launch {
-                val result = notificationRepository.getReceivedNotifications()
+                val result = notificationRepository.getReceivedNotifications(kind = null, cursor = null)
                 mutableUiState.update {
                     when {
-                        result is ApiResult.Success -> it.copy(loadState = LoadState.Loaded, notifications = result.data)
+                        result is ApiResult.Success -> it.copy(loadState = LoadState.Loaded, notifications = result.data.notifications)
                         it.notifications == null -> it.copy(loadState = LoadState.LoadFailed)
                         else -> it
                     }

@@ -37,7 +37,7 @@ class FakeNotificationRepositoryTest {
     @Test
     fun receivedNotifications_areLatestFirstAndNeverInTheFuture() =
         runTest {
-            val notifications = repository.getReceivedNotifications().getOrNull()!!
+            val notifications = repository.getReceivedNotifications(kind = null, cursor = null).getOrNull()!!.notifications
 
             assertEquals(notifications.sortedByDescending { it.sentAt }, notifications)
             assertTrue(notifications.all { it.sentAt <= timeProvider.now() })

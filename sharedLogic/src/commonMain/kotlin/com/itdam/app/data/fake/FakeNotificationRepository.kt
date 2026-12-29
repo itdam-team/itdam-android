@@ -8,6 +8,7 @@ import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.NotificationKind
 import com.itdam.app.domain.model.NotificationSettings
 import com.itdam.app.domain.model.ReceivedNotification
+import com.itdam.app.domain.model.ReceivedNotificationPage
 import com.itdam.app.domain.repository.NotificationRepository
 import com.itdam.app.domain.rule.MedicationReminderTimes
 import kotlinx.datetime.DateTimeUnit
@@ -42,8 +43,11 @@ public class FakeNotificationRepository(
         return ApiResult.Success(Unit)
     }
 
-    /** 지금 시각까지 받았을 알림만, 최근 순 */
-    override suspend fun getReceivedNotifications(): ApiResult<List<ReceivedNotification>> {
+    /** 지금 시각까지 받았을 알림만 최근 순으로, 가상 알림이 적어 한 번에 모두 돌려줌 */
+    override suspend fun getReceivedNotifications(
+        kind: NotificationKind?,
+        cursor: String?,
+    ): ApiResult<ReceivedNotificationPage> {
         val today = timeProvider.today()
         val medications =
             medicationSampleDays.flatMap { daysAgo ->
@@ -51,7 +55,11 @@ public class FakeNotificationRepository(
                 MedicationReminderTimes.map { (slot, time) -> medicationNotification(date, slot, time) }
             }
         val visits = visitSampleDays.map { daysAgo -> visitNotification(today.minus(daysAgo, DateTimeUnit.DAY)) }
-        return ApiResult.Success((medications + visits).filter { it.sentAt <= timeProvider.now() }.sortedByDescending { it.sentAt })
+        val received =
+            (medications + visits)
+                .filter { it.sentAt <= timeProvider.now() && (kind == null || it.kind == kind) }
+                .sortedByDescending { it.sentAt }
+        return ApiResult.Success(ReceivedNotificationPage(notifications = received, nextCursor = null))
     }
 
     private fun medicationNotification(

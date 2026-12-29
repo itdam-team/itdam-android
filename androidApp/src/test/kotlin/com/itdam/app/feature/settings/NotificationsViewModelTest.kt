@@ -4,7 +4,7 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeNotificationRepository
 import com.itdam.app.domain.model.NotificationKind
-import com.itdam.app.domain.model.ReceivedNotification
+import com.itdam.app.domain.model.ReceivedNotificationPage
 import com.itdam.app.domain.repository.NotificationRepository
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.CompletableDeferred
@@ -77,8 +77,11 @@ class NotificationsViewModelTest {
         var isFailing = true
         val flaky =
             object : NotificationRepository by repository {
-                override suspend fun getReceivedNotifications(): ApiResult<List<ReceivedNotification>> =
-                    if (isFailing) ApiResult.NetworkError(IllegalStateException()) else repository.getReceivedNotifications()
+                override suspend fun getReceivedNotifications(
+                    kind: NotificationKind?,
+                    cursor: String?,
+                ): ApiResult<ReceivedNotificationPage> =
+                    if (isFailing) ApiResult.NetworkError(IllegalStateException()) else repository.getReceivedNotifications(kind, cursor)
             }
         val viewModel = viewModel(flaky)
         viewModel.load()
@@ -98,17 +101,20 @@ class NotificationsViewModelTest {
     @Test
     fun lateResultOfPreviousLoad_isIgnored() =
         runTest {
-            val oldResult = repository.getReceivedNotifications()
-            val lateAnswer = CompletableDeferred<ApiResult<List<ReceivedNotification>>>()
-            var answer: suspend () -> ApiResult<List<ReceivedNotification>> = { lateAnswer.await() }
+            val oldResult = repository.getReceivedNotifications(kind = null, cursor = null)
+            val lateAnswer = CompletableDeferred<ApiResult<ReceivedNotificationPage>>()
+            var answer: suspend () -> ApiResult<ReceivedNotificationPage> = { lateAnswer.await() }
             val slow =
                 object : NotificationRepository by repository {
-                    override suspend fun getReceivedNotifications(): ApiResult<List<ReceivedNotification>> = answer()
+                    override suspend fun getReceivedNotifications(
+                        kind: NotificationKind?,
+                        cursor: String?,
+                    ): ApiResult<ReceivedNotificationPage> = answer()
                 }
             val viewModel = viewModel(slow)
             viewModel.load()
 
-            answer = { ApiResult.Success(emptyList()) }
+            answer = { ApiResult.Success(ReceivedNotificationPage(emptyList(), nextCursor = null)) }
             viewModel.load()
             lateAnswer.complete(oldResult)
 
