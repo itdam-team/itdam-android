@@ -126,7 +126,7 @@ private fun StepDoneContent(
         ) {
             Spacer(modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
             Image(
-                painter = painterResource(R.drawable.img_doctor_done),
+                painter = painterResource(R.drawable.img_doctor),
                 // 꾸미는 그림이라 화면 읽기에서 건너뜀
                 contentDescription = null,
             )

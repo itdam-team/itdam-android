@@ -64,7 +64,7 @@ internal fun VisitDoneContent(
                 Spacer(modifier = Modifier.height(spacing.lg))
             }
             // 꾸미는 그림이라 화면 읽기에서 건너뜀, 01-13 단계 완료와 같은 캐릭터
-            Image(painter = painterResource(R.drawable.img_doctor_done), contentDescription = null)
+            Image(painter = painterResource(R.drawable.img_doctor), contentDescription = null)
             // High fi 26, 간격 토큰에 맞는 값이 없어 xl + xs로 맞춤 (01-13과 같음)
             Spacer(modifier = Modifier.height(spacing.xl + spacing.xs))
             Text(

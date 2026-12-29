@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -275,6 +277,7 @@ private fun ConsentSheetContent(
             }
         }
         AgreeAllRow(checked = uiState.isAllAgreed, onToggle = actions.onToggleAll)
+        HorizontalDivider(thickness = BorderWidth, color = DividerColor, modifier = Modifier.fillSheetWidth())
         ItdamButton(
             text = SUBMIT,
             onClick = actions.onSubmit,
@@ -299,7 +302,7 @@ private fun ConsentRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = MinTouchSize)
+                .heightIn(min = ConsentRowHeight)
                 .clip(shape)
                 .background(colors.bgSurface, shape)
                 .border(BorderWidth, colors.borderDefault, shape),
@@ -309,7 +312,7 @@ private fun ConsentRow(
             modifier =
                 Modifier
                     .weight(FILL_REMAINING_WEIGHT)
-                    .heightIn(min = MinTouchSize)
+                    .heightIn(min = ConsentRowHeight)
                     .checkPressToggleable(value = checked, interactionSource = interactionSource, onValueChange = { onToggle() })
                     .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically,
@@ -361,9 +364,27 @@ private fun AgreeAllRow(
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
     ) {
         ItdamCheckbox(checked = checked, onCheckedChange = null, modifier = Modifier.iconPressIndication(interactionSource))
-        Text(text = AGREE_ALL, style = ItdamTheme.typography.regular12, color = ItdamTheme.colors.textSecondary)
+        Text(text = AGREE_ALL, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
     }
 }
+
+/** 시트의 좌우 여백을 넘어 시트 끝에서 끝까지 채움 */
+@Composable
+private fun Modifier.fillSheetWidth(): Modifier {
+    val sidePadding = ItdamTheme.spacing.xl
+    return layout { measurable, constraints ->
+        val extra = sidePadding.roundToPx() * 2
+        val width = constraints.maxWidth + extra
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+    }
+}
+
+/** 동의 줄 높이, High fi 55.6 */
+private val ConsentRowHeight = 56.dp
+
+/** 버튼 위 구분선 색, High fi #DDDDDD에 가까운 다른 화면의 구분선과 같은 색 */
+private val DividerColor = ItdamPalette.gray200
 
 /** 요약 줄 왼쪽 아이콘 칸 크기, High fi 44 */
 private val SummaryIconBoxSize = 44.dp

@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.itdam.app.R
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamToastHost
@@ -186,7 +187,7 @@ private fun BrandBlock() {
         LoginLogo()
         Text(
             text = SLOGAN,
-            style = ItdamTheme.typography.semiBold20,
+            style = ItdamTheme.typography.semiBold20.copy(letterSpacing = SloganLetterSpacing),
             color = ItdamTheme.colors.textOnColor,
             textAlign = TextAlign.Center,
         )
@@ -266,6 +267,9 @@ private val KakaoLabelColor = Color.Black.copy(alpha = KAKAO_LABEL_ALPHA)
 private val SocialIconSize = 18.dp
 
 private const val SLOGAN = "모두의 진료를 잇다"
+
+/** 문구의 폭이 로고와 같아지는 글자 사이, High fi 0.065em을 디자인 시스템 글자 크기 20에 맞춤 */
+private val SloganLetterSpacing = 0.055.em
 private const val KAKAO_BUTTON = "카카오로 계속하기"
 private const val GOOGLE_BUTTON = "Google로 계속하기"
 private const val TERMS_OF_SERVICE_LINK = "서비스 이용약관"
