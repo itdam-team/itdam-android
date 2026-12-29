@@ -49,7 +49,7 @@ class NotificationSettingsViewModelTest {
         }
 
     @Test
-    fun saveFailure_revertsToggleAndIgnoresOthersWhileSaving() =
+    fun saveFailure_revertsEveryToggleAndStays() =
         runTest(UnconfinedTestDispatcher()) {
             val response = CompletableDeferred<Unit>()
             var saveCount = 0
@@ -73,6 +73,10 @@ class NotificationSettingsViewModelTest {
                     .isVisitEnabled,
             )
             viewModel.toggleMedication()
+            assertFalse(
+                viewModel.uiState.value.settings!!
+                    .isMedicationEnabled,
+            )
             assertEquals(1, saveCount)
             assertTrue(viewModel.requestLeave())
 
