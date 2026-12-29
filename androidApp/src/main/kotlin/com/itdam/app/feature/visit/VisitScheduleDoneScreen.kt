@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,9 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamBottomButton
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamTopBar
@@ -129,20 +127,24 @@ private fun ScheduleCard(schedule: VisitSchedule) {
     }
 }
 
+/** 카드의 이름표와 값, 글자가 커져 한 줄에 들어가지 않으면 값을 아랫줄로 내림 */
 @Composable
 private fun CardRow(
     label: String,
     value: String,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
-        Text(text = label, style = ItdamTheme.typography.medium16, color = ItdamTheme.colors.textTertiary)
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
+    ) {
         Text(
-            text = value,
-            style = ItdamTheme.typography.semiBold16,
-            color = ItdamTheme.colors.textPrimary,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
+            text = label,
+            style = ItdamTheme.typography.medium16,
+            color = ItdamTheme.colors.textTertiary,
+            modifier = Modifier.padding(end = ItdamTheme.spacing.lg),
         )
+        Text(text = value, style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textPrimary)
     }
 }
 

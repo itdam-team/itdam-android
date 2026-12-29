@@ -81,7 +81,7 @@ private fun QrSheetBody(
             Modifier
                 .fillMaxWidth()
                 .drawBehind {
-                    // High fi 세로 그라데이션 #C9DDFF 0% → 흰색 136%, 시트 아래 끝은 완전한 흰색이 아님
+                    // High fi 세로 그라데이션 하늘색 0% → 흰색 136%, 시트 아래 끝은 완전한 흰색이 아님
                     drawRect(Brush.verticalGradient(listOf(HealthCardTopColor, SheetBottomColor), endY = size.height * GRADIENT_END_RATIO))
                 }.navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,

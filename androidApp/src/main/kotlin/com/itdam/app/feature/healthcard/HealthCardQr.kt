@@ -49,6 +49,7 @@ import com.itdam.app.domain.model.ShareLink
 import com.itdam.app.domain.model.ShareLinkIssue
 import com.itdam.app.feature.home.homeShadow
 import com.itdam.app.feature.visit.KeepScreenBright
+import com.itdam.app.feature.visit.PhraseBreakText
 import com.itdam.app.feature.visit.QrGuideContent
 import com.itdam.app.feature.visit.QrShortcutUiState
 import com.itdam.app.feature.visit.SHARE_CONSENT_REQUIRED_TEXT
@@ -117,7 +118,7 @@ private fun IssuedQrRow(
             verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
         ) {
             TextWithArrow(text = ENLARGE_TITLE, style = ItdamTheme.typography.semiBold16, arrowSize = TitleArrowSize)
-            Text(text = SHARE_QR_GUIDE, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textTertiary)
+            PhraseBreakText(text = SHARE_QR_GUIDE, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textTertiary)
             TextWithArrow(
                 text = SHARING_SETTINGS_TEXT,
                 style = ItdamTheme.typography.medium14,
@@ -209,7 +210,7 @@ private const val ENLARGED_TITLE = "건강 상세 레포트"
 /** High fi 시트 안의 QR 89 */
 internal val SmallQrSize = 89.dp
 
-/** High fi 제목 뒤 › 칸 20 */
+/** 제목 뒤 › 크기, High fi 24 */
 private val TitleArrowSize = 24.dp
 private val LinkArrowSize = 16.dp
 

@@ -161,7 +161,7 @@ private fun HealthCardSheetBody(
                 .fillMaxWidth()
                 .maxHeightFraction(MAX_HEIGHT_FRACTION)
                 .drawBehind {
-                    // High fi 세로 그라데이션 #C9DDFF → 흰색, 보이는 시트 아래 끝은 완전한 흰색이 아님
+                    // High fi 세로 그라데이션 하늘색 → 흰색, 보이는 시트 아래 끝은 완전한 흰색이 아님
                     drawRect(Brush.verticalGradient(listOf(HealthCardTopColor, SheetBottomColor), endY = size.height * GRADIENT_END_RATIO))
                 }.navigationBarsPadding(),
     ) {

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -422,8 +424,8 @@ private fun QrShortcutRow(
             ),
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // 한 줄로 두어 [QrShortcutWithCoach]가 이 글자의 폭으로 놓는 방식을 정함
+        // 글자의 최소 폭은 가장 긴 낱말의 폭이라, 한 줄 폭을 알려 [QrShortcutWithCoach]가 놓는 방식을 정하게 함
+        Row(modifier = Modifier.width(IntrinsicSize.Max), verticalAlignment = Alignment.CenterVertically) {
             Text(text = QR_SHORTCUT_TEXT, style = ItdamTheme.typography.semiBold14, color = colors.textPrimary, softWrap = false)
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right_small),
@@ -432,7 +434,7 @@ private fun QrShortcutRow(
                 modifier = Modifier.size(QrChevronSize),
             )
         }
-        Text(text = QR_SHORTCUT_GUIDE, style = ItdamTheme.typography.medium12, color = colors.textTertiary)
+        PhraseBreakText(text = QR_SHORTCUT_GUIDE, style = ItdamTheme.typography.medium12, color = colors.textTertiary)
     }
 }
 
