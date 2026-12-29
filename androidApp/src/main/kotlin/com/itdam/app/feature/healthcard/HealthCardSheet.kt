@@ -305,8 +305,8 @@ private const val SHEET_TITLE = "건강 카드"
 private const val CLOSE_TEXT = "건강카드 닫기"
 private const val NAME_SUFFIX = " 님"
 
-/** High fi 시트가 화면을 덮는 높이 84.4% */
-private const val MAX_HEIGHT_FRACTION = 0.844f
+/** 시트가 화면을 덮는 최대 높이, High fi는 84.4%지만 세로가 짧은 휴대폰에서도 내용이 한 화면에 들어오도록 더 올림 */
+private const val MAX_HEIGHT_FRACTION = 0.93f
 
 /** High fi 그라데이션이 끝나는 자리, 보이는 시트 높이의 약 1.52배 */
 private const val GRADIENT_END_RATIO = 1.517f
