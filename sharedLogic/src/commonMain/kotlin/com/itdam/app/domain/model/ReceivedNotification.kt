@@ -17,6 +17,16 @@ public data class ReceivedNotification(
     public val sentAt: Instant,
 )
 
+/**
+ * 이어서 불러오는 받은 알림 한 묶음, 최근 순
+ *
+ * @param nextCursor 다음 묶음을 조회할 때 넘기는 값, 더 없으면 null
+ */
+public data class ReceivedNotificationPage(
+    public val notifications: List<ReceivedNotification>,
+    public val nextCursor: String?,
+)
+
 /** 받은 알림의 종류, 06-04의 탭으로 걸러 봄 */
 public enum class NotificationKind {
     MEDICATION,

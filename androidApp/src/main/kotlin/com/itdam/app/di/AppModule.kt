@@ -41,6 +41,10 @@ import com.itdam.app.platform.FakeSocialTokenProvider
 import com.itdam.app.platform.GoogleTokenClient
 import com.itdam.app.platform.KakaoTokenClient
 import com.itdam.app.platform.NetworkStatus
+import com.itdam.app.platform.NotificationPermission
+import com.itdam.app.platform.OpenedPush
+import com.itdam.app.platform.PushNotifier
+import com.itdam.app.platform.PushTokenRegistrar
 import com.itdam.app.platform.SdkSocialTokenProvider
 import com.itdam.app.platform.SocialTokenProvider
 import kotlinx.coroutines.CoroutineScope
@@ -65,6 +69,16 @@ internal val appModule: Module =
             } else {
                 SdkSocialTokenProvider(googleTokenClient = get(), kakaoTokenClient = get())
             }
+        }
+        single { OpenedPush() }
+        single { NotificationPermission(context = androidContext()) }
+        single { PushNotifier(context = androidContext()) }
+        single {
+            PushTokenRegistrar(
+                isEnabled = !get<AppConfig>().useMock,
+                pushTokenRepository = get(),
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            )
         }
 
         viewModelOf(::LoginViewModel)

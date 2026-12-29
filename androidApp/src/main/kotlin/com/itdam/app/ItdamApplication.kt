@@ -9,6 +9,7 @@ import com.itdam.app.core.di.initKoin
 import com.itdam.app.di.appModule
 import com.itdam.app.platform.CurrentActivityHolder
 import com.itdam.app.platform.MemoryKakaoTokenManager
+import com.itdam.app.platform.PushNotifier
 import com.kakao.sdk.auth.TokenManagerProvider
 import com.kakao.sdk.common.KakaoSdk
 import org.koin.android.ext.android.get
@@ -36,6 +37,8 @@ internal class ItdamApplication :
 
         // 첫 화면이 열리기 전에 등록해야 계정 인증 창을 띄울 화면을 알 수 있음
         registerActivityLifecycleCallbacks(get<CurrentActivityHolder>())
+
+        get<PushNotifier>().createChannels()
 
         // 앱 키를 적지 않은 debug 앱은 카카오 로그인만 쓸 수 없음
         if (BuildConfig.KAKAO_NATIVE_APP_KEY.isNotEmpty()) {

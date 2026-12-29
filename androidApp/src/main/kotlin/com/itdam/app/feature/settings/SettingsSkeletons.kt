@@ -86,7 +86,6 @@ internal fun HealthCardSharingSkeleton(modifier: Modifier = Modifier) {
 @Composable
 internal fun NotificationsSkeleton(modifier: Modifier = Modifier) {
     val spacing = ItdamTheme.spacing
-    val typography = ItdamTheme.typography
     ItdamSkeleton(
         modifier = modifier,
         isOnTintedSurface = true,
@@ -94,18 +93,29 @@ internal fun NotificationsSkeleton(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
         SkeletonChips(widths = NotificationTabWidths)
-        repeat(NOTIFICATION_CARD_COUNT) {
-            SkeletonCard(shape = RoundedCornerShape(ItdamTheme.radius.lg)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
-                    SkeletonBlock(modifier = Modifier.size(KindIconSize), shape = CircleShape)
-                    Column(
-                        modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
-                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
-                    ) {
-                        SkeletonText(style = typography.medium14, modifier = Modifier.fillMaxWidth(DESCRIPTION_WIDTH_FRACTION))
-                        SkeletonText(style = typography.regular16, modifier = Modifier.fillMaxWidth())
-                    }
-                }
+        repeat(NOTIFICATION_CARD_COUNT) { NotificationCardSkeleton() }
+    }
+}
+
+/** 06-04 목록 끝에서 이어서 불러오는 동안 두는 알림 카드 하나의 뼈대 */
+@Composable
+internal fun MoreNotificationsSkeleton() {
+    ItdamSkeleton(isOnTintedSurface = true, contentPadding = PaddingValues()) { NotificationCardSkeleton() }
+}
+
+@Composable
+private fun NotificationCardSkeleton() {
+    val spacing = ItdamTheme.spacing
+    val typography = ItdamTheme.typography
+    SkeletonCard(shape = RoundedCornerShape(ItdamTheme.radius.lg)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
+            SkeletonBlock(modifier = Modifier.size(KindIconSize), shape = CircleShape)
+            Column(
+                modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                SkeletonText(style = typography.medium14, modifier = Modifier.fillMaxWidth(DESCRIPTION_WIDTH_FRACTION))
+                SkeletonText(style = typography.regular16, modifier = Modifier.fillMaxWidth())
             }
         }
     }

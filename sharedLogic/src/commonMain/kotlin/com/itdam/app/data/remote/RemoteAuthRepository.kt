@@ -19,14 +19,12 @@ import io.ktor.client.request.setBody
  *
  * @param client 액세스 토큰을 붙이고 만료되면 갱신하는 HttpClient
  * @param unauthenticatedClient 인증 헤더가 없는 HttpClient, 로그인 전용
- * @param onLoggedIn 로그인에 성공할 때마다 결과를 돌려주기 전에 하는 일
  */
 internal class RemoteAuthRepository(
     private val client: HttpClient,
     private val unauthenticatedClient: HttpClient,
     private val tokenStore: TokenStore,
     private val deviceIdStore: DeviceIdStore,
-    private val onLoggedIn: () -> Unit = {},
 ) : AuthRepository {
     /** 보관한 토큰이 없으면 서버에 묻지 않고 로그인 전, 조회하는 사이 로그인이 풀려도 실패가 아닌 로그인 전으로 전달 */
     override suspend fun currentStage(): ApiResult<SignupStage> {
@@ -46,7 +44,6 @@ internal class RemoteAuthRepository(
             unauthenticatedClient.post("auth/${provider.path}/login") { setBody(request) }
         }.map { response ->
             tokenStore.save(response.toAuthTokens())
-            onLoggedIn()
             response.signupStep.toSignupStage()
         }
 

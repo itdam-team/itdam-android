@@ -1,8 +1,9 @@
 package com.itdam.app.domain.repository
 
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.domain.model.NotificationKind
 import com.itdam.app.domain.model.NotificationSettings
-import com.itdam.app.domain.model.ReceivedNotification
+import com.itdam.app.domain.model.ReceivedNotificationPage
 
 /** 06-03 알림 설정과 06-04 받은 알림 */
 public interface NotificationRepository {
@@ -15,6 +16,12 @@ public interface NotificationRepository {
         isVisitEnabled: Boolean,
     ): ApiResult<Unit>
 
-    /** 받은 알림 전체, 최근 순 */
-    public suspend fun getReceivedNotifications(): ApiResult<List<ReceivedNotification>>
+    /**
+     * 받은 알림을 최근 순으로 한 묶음 조회, [kind]가 null이면 모든 종류
+     * [cursor]는 앞 묶음의 [ReceivedNotificationPage.nextCursor], 처음이면 null
+     */
+    public suspend fun getReceivedNotifications(
+        kind: NotificationKind?,
+        cursor: String?,
+    ): ApiResult<ReceivedNotificationPage>
 }

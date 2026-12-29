@@ -13,6 +13,7 @@ import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationCheckRepository
 import com.itdam.app.data.fake.FakeMedicationStore
 import com.itdam.app.data.fake.FakeNotificationRepository
+import com.itdam.app.data.fake.FakePushTokenRepository
 import com.itdam.app.data.fake.FakeQuestionnaireRepository
 import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
@@ -24,6 +25,8 @@ import com.itdam.app.data.remote.RemoteHealthCardRepository
 import com.itdam.app.data.remote.RemoteHealthCardSharingRepository
 import com.itdam.app.data.remote.RemoteMedicationBundleRepository
 import com.itdam.app.data.remote.RemoteMedicationCheckRepository
+import com.itdam.app.data.remote.RemoteNotificationRepository
+import com.itdam.app.data.remote.RemotePushTokenRepository
 import com.itdam.app.data.remote.RemoteQuestionnaireRepository
 import com.itdam.app.data.remote.RemoteShareLinkRepository
 import com.itdam.app.data.remote.RemoteSignupRepository
@@ -36,6 +39,7 @@ import com.itdam.app.domain.repository.HealthCardSharingRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.NotificationRepository
+import com.itdam.app.domain.repository.PushTokenRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.ShareLinkRepository
 import com.itdam.app.domain.repository.SignupRepository
@@ -67,8 +71,6 @@ public fun dataModule(config: AppConfig): Module =
                     unauthenticatedClient = get(UnauthenticatedClient),
                     tokenStore = get(),
                     deviceIdStore = get(),
-                    // 임시 - 모든 기능이 서버 저장소로 바뀌면 삭제, 앞에 로그인한 계정의 mock 기록이 다음 계정에 보이지 않게 함
-                    onLoggedIn = { get<FakeAccount>().reset() },
                 )
             },
         )
@@ -126,12 +128,21 @@ public fun dataModule(config: AppConfig): Module =
             mock = { FakeShareLinkRepository(sharingStore = get(), timeProvider = get()) },
             remote = { RemoteShareLinkRepository(client = get()) },
         )
-        repository<NotificationRepository>(config, mock = { FakeNotificationRepository(timeProvider = get()) })
+        repository<NotificationRepository>(
+            config,
+            mock = { FakeNotificationRepository(timeProvider = get()) },
+            remote = { RemoteNotificationRepository(client = get()) },
+        )
+        repository<PushTokenRepository>(
+            config,
+            mock = { FakePushTokenRepository() },
+            remote = { RemotePushTokenRepository(client = get(), tokenStore = get(), deviceIdStore = get()) },
+        )
 
         single { QuestionnaireStatusLoader(questionnaireRepository = get(), medicationBundleRepository = get()) }
     }
 
-/** 탈퇴하거나 서버 계정으로 로그인할 때 mock 데이터를 모두 처음 상태로 되돌림, 가상 체크는 가상 묶음으로 만들므로 묶음 뒤에 둠 */
+/** 탈퇴할 때 mock 데이터를 모두 처음 상태로 되돌림, 가상 체크는 가상 묶음으로 만들므로 묶음 뒤에 둠 */
 private fun Scope.resetFakeData() {
     listOf(
         get<FakeMedicationStore>(),

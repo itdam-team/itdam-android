@@ -3,9 +3,11 @@ package com.itdam.app.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.core.result.getOrNull
 import com.itdam.app.domain.model.NotificationSettings
 import com.itdam.app.domain.repository.NotificationRepository
 import com.itdam.app.feature.questionnaire.LoadState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +26,8 @@ internal class NotificationSettingsViewModel(
 
     private val eventChannel = Channel<NotificationSettingsEvent>(Channel.BUFFERED)
     val events: Flow<NotificationSettingsEvent> = eventChannel.receiveAsFlow()
+
+    private var refreshJob: Job? = null
 
     init {
         load()
@@ -53,18 +57,37 @@ internal class NotificationSettingsViewModel(
     /** [뒤로], 저장 중에 나가면 저장이 취소될 수 있어 참을 돌려주고 화면에 머묾 */
     fun requestLeave(): Boolean = mutableUiState.value.isSaving
 
-    // 누르는 대로 바로 바꿔 보여 주고 저장하지 못하면 되돌림
+    // 누르는 대로 바로 바꿔 보여 주고, 저장하는 동안 누른 것은 앞의 저장이 끝나면 마지막 상태를 이어서 저장
     private fun save(change: (NotificationSettings) -> NotificationSettings) {
         val state = mutableUiState.value
         val before = state.settings ?: return
+        mutableUiState.update { it.copy(settings = change(before)) }
         if (state.isSaving) return
-        val after = change(before)
-        mutableUiState.update { it.copy(settings = after, isSaving = true) }
+        refreshJob?.cancel()
+        mutableUiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            val result = notificationRepository.saveNotificationSettings(after.isMedicationEnabled, after.isVisitEnabled)
-            val isSaved = result is ApiResult.Success
-            mutableUiState.update { it.copy(settings = if (isSaved) after else before, isSaving = false) }
-            if (!isSaved) eventChannel.send(NotificationSettingsEvent.SaveFailed)
+            var saved = before
+            var isFailed = false
+            while (!isFailed) {
+                val settings = mutableUiState.value.settings ?: break
+                if (settings == saved) break
+                val result = notificationRepository.saveNotificationSettings(settings.isMedicationEnabled, settings.isVisitEnabled)
+                if (result is ApiResult.Success) saved = settings else isFailed = true
+            }
+            mutableUiState.update { it.copy(settings = saved, isSaving = false) }
+            if (isFailed) {
+                eventChannel.send(NotificationSettingsEvent.SaveFailed)
+                refresh()
+            }
         }
+    }
+
+    /** 저장에 실패해도 응답만 받지 못하고 저장됐을 수 있어 서버의 값을 다시 조회, 조회하지 못하면 그대로 둠 */
+    private fun refresh() {
+        refreshJob =
+            viewModelScope.launch {
+                val settings = notificationRepository.getNotificationSettings().getOrNull() ?: return@launch
+                mutableUiState.update { it.copy(settings = settings) }
+            }
     }
 }

@@ -15,13 +15,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
@@ -86,6 +89,8 @@ internal fun NotificationsScreen(
             NotificationsActions(
                 onBack = onBack,
                 onRetry = viewModel::load,
+                onLoadMore = viewModel::loadMore,
+                onRetryEnd = viewModel::retryEnd,
                 onTabSelect = viewModel::selectTab,
                 onOpen = { notification -> onOpenHome(viewModel.homeDateOf(notification)) },
                 onOpenNotificationSettings = onOpenNotificationSettings,
@@ -98,6 +103,8 @@ internal fun NotificationsScreen(
 private class NotificationsActions(
     val onBack: () -> Unit,
     val onRetry: () -> Unit,
+    val onLoadMore: () -> Unit,
+    val onRetryEnd: () -> Unit,
     val onTabSelect: (NotificationTab) -> Unit,
     val onOpen: (ReceivedNotification) -> Unit,
     val onOpenNotificationSettings: () -> Unit,
@@ -131,7 +138,20 @@ private fun NotificationList(
 ) {
     val spacing = ItdamTheme.spacing
     val notifications = uiState.visibleNotifications
+    val listState = rememberLazyListState()
+    val isNearEnd by remember(listState) {
+        derivedStateOf {
+            val layout = listState.layoutInfo
+            (layout.visibleItemsInfo.lastOrNull()?.index ?: 0) >= layout.totalItemsCount - LOAD_MORE_DISTANCE
+        }
+    }
+    // 불러온 묶음에 보일 알림이 없어도 이어서 조회하도록 넘길 값이 바뀔 때도 확인, 실패하면 다시 시도를 누를 때까지 기다림
+    val nextCursor = uiState.list?.nextCursor
+    LaunchedEffect(uiState.selectedTab, isNearEnd, nextCursor, uiState.listEnd) {
+        if (isNearEnd && nextCursor != null && uiState.listEnd == NotificationListEnd.LOADING) actions.onLoadMore()
+    }
     LazyColumn(
+        state = listState,
         modifier = modifier,
         contentPadding = PaddingValues(start = spacing.xl, top = spacing.lg, end = spacing.xl, bottom = spacing.xl),
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
@@ -147,9 +167,6 @@ private fun NotificationList(
                 }
             }
         }
-        if (notifications.isEmpty()) {
-            item { EmptyText() }
-        }
         items(notifications, key = { it.id }) { notification ->
             NotificationCard(
                 notification = notification,
@@ -157,6 +174,21 @@ private fun NotificationList(
                 onClick = { actions.onOpen(notification) },
                 onOpenNotificationSettings = actions.onOpenNotificationSettings,
             )
+        }
+        when (uiState.listEnd) {
+            NotificationListEnd.NONE -> {}
+
+            NotificationListEnd.EMPTY -> {
+                item { EmptyText() }
+            }
+
+            NotificationListEnd.LOADING -> {
+                item { MoreNotificationsSkeleton() }
+            }
+
+            NotificationListEnd.FAILED -> {
+                item { ItdamLoadError(onRetry = actions.onRetryEnd, modifier = Modifier.fillMaxWidth()) }
+            }
         }
     }
 }
@@ -249,39 +281,43 @@ private const val JUST_NOW = "방금 전"
 // 임시 - 받은 알림이 없을 때의 문구 확정되면 교체
 private const val EMPTY_TEXT = "받은 알림이 없어요"
 
+/** 끝에서 이만큼 남았을 때 이어서 조회 */
+private const val LOAD_MORE_DISTANCE = 5
+
 internal val KindIconSize = 20.dp
 private val NowUpdateInterval = 1.minutes
 
 private const val LARGE_FONT_SCALE = 2f
 private val PreviewNow = Instant.parse("2026-11-20T04:00:00Z")
+private val PreviewNotifications =
+    listOf(
+        ReceivedNotification(
+            id = "1",
+            kind = NotificationKind.MEDICATION,
+            title = "점심 약 드실 시간이에요",
+            body = "식후 30분 감기약 챙겨 드세요.",
+            targetDate = null,
+            sentAt = PreviewNow - 30.minutes,
+        ),
+        ReceivedNotification(
+            id = "2",
+            kind = NotificationKind.VISIT,
+            title = "오늘은 예시내과 진료일입니다.",
+            body = "홈에서 [진료 시작]을 누르고 건강 카드를 의사 선생님께 보여주세요.",
+            targetDate = null,
+            sentAt = PreviewNow - 5.hours,
+        ),
+    )
 private val PreviewUiState =
     NotificationsUiState(
         now = PreviewNow,
-        loadState = LoadState.Loaded,
-        notifications =
-            listOf(
-                ReceivedNotification(
-                    id = "1",
-                    kind = NotificationKind.MEDICATION,
-                    title = "점심 약 드실 시간이에요",
-                    body = "식후 30분 감기약 챙겨 드세요.",
-                    targetDate = null,
-                    sentAt = PreviewNow - 30.minutes,
-                ),
-                ReceivedNotification(
-                    id = "2",
-                    kind = NotificationKind.VISIT,
-                    title = "오늘은 예시내과 진료일입니다.",
-                    body = "홈에서 [진료 시작]을 누르고 건강 카드를 의사 선생님께 보여주세요.",
-                    targetDate = null,
-                    sentAt = PreviewNow - 5.hours,
-                ),
-            ),
+        lists =
+            mapOf(NotificationTab.ALL to NotificationList(PreviewNotifications, nextCursor = null)),
     )
 
 @Composable
 private fun NotificationsPreviewContent() {
-    ItdamTheme { NotificationsScreen(uiState = PreviewUiState, actions = NotificationsActions({}, {}, {}, {}, {})) }
+    ItdamTheme { NotificationsScreen(uiState = PreviewUiState, actions = NotificationsActions({}, {}, {}, {}, {}, {}, {})) }
 }
 
 @Preview

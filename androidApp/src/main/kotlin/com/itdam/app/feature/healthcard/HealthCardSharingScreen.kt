@@ -46,6 +46,7 @@ import com.itdam.app.domain.model.HealthCardSharingSettings
 import com.itdam.app.feature.questionnaire.LoadState
 import com.itdam.app.feature.settings.HealthCardSharingSkeleton
 import com.itdam.app.feature.signup.DOCUMENTS_CHANGED_TOAST
+import com.itdam.app.platform.StayOnPush
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
@@ -80,6 +81,7 @@ internal fun HealthCardSharingScreen(
     }
 
     BackHandler(onBack = requestBack)
+    StayOnPush(isNeeded = uiState.isBusy)
 
     HealthCardSharingScreen(
         uiState = uiState,

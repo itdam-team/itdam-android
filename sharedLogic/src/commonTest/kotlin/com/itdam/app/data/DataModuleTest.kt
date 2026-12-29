@@ -24,6 +24,7 @@ import com.itdam.app.data.remote.RemoteHealthCardRepository
 import com.itdam.app.data.remote.RemoteHealthCardSharingRepository
 import com.itdam.app.data.remote.RemoteMedicationBundleRepository
 import com.itdam.app.data.remote.RemoteMedicationCheckRepository
+import com.itdam.app.data.remote.RemoteNotificationRepository
 import com.itdam.app.data.remote.RemoteQuestionnaireRepository
 import com.itdam.app.data.remote.RemoteShareLinkRepository
 import com.itdam.app.data.remote.RemoteSignupRepository
@@ -43,13 +44,6 @@ import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.ShareLinkRepository
 import com.itdam.app.domain.repository.SignupRepository
 import com.itdam.app.domain.repository.VisitRepository
-import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respond
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.encodedPath
-import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import org.koin.core.Koin
 import org.koin.core.module.Module
@@ -78,6 +72,7 @@ class DataModuleTest {
             assertIs<RemoteHealthCardRepository>(koin.get<HealthCardRepository>())
             assertIs<RemoteHealthCardSharingRepository>(koin.get<HealthCardSharingRepository>())
             assertIs<RemoteShareLinkRepository>(koin.get<ShareLinkRepository>())
+            assertIs<RemoteNotificationRepository>(koin.get<NotificationRepository>())
             assertMockWithoutServer(koin)
         }
     }
@@ -112,37 +107,6 @@ class DataModuleTest {
             }
         }
 
-    @Test
-    fun useServer_loginHidesFakeRecordsOfPreviousAccount() =
-        runTest {
-            withKoin(dataModule(config(useMock = false)), loginServerModule()) { koin ->
-                val auth = koin.get<AuthRepository>()
-                val notifications = koin.get<NotificationRepository>()
-                val initialSettings = notifications.getNotificationSettings().getOrNull()!!
-
-                auth.login(LoginProvider.KAKAO, "social-token")
-                notifications.saveNotificationSettings(isMedicationEnabled = false, isVisitEnabled = false)
-                assertEquals(ApiResult.Success(Unit), auth.logout())
-
-                assertEquals(ApiResult.Success(SignupStage.COMPLETED), auth.login(LoginProvider.GOOGLE, "social-token"))
-                assertEquals(initialSettings, notifications.getNotificationSettings().getOrNull())
-            }
-        }
-
-    /** 로그인은 토큰을 돌려주고 나머지 요청은 본문 없이 받아 주는 가짜 서버 */
-    private fun loginServerModule(): Module =
-        module {
-            single<HttpClientEngine> {
-                MockEngine { request ->
-                    if (request.url.encodedPath.endsWith("/login")) {
-                        respond(LOGIN_RESPONSE, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
-                    } else {
-                        respond("", HttpStatusCode.NoContent)
-                    }
-                }
-            }
-        }
-
     private fun assertAllMock(koin: Koin) {
         assertIs<FakeAuthRepository>(koin.get<AuthRepository>())
         assertIs<FakeSignupRepository>(koin.get<SignupRepository>())
@@ -154,13 +118,13 @@ class DataModuleTest {
         assertIs<FakeHealthCardRepository>(koin.get<HealthCardRepository>())
         assertIs<FakeHealthCardSharingRepository>(koin.get<HealthCardSharingRepository>())
         assertIs<FakeShareLinkRepository>(koin.get<ShareLinkRepository>())
+        assertIs<FakeNotificationRepository>(koin.get<NotificationRepository>())
         assertMockWithoutServer(koin)
     }
 
     /** 서버 저장소가 아직 없는 기능 */
     private fun assertMockWithoutServer(koin: Koin) {
         assertIs<FakeEnvelopeReadRepository>(koin.get<EnvelopeReadRepository>())
-        assertIs<FakeNotificationRepository>(koin.get<NotificationRepository>())
     }
 
     private fun sampleModule(useMock: Boolean): Module =
@@ -191,8 +155,6 @@ class DataModuleTest {
 
     private companion object {
         const val TEST_BASE_URL = "https://example.invalid/"
-        const val LOGIN_RESPONSE =
-            """{"access_token":"access-1","refresh_token":"refresh-1","expires_in":3600,"refresh_expires_in":5184000,"signup_step":"DONE"}"""
         val allAgreed =
             ServiceConsent(isFourteenOrOlder = true, termsOfService = true, privacyPolicy = true, healthInformation = true)
     }
