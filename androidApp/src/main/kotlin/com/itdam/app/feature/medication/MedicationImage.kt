@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -27,6 +28,9 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.size.Size
 import com.itdam.app.R
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
@@ -42,7 +46,7 @@ internal fun MedicationThumbnail(
     imageUrl: String?,
     modifier: Modifier = Modifier,
 ) {
-    MedicationPhoto(imageUrl = imageUrl, modifier = modifier.size(ThumbnailSize))
+    MedicationPhoto(image = imageUrl, modifier = modifier.size(ThumbnailSize))
 }
 
 /** 누르면 [MedicationImageDialog]로 크게 보이는 작은 약 사진, 기본 알약 아이콘일 때는 눌리지 않음 */
@@ -54,7 +58,7 @@ internal fun EnlargeableMedicationThumbnail(
     var isLoaded by remember(imageUrl) { mutableStateOf(false) }
     var isEnlarged by rememberSaveable { mutableStateOf(false) }
     MedicationPhoto(
-        imageUrl = imageUrl,
+        image = imageUrl,
         onLoadedChange = { isLoaded = it },
         modifier =
             Modifier
@@ -95,11 +99,16 @@ private fun MedicationImageDialogContent(
 ) {
     ItdamDialogBox(buttons = { ItdamButton(text = CLOSE, onClick = onDismiss, modifier = Modifier.fillMaxWidth()) }) {
         Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
-            MedicationPhoto(
-                imageUrl = imageUrl,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxWidth().aspectRatio(PHOTO_RATIO),
-            )
+            Box(modifier = Modifier.fillMaxWidth().aspectRatio(PHOTO_RATIO)) {
+                // 큰 사진을 받는 동안과 받지 못했을 때는 목록에서 이미 받은 작은 사진을 늘려 보여 줌
+                MedicationPhoto(image = smallImageRequest(imageUrl), contentScale = ContentScale.Fit, modifier = Modifier.matchParentSize())
+                AsyncImage(
+                    model = imageUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.matchParentSize().clip(RoundedCornerShape(ItdamTheme.radius.xs)),
+                )
+            }
             Text(
                 text = medicationName,
                 style = ItdamTheme.typography.semiBold16,
@@ -111,15 +120,30 @@ private fun MedicationImageDialogContent(
     }
 }
 
-/** 약 사진, 받는 동안과 받지 못했을 때는 기본 알약 아이콘 */
+/** 목록의 작은 사진과 같은 크기의 요청, 메모리에 있는 사진을 그대로 씀 */
+@Composable
+private fun smallImageRequest(imageUrl: String?): ImageRequest? {
+    if (imageUrl == null) return null
+    val context = LocalPlatformContext.current
+    val size = with(LocalDensity.current) { Size(ThumbnailSize.width.roundToPx(), ThumbnailSize.height.roundToPx()) }
+    return remember(imageUrl, size) {
+        ImageRequest
+            .Builder(context)
+            .data(imageUrl)
+            .size(size)
+            .build()
+    }
+}
+
+/** 약 사진, 받는 동안과 받지 못했을 때는 기본 알약 아이콘, [image]는 사진 주소나 [ImageRequest] */
 @Composable
 private fun MedicationPhoto(
-    imageUrl: String?,
+    image: Any?,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
     onLoadedChange: (Boolean) -> Unit = {},
 ) {
-    var isLoaded by remember(imageUrl) { mutableStateOf(false) }
+    var isLoaded by remember(image) { mutableStateOf(false) }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         if (!isLoaded) {
             Icon(
@@ -129,9 +153,9 @@ private fun MedicationPhoto(
                 modifier = Modifier.size(DefaultIconSize),
             )
         }
-        if (imageUrl != null) {
+        if (image != null) {
             AsyncImage(
-                model = imageUrl,
+                model = image,
                 contentDescription = null,
                 contentScale = contentScale,
                 onState = {
