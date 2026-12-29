@@ -53,6 +53,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * 01-01 로그인, 카카오 · Google 계정으로 시작하고 가입 단계에 맞는 화면으로 이동
  * [isLoginExpired]면 앱을 쓰는 중에 로그인이 풀려 온 것이라 토스트로 한 번 안내
+ * 앱을 처음 켰으면 휴대폰의 알림 권한을 한 번 물음
  * [acceptsInput]이 false면 다음 화면으로 넘어가는 중이라 로그인 버튼을 눌러도 무시
  */
 @Composable
@@ -105,6 +106,7 @@ internal fun LoginScreen(
     )
 
     TermsFullTextHost(viewModel = termsViewModel, toastHostState = toastHostState)
+    NotificationPermissionDialog()
 }
 
 @Composable
