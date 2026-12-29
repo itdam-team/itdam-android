@@ -24,7 +24,7 @@ internal class PushTokenRegistrar(
 
     fun register() {
         if (!isEnabled) return
-        // 앞의 등록이 늦게 끝나 옛 토큰이 남지 않도록 멈추고 지금 토큰을 다시 받음
+        // 아직 보내지 않은 앞 토큰은 보내지 않도록 멈추고 지금 토큰을 다시 받음, 이미 보낸 요청과의 순서는 저장소가 지킴
         registerJob?.cancel()
         registerJob = scope.launch { currentPushToken()?.let { pushTokenRepository.registerPushToken(it) } }
     }

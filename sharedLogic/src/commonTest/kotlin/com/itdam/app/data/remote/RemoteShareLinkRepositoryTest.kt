@@ -14,12 +14,14 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -64,6 +66,25 @@ class RemoteShareLinkRepositoryTest {
 
             requests[1].complete(HttpStatusCode.Created)
             assertEquals(url(2), assertIs<ShareLinkIssue.Issued>(second.await().getOrNull()).link.url)
+        }
+
+    @Test
+    fun cancelledIssue_dropsLateResult() =
+        testScope.runTest {
+            var isDelivered = false
+            val issue =
+                launch {
+                    repository.issueShareLink()
+                    isDelivered = true
+                }
+            runCurrent()
+            issue.cancel()
+
+            requests[0].complete(HttpStatusCode.Created)
+            runCurrent()
+
+            assertTrue(issue.isCompleted)
+            assertFalse(isDelivered)
         }
 
     @Test
