@@ -3,6 +3,7 @@ package com.itdam.app.data
 import com.itdam.app.core.auth.AccountIdProvider
 import com.itdam.app.core.auth.TokenAccountIdProvider
 import com.itdam.app.core.config.AppConfig
+import com.itdam.app.core.di.DraftStorage
 import com.itdam.app.core.di.UnauthenticatedClient
 import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.data.fake.FakeAuthRepository
@@ -149,7 +150,7 @@ public fun dataModule(config: AppConfig): Module =
             if (config.useMock) AccountIdProvider { FAKE_ACCOUNT_ID } else TokenAccountIdProvider(tokenStore = get(), json = get())
         }
         // 기기에만 두는 내용이라 설정과 상관없이 같은 저장소 사용
-        single<InputDraftRepository> { SecureInputDraftRepository(storage = get(), accountIdProvider = get(), json = get()) }
+        single<InputDraftRepository> { SecureInputDraftRepository(storage = get(DraftStorage), accountIdProvider = get(), json = get()) }
 
         single { QuestionnaireStatusLoader(questionnaireRepository = get(), medicationBundleRepository = get()) }
     }
