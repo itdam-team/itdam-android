@@ -40,6 +40,7 @@ import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamCheckbox
 import com.itdam.app.designsystem.component.ItdamChip
+import com.itdam.app.designsystem.component.ItdamChipFlow
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamUnsavedChangesDialog
 import com.itdam.app.designsystem.component.MinTouchSize
@@ -242,10 +243,7 @@ private fun ChipSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs)) {
         SectionLabel(text = label, needsCheck = needsCheck)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
-        ) { chips() }
+        ItdamChipFlow { chips() }
         guide?.let { Text(text = it, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary) }
     }
 }

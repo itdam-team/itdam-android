@@ -42,11 +42,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.R
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
-import com.itdam.app.designsystem.component.ItdamFabButton
 import com.itdam.app.designsystem.component.ItdamFilterChip
 import com.itdam.app.designsystem.component.ItdamLoadError
+import com.itdam.app.designsystem.component.ItdamScreenFab
 import com.itdam.app.designsystem.component.ItdamTabChip
 import com.itdam.app.designsystem.component.ItdamTopBar
+import com.itdam.app.designsystem.component.ScreenFabSpace
 import com.itdam.app.designsystem.component.collectPressColorAsState
 import com.itdam.app.designsystem.component.pressColorClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -127,7 +128,7 @@ private fun VisitListScreen(
         containerColor = ItdamTheme.colors.bgCanvas,
         topBar = { ItdamTopBar(title = TITLE, onBack = actions.onBack, onClose = actions.onClose) },
         floatingActionButton = {
-            ItdamFabButton(description = ADD_SCHEDULE_DESCRIPTION, onClick = actions.onAddSchedule, size = AddButtonSize)
+            ItdamScreenFab(description = ADD_SCHEDULE_DESCRIPTION, onClick = actions.onAddSchedule)
         },
     ) { innerPadding ->
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
@@ -161,7 +162,7 @@ private fun VisitCardList(
     LazyColumn(
         modifier = modifier,
         // 맨 아래 카드가 [+]에 가리지 않도록 아래를 [+] 높이만큼 더 띄움
-        contentPadding = PaddingValues(start = spacing.xl, top = spacing.xl, end = spacing.xl, bottom = spacing.xl + AddButtonSize),
+        contentPadding = PaddingValues(start = spacing.xl, top = spacing.xl, end = spacing.xl, bottom = spacing.xl + ScreenFabSpace),
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
         item {
@@ -354,9 +355,6 @@ private const val NO_PAST_VISIT_TEXT = "아직 진료 기록이 없어요"
 
 /** 기간 칩의 ∨ 아이콘 크기, High fi 14 */
 private val ExpandIconSize = 14.dp
-
-/** [+] 크기, 03-01 High fi 64 (홈은 51) */
-private val AddButtonSize = 64.dp
 
 /** [일정 변경] 달력 아이콘 크기, High fi 16 */
 private val EditIconSize = 16.dp

@@ -1,12 +1,9 @@
 package com.itdam.app.designsystem.component
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
  * 선택지 중 하나를 고르는 칩 묶음 (예: 있어요 / 없어요)
@@ -22,11 +19,7 @@ internal fun <T> ItdamChoiceGroup(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    FlowRow(
-        modifier = modifier.selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-    ) {
+    ItdamChipFlow(modifier = modifier.selectableGroup()) {
         options.forEach { option ->
             ItdamChip(
                 text = label(option),

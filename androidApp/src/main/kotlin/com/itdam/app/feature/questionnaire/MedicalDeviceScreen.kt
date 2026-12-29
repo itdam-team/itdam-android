@@ -2,7 +2,6 @@ package com.itdam.app.feature.questionnaire
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -10,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.itdam.app.designsystem.component.ItdamChip
+import com.itdam.app.designsystem.component.ItdamChipFlow
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.PresenceAnswer
@@ -62,10 +62,7 @@ private fun MedicalDeviceFields(
             placeholder = TYPE_PLACEHOLDER,
             modifier = Modifier.fillMaxWidth(),
         )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-        ) {
+        ItdamChipFlow {
             DeviceTypes.forEach { type ->
                 ItdamChip(
                     text = type,

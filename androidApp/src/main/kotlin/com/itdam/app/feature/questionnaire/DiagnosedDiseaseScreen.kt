@@ -3,7 +3,6 @@ package com.itdam.app.feature.questionnaire
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +27,7 @@ import com.itdam.app.designsystem.component.BorderWidth
 import com.itdam.app.designsystem.component.ItdamBottomSheet
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamChip
+import com.itdam.app.designsystem.component.ItdamChipFlow
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.component.ItdamToastHost
@@ -200,10 +200,7 @@ private fun DiseaseChips(
     Column {
         Text(text = DISEASE_LABEL, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
         Spacer(modifier = Modifier.height(spacing.md))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-        ) {
+        ItdamChipFlow {
             options.forEach { name ->
                 ItdamChip(text = name, selected = name in selected, onClick = { onToggle(name) })
             }
@@ -213,8 +210,8 @@ private fun DiseaseChips(
                 modifier = Modifier.semantics { contentDescription = ADD_CHIP_DESCRIPTION },
             )
         }
-        // High fi 칩과 안내 글 사이 25를 xl + xs로 맞춤
-        Spacer(modifier = Modifier.height(spacing.xl + spacing.xs))
+        // High fi 칩과 안내 글 사이 25에서 칩의 보이지 않는 누르는 영역을 빼 xl로 맞춤
+        Spacer(modifier = Modifier.height(spacing.xl))
         Text(text = ADD_GUIDE, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -62,6 +63,30 @@ internal fun ItdamFabButton(
         )
     }
 }
+
+/** 목록 화면의 오른쪽 아래에 두는 [+], Scaffold의 floatingActionButton 자리에 씀 */
+@Composable
+internal fun ItdamScreenFab(
+    description: String,
+    onClick: () -> Unit,
+) {
+    ItdamFabButton(
+        description = description,
+        onClick = onClick,
+        size = FabSize,
+        modifier = Modifier.padding(end = ScreenFabEndPadding, bottom = ScreenFabBottomPadding),
+    )
+}
+
+/** [+]의 크기, High fi 64 */
+internal val FabSize = 64.dp
+
+// Scaffold가 두는 여백 16에 더해 High fi처럼 화면 오른쪽에서 28, 아래에서 50 떨어지게 함
+private val ScreenFabEndPadding = 12.dp
+private val ScreenFabBottomPadding = 10.dp
+
+/** 목록의 맨 아래 내용이 [ItdamScreenFab]에 가리지 않도록 아래에 더 띄울 높이 */
+internal val ScreenFabSpace = FabSize + ScreenFabBottomPadding
 
 private val IconSize = 32.dp
 private val GradientColors = listOf(Color(0xFF006AFF), Color(0xFF009DFF))

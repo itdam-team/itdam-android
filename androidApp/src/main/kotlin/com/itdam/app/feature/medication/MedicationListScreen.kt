@@ -44,10 +44,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.R
 import com.itdam.app.designsystem.component.ItdamDialog
 import com.itdam.app.designsystem.component.ItdamDialogButtons
-import com.itdam.app.designsystem.component.ItdamFabButton
 import com.itdam.app.designsystem.component.ItdamLoadError
+import com.itdam.app.designsystem.component.ItdamScreenFab
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.ScreenFabSpace
 import com.itdam.app.designsystem.component.iconPressClickable
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamPalette
@@ -176,7 +177,7 @@ private fun MedicationListScreen(
         snackbarHost = { ItdamToastHost(hostState = toastHostState) },
         floatingActionButton = {
             // 등록한 약이 없으면 가운데의 [약 추가하기]만 보임
-            if (!isEmpty) ItdamFabButton(description = ADD_DESCRIPTION, onClick = actions.onRegister, size = AddButtonSize)
+            if (!isEmpty) ItdamScreenFab(description = ADD_DESCRIPTION, onClick = actions.onRegister)
         },
     ) { innerPadding ->
         val contentModifier = Modifier.padding(top = innerPadding.calculateTopPadding()).fillMaxSize()
@@ -240,7 +241,7 @@ private fun BundleList(
     LazyColumn(
         modifier = modifier,
         // 맨 아래 묶음이 [+]에 가리지 않도록 아래를 [+] 높이만큼 더 띄움
-        contentPadding = PaddingValues(bottom = bottomPadding.calculateBottomPadding() + spacing.xl + AddButtonSize),
+        contentPadding = PaddingValues(bottom = bottomPadding.calculateBottomPadding() + spacing.xl + ScreenFabSpace),
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
         item(key = HEADER_KEY) { HeaderPanel() }
@@ -426,8 +427,6 @@ private const val HEADER_KEY = "header"
 private const val TITLE_KEY = "title"
 private const val ENDED_KEY = "ended"
 private const val HALF_TURN = 180f
-
-private val AddButtonSize = 64.dp
 
 // High fi 흰 머리 구역 132에서 상태 표시줄 47과 머리글 56을 뺀 값, 둥근 모서리 32가 들어가는 높이
 private val HeaderPanelHeight = 32.dp
