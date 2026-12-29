@@ -64,7 +64,7 @@ internal fun VisitDoneContent(
                 Spacer(modifier = Modifier.height(spacing.lg))
             }
             // 꾸미는 그림이라 화면 읽기에서 건너뜀, 01-13 단계 완료와 같은 캐릭터
-            Image(painter = painterResource(R.drawable.img_doctor_done), contentDescription = null)
+            Image(painter = painterResource(R.drawable.img_doctor), contentDescription = null)
             // High fi 26, 간격 토큰에 맞는 값이 없어 xl + xs로 맞춤 (01-13과 같음)
             Spacer(modifier = Modifier.height(spacing.xl + spacing.xs))
             Text(
@@ -102,7 +102,8 @@ private fun SpeechBubble(text: String) {
                 Modifier
                     .background(colors.bgSurface, shape)
                     .border(BorderWidth, colors.borderBrand, shape)
-                    .padding(horizontal = ItdamTheme.spacing.xl, vertical = ItdamTheme.spacing.sm),
+                    // High fi 좌우 27.7을 xl + sm으로 맞춤
+                    .padding(horizontal = ItdamTheme.spacing.xl + ItdamTheme.spacing.sm, vertical = ItdamTheme.spacing.sm),
         )
         // 꼬리를 테두리 한 줄만큼 위로 올려 말풍선 테두리와 이어지게 함
         Canvas(modifier = Modifier.size(width = BubbleTailWidth, height = DoneBubbleTailHeight).offset(y = -BorderWidth)) {

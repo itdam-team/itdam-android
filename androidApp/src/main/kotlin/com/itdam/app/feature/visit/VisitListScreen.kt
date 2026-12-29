@@ -31,22 +31,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.R
 import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
-import com.itdam.app.designsystem.component.ItdamFabButton
 import com.itdam.app.designsystem.component.ItdamFilterChip
 import com.itdam.app.designsystem.component.ItdamLoadError
+import com.itdam.app.designsystem.component.ItdamScreenFab
 import com.itdam.app.designsystem.component.ItdamTabChip
 import com.itdam.app.designsystem.component.ItdamTopBar
+import com.itdam.app.designsystem.component.ScreenFabSpace
 import com.itdam.app.designsystem.component.collectPressColorAsState
 import com.itdam.app.designsystem.component.pressColorClickable
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -127,7 +123,7 @@ private fun VisitListScreen(
         containerColor = ItdamTheme.colors.bgCanvas,
         topBar = { ItdamTopBar(title = TITLE, onBack = actions.onBack, onClose = actions.onClose) },
         floatingActionButton = {
-            ItdamFabButton(description = ADD_SCHEDULE_DESCRIPTION, onClick = actions.onAddSchedule, size = AddButtonSize)
+            ItdamScreenFab(description = ADD_SCHEDULE_DESCRIPTION, onClick = actions.onAddSchedule)
         },
     ) { innerPadding ->
         val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
@@ -161,7 +157,7 @@ private fun VisitCardList(
     LazyColumn(
         modifier = modifier,
         // 맨 아래 카드가 [+]에 가리지 않도록 아래를 [+] 높이만큼 더 띄움
-        contentPadding = PaddingValues(start = spacing.xl, top = spacing.xl, end = spacing.xl, bottom = spacing.xl + AddButtonSize),
+        contentPadding = PaddingValues(start = spacing.xl, top = spacing.xl, end = spacing.xl, bottom = spacing.xl + ScreenFabSpace),
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
         item {
@@ -206,7 +202,7 @@ private fun FilterChips(
         ItdamFilterChip(selected = false, role = Role.Button, onClick = onOpenPeriodSheet, hasBorder = true) {
             Text(text = period.chipLabel, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
             Icon(
-                painter = painterResource(R.drawable.ic_expand),
+                painter = painterResource(R.drawable.ic_expand_small),
                 contentDescription = null,
                 tint = ItdamTheme.colors.iconSecondary,
                 modifier = Modifier.size(ExpandIconSize),
@@ -226,22 +222,11 @@ private fun FilterChips(
 private fun VisitListTab.label(
     upcomingCount: Int,
     pastCount: Int,
-): AnnotatedString =
+): String =
     when (this) {
-        VisitListTab.ALL -> AnnotatedString(ALL_TAB_TEXT)
-        VisitListTab.UPCOMING -> countLabel(UPCOMING_TAB_TEXT, upcomingCount)
-        VisitListTab.PAST -> countLabel(PAST_TAB_TEXT, pastCount)
-    }
-
-// High fi 칩 글자는 Medium, 건수만 SemiBold
-private fun countLabel(
-    text: String,
-    count: Int,
-): AnnotatedString =
-    buildAnnotatedString {
-        append(text)
-        append(" ")
-        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(count.toString()) }
+        VisitListTab.ALL -> ALL_TAB_TEXT
+        VisitListTab.UPCOMING -> "$UPCOMING_TAB_TEXT $upcomingCount"
+        VisitListTab.PAST -> "$PAST_TAB_TEXT $pastCount"
     }
 
 /**
@@ -283,6 +268,8 @@ private fun VisitListCard(
             // 지난 진료의 날짜 · 병원은 고치지 않아 [일정 변경]은 다가오는 진료에만
             if (!card.isPast) EditScheduleButton(onClick = onEdit)
         }
+        // 다가오는 진료는 [일정 변경]의 높이가 표시와 병원 이름 사이를 벌려, 버튼이 없는 지난 진료에만 같은 간격을 둠
+        if (card.isPast) Spacer(modifier = Modifier.height(spacing.sm))
         Text(text = card.hospitalName, style = ItdamTheme.typography.semiBold24, color = ItdamTheme.colors.textPrimary)
         Spacer(modifier = Modifier.height(spacing.xs))
         Text(text = card.visitDateTimeText(), style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textTertiary)
@@ -329,7 +316,7 @@ private fun EditScheduleButton(onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_calendar),
+            painter = painterResource(R.drawable.ic_calendar_small),
             contentDescription = null,
             tint = if (isPressed) colors.textSecondary else colors.iconSecondary,
             modifier = Modifier.size(EditIconSize),
@@ -354,9 +341,6 @@ private const val NO_PAST_VISIT_TEXT = "아직 진료 기록이 없어요"
 
 /** 기간 칩의 ∨ 아이콘 크기, High fi 14 */
 private val ExpandIconSize = 14.dp
-
-/** [+] 크기, 03-01 High fi 64 (홈은 51) */
-private val AddButtonSize = 64.dp
 
 /** [일정 변경] 달력 아이콘 크기, High fi 16 */
 private val EditIconSize = 16.dp

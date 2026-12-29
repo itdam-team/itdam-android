@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.itdam.app.designsystem.component.ItdamAddButton
-import com.itdam.app.designsystem.component.ItdamAddButtonColor
 import com.itdam.app.designsystem.component.ItdamTextField
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.rule.VisitMemoLimits
@@ -131,7 +130,6 @@ private fun MemoItemSection(
             text = ADD_ITEM,
             onClick = { actions.onAddItem(section) },
             enabled = canAdd,
-            color = ItdamAddButtonColor.Inverse,
             modifier = Modifier.align(Alignment.End),
         )
         if (!canAdd) {

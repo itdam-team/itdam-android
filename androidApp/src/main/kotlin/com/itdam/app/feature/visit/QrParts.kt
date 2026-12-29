@@ -18,8 +18,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.component.ItdamButton
@@ -53,13 +59,40 @@ internal fun QrGuideContent(
             modifier = Modifier.semantics { heading() },
         )
         Spacer(modifier = Modifier.height(spacing.sm))
-        Text(
+        PhraseBreakText(
             text = SHARE_QR_GUIDE,
             style = ItdamTheme.typography.medium16,
             color = ItdamTheme.colors.textTertiary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(QrBoxSize),
+            modifier = Modifier.padding(horizontal = spacing.xl),
         )
+    }
+}
+
+/**
+ * 뜻에 맞는 자리에서 줄을 바꾸는 안내 문장, [text]의 줄바꿈이 그 자리
+ * 글자가 커져 나눈 줄이 폭에 들어가지 않으면 낱말 하나만 남는 줄이 생기지 않도록 줄바꿈 없이 이어 씀
+ */
+@Composable
+internal fun PhraseBreakText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign? = null,
+) {
+    val joinedText = text.replace(LINE_BREAK, WORD_SPACE)
+    Layout(
+        content = {
+            Text(text = text, style = style, color = color, textAlign = textAlign)
+            Text(text = joinedText, style = style, color = color, textAlign = textAlign)
+        },
+        // 둘 가운데 하나만 보이므로 화면 읽기에는 한 문장으로 알림
+        modifier = modifier.clearAndSetSemantics { this.text = AnnotatedString(joinedText) },
+    ) { (broken, joined), constraints ->
+        val isFitting = broken.maxIntrinsicWidth(constraints.maxHeight) <= constraints.maxWidth
+        val shown = (if (isFitting) broken else joined).measure(constraints.copy(minWidth = 0, minHeight = 0))
+        layout(shown.width, shown.height) { shown.placeRelative(x = 0, y = 0) }
     }
 }
 
@@ -131,7 +164,9 @@ internal fun KeepScreenBright() {
 }
 
 private const val GUIDE_TITLE = "의료진에게 보여주세요"
-internal const val SHARE_QR_GUIDE = "의료진에게 건강정보를 QR로 빠르게 전송할 수 있어요."
+private const val LINE_BREAK = "\n"
+private const val WORD_SPACE = " "
+internal const val SHARE_QR_GUIDE = "의료진에게 건강정보를 QR로\n빠르게 전송할 수 있어요."
 internal const val SHARE_QR_DESCRIPTION = "건강 카드 열람 QR"
 internal const val SHARING_SETTINGS_TEXT = "공개 설정"
 

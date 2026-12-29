@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import com.itdam.app.designsystem.component.ItdamBottomSheet
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamChip
+import com.itdam.app.designsystem.component.ItdamChipFlow
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.RecordPeriod
@@ -153,10 +153,7 @@ private fun YearRow(
 private fun ApproximatePeriods(onSelect: (RecordPeriod) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
         Text(text = APPROXIMATE_GUIDE, style = ItdamTheme.typography.semiBold14, color = ItdamTheme.colors.textPrimary)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-        ) {
+        ItdamChipFlow {
             ApproximatePeriodOptions.forEach { (period, label) ->
                 ItdamChip(text = label, onClick = { onSelect(period) })
             }

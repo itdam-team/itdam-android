@@ -46,6 +46,7 @@ import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.component.rememberSkeletonAppearance
+import com.itdam.app.designsystem.theme.HealthCardTopColor
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.HealthCardSharingItem
@@ -160,8 +161,8 @@ private fun HealthCardSheetBody(
                 .fillMaxWidth()
                 .maxHeightFraction(MAX_HEIGHT_FRACTION)
                 .drawBehind {
-                    // High fi 세로 그라데이션 #C9DDFF → 흰색, 보이는 시트 아래 끝은 완전한 흰색이 아님
-                    drawRect(Brush.verticalGradient(listOf(SheetTopColor, SheetBottomColor), endY = size.height * GRADIENT_END_RATIO))
+                    // High fi 세로 그라데이션 하늘색 → 흰색, 보이는 시트 아래 끝은 완전한 흰색이 아님
+                    drawRect(Brush.verticalGradient(listOf(HealthCardTopColor, SheetBottomColor), endY = size.height * GRADIENT_END_RATIO))
                 }.navigationBarsPadding(),
     ) {
         SheetHandle(modifier = Modifier.align(Alignment.CenterHorizontally).graphicsLayer { alpha = progress() })
@@ -294,8 +295,6 @@ private const val MAX_HEIGHT_FRACTION = 0.844f
 /** High fi 그라데이션이 끝나는 자리, 보이는 시트 높이의 약 1.52배 */
 private const val GRADIENT_END_RATIO = 1.517f
 
-// High fi #C9DDFF에 가장 가까운 primary100
-private val SheetTopColor = ItdamPalette.primary100
 private val SheetBottomColor = ItdamPalette.white
 
 /** High fi 손잡이 53.6 × 4.35 */

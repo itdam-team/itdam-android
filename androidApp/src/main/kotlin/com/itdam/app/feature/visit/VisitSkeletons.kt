@@ -168,18 +168,24 @@ internal fun VisitScheduleDoneSkeleton(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.height(spacing.xl * 2))
         SkeletonCard(
             shape = RoundedCornerShape(ItdamTheme.radius.xxl),
-            modifier = Modifier.padding(horizontal = spacing.xl),
+            modifier = Modifier.padding(horizontal = spacing.xl + spacing.sm),
             isTinted = true,
-            verticalArrangement = Arrangement.spacedBy(spacing.md),
+            contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.xl),
         ) {
             SkeletonTags(
                 widths = listOf(DoneTagWidth),
                 height = skeletonBoxHeight(ItdamTheme.typography.medium12, verticalPadding = spacing.xxs),
             )
-            repeat(DONE_CARD_ROW_COUNT) {
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg)) {
-                    SkeletonText(style = ItdamTheme.typography.medium16, modifier = Modifier.width(LabelWidth))
-                    SkeletonText(style = ItdamTheme.typography.semiBold16, modifier = Modifier.fillMaxWidth())
+            Spacer(modifier = Modifier.height(spacing.xl + spacing.sm))
+            Column(
+                modifier = Modifier.padding(horizontal = spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(spacing.md),
+            ) {
+                repeat(DONE_CARD_ROW_COUNT) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg)) {
+                        SkeletonText(style = ItdamTheme.typography.medium16, modifier = Modifier.width(LabelWidth))
+                        SkeletonText(style = ItdamTheme.typography.semiBold16, modifier = Modifier.fillMaxWidth())
+                    }
                 }
             }
         }
@@ -246,7 +252,7 @@ private val ChoiceChipWidths = listOf(84.dp, 96.dp, 72.dp)
 private val DaysLeftChipWidth = 40.dp
 private val LabelWidth = 64.dp
 private val AddButtonWidth = 108.dp
-private val BubbleWidth = 112.dp
+private val BubbleWidth = 128.dp
 private val DoneTagWidth = 60.dp
 
 // 완료 화면 의사 그림의 크기

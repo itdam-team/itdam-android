@@ -556,7 +556,7 @@ private val GuideColor = Color(0xFFBCBCBC)
 // High fi에 촬영 버튼 그림 없음, 휴대폰 카메라 앱에서 흔히 쓰는 흰 동그라미
 private val ShutterSize = 72.dp
 private val ShutterRingWidth = 3.dp
-private val BackIconSize = 24.dp
+private val BackIconSize = 32.dp
 
 private const val LARGE_FONT_SCALE = 2f
 private val PreviewActions = EnvelopeCaptureActions({}, {}, {}, {}, {}, {})

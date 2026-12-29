@@ -1,16 +1,14 @@
 package com.itdam.app.feature.visit
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.itdam.app.designsystem.component.ItdamBottomSheet
 import com.itdam.app.designsystem.component.ItdamChip
+import com.itdam.app.designsystem.component.ItdamChipFlow
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.rule.VisitPeriod
 
@@ -26,16 +24,12 @@ internal fun VisitPeriodSheet(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PeriodChips(
     selected: VisitPeriod,
     onSelect: (VisitPeriod) -> Unit,
 ) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-    ) {
+    ItdamChipFlow {
         VisitPeriod.entries.forEach { period ->
             ItdamChip(
                 text = period.sheetLabel,

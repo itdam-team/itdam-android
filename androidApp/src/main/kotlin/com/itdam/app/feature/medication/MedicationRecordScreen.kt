@@ -32,10 +32,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonSize
 import com.itdam.app.designsystem.component.ItdamButtonType
-import com.itdam.app.designsystem.component.ItdamFabButton
 import com.itdam.app.designsystem.component.ItdamLoadError
+import com.itdam.app.designsystem.component.ItdamScreenFab
 import com.itdam.app.designsystem.component.ItdamToastHost
 import com.itdam.app.designsystem.component.MinTouchSize
+import com.itdam.app.designsystem.component.ScreenFabSpace
 import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
@@ -145,7 +146,7 @@ private fun MedicationRecordScreen(
         },
         snackbarHost = { ItdamToastHost(hostState = toastHostState) },
         floatingActionButton = {
-            ItdamFabButton(description = ADD_DESCRIPTION, onClick = actions.onRegister, size = AddButtonSize)
+            ItdamScreenFab(description = ADD_DESCRIPTION, onClick = actions.onRegister)
         },
     ) { innerPadding ->
         // 기록이 시스템 내비게이션 바 뒤까지 이어지도록 아래 여백은 스크롤 끝에만 둠
@@ -167,7 +168,7 @@ private fun MedicationRecordScreen(
                         .padding(
                             top = PanelToContentSpacing,
                             // 맨 아래 묶음이 [+]에 가리지 않도록 [+] 높이만큼 더 띄움
-                            bottom = innerPadding.calculateBottomPadding() + ItdamTheme.spacing.xl + AddButtonSize,
+                            bottom = innerPadding.calculateBottomPadding() + ItdamTheme.spacing.xl + ScreenFabSpace,
                         ),
             )
         }
@@ -317,8 +318,6 @@ private const val ADD_DESCRIPTION = "약 추가"
 private const val TODAY_TEXT = "오늘"
 private const val EXPAND_CALENDAR_TEXT = "달력 열기"
 private const val COLLAPSE_CALENDAR_TEXT = "달력 접기"
-
-private val AddButtonSize = 64.dp
 
 // High fi 29를 토큰 조합 xl + sm으로 맞춤
 private val PanelToContentSpacing = 28.dp

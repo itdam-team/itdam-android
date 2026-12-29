@@ -40,12 +40,15 @@ internal fun HomeSkeleton(
         appearance = appearance,
     ) {
         SectionTitleSkeleton()
-        Spacer(modifier = Modifier.height(spacing.lg))
+        Spacer(modifier = Modifier.height(TitleToCardSpacing))
         VisitCardSkeleton()
         Spacer(modifier = Modifier.height(SectionSpacing))
         SectionTitleSkeleton()
-        Spacer(modifier = Modifier.height(spacing.lg))
-        SkeletonCard(shape = RoundedCornerShape(ItdamTheme.radius.xxl)) { TimeSlotSkeleton() }
+        Spacer(modifier = Modifier.height(TitleToCardSpacing))
+        SkeletonCard(
+            shape = RoundedCornerShape(ItdamTheme.radius.xxl),
+            contentPadding = PaddingValues(start = spacing.xl, top = spacing.sm, end = spacing.xl, bottom = spacing.xl),
+        ) { TimeSlotSkeleton() }
     }
 }
 

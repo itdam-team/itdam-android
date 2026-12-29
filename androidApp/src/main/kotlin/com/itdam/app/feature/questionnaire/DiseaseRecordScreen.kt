@@ -250,7 +250,7 @@ private fun DiseaseCardHeader(
             }
         }
         Icon(
-            painter = painterResource(R.drawable.ic_expand),
+            painter = painterResource(R.drawable.ic_expand_large),
             contentDescription = null,
             tint = ItdamTheme.colors.iconDefault,
             modifier =
@@ -353,8 +353,8 @@ private const val SUMMARY_SEPARATOR = " / "
 // 임시 - 요약 태그의 [병원 이름을 몰라요] 표기 확정되면 교체
 private const val HOSPITAL_UNKNOWN_SUMMARY = "병원 모름"
 
-/** ∨ 아이콘 크기, High fi 24 */
-private val ExpandIconSize = 24.dp
+/** ∨ 아이콘 크기, High fi 30 */
+private val ExpandIconSize = 30.dp
 
 /** 펼쳤을 때 ∨를 ∧로 돌리는 각도, 접기 머리글과 같음 */
 private const val EXPANDED_ROTATION = 180f

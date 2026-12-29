@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.ItdamDialogBox
 import com.itdam.app.designsystem.component.ItdamDialogButtons
+import com.itdam.app.designsystem.component.ItdamDialogQuestion
 import com.itdam.app.designsystem.component.ItdamDialogWindow
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitCard
@@ -31,10 +32,12 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * 03-03 진료 확인 팝업, 05-01 건강 카드 시트 위에서 오늘 진료가 맞는지 물음
+ * 오늘 진료를 불러와 팝업이 뜨면 [onShown]을 부름
  * [맞아요]는 [onConfirm], [이 진료가 아니에요]와 물어볼 진료가 없을 때는 [onSelectOther], 바깥이나 뒤로 가기는 [onDismiss]
  */
 @Composable
 internal fun VisitConfirmDialog(
+    onShown: () -> Unit,
     onConfirm: (visitId: String) -> Unit,
     onSelectOther: () -> Unit,
     onDismiss: () -> Unit,
@@ -51,6 +54,8 @@ internal fun VisitConfirmDialog(
     }
 
     val visit = (uiState as? VisitConfirmUiState.Asking)?.visit ?: return
+    val currentOnShown by rememberUpdatedState(onShown)
+    LaunchedEffect(Unit) { currentOnShown() }
     ItdamDialogWindow(onDismiss = onDismiss) {
         VisitConfirmContent(visit = visit, onConfirm = { onConfirm(visit.id) }, onSelectOther = onSelectOther)
     }
@@ -62,7 +67,6 @@ private fun VisitConfirmContent(
     onConfirm: () -> Unit,
     onSelectOther: () -> Unit,
 ) {
-    val spacing = ItdamTheme.spacing
     ItdamDialogBox(
         buttons = {
             ItdamDialogButtons(
@@ -73,32 +77,11 @@ private fun VisitConfirmContent(
             )
         },
     ) {
-        Text(text = QUESTION_TEXT, style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textPrimary)
-        // High fi 질문과 진료 상자 사이 14를 디자인 시스템 lg로 맞춤
-        Spacer(modifier = Modifier.height(spacing.lg))
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(ItdamTheme.colors.bgCanvas, RoundedCornerShape(ItdamTheme.radius.md))
-                    // High fi 위아래 15를 디자인 시스템 lg로 맞춤
-                    .padding(spacing.lg),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
-        ) {
-            Text(
-                text = visit.hospitalName,
-                style = ItdamTheme.typography.semiBold20,
-                color = ItdamTheme.colors.textPrimary,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = visit.visitDateTimeText(separator = VISIT_TIME_SPACE),
-                style = ItdamTheme.typography.medium14,
-                color = ItdamTheme.colors.textTertiary,
-                textAlign = TextAlign.Center,
-            )
-        }
+        ItdamDialogQuestion(
+            question = QUESTION_TEXT,
+            subject = visit.hospitalName,
+            details = listOf(visit.visitDateTimeText(separator = VISIT_TIME_SPACE)),
+        )
     }
 }
 

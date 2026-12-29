@@ -80,14 +80,20 @@ internal fun HomeMedicationSection(
                     null
                 },
         )
-        Spacer(modifier = Modifier.height(spacing.lg))
+        Spacer(modifier = Modifier.height(TitleToCardSpacing))
         val shape = RoundedCornerShape(ItdamTheme.radius.xxl)
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .background(ItdamTheme.colors.bgSurface, shape)
-                    .padding(spacing.xl),
+                    .padding(
+                        start = spacing.xl,
+                        // 시간대 제목 줄은 누르는 영역 48이 글자보다 커서 그만큼 위 여백을 줄임
+                        top = if (uiState.startsWithTimeSlotTitle) spacing.sm else spacing.xl,
+                        end = spacing.xl,
+                        bottom = spacing.xl,
+                    ),
         ) {
             when {
                 uiState.medicationLoadState == LoadState.Loading -> {
@@ -123,6 +129,15 @@ internal fun HomeMedicationSection(
         }
     }
 }
+
+/** 약 카드의 첫 줄이 시간대 제목인지, 불러오는 동안의 뼈대도 제목으로 시작 */
+private val HomeUiState.startsWithTimeSlotTitle: Boolean
+    get() =
+        when (medicationLoadState) {
+            LoadState.Loading -> true
+            LoadState.LoadFailed -> false
+            else -> !hasOnlyOtherDayMedication && !hasNoMedication && timeSlotSections.isNotEmpty()
+        }
 
 /** 지금 시간대에 먹을 약이 없을 때의 문구, 예: "점심에 먹을 약이 없어요" */
 @Composable

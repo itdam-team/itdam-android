@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.component.ScrimColor
+import com.itdam.app.designsystem.theme.HealthCardTopColor
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.ShareLink
@@ -80,16 +81,16 @@ private fun QrSheetBody(
             Modifier
                 .fillMaxWidth()
                 .drawBehind {
-                    // High fi 세로 그라데이션 #C9DDFF 0% → 흰색 136%, 시트 아래 끝은 완전한 흰색이 아님
-                    drawRect(Brush.verticalGradient(listOf(SheetTopColor, SheetBottomColor), endY = size.height * GRADIENT_END_RATIO))
+                    // High fi 세로 그라데이션 하늘색 0% → 흰색 136%, 시트 아래 끝은 완전한 흰색이 아님
+                    drawRect(Brush.verticalGradient(listOf(HealthCardTopColor, SheetBottomColor), endY = size.height * GRADIENT_END_RATIO))
                 }.navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         SheetHandle(onClose = onClose)
-        // High fi 손잡이 칸과 내용 사이 60을 디자인 시스템 xl 세 번으로 맞춤
-        Spacer(modifier = Modifier.height(spacing.xl * CONTENT_TOP_XL_COUNT))
+        // High fi 손잡이와 QR 상자 사이 75.5를 xl 세 번 + lg로 맞춤
+        Spacer(modifier = Modifier.height(spacing.xl * CONTENT_PADDING_XL_COUNT + spacing.lg))
         QrGuideContent(uiState = uiState, onRetry = onRetry, onOpenSharingSettings = onOpenSharingSettings)
-        Spacer(modifier = Modifier.height(spacing.xl * CONTENT_TOP_XL_COUNT))
+        Spacer(modifier = Modifier.height(spacing.xl * CONTENT_PADDING_XL_COUNT))
     }
 }
 
@@ -112,15 +113,13 @@ private fun SheetHandle(onClose: () -> Unit) {
 }
 
 private const val CLOSE_LABEL = "닫기"
-private const val CONTENT_TOP_XL_COUNT = 3
+private const val CONTENT_PADDING_XL_COUNT = 3
 private const val GRADIENT_END_RATIO = 1.3636f
 
-// High fi #C9DDFF에 가장 가까운 primary100
-private val SheetTopColor = ItdamPalette.primary100
 private val SheetBottomColor = ItdamPalette.white
 
-/** High fi 손잡이 84 × 6 */
-private val HandleWidth = 84.dp
+/** High fi 손잡이 68 × 6 */
+private val HandleWidth = 68.dp
 private val HandleHeight = 6.dp
 
 private const val LARGE_FONT_SCALE = 2f

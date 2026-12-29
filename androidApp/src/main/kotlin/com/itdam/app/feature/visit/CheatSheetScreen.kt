@@ -1,7 +1,6 @@
 package com.itdam.app.feature.visit
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,11 +38,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
@@ -416,17 +424,17 @@ private fun QrShortcutRow(
             ),
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // 한 줄로 두어 [QrShortcutWithCoach]가 이 글자의 폭으로 놓는 방식을 정함
+        // 글자의 최소 폭은 가장 긴 낱말의 폭이라, 한 줄 폭을 알려 [QrShortcutWithCoach]가 놓는 방식을 정하게 함
+        Row(modifier = Modifier.width(IntrinsicSize.Max), verticalAlignment = Alignment.CenterVertically) {
             Text(text = QR_SHORTCUT_TEXT, style = ItdamTheme.typography.semiBold14, color = colors.textPrimary, softWrap = false)
             Icon(
-                painter = painterResource(R.drawable.ic_chevron_right),
+                painter = painterResource(R.drawable.ic_chevron_right_small),
                 contentDescription = null,
                 tint = colors.iconDefault,
                 modifier = Modifier.size(QrChevronSize),
             )
         }
-        Text(text = QR_SHORTCUT_GUIDE, style = ItdamTheme.typography.medium12, color = colors.textTertiary)
+        PhraseBreakText(text = QR_SHORTCUT_GUIDE, style = ItdamTheme.typography.medium12, color = colors.textTertiary)
     }
 }
 
@@ -474,38 +482,58 @@ private fun CoachNameTag(modifier: Modifier = Modifier) {
     }
 }
 
-/** 파랑 그라데이션 말풍선, 아래 가운데 꼬리 (High fi 커닝페이퍼) */
+/** 파랑 그라데이션 말풍선, 꼬리가 아래 그림의 머리를 가리키고 몸통과 한 도형이라 색이 이어짐 (High fi 커닝페이퍼) */
 @Composable
 private fun GradientSpeechBubble(text: String) {
-    // High fi 233.2° 그라데이션을 오른쪽 위 → 왼쪽 아래 방향으로 맞춤
-    val brush =
-        Brush.linearGradient(
-            colors = listOf(BubbleGradientStartColor, BubbleGradientEndColor),
-            start = Offset(Float.POSITIVE_INFINITY, 0f),
-            end = Offset(0f, Float.POSITIVE_INFINITY),
-        )
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = text,
-            style = ItdamTheme.typography.semiBold16,
-            color = ItdamTheme.colors.textOnColor,
-            textAlign = TextAlign.Center,
-            modifier =
-                Modifier
-                    .background(brush, RoundedCornerShape(ItdamTheme.radius.xl))
-                    .padding(horizontal = ItdamTheme.spacing.xl, vertical = ItdamTheme.spacing.sm),
-        )
-        Canvas(modifier = Modifier.size(width = BubbleTailWidth, height = BubbleTailHeight)) {
-            val tail =
-                Path().apply {
-                    moveTo(0f, 0f)
-                    lineTo(size.width / 2, size.height)
-                    lineTo(size.width, 0f)
-                    close()
-                }
-            drawPath(tail, color = BubbleGradientEndColor)
+    val radius = ItdamTheme.radius.xl
+    Text(
+        text = text,
+        style = ItdamTheme.typography.semiBold16,
+        color = ItdamTheme.colors.textOnColor,
+        textAlign = TextAlign.Center,
+        modifier =
+            Modifier
+                .drawWithCache {
+                    val bubble =
+                        bubblePath(cornerRadius = radius.toPx(), tailWidth = BubbleTailWidth.toPx(), tailHeight = BubbleTailHeight.toPx())
+                    val brush =
+                        Brush.linearGradient(
+                            colors = listOf(BubbleGradientStartColor, BubbleGradientEndColor),
+                            start = Offset(x = size.width * GRADIENT_START_X, y = size.height * GRADIENT_START_Y),
+                            end = Offset(x = size.width * GRADIENT_END_X, y = size.height * GRADIENT_END_Y),
+                        )
+                    onDrawBehind { drawPath(path = bubble, brush = brush) }
+                }.padding(bottom = BubbleTailHeight)
+                // High fi 위 9.55 · 좌우 15.4를 디자인 시스템 sm · lg로 맞춤
+                .padding(horizontal = ItdamTheme.spacing.lg, vertical = ItdamTheme.spacing.sm),
+    )
+}
+
+/** 둥근 몸통과 그 아래 꼬리를 이은 말풍선 모양, 글자가 여러 줄이면 모서리만 둥긂 */
+private fun CacheDrawScope.bubblePath(
+    cornerRadius: Float,
+    tailWidth: Float,
+    tailHeight: Float,
+): Path {
+    val bodyHeight = size.height - tailHeight
+    val tailTipX = size.width * TAIL_TIP_X
+    val body =
+        Path().apply {
+            addRoundRect(
+                RoundRect(
+                    rect = Rect(offset = Offset.Zero, size = Size(width = size.width, height = bodyHeight)),
+                    cornerRadius = CornerRadius(cornerRadius.coerceAtMost(bodyHeight / 2)),
+                ),
+            )
         }
-    }
+    val tail =
+        Path().apply {
+            moveTo(tailTipX - tailWidth / 2, bodyHeight)
+            lineTo(tailTipX + tailWidth / 2, bodyHeight)
+            lineTo(tailTipX, size.height)
+            close()
+        }
+    return Path.combine(operation = PathOperation.Union, path1 = body, path2 = tail)
 }
 
 /** 메모 작성 시각 「12.08 (화) 16:32」, 화면정의서 03-05 형식 */
@@ -526,7 +554,7 @@ private const val COUNT_SUFFIX = "개"
 private const val EMPTY_QUESTIONS = "적어 둔 질문이 없어요"
 private const val EMPTY_NOTES = "적어 둔 메모가 없어요"
 private const val QR_SHORTCUT_TEXT = "상세 레포트 QR"
-private const val QR_SHORTCUT_GUIDE = "의료진에게 건강정보를 전송할 수 있어요."
+private const val QR_SHORTCUT_GUIDE = "의료진에게 건강정보를\n전송할 수 있어요."
 private const val COACH_BUBBLE_TEXT = "모르겠을 땐 QR을 보여주세요"
 private const val COACH_NAME = "잇담 코치"
 private const val VISIT_FINISHED = "진료 끝났어요"
@@ -541,9 +569,18 @@ private val NameTagOffsetX = 91.dp
 private val NameTagOffsetY = 167.dp
 private val NameTagOverhang = 11.dp
 
-/** 말풍선 꼬리 크기, High fi 13.39 × 12.38 */
-private val BubbleTailWidth = 13.dp
-private val BubbleTailHeight = 12.dp
+/** 말풍선 꼬리 크기, High fi 10.45 × 8.55 */
+private val BubbleTailWidth = 10.dp
+private val BubbleTailHeight = 9.dp
+
+/** 말풍선 폭에서 꼬리 끝의 자리, High fi 폭 217.3 가운데 135 */
+private const val TAIL_TIP_X = 0.62f
+
+// High fi 말풍선 217.3 × 49.65 안의 그라데이션 시작 (134.28, 3.26)과 끝 (112.48, 74.65)을 크기에 대한 비율로 옮김
+private const val GRADIENT_START_X = 0.62f
+private const val GRADIENT_START_Y = 0.07f
+private const val GRADIENT_END_X = 0.52f
+private const val GRADIENT_END_Y = 1.5f
 
 // High fi 말풍선 그라데이션, 01-01 로그인 화면과 같은 두 색
 private val BubbleGradientStartColor = Color(0xFF006AFF)

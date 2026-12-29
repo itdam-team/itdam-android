@@ -33,15 +33,15 @@ import com.itdam.app.designsystem.component.SkeletonField
 import com.itdam.app.designsystem.component.SkeletonText
 import com.itdam.app.designsystem.theme.ItdamTheme
 
-/** 복약 체크의 시간대 하나 자리, 시간대 제목 · 동그라미와 묶음 한 줄, 02-01 홈과 04-01 복약 기록의 뼈대 안에서 쓰고 [titleSpacing]은 제목 아래 간격 */
+/** 복약 체크의 시간대 하나 자리, 시간대 제목 · 동그라미와 묶음 한 줄, 02-01 홈과 04-01 복약 기록의 뼈대 안에서 씀 */
 @Composable
-internal fun TimeSlotSkeleton(titleSpacing: Dp = ItdamTheme.spacing.md) {
+internal fun TimeSlotSkeleton() {
     Row(modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchSize), verticalAlignment = Alignment.CenterVertically) {
         SkeletonText(style = ItdamTheme.typography.medium16, modifier = Modifier.width(TimeSlotNameWidth))
         Spacer(modifier = Modifier.weight(FILL_REMAINING_WEIGHT))
         SkeletonBlock(modifier = Modifier.size(BundleCircleSize), shape = CircleShape)
     }
-    Spacer(modifier = Modifier.height(titleSpacing))
+    Spacer(modifier = Modifier.height(ItdamTheme.spacing.xxs))
     SkeletonBlock(
         modifier = Modifier.fillMaxWidth().height(MinTouchSize + ItdamTheme.spacing.xs * 2),
         shape = RoundedCornerShape(ItdamTheme.radius.xl),
@@ -60,7 +60,7 @@ internal fun MedicationRecordSkeleton(modifier: Modifier = Modifier) {
                         .fillMaxWidth()
                         .border(BorderWidth, ItdamTheme.colors.borderDefault, RoundedCornerShape(ItdamTheme.radius.xxl))
                         .padding(start = spacing.xl, top = spacing.sm, end = spacing.xl, bottom = spacing.xl),
-            ) { TimeSlotSkeleton(titleSpacing = spacing.xxs) }
+            ) { TimeSlotSkeleton() }
         }
     }
 }

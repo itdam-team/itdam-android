@@ -209,7 +209,7 @@ private fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(SectionSpacing))
                     HomeMedicationSection(uiState = uiState, actions = actions.medication, skeletonAppearance = skeletonAppearance)
-                    Spacer(modifier = Modifier.height(SectionSpacing + bottomBarHeight))
+                    Spacer(modifier = Modifier.height(BottomSpacing + bottomBarHeight))
                 }
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -270,6 +270,8 @@ private fun HeaderPanel(
                 .padding(bottom = ItdamTheme.spacing.xl),
     ) {
         HomeHeader(today = uiState.today, onOpenNotifications = actions.onOpenNotifications, onOpenMore = actions.onOpenMore)
+        // High fi 날짜 글자와 달력 사이 30 가운데 머리글 줄의 위아래 여백 14를 뺀 값
+        Spacer(modifier = Modifier.height(ItdamTheme.spacing.lg))
         MedicationWeekCalendar(
             weekDates = uiState.weekDates,
             today = uiState.today,
@@ -363,9 +365,11 @@ private val HeaderIconSize = 32.dp
 // High fi 달력 좌우 29 · 30을 토큰 조합 xl + sm으로 맞춤
 private val CalendarHorizontalPadding = 28.dp
 
-// High fi 33 · 24를 토큰 조합 xl + md · xl + xs로 맞춤
-internal val PanelToSectionSpacing = 32.dp
-internal val SectionSpacing = 24.dp
+// 구역 제목 줄은 누르는 영역 48이 High fi 글자 줄 28보다 위아래로 10씩 커서, High fi 간격 33 · 24 · 16에서 그만큼 뺀 값
+internal val PanelToSectionSpacing = 24.dp
+internal val SectionSpacing = 14.dp
+internal val TitleToCardSpacing = 6.dp
+private val BottomSpacing = 24.dp
 private val ShadowBlur = 4.dp
 private val ShadowOffsetY = 2.dp
 private const val SHADOW_ALPHA = 0.04f

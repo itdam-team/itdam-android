@@ -27,7 +27,8 @@ private const val BACK_TEXT = "뒤로"
 private const val CLOSE_TEXT = "닫기"
 private const val TRANSPARENT_ALPHA = 0f
 
-private val BarIconSize = 24.dp
+/** 뒤로 · 닫기 아이콘 크기, High fi 31 · 30을 32로 맞춤 */
+private val BarIconSize = 32.dp
 
 /**
  * 화면 위 머리글, 왼쪽 ‹ 아이콘 [뒤로] 버튼 · 가운데 제목 · 오른쪽 × 버튼 표시 (High fi 기준)

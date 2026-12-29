@@ -30,8 +30,8 @@ private const val EDIT_DESCRIPTION = "수정"
 /** 연필 버튼의 보이는 칸, 누르는 영역은 Compose가 터치를 최소 48dp까지 넓혀 받음 */
 private val EditTouchBoxSize = 24.dp
 
-/** 연필 아이콘 크기, High fi 18 × 19를 20으로 맞춤 */
-private val EditIconSize = 20.dp
+/** 연필 아이콘 크기, High fi 24 */
+private val EditIconSize = 24.dp
 
 // High fi 연필 #A3A3A3, 정보 태그 글자 #2C2C2C는 맞는 색 역할이 없어 원색을 씀
 private val EditIconColor = ItdamPalette.gray400

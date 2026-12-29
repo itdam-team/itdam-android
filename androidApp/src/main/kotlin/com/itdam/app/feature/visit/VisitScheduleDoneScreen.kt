@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,15 +18,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import com.itdam.app.designsystem.component.FILL_REMAINING_WEIGHT
 import com.itdam.app.designsystem.component.ItdamBottomButton
 import com.itdam.app.designsystem.component.ItdamLoadError
 import com.itdam.app.designsystem.component.ItdamTopBar
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.VisitSchedule
-import com.itdam.app.feature.home.homeShadow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import org.koin.compose.viewmodel.koinViewModel
@@ -103,13 +100,11 @@ private fun ScheduleCard(schedule: VisitSchedule) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                // High fi 카드 폭 302에 가깝게 화면 여백 안쪽으로 좌우 xl을 더 둠
-                .padding(horizontal = spacing.xl)
-                .homeShadow(shape)
+                // High fi 카드 폭 308에 가깝게 화면 여백 안쪽으로 좌우 xl + sm을 더 둠
+                .padding(horizontal = spacing.xl + spacing.sm)
                 .background(colors.bgCanvas, shape)
-                .padding(all = spacing.xl),
-        // High fi 줄 사이 10을 디자인 시스템 md로 맞춤
-        verticalArrangement = Arrangement.spacedBy(spacing.md),
+                // High fi 좌우 15를 디자인 시스템 lg로 맞춤
+                .padding(horizontal = spacing.lg, vertical = spacing.xl),
     ) {
         Text(
             text = CARD_TAG,
@@ -120,25 +115,36 @@ private fun ScheduleCard(schedule: VisitSchedule) {
                     .background(colors.bgSurface, RoundedCornerShape(ItdamTheme.radius.full))
                     .padding(horizontal = spacing.sm, vertical = spacing.xxs),
         )
-        CardRow(label = HOSPITAL_LABEL, value = schedule.hospitalText)
-        CardRow(label = DATE_LABEL, value = schedule.date.toCardText())
+        // High fi 표시와 병원 줄 사이 30을 xl + sm, 줄 사이 13과 들여쓰기 10을 md와 sm으로 맞춤
+        Spacer(modifier = Modifier.height(spacing.xl + spacing.sm))
+        Column(
+            modifier = Modifier.padding(horizontal = spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            CardRow(label = HOSPITAL_LABEL, value = schedule.hospitalText)
+            CardRow(label = DATE_LABEL, value = schedule.date.toCardText())
+        }
     }
 }
 
+/** 카드의 이름표와 값, 글자가 커져 한 줄에 들어가지 않으면 값을 아랫줄로 내림 */
 @Composable
 private fun CardRow(
     label: String,
     value: String,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
-        Text(text = label, style = ItdamTheme.typography.medium16, color = ItdamTheme.colors.textTertiary)
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
+    ) {
         Text(
-            text = value,
-            style = ItdamTheme.typography.semiBold16,
-            color = ItdamTheme.colors.textPrimary,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
+            text = label,
+            style = ItdamTheme.typography.medium16,
+            color = ItdamTheme.colors.textTertiary,
+            modifier = Modifier.padding(end = ItdamTheme.spacing.lg),
         )
+        Text(text = value, style = ItdamTheme.typography.semiBold16, color = ItdamTheme.colors.textPrimary)
     }
 }
 

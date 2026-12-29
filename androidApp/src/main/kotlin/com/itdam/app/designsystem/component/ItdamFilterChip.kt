@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.AnnotatedString
 import com.itdam.app.designsystem.theme.ItdamTheme
 
 /**
@@ -68,7 +67,7 @@ internal fun ItdamFilterChip(
 /** 하나만 고르는 탭 칩, 글자만 있는 [ItdamFilterChip] */
 @Composable
 internal fun ItdamTabChip(
-    text: AnnotatedString,
+    text: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -92,7 +91,7 @@ private fun ItdamTabChipPreview() {
             modifier = Modifier.background(ItdamTheme.colors.bgCanvas).padding(ItdamTheme.spacing.md),
             horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
         ) {
-            PreviewTabs.forEachIndexed { index, tab -> ItdamTabChip(text = AnnotatedString(tab), selected = index == 0, onClick = {}) }
+            PreviewTabs.forEachIndexed { index, tab -> ItdamTabChip(text = tab, selected = index == 0, onClick = {}) }
         }
     }
 }

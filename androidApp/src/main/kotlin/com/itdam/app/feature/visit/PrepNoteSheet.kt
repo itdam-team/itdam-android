@@ -47,13 +47,15 @@ private fun PrepNoteContent(
     // 글자가 커지면 내용이 시트보다 길어져 시트 안을 스크롤
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
+        // High fi 칸과 버튼 사이 29를 xl + sm으로 맞춤
+        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xl + ItdamTheme.spacing.sm),
     ) {
         ItdamTextField(
             value = draft,
             onValueChange = { draft = limitedInput(draft, it, VisitScheduleLimits.PREP_NOTE_MAX_LENGTH) },
             placeholder = PLACEHOLDER,
             singleLine = false,
+            minLines = NOTE_MIN_LINES,
             modifier = Modifier.fillMaxWidth(),
         )
         ItdamButton(text = APPLY, onClick = { onApply(draft) }, modifier = Modifier.fillMaxWidth())
@@ -63,6 +65,9 @@ private fun PrepNoteContent(
 private const val TITLE = "준비할 것"
 private const val PLACEHOLDER = "증상 내용 예)어지러움, 설사"
 private const val APPLY = "추가하기"
+
+/** 적는 칸의 처음 줄 수, High fi 칸 높이 220에 맞춤 */
+private const val NOTE_MIN_LINES = 9
 
 private const val LARGE_FONT_SCALE = 2f
 private const val PREVIEW_NOTE = "혈압 수첩 챙기기"

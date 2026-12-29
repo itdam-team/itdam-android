@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 기록 카드 수정 연필 아이콘, Google Material Symbols edit (Apache License 2.0) -->
+<!-- 수정 연필 아이콘, 속을 채운 피그마 High fi 모양 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-    <group android:translateY="960">
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group android:translateY="1">
         <path
             android:fillColor="#FF000000"
-            android:pathData="M200,-200h57l391,-391 -57,-57 -391,391v57Zm-80,80v-170l528,-527q12,-11 26.5,-17t30.5,-6q16,0 31,6t26,18l55,56q12,11 17.5,26t5.5,30q0,16 -5.5,30.5T817,-647L290,-120H120Zm640,-584 -56,-56 56,56Zm-141,85 -28,-29 57,57 -29,-28Z" />
+            android:pathData="M3.51002 18.1688L2.98828 20.4324L5.07524 19.8836L3.51002 18.1688ZM4.42306 14.2591L3.70567 17.14L6.0535 19.6093L8.72741 18.9234L7.9448 17.9631L4.42306 14.2591ZM13.8796 4.10747H13.7492L5.46654 12.8873V13.0244L9.96654 17.8259L18.3796 8.97751V8.84033L13.8796 4.10747ZM16.1622 1.77534L14.9883 3.01L19.5535 7.81145L20.4665 6.85116L20.9231 5.89087V4.93058L20.6622 4.24466L18.4448 1.84394L17.7926 1.50098H16.8796L16.1622 1.77534Z" />
     </group>
 </vector>

@@ -7,8 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +45,7 @@ import com.itdam.app.designsystem.component.ItdamBottomButton
 import com.itdam.app.designsystem.component.ItdamButton
 import com.itdam.app.designsystem.component.ItdamButtonType
 import com.itdam.app.designsystem.component.ItdamChip
+import com.itdam.app.designsystem.component.ItdamChipFlow
 import com.itdam.app.designsystem.component.ItdamDateField
 import com.itdam.app.designsystem.component.ItdamDialog
 import com.itdam.app.designsystem.component.ItdamDialogButtons
@@ -341,7 +340,6 @@ private fun PrepNoteField(
 }
 
 /** "어떤 병으로 가나요?" 칩과 그 밖의 진료일 때 병명 칸 */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DiseaseChoice(
     selected: VisitDisease?,
@@ -352,10 +350,7 @@ private fun DiseaseChoice(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
         Text(text = DISEASE_LABEL, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textTertiary)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-        ) {
+        ItdamChipFlow {
             VisitDisease.entries.forEach { disease ->
                 ItdamChip(
                     text = disease.label,
@@ -401,8 +396,8 @@ private const val DELETE_DIALOG_TITLE = "이 진료 일정을 지울까요?"
 private const val CANCEL = "취소"
 private const val DELETE = "삭제"
 
-/** 준비할 것 칸의 연필 아이콘 크기, High fi 18 */
-private val EditIconSize = 18.dp
+/** 준비할 것 칸의 연필 아이콘 크기, High fi 24 */
+private val EditIconSize = 24.dp
 
 // High fi 연필 #A3A3A3, 맞는 색 역할이 없어 원색을 씀
 private val EditIconColor = ItdamPalette.gray400

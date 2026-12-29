@@ -3,7 +3,6 @@ package com.itdam.app.feature.signup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -14,8 +13,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.itdam.app.designsystem.component.ItdamChip
+import com.itdam.app.designsystem.component.ItdamChipFlow
 import com.itdam.app.designsystem.component.ItdamDateField
 import com.itdam.app.designsystem.component.ItdamTextField
+import com.itdam.app.designsystem.component.chipLabelSpacing
+import com.itdam.app.designsystem.component.chipLineSpacing
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.AboBloodType
 import com.itdam.app.domain.model.BasicInfo
@@ -87,7 +89,7 @@ internal fun BasicInfoFields(
             modifier = Modifier.fillMaxWidth(),
         )
         LabeledField(label = GENDER_LABEL) {
-            ChipRow {
+            ItdamChipFlow {
                 Gender.entries.forEach { gender ->
                     ItdamChip(
                         text = gender.label,
@@ -99,24 +101,27 @@ internal fun BasicInfoFields(
             }
         }
         LabeledField(label = BLOOD_TYPE_LABEL) {
-            ChipRow {
-                RhType.entries.forEach { type ->
-                    ItdamChip(
-                        text = type.label,
-                        selected = form.rhType == type,
-                        role = Role.RadioButton,
-                        onClick = { onChange { it.withToggledRhType(type) } },
-                    )
+            // RH 줄과 ABO 줄 사이도 칩 줄 사이와 같게 붙임
+            Column(verticalArrangement = Arrangement.spacedBy(chipLineSpacing())) {
+                ItdamChipFlow {
+                    RhType.entries.forEach { type ->
+                        ItdamChip(
+                            text = type.label,
+                            selected = form.rhType == type,
+                            role = Role.RadioButton,
+                            onClick = { onChange { it.withToggledRhType(type) } },
+                        )
+                    }
                 }
-            }
-            ChipRow {
-                aboChipOrder.forEach { type ->
-                    ItdamChip(
-                        text = type.label,
-                        selected = form.aboBloodType == type,
-                        role = Role.RadioButton,
-                        onClick = { onChange { it.withToggledAboBloodType(type) } },
-                    )
+                ItdamChipFlow {
+                    aboChipOrder.forEach { type ->
+                        ItdamChip(
+                            text = type.label,
+                            selected = form.aboBloodType == type,
+                            role = Role.RadioButton,
+                            onClick = { onChange { it.withToggledAboBloodType(type) } },
+                        )
+                    }
                 }
             }
         }
@@ -129,18 +134,9 @@ private fun LabeledField(
     label: String,
     content: @Composable () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
+    // High fi 이름표와 칩 사이 9를 디자인 시스템 sm으로 맞춤
+    Column(verticalArrangement = Arrangement.spacedBy(chipLabelSpacing())) {
         Text(text = label, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textTertiary)
-        content()
-    }
-}
-
-@Composable
-private fun ChipRow(content: @Composable () -> Unit) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-    ) {
         content()
     }
 }

@@ -8,9 +8,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
-import com.itdam.app.designsystem.component.ItdamDialog
+import com.itdam.app.designsystem.component.ItdamDialogBox
 import com.itdam.app.designsystem.component.ItdamDialogButtons
-import com.itdam.app.designsystem.component.ItdamDialogContent
+import com.itdam.app.designsystem.component.ItdamDialogQuestion
+import com.itdam.app.designsystem.component.ItdamDialogWindow
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.ScheduledMedication
 import com.itdam.app.domain.rule.AsNeededAnswer
@@ -21,7 +22,6 @@ import kotlinx.coroutines.delay
  * 02-03 필요할 때 먹는 약 확인 팝업, 묶음 이름과 그 묶음의 필요할 때 먹는 약 · 한 번에 먹는 양 표시
  * 바깥을 누르거나 뒤로 가기를 하면 [안 먹었어요]와 같이 매일 먹는 약만 체크
  * 묶음이 여러 개면 같은 자리에 다음 팝업이 바로 떠, 빠르게 두 번 누른 답이 보지 못한 묶음에 저장되지 않도록 뜬 직후의 누르기는 받지 않음
- * 임시 - 02-03 High fi 나오면 모양 교체, 지금은 공용 팝업 틀
  */
 @Composable
 internal fun AsNeededConfirmDialog(
@@ -35,12 +35,23 @@ internal fun AsNeededConfirmDialog(
     }
     val answer: (AsNeededAnswer) -> Unit = { if (acceptsAnswer) onAnswer(it) }
 
-    ItdamDialog(
-        onDismiss = { answer(AsNeededAnswer.NOT_TAKEN) },
-        title = TITLE,
-        message = confirmation.message(),
-    ) {
-        AnswerButtons(onAnswer = answer)
+    ItdamDialogWindow(onDismiss = { answer(AsNeededAnswer.NOT_TAKEN) }) {
+        AsNeededConfirmContent(confirmation = confirmation, onAnswer = answer)
+    }
+}
+
+@Composable
+private fun AsNeededConfirmContent(
+    confirmation: AsNeededConfirmation,
+    onAnswer: (AsNeededAnswer) -> Unit,
+) {
+    ItdamDialogBox(buttons = { AnswerButtons(onAnswer = onAnswer) }) {
+        ItdamDialogQuestion(
+            question = QUESTION,
+            subject = confirmation.bundleName,
+            // 「예시해열정 1정」처럼 약마다 한 줄
+            details = confirmation.asNeededMedications.map { "${it.name} ${it.dose}" },
+        )
     }
 }
 
@@ -54,18 +65,12 @@ private fun AnswerButtons(onAnswer: (AsNeededAnswer) -> Unit) {
     )
 }
 
-// 묶음 이름 아래에 「· 예시해열정 1정」처럼 약마다 한 줄
-private fun AsNeededConfirmation.message(): String =
-    (listOf(bundleName) + asNeededMedications.map { "$BULLET${it.name} ${it.dose}" }).joinToString(LINE_BREAK)
-
-private const val TITLE = "필요할 때 먹는 약도 드셨나요?"
+private const val QUESTION = "필요할 때 먹는 약도 드셨나요?"
 private const val NOT_TAKEN_TEXT = "안 먹었어요"
 private const val TAKEN_TEXT = "먹었어요"
-private const val BULLET = "· "
 
 /** 팝업이 뜬 뒤 누르기를 받지 않는 시간, 빠르게 두 번 누르는 간격보다 길고 읽고 누르는 데는 걸리지 않는 값 */
 private const val IGNORE_TAP_MS = 500L
-private const val LINE_BREAK = "\n"
 
 private val PreviewConfirmation =
     AsNeededConfirmation(
@@ -89,8 +94,6 @@ private val PreviewConfirmation =
 @Composable
 private fun AsNeededConfirmDialogPreview() {
     ComponentPreviewSurface {
-        ItdamDialogContent(title = TITLE, message = PreviewConfirmation.message()) {
-            AnswerButtons(onAnswer = {})
-        }
+        AsNeededConfirmContent(confirmation = PreviewConfirmation, onAnswer = {})
     }
 }

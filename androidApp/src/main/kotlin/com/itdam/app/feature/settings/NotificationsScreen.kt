@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -160,7 +159,7 @@ private fun NotificationList(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                 NotificationTab.entries.forEach { tab ->
                     ItdamTabChip(
-                        text = AnnotatedString(tab.label),
+                        text = tab.label,
                         selected = tab == uiState.selectedTab,
                         onClick = { actions.onTabSelect(tab) },
                     )

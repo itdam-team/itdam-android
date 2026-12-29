@@ -25,8 +25,8 @@ import com.itdam.app.designsystem.theme.ItdamTheme
 private const val EXPAND_LABEL = "펼치기"
 private const val COLLAPSE_LABEL = "접기"
 
-/** ∨ 아이콘 크기, High fi 24 */
-private val ExpandIconSize = 24.dp
+/** ∨ 아이콘 크기, High fi 30 */
+private val ExpandIconSize = 30.dp
 
 /** 펼쳤을 때 ∨를 ∧로 돌리는 각도 */
 private const val EXPANDED_ROTATION = 180f
@@ -68,7 +68,7 @@ internal fun ItdamCollapsibleHeader(
                 modifier = Modifier.weight(FILL_REMAINING_WEIGHT),
             )
             Icon(
-                painter = painterResource(R.drawable.ic_expand),
+                painter = painterResource(R.drawable.ic_expand_large),
                 contentDescription = null,
                 tint = ItdamTheme.colors.iconDefault,
                 modifier =

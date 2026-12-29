@@ -3,7 +3,6 @@ package com.itdam.app.feature.visit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.itdam.app.designsystem.component.ComponentPreviewSurface
 import com.itdam.app.designsystem.component.ComponentPreviews
 import com.itdam.app.designsystem.component.ItdamChip
+import com.itdam.app.designsystem.component.ItdamChipFlow
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.rule.visitTimeSlots
 import kotlinx.datetime.LocalDate
@@ -28,16 +28,12 @@ internal fun VisitTimeChips(
     modifier: Modifier = Modifier,
 ) {
     val (morning, afternoon) = visitTimeSlots.partition { it.hour < NOON_HOUR }
-    // High fi 오전 · 오후 묶음 사이 35를 디자인 시스템 xl로 맞춤
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xl)) {
+    // High fi 오전 · 오후 묶음 사이 35와 이름표 아래 14에서 칩의 보이지 않는 누르는 영역을 뺌
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xl + ItdamTheme.spacing.sm)) {
         listOf(AM_TEXT to morning, PM_TEXT to afternoon).forEach { (period, slots) ->
-            Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
+            Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
                 Text(text = period, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
-                FlowRow(
-                    maxItemsInEachRow = TIME_CHIPS_PER_ROW,
-                    horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
-                ) {
+                ItdamChipFlow(maxItemsInEachRow = TIME_CHIPS_PER_ROW) {
                     slots.forEach { time ->
                         ItdamChip(
                             text = time.toChipText(),

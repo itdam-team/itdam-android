@@ -22,7 +22,7 @@ import com.itdam.app.designsystem.component.SkeletonTags
 import com.itdam.app.designsystem.component.SkeletonText
 import com.itdam.app.designsystem.component.rememberSkeletonAppearance
 import com.itdam.app.designsystem.component.skeletonBoxHeight
-import com.itdam.app.designsystem.theme.ItdamPalette
+import com.itdam.app.designsystem.theme.HealthCardTopColor
 import com.itdam.app.designsystem.theme.ItdamTheme
 
 /** 05-01 건강 카드 시트를 불러오는 동안 두는 뼈대, 기본 정보 · 문진 요약 카드와 QR 카드, [appearance]는 뒤이어 나오는 QR 자리의 뼈대와 함께 씀 */
@@ -82,7 +82,7 @@ private const val LARGE_FONT_SCALE = 2f
 @Composable
 private fun HealthCardSkeletonPreviewContent() {
     ItdamTheme {
-        Column(modifier = Modifier.background(ItdamPalette.primary100)) { HealthCardSkeleton() }
+        Column(modifier = Modifier.background(HealthCardTopColor)) { HealthCardSkeleton() }
     }
 }
 

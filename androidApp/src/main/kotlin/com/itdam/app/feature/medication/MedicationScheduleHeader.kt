@@ -143,7 +143,7 @@ private fun TabSwitch(
 }
 
 private const val BACK_DESCRIPTION = "뒤로"
-private val BackIconSize = 24.dp
+private val BackIconSize = 32.dp
 
 // High fi 탭 높이 36은 누르는 영역 48보다 작아, 바탕까지 더해 48이 되는 높이로 둠
 private val TabMinHeight = 44.dp

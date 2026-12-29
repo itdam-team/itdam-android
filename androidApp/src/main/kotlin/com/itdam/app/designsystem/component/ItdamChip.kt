@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -54,6 +55,8 @@ internal fun ItdamChip(
                     role = role,
                     onClick = onClick,
                 )
+                // 한 글자 칩도 누르는 영역과 폭이 같아 다른 줄의 칩과 왼쪽 끝이 맞음
+                .widthIn(min = MinTouchSize)
         }
     Box(
         modifier =
