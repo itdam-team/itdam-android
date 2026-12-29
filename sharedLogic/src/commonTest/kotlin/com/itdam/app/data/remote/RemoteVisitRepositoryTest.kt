@@ -310,7 +310,8 @@ class RemoteVisitRepositoryTest {
         runTest {
             // [있어요]로 만든 다음 진료는 [없어요]로 바꿔 저장해도 서버에 남아 함께 옴
             answer("GET /appointments/31", visit(summary = SUMMARY.replace("KNOWN", "NONE")))
-            answer("GET /appointments/40", visit(id = 40, prepNote = "\"공복\""))
+            // 쓰지 않는 다음 진료는 읽지 않으므로, 읽을 수 없어도 요약을 엶
+            answer("GET /appointments/40", ERROR, HttpStatusCode.InternalServerError)
             val answered = repository.getVisitSummary("31").getOrNull()!!
             assertEquals(NextVisitAnswer.NONE, answered.nextVisit)
             assertNull(answered.nextVisitDate)
