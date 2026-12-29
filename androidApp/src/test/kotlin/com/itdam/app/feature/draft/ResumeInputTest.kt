@@ -1,16 +1,22 @@
 package com.itdam.app.feature.draft
 
+import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.FixedTimeProvider
 import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationStore
 import com.itdam.app.data.fake.FakeQuestionnaireRepository
 import com.itdam.app.data.fake.FakeVisitRepository
+import com.itdam.app.domain.model.BloodPressure
 import com.itdam.app.domain.model.InputDraftKey
+import com.itdam.app.domain.model.MedicationBundle
+import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.NextVisitAnswer
 import com.itdam.app.domain.model.VisitDisease
+import com.itdam.app.domain.model.VisitMemo
 import com.itdam.app.domain.model.VisitSchedule
+import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.rule.MedicationDraft
 import com.itdam.app.feature.MemoryInputDraftRepository
 import com.itdam.app.feature.medication.MedicationConfirmEvent
@@ -26,6 +32,7 @@ import com.itdam.app.feature.visit.VisitScheduleInputViewModel
 import com.itdam.app.feature.visit.VisitSummaryViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -82,12 +89,13 @@ class ResumeInputTest {
         bundleName: String? = null,
         resumesDraft: Boolean = false,
         editingBundleId: String? = null,
+        repository: MedicationBundleRepository = bundles,
     ) = MedicationConfirmViewModel(
         bundleName = bundleName,
         editingBundleId = editingBundleId,
         envelope = null,
         resumesDraft = resumesDraft,
-        medicationBundleRepository = bundles,
+        medicationBundleRepository = repository,
         inputDraftSaver = testInputDraftSaver(storage),
         timeProvider = timeProvider,
     )
@@ -182,6 +190,20 @@ class ResumeInputTest {
         }
 
     @Test
+    fun summary_keepsVitalsSavedAfterLeaving() =
+        runTest {
+            val id = createVisit()
+            visits.saveVisitMemo(id, VisitMemo(bloodPressure = BloodPressure(systolic = 120, diastolic = 80)))
+            summaryViewModel(id).changeHeardExplanation("가상 설명")
+            visits.saveVisitMemo(id, VisitMemo(bloodPressure = BloodPressure(systolic = 145, diastolic = 95)))
+
+            val resumed = summaryViewModel(id).uiState.value
+
+            assertEquals("가상 설명", resumed.heardExplanation)
+            assertEquals("145", resumed.vitals.systolicText)
+        }
+
+    @Test
     fun deletedVisit_leavesNoInput() =
         runTest {
             val id = createVisit()
@@ -210,6 +232,47 @@ class ResumeInputTest {
 
             resumed.save()
             assertTrue(storage.drafts.isEmpty())
+        }
+
+    @Test
+    fun medication_savedBeforeAppStopped_isNotRegisteredTwice() =
+        runTest {
+            val before = bundles.getBundles().getOrNull()!!.size
+            // 서버에는 저장됐지만 응답을 받기 전에 앱이 꺼진 것
+            val responseLost =
+                object : MedicationBundleRepository by bundles {
+                    override suspend fun createBundle(input: MedicationBundleInput): ApiResult<MedicationBundle> {
+                        bundles.createBundle(input)
+                        awaitCancellation()
+                    }
+                }
+            medicationViewModel(bundleName = "가상 묶음", repository = responseLost).apply {
+                add(daily)
+                selectNotification(true)
+                save()
+            }
+
+            medicationViewModel(resumesDraft = true).save()
+
+            assertEquals(before + 1, bundles.getBundles().getOrNull()!!.size)
+            assertTrue(storage.drafts.isEmpty())
+        }
+
+    @Test
+    fun medication_startsTodayUnlessDateWasPicked() =
+        runTest {
+            medicationViewModel(bundleName = "가상 묶음").add(daily)
+            timeProvider.instant += 1.days
+            val nextDay = medicationViewModel(resumesDraft = true)
+            assertEquals(LocalDate(2026, 11, 21), nextDay.uiState.value.form.startDate)
+
+            nextDay.selectStartDate(today)
+            timeProvider.instant += 1.days
+            assertEquals(
+                today,
+                medicationViewModel(resumesDraft = true)
+                    .uiState.value.form.startDate,
+            )
         }
 
     @Test
