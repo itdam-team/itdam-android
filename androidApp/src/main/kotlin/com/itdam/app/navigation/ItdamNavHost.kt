@@ -79,7 +79,7 @@ internal fun ItdamNavHost(
         NavHost(
             navController = navController,
             startDestination = StartRoute,
-            modifier = modifier,
+            modifier = modifier.ignoreTouchesWhileMoving(navController),
             enterTransition = { openEnter() },
             exitTransition = { openExit() },
             popEnterTransition = { backEnter() },

@@ -1,5 +1,6 @@
 package com.itdam.app.navigation
 
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -11,9 +12,19 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToInt
 import kotlin.reflect.KClass
 
@@ -75,6 +86,33 @@ internal fun swipeBackEnter(): EnterTransition = backSlideIn(LinearEasing)
 /** 밀어서 뒤로 가는 동안 손가락을 따라 나가는 화면의 효과 */
 internal fun swipeBackExit(): ExitTransition = backSlideOut(LinearEasing)
 
+/**
+ * 화면이 바뀐 뒤 옆으로 움직이는 동안 시작한 누르기를 받지 않음
+ * 드러난 앞 화면의 [뒤로]가 이어서 눌려 두 화면이 닫히거나, 떠나는 화면의 버튼이 눌리는 것을 막음
+ * 저장을 마친 뒤의 이동처럼 누르기가 아닌 이동은 막지 않음
+ * 밀다가 되돌리면 보이는 화면의 목록에 앞 화면이 남아, 목록 대신 화면이 바뀐 시각으로 판단
+ */
+@Composable
+internal fun Modifier.ignoreTouchesWhileMoving(navController: NavController): Modifier {
+    val movedAt = remember(navController) { AtomicLong(NEVER_MOVED) }
+    DisposableEffect(navController) {
+        val listener = NavController.OnDestinationChangedListener { _, _, _ -> movedAt.set(SystemClock.uptimeMillis()) }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
+    return pointerInput(movedAt) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (down.uptimeMillis - movedAt.get() >= SLIDE_DURATION_MS) return@awaitEachGesture
+            down.consume()
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                event.changes.forEach { it.consume() }
+            } while (event.changes.any { it.pressed })
+        }
+    }
+}
+
 private fun backSlideIn(easing: Easing): EnterTransition =
     slideInHorizontally(tween(SLIDE_DURATION_MS, easing = easing)) { width -> -coveredOffset(width) }
 
@@ -96,6 +134,9 @@ private val distinctRoutes: List<KClass<out ItdamRoute>> =
 
 private const val SLIDE_DURATION_MS = 300
 private const val FADE_DURATION_MS = 200
+
+/** 아직 화면이 바뀌지 않았을 때의 시각, 막지 않도록 움직이는 시간보다 앞선 값 */
+private const val NEVER_MOVED = -1_000L
 
 /** 덮이는 화면이 왼쪽으로 밀리는 거리, 화면 너비 대비 */
 private const val COVERED_OFFSET_RATIO = 0.3f
