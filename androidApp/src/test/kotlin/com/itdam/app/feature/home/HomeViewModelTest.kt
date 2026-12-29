@@ -18,6 +18,7 @@ import com.itdam.app.domain.rule.daysLeft
 import com.itdam.app.domain.rule.isChecked
 import com.itdam.app.feature.medication.MedicationCheckSaver
 import com.itdam.app.feature.questionnaire.LoadState
+import com.itdam.app.feature.testInputDraftSaver
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +66,7 @@ class HomeViewModelTest {
         medicationCheckRepository = repository,
         medicationCheckSaver = MedicationCheckSaver(repository, CoroutineScope(UnconfinedTestDispatcher())),
         signupRepository = FakeSignupRepository(FakeAccount()),
+        inputDraftSaver = testInputDraftSaver(),
         timeProvider = timeProvider,
     )
 

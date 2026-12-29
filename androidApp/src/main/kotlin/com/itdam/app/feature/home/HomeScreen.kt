@@ -53,6 +53,7 @@ import com.itdam.app.designsystem.component.iconPressClickable
 import com.itdam.app.designsystem.component.rememberSkeletonAppearance
 import com.itdam.app.designsystem.component.showSaveFailedToast
 import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.model.InputDraftKey
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.VisitCard
 import com.itdam.app.domain.rule.VisitCardAction
@@ -81,6 +82,7 @@ internal fun HomeScreen(
     onAddVisitSchedule: () -> Unit,
     onOpenMedicationList: () -> Unit,
     onRegisterMedication: () -> Unit,
+    onResumeDraft: (InputDraftKey) -> Unit,
     bottomBar: @Composable (userName: String?) -> Unit,
     contentOverlay: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -139,6 +141,15 @@ internal fun HomeScreen(
         modifier = modifier,
     )
 
+    uiState.draftToResume?.let { draft ->
+        ResumeDraftDialog(
+            onLater = viewModel::answerResume,
+            onResume = {
+                viewModel.answerResume()
+                onResumeDraft(draft)
+            },
+        )
+    }
     uiState.currentConfirmation?.let { confirmation ->
         // 여러 묶음이면 답할 때마다 다음 묶음의 팝업으로 바뀜
         key(confirmation) {

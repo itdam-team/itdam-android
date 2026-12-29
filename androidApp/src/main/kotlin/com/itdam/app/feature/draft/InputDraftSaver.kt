@@ -20,10 +20,32 @@ internal class InputDraftSaver(
     private val waiting = linkedMapOf<InputDraftKey, InputDraft?>()
     private var worker: Job? = null
 
-    /** [key]의 적던 내용, 아직 기기에 쓰지 않은 것이 있으면 그것을 돌려줌 */
-    suspend fun getDraft(key: InputDraftKey): InputDraft? = if (key in waiting) waiting[key] else inputDraftRepository.getDraft(key)
+    // 앱을 새로 켠 뒤 홈에서 한 번만 묻고, 묻기 전에 이미 이어서 적기 시작했으면 묻지 않음
+    private var canAsk = true
 
-    fun save(draft: InputDraft) = enqueue(draft.key, draft)
+    /** [key]의 적던 내용, 아직 기기에 쓰지 않은 것이 있으면 그것을 돌려줌 */
+    suspend fun getDraft(key: InputDraftKey): InputDraft? {
+        val draft = if (key in waiting) waiting[key] else inputDraftRepository.getDraft(key)
+        if (draft != null) canAsk = false
+        return draft
+    }
+
+    /** 앱을 새로 켜고 홈에 처음 왔을 때 이어서 쓸지 물을 것, 그 뒤로는 null */
+    suspend fun takeDraftToAsk(): InputDraftKey? {
+        if (!canAsk) return null
+        canAsk = false
+        return inputDraftRepository.getDraftToAsk()?.key
+    }
+
+    /** 홈에서 [key]의 내용을 이어서 쓸지 답함, 더 적기 전에는 앱을 다시 켜도 묻지 않음 */
+    fun markAsked(key: InputDraftKey) {
+        scope.launch { inputDraftRepository.markAsked(key) }
+    }
+
+    fun save(draft: InputDraft) {
+        canAsk = false
+        enqueue(draft.key, draft)
+    }
 
     fun delete(key: InputDraftKey) = enqueue(key, null)
 
