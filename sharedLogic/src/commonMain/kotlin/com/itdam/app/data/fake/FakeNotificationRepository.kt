@@ -21,7 +21,6 @@ import kotlinx.datetime.toInstant
 /**
  * 가짜 알림 저장소, 설정을 메모리에 들고 있고 받은 알림은 오늘 기준 가상 알림으로 만듦
  * 알림 시각은 화면정의서 06-03, 문구는 06-04 그림의 예시 값
- * 임시 - 알림 API 배포되면 실제 저장소로 교체
  */
 public class FakeNotificationRepository(
     private val timeProvider: TimeProvider,

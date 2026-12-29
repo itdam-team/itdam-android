@@ -12,7 +12,7 @@
         android:name="android.hardware.camera"
         android:required="false" />
 
-    <!-- 06-03 [설정 열기]로 간 휴대폰 설정에서 알림을 켤 수 있도록 선언 -->
+    <!-- 복약 · 진료 알림, Android 13 이상은 앱을 처음 켤 때 권한을 물음 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
