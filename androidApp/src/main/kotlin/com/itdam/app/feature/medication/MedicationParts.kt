@@ -339,7 +339,7 @@ private const val TIME_SLOT_SEPARATOR = ", "
 
 private val PillIconSize = 24.dp
 private val AddIconSize = 20.dp
-private val EditIconSize = 20.dp
+private val EditIconSize = 24.dp
 private val EditTouchBoxSize = 24.dp
 private val BorderWidth = 1.dp
 

@@ -210,8 +210,8 @@ private fun ChecklistRow(
     }
 }
 
-/** 연필 아이콘 크기, 기록 카드와 같게 High fi 18 × 19를 20으로 맞춤 */
-private val EditIconSize = 20.dp
+/** 연필 아이콘 크기, 기록 카드와 같은 High fi 24 */
+private val EditIconSize = 24.dp
 
 // High fi 구분선 #EEEEEE · 연필 #A3A3A3, 맞는 색 역할이 없어 원색을 씀
 private val DividerColor = ItdamPalette.gray200

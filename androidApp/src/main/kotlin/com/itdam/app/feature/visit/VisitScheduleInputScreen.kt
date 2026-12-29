@@ -401,8 +401,8 @@ private const val DELETE_DIALOG_TITLE = "이 진료 일정을 지울까요?"
 private const val CANCEL = "취소"
 private const val DELETE = "삭제"
 
-/** 준비할 것 칸의 연필 아이콘 크기, High fi 18 */
-private val EditIconSize = 18.dp
+/** 준비할 것 칸의 연필 아이콘 크기, High fi 24 */
+private val EditIconSize = 24.dp
 
 // High fi 연필 #A3A3A3, 맞는 색 역할이 없어 원색을 씀
 private val EditIconColor = ItdamPalette.gray400

@@ -433,8 +433,8 @@ private val AddButtonSize = 64.dp
 private val HeaderPanelHeight = 32.dp
 internal val PillCircleSize = 44.dp
 private val PillIconSize = 24.dp
-private val EditIconSize = 20.dp
-private val ExpandIconSize = 16.dp
+private val EditIconSize = 24.dp
+private val ExpandIconSize = 20.dp
 
 // High fi 약 줄의 연필 #A3A3A3, 맞는 색 역할이 없어 원색을 씀
 private val EditIconColor = ItdamPalette.gray400

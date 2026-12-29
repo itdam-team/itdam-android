@@ -210,7 +210,7 @@ private const val ENLARGED_TITLE = "건강 상세 레포트"
 internal val SmallQrSize = 89.dp
 
 /** High fi 제목 뒤 › 칸 20 */
-private val TitleArrowSize = 20.dp
+private val TitleArrowSize = 24.dp
 private val LinkArrowSize = 16.dp
 
 internal val PreviewIssuedQr =

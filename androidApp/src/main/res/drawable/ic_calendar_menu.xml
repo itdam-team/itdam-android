@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 02-02 추가 메뉴 『일정 등록』 달력 아이콘, 피그마 High fi 그대로 윗 띠 연한 파랑 · 선 파랑 두 색 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="28dp"
-    android:height="28dp"
+    android:width="24dp"
+    android:height="24dp"
     android:viewportWidth="20"
     android:viewportHeight="20">
     <path

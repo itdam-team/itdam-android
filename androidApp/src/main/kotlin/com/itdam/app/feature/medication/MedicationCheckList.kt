@@ -323,7 +323,7 @@ private fun ExpandButton(
                 color = ItdamTheme.colors.textSecondary,
             )
             Icon(
-                painter = painterResource(R.drawable.ic_expand),
+                painter = painterResource(R.drawable.ic_expand_small),
                 contentDescription = null,
                 tint = ItdamTheme.colors.iconSecondary,
                 modifier = Modifier.size(ExpandIconSize).rotate(if (isExpanded) HALF_TURN else 0f),

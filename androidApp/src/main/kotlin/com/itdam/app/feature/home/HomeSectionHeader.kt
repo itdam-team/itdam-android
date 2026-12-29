@@ -58,7 +58,7 @@ internal fun HomeSectionHeader(
             ) {
                 Text(text = linkText, style = ItdamTheme.typography.medium12, color = ItdamTheme.colors.textTertiary)
                 Icon(
-                    painter = painterResource(R.drawable.ic_chevron_right),
+                    painter = painterResource(R.drawable.ic_chevron_right_small),
                     contentDescription = null,
                     tint = ItdamTheme.colors.iconSecondary,
                     modifier = Modifier.size(LinkIconSize),

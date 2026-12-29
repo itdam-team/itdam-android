@@ -206,7 +206,7 @@ private fun FilterChips(
         ItdamFilterChip(selected = false, role = Role.Button, onClick = onOpenPeriodSheet, hasBorder = true) {
             Text(text = period.chipLabel, style = ItdamTheme.typography.medium14, color = ItdamTheme.colors.textSecondary)
             Icon(
-                painter = painterResource(R.drawable.ic_expand),
+                painter = painterResource(R.drawable.ic_expand_small),
                 contentDescription = null,
                 tint = ItdamTheme.colors.iconSecondary,
                 modifier = Modifier.size(ExpandIconSize),
@@ -329,7 +329,7 @@ private fun EditScheduleButton(onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.xs),
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_calendar),
+            painter = painterResource(R.drawable.ic_calendar_small),
             contentDescription = null,
             tint = if (isPressed) colors.textSecondary else colors.iconSecondary,
             modifier = Modifier.size(EditIconSize),

@@ -335,7 +335,7 @@ private fun FullTextButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_chevron_right),
+            painter = painterResource(R.drawable.ic_chevron_right_small),
             contentDescription = contentDescription,
             tint = ItdamTheme.colors.iconDefault,
             modifier = Modifier.size(ArrowIconSize),
@@ -375,8 +375,8 @@ private val SummaryIconSize = 24.dp
 private val SummaryBorderColor = ItdamPalette.gray100
 private val SummaryDescriptionColor = ItdamPalette.gray500
 
-/** 동의 줄 오른쪽 화살표 크기, High fi 20 */
-private val ArrowIconSize = 20.dp
+/** 동의 줄 오른쪽 화살표 크기, High fi 14 */
+private val ArrowIconSize = 14.dp
 
 private const val HEADER_TITLE = "잇담과 함께 손쉬운\n진료 기록을 시작해보세요"
 private const val START = "약관 동의하고 시작하기"

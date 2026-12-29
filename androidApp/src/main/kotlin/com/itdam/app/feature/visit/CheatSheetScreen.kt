@@ -420,7 +420,7 @@ private fun QrShortcutRow(
             // 한 줄로 두어 [QrShortcutWithCoach]가 이 글자의 폭으로 놓는 방식을 정함
             Text(text = QR_SHORTCUT_TEXT, style = ItdamTheme.typography.semiBold14, color = colors.textPrimary, softWrap = false)
             Icon(
-                painter = painterResource(R.drawable.ic_chevron_right),
+                painter = painterResource(R.drawable.ic_chevron_right_small),
                 contentDescription = null,
                 tint = colors.iconDefault,
                 modifier = Modifier.size(QrChevronSize),

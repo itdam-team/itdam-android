@@ -169,7 +169,7 @@ private fun SheetHeader(
             contentAlignment = Alignment.CenterEnd,
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_close),
+                painter = painterResource(R.drawable.ic_close_bold),
                 contentDescription = null,
                 tint = ItdamTheme.colors.iconDefault,
                 modifier = Modifier.iconPressIndication(closeInteractionSource).size(CloseIconSize),

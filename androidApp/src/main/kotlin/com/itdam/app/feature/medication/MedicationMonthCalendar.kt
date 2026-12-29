@@ -128,7 +128,7 @@ private const val NEXT_MONTH_DESCRIPTION = "다음 달"
 private const val YEAR_SUFFIX = "년"
 private const val MONTH_SUFFIX = "월"
 private const val HALF_TURN = 180f
-private val MoveIconSize = 24.dp
+private val MoveIconSize = 20.dp
 
 private val PreviewToday = LocalDate(2026, 11, 9)
 private const val PREVIEW_PLANNED = 6

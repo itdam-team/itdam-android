@@ -171,7 +171,7 @@ private fun ClearButton(onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_close),
+                painter = painterResource(R.drawable.ic_close_bold),
                 contentDescription = null,
                 tint = ClearGlyphColor,
                 modifier = Modifier.size(ClearGlyphSize),
@@ -192,8 +192,8 @@ private val ClearTouchBoxSize = 24.dp
 /** 지우기 원 크기, High fi 15를 16으로 맞춤 */
 private val ClearCircleSize = 16.dp
 
-/** 원 안 × 아이콘 크기, Material close 아이콘의 × 획이 High fi처럼 6쯤 되는 크기 */
-private val ClearGlyphSize = 10.dp
+/** 원 안 × 아이콘 크기, × 획이 High fi처럼 8쯤 되는 크기 */
+private val ClearGlyphSize = 14.dp
 
 // High fi #DBDBDB · #585858에 가장 가까운 원색, 맞는 색 역할이 없어 원색을 씀
 private val ClearCircleColor = ItdamPalette.gray300
