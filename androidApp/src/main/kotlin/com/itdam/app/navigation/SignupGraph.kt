@@ -21,12 +21,18 @@ import com.itdam.app.feature.signup.BasicInfoScreen
 import com.itdam.app.feature.signup.LoginScreen
 import com.itdam.app.feature.signup.ServiceConsentScreen
 
-/** 01 가입 · 문진 묶음의 화면 이동 */
-internal fun NavGraphBuilder.signupGraph(navController: NavController) {
+/** 01 가입 · 문진 묶음의 화면 이동, [onLoggedIn]은 01-01 로그인을 마친 직후 화면을 옮기기 전에 부름 */
+internal fun NavGraphBuilder.signupGraph(
+    navController: NavController,
+    onLoggedIn: () -> Unit,
+) {
     composable<LoginRoute> { entry ->
         val isLoginExpired by entry.savedStateHandle.getStateFlow(LOGIN_EXPIRED_KEY, false).collectAsState()
         LoginScreen(
-            onLoggedIn = navController::navigateAfterLogin,
+            onLoggedIn = { stage ->
+                onLoggedIn()
+                navController.navigateAfterLogin(stage)
+            },
             isLoginExpired = isLoginExpired,
             onLoginExpiredShown = { entry.savedStateHandle[LOGIN_EXPIRED_KEY] = false },
             acceptsInput = { navController.isOnTop(entry) },

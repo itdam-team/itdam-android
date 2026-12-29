@@ -14,6 +14,7 @@ import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.data.fake.FakeEnvelopeReadRepository
 import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
+import com.itdam.app.platform.PushTokenRegistrar
 import org.koin.compose.koinInject
 
 /** debug 가입 단계 화면은 mock 저장소의 가짜 계정을 바꾸므로 debug 빌드이면서 mock 저장소일 때만 사용 */
@@ -26,6 +27,7 @@ internal fun ItdamNavHost(
     sessionExpirationNotifier: SessionExpirationNotifier = koinInject(),
     signupStageMismatchNotifier: SignupStageMismatchNotifier = koinInject(),
     authRepository: AuthRepository = koinInject(),
+    pushTokenRegistrar: PushTokenRegistrar = koinInject(),
 ) {
     val navController = rememberNavController()
     LaunchedEffect(navController, sessionExpirationNotifier) {
@@ -38,6 +40,8 @@ internal fun ItdamNavHost(
     LaunchedEffect(navController, authRepository) {
         if (!authRepository.hasStoredLogin()) navController.navigateToExpiredLogin()
     }
+    // 앱을 쓰지 않는 동안 바뀐 토큰도 서버에 남도록 켤 때마다 등록
+    LaunchedEffect(pushTokenRegistrar) { pushTokenRegistrar.register() }
     val openDebugSignupStage: (() -> Unit)? =
         if (showsDebugSignupStage) {
             { navController.navigateOrReturn(DebugSignupStageRoute) }
@@ -50,7 +54,7 @@ internal fun ItdamNavHost(
             composable<StartRoute> {
                 StartScreen(onStageLoaded = { stage -> navController.navigateFromStart(resolveStartRoute(stage)) })
             }
-            signupGraph(navController)
+            signupGraph(navController, onLoggedIn = pushTokenRegistrar::register)
             homeGraph(navController)
             visitGraph(navController)
             medicationGraph(navController)

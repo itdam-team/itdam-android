@@ -13,6 +13,7 @@ import com.itdam.app.data.fake.FakeMedicationBundleRepository
 import com.itdam.app.data.fake.FakeMedicationCheckRepository
 import com.itdam.app.data.fake.FakeMedicationStore
 import com.itdam.app.data.fake.FakeNotificationRepository
+import com.itdam.app.data.fake.FakePushTokenRepository
 import com.itdam.app.data.fake.FakeQuestionnaireRepository
 import com.itdam.app.data.fake.FakeShareLinkRepository
 import com.itdam.app.data.fake.FakeSignupRepository
@@ -25,6 +26,7 @@ import com.itdam.app.data.remote.RemoteHealthCardSharingRepository
 import com.itdam.app.data.remote.RemoteMedicationBundleRepository
 import com.itdam.app.data.remote.RemoteMedicationCheckRepository
 import com.itdam.app.data.remote.RemoteNotificationRepository
+import com.itdam.app.data.remote.RemotePushTokenRepository
 import com.itdam.app.data.remote.RemoteQuestionnaireRepository
 import com.itdam.app.data.remote.RemoteShareLinkRepository
 import com.itdam.app.data.remote.RemoteSignupRepository
@@ -37,6 +39,7 @@ import com.itdam.app.domain.repository.HealthCardSharingRepository
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.MedicationCheckRepository
 import com.itdam.app.domain.repository.NotificationRepository
+import com.itdam.app.domain.repository.PushTokenRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.repository.ShareLinkRepository
 import com.itdam.app.domain.repository.SignupRepository
@@ -129,6 +132,11 @@ public fun dataModule(config: AppConfig): Module =
             config,
             mock = { FakeNotificationRepository(timeProvider = get()) },
             remote = { RemoteNotificationRepository(client = get()) },
+        )
+        repository<PushTokenRepository>(
+            config,
+            mock = { FakePushTokenRepository() },
+            remote = { RemotePushTokenRepository(client = get(), tokenStore = get(), deviceIdStore = get()) },
         )
 
         single { QuestionnaireStatusLoader(questionnaireRepository = get(), medicationBundleRepository = get()) }
