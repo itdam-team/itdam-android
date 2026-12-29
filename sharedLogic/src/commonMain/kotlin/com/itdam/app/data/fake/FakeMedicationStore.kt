@@ -122,6 +122,8 @@ public class FakeMedicationStore(
             days = days,
             storage = storage,
             caution = caution,
+            drugCode = drugCode,
+            imageUrl = imageUrl,
         )
 }
 

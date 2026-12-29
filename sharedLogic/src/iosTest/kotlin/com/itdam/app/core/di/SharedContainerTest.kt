@@ -89,6 +89,7 @@ class SharedContainerTest {
         assertNotNull(container.shareLinkRepository)
         assertNotNull(container.medicationCheckRepository)
         assertNotNull(container.medicationBundleRepository)
+        assertNotNull(container.drugSearchRepository)
         assertNotNull(container.envelopeReadRepository)
         assertNotNull(container.healthCardRepository)
         assertNotNull(container.healthCardSharingRepository)

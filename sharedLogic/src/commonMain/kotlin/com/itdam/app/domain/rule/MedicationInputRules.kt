@@ -1,5 +1,6 @@
 package com.itdam.app.domain.rule
 
+import com.itdam.app.domain.model.DrugCandidate
 import com.itdam.app.domain.model.Medication
 import com.itdam.app.domain.model.MedicationField
 import com.itdam.app.domain.model.MedicationInput
@@ -34,6 +35,7 @@ public object MedicationLimits {
  * 04-06 시트에 적는 중인 약
  * 필요할 때 먹는 약이나 계속 먹는 약으로 바꿔 투약일수가 꺼져도 적어 둔 [days]는 남겨, 되돌리면 그대로 살림
  *
+ * @param drugCode 이름 검색에서 고른 약의 번호, 고른 뒤 이름을 고치면 다른 약일 수 있어 [imageUrl]과 함께 비움
  * @param needsCheck 약봉투 사진에서 읽지 못해 확인이 필요한 칸, 사용자가 시트에서 확인하면 비움
  * @param timingText 약봉투에 적힌 복용 시점 글자 그대로, 사진으로 읽은 약에만 있음
  */
@@ -46,6 +48,8 @@ public data class MedicationDraft(
     public val isContinuous: Boolean = false,
     public val storage: MedicationStorage? = null,
     public val caution: String = "",
+    public val drugCode: String? = null,
+    public val imageUrl: String? = null,
     public val id: String? = null,
     public val needsCheck: Set<MedicationField> = emptySet(),
     public val timingText: String? = null,
@@ -85,6 +89,20 @@ public data class MedicationDraft(
                 timeSlots.isNotEmpty() &&
                 (!isDaysEnabled || isValidMedicationDays(days))
 
+    /** 약 이름을 적음, 한 글자라도 달라지면 앞에서 고른 약의 번호와 사진을 비움 */
+    public fun withName(name: String): MedicationDraft =
+        if (name ==
+            this.name
+        ) {
+            this
+        } else {
+            copy(name = name, drugCode = null, imageUrl = null)
+        }
+
+    /** 검색 후보를 고름, 이름 칸을 후보의 이름으로 바꿈 */
+    public fun withCandidate(candidate: DrugCandidate): MedicationDraft =
+        copy(name = candidate.name.take(MedicationLimits.NAME_MAX_LENGTH), drugCode = candidate.code, imageUrl = candidate.imageUrl)
+
     /** 시간대 칩을 누름, [필요할 때]와 다른 시간대는 함께 고를 수 없어 나중에 누른 쪽만 남김 */
     public fun toggleTimeSlot(slot: MedicationTimeSlot): MedicationDraft =
         copy(
@@ -116,6 +134,8 @@ public data class MedicationDraft(
             days = effectiveDays,
             storage = storage,
             caution = caution.trim().ifEmpty { null },
+            drugCode = drugCode,
+            imageUrl = imageUrl,
             id = id,
         )
 }
@@ -145,6 +165,8 @@ public fun Medication.toInput(): MedicationInput =
         days = days,
         storage = storage,
         caution = caution,
+        drugCode = drugCode,
+        imageUrl = imageUrl,
         id = id,
     )
 
@@ -159,6 +181,8 @@ public fun MedicationInput.toDraft(): MedicationDraft =
         isContinuous = days == null && !isAsNeeded,
         storage = storage,
         caution = caution.orEmpty(),
+        drugCode = drugCode,
+        imageUrl = imageUrl,
         id = id,
     )
 

@@ -13,6 +13,7 @@ public data class MedicationBundleInput(
 /**
  * 저장할 약 하나, 칸의 뜻은 [Medication]과 같음
  *
+ * @param imageUrl 저장하기 전에 목록에 보여 줄 사진 주소, 서버는 [drugCode]로 사진을 직접 찾아 저장하므로 보내지 않음
  * @param id 이미 저장된 약이면 그 약의 id, 새로 넣은 약이면 null
  */
 public data class MedicationInput(
@@ -23,6 +24,8 @@ public data class MedicationInput(
     public val days: Int? = null,
     public val storage: MedicationStorage? = null,
     public val caution: String? = null,
+    public val drugCode: String? = null,
+    public val imageUrl: String? = null,
     public val id: String? = null,
 ) {
     /** 필요할 때 먹는 약인지 */

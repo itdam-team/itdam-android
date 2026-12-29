@@ -8,6 +8,7 @@ import com.itdam.app.data.dataModule
 import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.repository.AuthRepository
+import com.itdam.app.domain.repository.DrugSearchRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
 import com.itdam.app.domain.repository.HealthCardRepository
 import com.itdam.app.domain.repository.HealthCardSharingRepository
@@ -58,6 +59,9 @@ public class SharedContainer(
 
     /** 약 묶음 */
     public val medicationBundleRepository: MedicationBundleRepository get() = koin.get()
+
+    /** 약 이름 검색 */
+    public val drugSearchRepository: DrugSearchRepository get() = koin.get()
 
     /** 약봉투 읽기 */
     public val envelopeReadRepository: EnvelopeReadRepository get() = koin.get()

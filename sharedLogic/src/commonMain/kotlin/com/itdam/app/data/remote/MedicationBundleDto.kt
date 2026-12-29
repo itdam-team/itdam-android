@@ -41,6 +41,8 @@ internal data class MedicationResponse(
     @SerialName("meal_relation") val mealRelation: MealRelationDto? = null,
     val storage: StorageDto? = null,
     val caution: String? = null,
+    @SerialName("mfds_item_seq") val drugCode: String? = null,
+    @SerialName("image_url") val imageUrl: String? = null,
 ) {
     fun toMedication(): Medication =
         Medication(
@@ -52,6 +54,8 @@ internal data class MedicationResponse(
             days = durationDays,
             storage = storage?.toStorage(),
             caution = caution,
+            drugCode = drugCode,
+            imageUrl = imageUrl,
         )
 }
 
@@ -65,7 +69,7 @@ internal data class BundleRequest(
     val medications: List<MedicationRequest>,
 )
 
-/** 저장할 약 하나, 새 약은 [id]를 보내지 않음 */
+/** 저장할 약 하나, 새 약은 [id]를 보내지 않음, [drugCode]를 비우면 서버가 약 사진을 지움 */
 @Serializable
 internal data class MedicationRequest(
     val id: Long? = null,
@@ -77,6 +81,7 @@ internal data class MedicationRequest(
     @SerialName("meal_relation") val mealRelation: MealRelationDto?,
     val storage: StorageDto?,
     val caution: String?,
+    @SerialName("mfds_item_seq") val drugCode: String?,
 )
 
 /** 약 묶음을 등록한 방법 */
@@ -155,6 +160,7 @@ internal fun MedicationInput.toRequest(): MedicationRequest =
         mealRelation = timing?.toDto(),
         storage = storage?.toDto(),
         caution = caution,
+        drugCode = drugCode,
     )
 
 internal fun MedicationTimeSlot.toDto(): SlotDto =
