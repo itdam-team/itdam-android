@@ -138,7 +138,7 @@ internal fun Set<HealthCardSharingItem>.toDto(): VisibleItemsDto =
         medicalHistory = HealthCardSharingItem.MEDICAL_HISTORY in this,
     )
 
-/** 공개 설정, 동의 전이면 [consent]가 null */
+/** 공개 설정, 동의 전이면 [consent]가 null, [viewableMinutes]는 웹 레포트가 처음 연 때부터 열려 있는 시간 */
 @Serializable
 internal data class ShareSettingsResponse(
     @SerialName("show_blood_type") val bloodType: Boolean,
@@ -148,14 +148,14 @@ internal data class ShareSettingsResponse(
     @SerialName("show_history") val medicalHistory: Boolean,
     @SerialName("doctor_view_consent") val consent: DoctorViewConsentDto? = null,
     @SerialName("ttl_minutes") val linkValidMinutes: Int,
+    @SerialName("view_minutes") val viewableMinutes: Int? = null,
 ) {
     fun toSettings(): HealthCardSharingSettings =
         HealthCardSharingSettings(
             consentedOn = consent?.agreedAt?.toLocalDateTime(AppTimeZone)?.date,
             visibleItems = VisibleItemsDto(bloodType, medications, drugReactions, diseases, medicalHistory).toItems(),
             linkValidFor = linkValidMinutes.minutes,
-            // 임시 - 웹 레포트가 열려 있는 시간을 서버가 주면 교체
-            viewableFor = null,
+            viewableFor = viewableMinutes?.minutes,
         )
 }
 
