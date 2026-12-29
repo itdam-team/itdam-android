@@ -76,7 +76,17 @@ internal fun ItdamNavHost(
         }
 
     CompositionLocalProvider(LocalOpenDebugSignupStage provides openDebugSignupStage) {
-        NavHost(navController = navController, startDestination = StartRoute, modifier = modifier) {
+        NavHost(
+            navController = navController,
+            startDestination = StartRoute,
+            modifier = modifier,
+            enterTransition = { openEnter() },
+            exitTransition = { openExit() },
+            popEnterTransition = { backEnter() },
+            popExitTransition = { backExit() },
+            predictivePopEnterTransition = { swipeBackEnter() },
+            predictivePopExitTransition = { swipeBackExit() },
+        ) {
             composable<StartRoute> {
                 StartScreen(onStageLoaded = { stage -> navController.navigateFromStart(resolveStartRoute(stage)) })
             }
