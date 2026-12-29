@@ -306,6 +306,21 @@ class RemoteVisitRepositoryTest {
     }
 
     @Test
+    fun summaryWithoutNextVisit_isNotUnanswered() =
+        runTest {
+            // [있어요]로 만든 다음 진료는 [없어요]로 바꿔 저장해도 서버에 남아 함께 옴
+            answer("GET /appointments/31", visit(summary = SUMMARY.replace("KNOWN", "NONE")))
+            answer("GET /appointments/40", visit(id = 40, prepNote = "\"공복\""))
+            val answered = repository.getVisitSummary("31").getOrNull()!!
+            assertEquals(NextVisitAnswer.NONE, answered.nextVisit)
+            assertNull(answered.nextVisitDate)
+            assertNull(answered.nextVisitPrepNote)
+
+            answer("GET /appointments/31", visit(summary = SUMMARY.replace("\"KNOWN\"", "null")))
+            assertNull(repository.getVisitSummary("31").getOrNull()!!.nextVisit)
+        }
+
+    @Test
     fun summary_failsWhenNextVisitCannotBeRead() =
         runTest {
             answer("GET /appointments/31", visit(summary = SUMMARY))
