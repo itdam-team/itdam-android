@@ -25,7 +25,8 @@ import kotlinx.datetime.LocalDate
 
 /**
  * 약봉투를 새로 등록하는 묶음 이름 칸과 사진 · 직접 등록 버튼, 04-04와 01-12에서 함께 씀
- * [canRegister]가 거짓이면 두 버튼을 끄고 이름을 먼저 적으라는 이유 한 줄 표시, [isSaving]이면 이유 없이 두 버튼만 끔
+ * [canRegister]가 거짓이면 버튼을 끄고 이름을 먼저 적으라는 이유 한 줄 표시, [isSaving]이면 이유 없이 버튼만 끔
+ * [showsCapture]가 거짓이면 사진 버튼과 사진 전송 안내 없이 직접 등록만 둠
  */
 @Composable
 internal fun MedicationRegisterFields(
@@ -36,6 +37,7 @@ internal fun MedicationRegisterFields(
     onEnterDirectly: () -> Unit,
     modifier: Modifier = Modifier,
     isSaving: Boolean = false,
+    showsCapture: Boolean = SHOWS_ENVELOPE_CAPTURE,
 ) {
     val buttonsEnabled = canRegister && !isSaving
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
@@ -49,9 +51,11 @@ internal fun MedicationRegisterFields(
         if (!canRegister) {
             Text(text = NO_NAME_REASON, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
         }
-        MedicationAddButton(text = CAPTURE, onClick = onCapture, enabled = buttonsEnabled, icon = MedicationAddIcon.Pill)
-        // 사진이 휴대폰 밖으로 나가는 것을 누르기 전에 알 수 있도록 항상 보임
-        Text(text = PHOTO_NOTICE, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
+        if (showsCapture) {
+            MedicationAddButton(text = CAPTURE, onClick = onCapture, enabled = buttonsEnabled, icon = MedicationAddIcon.Pill)
+            // 사진이 휴대폰 밖으로 나가는 것을 누르기 전에 알 수 있도록 버튼과 함께 항상 보임
+            Text(text = PHOTO_NOTICE, style = ItdamTheme.typography.regular14, color = ItdamTheme.colors.textSecondary)
+        }
         MedicationAddButton(text = ENTER_DIRECTLY, onClick = onEnterDirectly, enabled = buttonsEnabled)
     }
 }
@@ -101,6 +105,9 @@ internal fun MedicationBundle.startText(): String {
     return if (amount.isEmpty()) start else "$start$AMOUNT_SEPARATOR$amount"
 }
 
+// 임시 - 약봉투 글자 읽기 API가 연결되면 참으로 교체, 그 전에는 사진을 찍어도 가상의 약이 채워짐
+private const val SHOWS_ENVELOPE_CAPTURE = false
+
 private const val CAPTURE = "약봉투 사진으로 등록하기"
 private const val PHOTO_NOTICE = "사진은 글자를 읽기 위해 잇담 서버로 전송돼요."
 private const val ENTER_DIRECTLY = "직접 등록"
@@ -146,6 +153,14 @@ private fun MedicationRegisterPartsPreview() {
             onBundleNameChange = {},
             onCapture = {},
             onEnterDirectly = {},
+        )
+        MedicationRegisterFields(
+            bundleName = PreviewMedicationBundle.name,
+            canRegister = true,
+            onBundleNameChange = {},
+            onCapture = {},
+            onEnterDirectly = {},
+            showsCapture = true,
         )
         MedicationBundleCard(bundle = PreviewMedicationBundle, onEdit = {})
         MedicationBundleCard(bundle = PreviewMedicationBundle, onEdit = {}, isEnded = true)
