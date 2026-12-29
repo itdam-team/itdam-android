@@ -12,6 +12,7 @@ import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.rule.MedicationLimits
 import com.itdam.app.domain.rule.toDraft
+import com.itdam.app.feature.testInputDraftSaver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -34,7 +35,7 @@ import kotlin.time.Instant
 class MedicationRegisterViewModelTest {
     private val timeProvider = FixedTimeProvider(Instant.parse("2026-12-22T01:00:00Z"))
     private val repository = FakeMedicationBundleRepository(FakeMedicationStore(timeProvider))
-    private val viewModel by lazy { MedicationRegisterViewModel() }
+    private val viewModel by lazy { MedicationRegisterViewModel(testInputDraftSaver()) }
 
     @BeforeTest
     fun setUp() {
@@ -149,6 +150,8 @@ class MedicationRegisterViewModelTest {
                     bundleName = "감기약",
                     editingBundleId = null,
                     envelope = null,
+                    resumesDraft = false,
+                    inputDraftSaver = testInputDraftSaver(),
                     medicationBundleRepository = listFailing,
                     timeProvider = timeProvider,
                 )

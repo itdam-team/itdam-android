@@ -33,6 +33,7 @@ import com.itdam.app.domain.model.QuestionnaireItem
 import com.itdam.app.feature.medication.MedicationBundleCard
 import com.itdam.app.feature.medication.MedicationRegisterFields
 import com.itdam.app.feature.medication.PreviewMedicationBundle
+import com.itdam.app.feature.medication.ResumeMedicationDialog
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -40,6 +41,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * 01-12 지금 먹는 약 4/4, [있어요]면 묶음 이름을 적고 사진으로 읽거나 [직접 등록]으로 04-05에서 약을 넣음
  * 저장한 약봉투는 카드로 쌓이고, 카드의 연필은 그 약봉투를 고치거나 지우는 04-05로 이동
  * [있어요]인데 등록한 약이 없으면 [다음으로]를 끄고 이유 한 줄 표시
+ * 저장하지 않고 남은 새 약 등록이 있으면 열릴 때 "등록하던 약이 있어요" 팝업을 띄우고, 이어서 하면 [onResumeDraft]
  * [다음으로]는 처음이면 01-13 · 수정이면 01-04, [건너뛰기]는 01-04로 이동
  */
 @Composable
@@ -47,6 +49,7 @@ internal fun CurrentMedicationScreen(
     onCapture: (bundleName: String) -> Unit,
     onEnterDirectly: (bundleName: String) -> Unit,
     onEditBundle: (bundleId: String) -> Unit,
+    onResumeDraft: () -> Unit,
     onSaved: () -> Unit,
     onSkipped: () -> Unit,
     onBack: () -> Unit,
@@ -69,6 +72,8 @@ internal fun CurrentMedicationScreen(
             }
         }
     }
+    val isLoaded = uiState.loadState == LoadState.Loaded
+    LaunchedEffect(viewModel, isLoaded) { if (isLoaded) viewModel.checkDraft() }
     BackHandler(onBack = requestBack)
 
     CurrentMedicationScreen(
@@ -94,6 +99,16 @@ internal fun CurrentMedicationScreen(
             title = CLEAR_BUNDLES_TITLE,
             onDismiss = viewModel::dismissClearBundles,
             onDelete = viewModel::confirmClearBundles,
+        )
+    }
+    if (uiState.isResumeDialogOpen) {
+        ResumeMedicationDialog(
+            onStartNew = viewModel::startNew,
+            onResume = {
+                viewModel.dismissResumeDialog()
+                onResumeDraft()
+            },
+            onDismiss = viewModel::dismissResumeDialog,
         )
     }
     if (uiState.isLeaveDialogOpen) {

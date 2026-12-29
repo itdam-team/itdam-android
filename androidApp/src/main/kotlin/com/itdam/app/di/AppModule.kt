@@ -124,7 +124,9 @@ internal val appModule: Module =
                 bundleName = params[0],
                 editingBundleId = params[1],
                 envelope = params[2],
+                resumesDraft = params[3],
                 medicationBundleRepository = get(),
+                inputDraftSaver = get(),
                 timeProvider = get(),
             )
         }

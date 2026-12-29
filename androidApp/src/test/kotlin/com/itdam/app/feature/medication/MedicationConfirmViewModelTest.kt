@@ -14,6 +14,7 @@ import com.itdam.app.domain.rule.MedicationBundleSaveBlock
 import com.itdam.app.domain.rule.MedicationDraft
 import com.itdam.app.domain.rule.MedicationLimits
 import com.itdam.app.feature.questionnaire.LoadState
+import com.itdam.app.feature.testInputDraftSaver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -60,6 +61,8 @@ class MedicationConfirmViewModelTest {
             bundleName = "감기약",
             editingBundleId = null,
             envelope = null,
+            resumesDraft = false,
+            inputDraftSaver = testInputDraftSaver(),
             medicationBundleRepository = repository,
             timeProvider = timeProvider,
         )
@@ -275,6 +278,8 @@ class MedicationConfirmViewModelTest {
         bundleName = null,
         editingBundleId = bundleId,
         envelope = null,
+        resumesDraft = false,
+        inputDraftSaver = testInputDraftSaver(),
         medicationBundleRepository = repository,
         timeProvider = timeProvider,
     )
@@ -443,6 +448,8 @@ class MedicationConfirmViewModelTest {
             bundleName = "감기약",
             editingBundleId = null,
             envelope = envelope,
+            resumesDraft = false,
+            inputDraftSaver = testInputDraftSaver(),
             medicationBundleRepository = repository,
             timeProvider = timeProvider,
         )

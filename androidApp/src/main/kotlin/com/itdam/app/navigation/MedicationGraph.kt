@@ -44,6 +44,7 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
             onCapture = { bundleName -> navController.navigateOrReturn(EnvelopeCaptureRoute(bundleName = bundleName)) },
             onEnterDirectly = { bundleName -> navController.navigateOrReturn(MedicationConfirmRoute(bundleName = bundleName)) },
             onEditBundle = { bundleId -> navController.navigateOrReturn(MedicationConfirmRoute(editingBundleId = bundleId)) },
+            onResumeDraft = { navController.navigateOrReturn(MedicationConfirmRoute(resumesDraft = true)) },
             onNext = { navController.finishMedicationRegister(entry) },
             onBack = { navController.leave(entry) },
         )
@@ -59,7 +60,7 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
                 ?.let { confirmEntry ->
                     koinViewModel<MedicationConfirmViewModel>(
                         viewModelStoreOwner = confirmEntry,
-                    ) { parametersOf(route.bundleName, null, null) }
+                    ) { parametersOf(route.bundleName, null, null, false) }
                 }
         EnvelopeCaptureScreen(
             onRead = { envelope ->
@@ -91,6 +92,7 @@ internal fun NavGraphBuilder.medicationGraph(navController: NavController) {
             bundleName = route.bundleName,
             editingBundleId = route.editingBundleId,
             envelope = if (route.fromPhoto) registerHost?.capturedEnvelope else null,
+            resumesDraft = route.resumesDraft,
             onRetake = {
                 navController.navigate(EnvelopeCaptureRoute(bundleName = route.bundleName.orEmpty(), isRetake = true)) {
                     launchSingleTop =

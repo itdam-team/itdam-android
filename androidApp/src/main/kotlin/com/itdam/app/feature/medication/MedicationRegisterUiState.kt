@@ -7,6 +7,7 @@ internal data class MedicationRegisterUiState(
     val bundleName: String = "",
     val savedBundles: List<MedicationBundle> = emptyList(),
     val isLeaveDialogOpen: Boolean = false,
+    val isResumeDialogOpen: Boolean = false,
 ) {
     /** 묶음 이름을 적어야 [직접 등록]을 누를 수 있음 */
     val canRegister: Boolean

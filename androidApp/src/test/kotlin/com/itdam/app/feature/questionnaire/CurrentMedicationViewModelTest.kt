@@ -18,6 +18,7 @@ import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.rule.MedicationLimits
 import com.itdam.app.feature.medication.CapturedEnvelope
+import com.itdam.app.feature.testInputDraftSaver
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,7 +59,7 @@ class CurrentMedicationViewModelTest {
     private fun viewModel(
         questionnaireRepository: QuestionnaireRepository = questionnaire,
         bundleRepository: MedicationBundleRepository = bundles,
-    ) = CurrentMedicationViewModel(questionnaireRepository, bundleRepository, timeProvider)
+    ) = CurrentMedicationViewModel(questionnaireRepository, bundleRepository, timeProvider, testInputDraftSaver())
 
     /** 가상 약봉투를 모두 지워 등록한 약이 없는 상태로 만듦 */
     private suspend fun deleteAllBundles() {

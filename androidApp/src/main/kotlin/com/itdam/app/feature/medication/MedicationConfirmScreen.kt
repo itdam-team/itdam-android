@@ -47,6 +47,7 @@ import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.rule.MedicationBundleSaveBlock
 import com.itdam.app.domain.rule.MedicationDraft
 import com.itdam.app.domain.rule.toDraft
+import com.itdam.app.feature.draft.DraftRestoredNotice
 import com.itdam.app.feature.questionnaire.DeleteConfirmDialog
 import com.itdam.app.feature.questionnaire.LoadState
 import com.itdam.app.feature.settings.PhoneNotificationGuide
@@ -64,6 +65,7 @@ import org.koin.core.parameter.parametersOf
 /**
  * 04-05 약봉투 내용이 맞나요?, 빈 목록에 약을 하나씩 넣거나 저장된 약봉투를 고쳐 묶음 전체를 한 번에 저장
  * [bundleName]은 04-04나 01-12에서 적은 묶음 이름, [editingBundleId]가 있으면 그 약봉투를 고치는 상태
+ * [resumesDraft]면 04-04 · 01-12의 [이어서 등록]이나 홈에서 와 적던 내용을 이어서 채움
  * [envelope]이 있으면 사진에서 읽은 약이 채워진 상태이고, [다시 촬영하기]는 [onRetake]
  * 저장하면 저장된 묶음으로 [onSaved], 약봉투를 지우면 [onDeleted]
  * [뒤로]와 시스템 뒤로 가기는 저장하지 않은 입력이 있으면 "저장하지 않고 나갈까요?" 팝업을 띄움
@@ -77,8 +79,9 @@ internal fun MedicationConfirmScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     envelope: CapturedEnvelope? = null,
+    resumesDraft: Boolean = false,
     onRetake: () -> Unit = {},
-    viewModel: MedicationConfirmViewModel = koinViewModel { parametersOf(bundleName, editingBundleId, envelope) },
+    viewModel: MedicationConfirmViewModel = koinViewModel { parametersOf(bundleName, editingBundleId, envelope, resumesDraft) },
     notificationPermission: NotificationPermission = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -94,6 +97,8 @@ internal fun MedicationConfirmScreen(
                 is MedicationConfirmEvent.Saved -> onSaved(event.bundle)
 
                 is MedicationConfirmEvent.Deleted -> onDeleted(event.bundleId)
+
+                MedicationConfirmEvent.NothingToResume -> onBack()
 
                 // 토스트가 사라지기를 기다리면 다시 눌러 저장에 성공했을 때 이동이 늦어져 따로 띄움
                 MedicationConfirmEvent.SaveFailed -> launch { toastHostState.showSaveFailedToast() }
@@ -196,7 +201,7 @@ private fun MedicationConfirmOverlays(
         ItdamUnsavedChangesDialog(
             onDismiss = viewModel::dismissLeaveDialog,
             onLeave = {
-                viewModel.dismissLeaveDialog()
+                viewModel.confirmLeave()
                 onLeave()
             },
         )
@@ -284,12 +289,15 @@ private fun ConfirmForm(
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
-            Text(
-                text = if (uiState.isFromPhoto) PHOTO_TITLE else TITLE,
-                style = ItdamTheme.typography.semiBold20,
-                color = ItdamTheme.colors.textPrimary,
-                modifier = Modifier.semantics { heading() },
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
+                Text(
+                    text = if (uiState.isFromPhoto) PHOTO_TITLE else TITLE,
+                    style = ItdamTheme.typography.semiBold20,
+                    color = ItdamTheme.colors.textPrimary,
+                    modifier = Modifier.semantics { heading() },
+                )
+                if (uiState.isDraftRestored) DraftRestoredNotice()
+            }
         }
         if (uiState.isFromPhoto) RetakeSection(onRetake = actions.onRetake)
         ItdamDateField(

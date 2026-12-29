@@ -6,7 +6,9 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.isNotFound
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
+import com.itdam.app.domain.model.InputDraftKey
 import com.itdam.app.domain.model.MedicationBundle
+import com.itdam.app.domain.model.MedicationBundleDraft
 import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.rule.MedicationBundleRegistrar
@@ -16,6 +18,7 @@ import com.itdam.app.domain.rule.asksMedicationNotification
 import com.itdam.app.domain.rule.limitedInput
 import com.itdam.app.domain.rule.toDraft
 import com.itdam.app.domain.rule.toInput
+import com.itdam.app.feature.draft.InputDraftSaver
 import com.itdam.app.feature.questionnaire.LoadState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -31,12 +34,15 @@ import kotlinx.datetime.LocalDate
  * 04-05 약봉투 내용이 맞나요?, 약을 하나씩 넣거나 고쳐 [저장하기]에서 묶음 전체를 한 번에 저장
  * [editingBundleId]가 있으면 저장된 약봉투를 불러와 고치는 상태, 없으면 04-04에서 적은 [bundleName]으로 새로 등록
  * [envelope]이 있으면 사진에서 읽은 약이 채워진 채로 시작
+ * 새로 등록할 때 저장하기 전에 적던 내용은 기기에 남겨 두고, [resumesDraft]거나 같은 이름으로 다시 열면 이어서 채움
  */
 internal class MedicationConfirmViewModel(
     bundleName: String?,
     private val editingBundleId: String?,
     envelope: CapturedEnvelope?,
+    private val resumesDraft: Boolean,
     private val medicationBundleRepository: MedicationBundleRepository,
+    private val inputDraftSaver: InputDraftSaver,
     timeProvider: TimeProvider,
 ) : ViewModel() {
     private val mutableUiState =
@@ -58,8 +64,11 @@ internal class MedicationConfirmViewModel(
     // 저장에 실패한 뒤 다시 저장할 때 앞의 등록이 서버에 있는지 확인하도록 화면이 열려 있는 동안 유지
     private val registrar = MedicationBundleRegistrar(medicationBundleRepository)
 
+    // 다른 이름으로 등록하다 남은 내용을 아무것도 적지 않은 채 지우지 않도록, 이 화면에서 남긴 것이 있는지 봄
+    private var hasKeptDraft = false
+
     init {
-        envelope?.let(::applyEnvelope)
+        if (envelope != null) applyEnvelope(envelope) else restoreDraft()
         load()
     }
 
@@ -72,6 +81,24 @@ internal class MedicationConfirmViewModel(
         mutableUiState.update { state ->
             val startDate = if (state.isStartDatePicked) state.form.startDate else envelope.reading.dispensingDate ?: envelope.capturedOn
             state.copy(form = state.form.copy(startDate = startDate, medications = medications), readMedications = medications)
+        }
+        keepDraft()
+    }
+
+    /** 새로 등록하는 상태면 적던 내용으로 채움, 이어서 등록하러 왔는데 남은 것이 없으면 들어온 화면으로 돌아감 */
+    private fun restoreDraft() {
+        if (editingBundleId != null) return
+        mutableUiState.update { it.copy(loadState = LoadState.Loading) }
+        viewModelScope.launch {
+            val draft = inputDraftSaver.getDraft(InputDraftKey.Medication) as? MedicationBundleDraft
+            if (draft != null && (resumesDraft || draft.bundleName == mutableUiState.value.form.name)) {
+                hasKeptDraft = true
+                mutableUiState.update { it.restoredWith(draft) }
+            } else if (resumesDraft) {
+                eventChannel.send(MedicationConfirmEvent.NothingToResume)
+                return@launch
+            }
+            mutableUiState.update { it.copy(loadState = LoadState.Loaded) }
         }
     }
 
@@ -221,6 +248,7 @@ internal class MedicationConfirmViewModel(
                 }
             when {
                 result is ApiResult.Success -> {
+                    if (editingBundleId == null) inputDraftSaver.delete(InputDraftKey.Medication)
                     MedicationConfirmEvent.Saved(result.data)
                 }
 
@@ -275,6 +303,12 @@ internal class MedicationConfirmViewModel(
         return true
     }
 
+    /** 나가기 확인 팝업의 [나가기], 적던 내용을 버림 */
+    fun confirmLeave() {
+        dismissLeaveDialog()
+        if (editingBundleId == null) inputDraftSaver.delete(InputDraftKey.Medication)
+    }
+
     /** 나가기 확인 팝업의 [취소]나 바깥, 입력 유지 */
     fun dismissLeaveDialog() {
         mutableUiState.update { it.copy(isLeaveDialogOpen = false) }
@@ -293,6 +327,19 @@ internal class MedicationConfirmViewModel(
     // 저장 중에 고친 값은 저장되지 않으므로, 저장이나 삭제가 끝날 때까지 입력을 받지 않음
     private fun updateInput(change: (MedicationConfirmUiState) -> MedicationConfirmUiState) {
         mutableUiState.update { state -> if (state.isSaving) state else change(state) }
+        keepDraft()
+    }
+
+    /** 새로 등록하는 내용을 기기에 남김, 저장된 약봉투를 고치는 중에는 남기지 않음 */
+    private fun keepDraft() {
+        val state = mutableUiState.value
+        if (editingBundleId != null || state.isSaving) return
+        if (state.hasInput) {
+            hasKeptDraft = true
+            inputDraftSaver.save(state.form.toDraft())
+        } else if (hasKeptDraft) {
+            inputDraftSaver.delete(InputDraftKey.Medication)
+        }
     }
 
     private fun updateForm(change: (MedicationBundleForm) -> MedicationBundleForm) {
@@ -310,3 +357,25 @@ private fun MedicationBundle.toForm(): MedicationBundleForm {
         medications = drafts,
     )
 }
+
+/** 적던 내용으로 채움, 뒤로 갈 때 버릴 것이 있는지 견주도록 처음 값은 이름만 적은 상태로 둠 */
+private fun MedicationConfirmUiState.restoredWith(draft: MedicationBundleDraft): MedicationConfirmUiState =
+    copy(
+        form =
+            MedicationBundleForm(
+                name = draft.bundleName,
+                startDate = draft.startDate,
+                isNotificationEnabled = draft.isNotificationEnabled,
+                medications = draft.medications,
+            ),
+        initialForm = MedicationBundleForm(name = draft.bundleName, startDate = today),
+        isDraftRestored = true,
+    )
+
+private fun MedicationBundleForm.toDraft(): MedicationBundleDraft =
+    MedicationBundleDraft(
+        bundleName = name,
+        startDate = startDate,
+        isNotificationEnabled = isNotificationEnabled,
+        medications = medications,
+    )

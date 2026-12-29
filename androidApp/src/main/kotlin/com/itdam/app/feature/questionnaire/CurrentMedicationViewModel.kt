@@ -7,12 +7,14 @@ import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.result.isBundlesExist
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
+import com.itdam.app.domain.model.InputDraftKey
 import com.itdam.app.domain.model.MedicationBundle
 import com.itdam.app.domain.model.PresenceAnswer
 import com.itdam.app.domain.repository.MedicationBundleRepository
 import com.itdam.app.domain.repository.QuestionnaireRepository
 import com.itdam.app.domain.rule.MedicationLimits
 import com.itdam.app.domain.rule.limitedInput
+import com.itdam.app.feature.draft.InputDraftSaver
 import com.itdam.app.feature.medication.CapturedEnvelope
 import com.itdam.app.feature.medication.MedicationRegisterHost
 import com.itdam.app.feature.medication.withSaved
@@ -31,6 +33,7 @@ internal class CurrentMedicationViewModel(
     private val questionnaireRepository: QuestionnaireRepository,
     private val medicationBundleRepository: MedicationBundleRepository,
     private val timeProvider: TimeProvider,
+    private val inputDraftSaver: InputDraftSaver,
 ) : ViewModel(),
     MedicationRegisterHost {
     private val mutableUiState = MutableStateFlow(CurrentMedicationUiState())
@@ -43,6 +46,7 @@ internal class CurrentMedicationViewModel(
         private set
 
     private var loadJob: Job? = null
+    private var isDraftChecked = false
 
     init {
         load()
@@ -115,6 +119,26 @@ internal class CurrentMedicationViewModel(
     fun changeBundleName(name: String) {
         if (mutableUiState.value.isSaving) return
         mutableUiState.update { it.copy(bundleName = limitedInput(it.bundleName, name, MedicationLimits.BUNDLE_NAME_MAX_LENGTH)) }
+    }
+
+    /** 화면이 처음 보일 때 한 번, 저장하지 않고 남은 새 약 등록이 있으면 이어서 할지 물음 */
+    fun checkDraft() {
+        if (isDraftChecked) return
+        isDraftChecked = true
+        viewModelScope.launch {
+            if (inputDraftSaver.getDraft(InputDraftKey.Medication) != null) mutableUiState.update { it.copy(isResumeDialogOpen = true) }
+        }
+    }
+
+    /** "등록하던 약이 있어요"의 [새로 등록], 적던 내용을 지움 */
+    fun startNew() {
+        dismissResumeDialog()
+        inputDraftSaver.delete(InputDraftKey.Medication)
+    }
+
+    /** "등록하던 약이 있어요"의 바깥이나 [이어서 등록], 적던 내용은 그대로 */
+    fun dismissResumeDialog() {
+        mutableUiState.update { it.copy(isResumeDialogOpen = false) }
     }
 
     override fun holdEnvelope(envelope: CapturedEnvelope) {
