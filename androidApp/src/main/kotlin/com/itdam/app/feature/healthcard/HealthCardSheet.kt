@@ -5,8 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.itdam.app.designsystem.component.DragSheetState
@@ -62,7 +66,7 @@ import kotlin.math.roundToInt
  * [건강카드 닫기] · 아래로 밀기 · 어두운 바깥으로 닫음, 휴대폰의 뒤로 가기는 홈에서 처리
  * [현재 진료중이신가요?]는 [onAskInVisit]으로 03-03 팝업을 열고, 오늘 진료를 조회하는 동안([isAskingVisit])은 꺼짐
  * 안쪽 버튼은 시트가 다 펼쳐졌고 [acceptsInput]일 때만 받음, 끌기와 [건강카드 닫기]는 언제나 됨
- * 내용만큼 올라오고 화면의 [MAX_HEIGHT_FRACTION]을 넘으면 시트 안에서 스크롤
+ * 내용만큼 올라오고 화면의 [MAX_HEIGHT_FRACTION]을 넘으면 맨 아래 [현재 진료중이신가요?]는 그대로 두고 그 위에서만 스크롤
  */
 @Composable
 internal fun HealthCardSheet(
@@ -186,8 +190,9 @@ private fun HealthCardSheetBody(
                 Column(
                     modifier =
                         liftToBar
+                            .weight(FILL_REMAINING_WEIGHT, fill = false)
                             .verticalScroll(rememberScrollState())
-                            .padding(start = spacing.xl, top = spacing.sm, end = spacing.xl, bottom = spacing.xl),
+                            .padding(start = spacing.xl, top = spacing.sm, end = spacing.xl, bottom = spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(spacing.lg),
                 ) {
                     uiState.firstUnansweredItem?.let { item ->
@@ -209,8 +214,12 @@ private fun HealthCardSheetBody(
                         onOpenSharingSettings = actions.onOpenSharingSettings,
                         skeletonAppearance = skeletonAppearance,
                     )
-                    InVisitButton(onClick = actions.onAskInVisit, enabled = !isAskingVisit)
                 }
+                InVisitButton(
+                    onClick = actions.onAskInVisit,
+                    enabled = !isAskingVisit,
+                    modifier = liftToBar.padding(start = spacing.xl, end = spacing.xl, bottom = sheetBottomPadding()),
+                )
             }
         }
     }
@@ -277,6 +286,13 @@ private fun SheetHeader(
     }
 }
 
+/** 맨 아래 버튼 밑의 여백, 내비게이션 바가 있으면 그 높이만큼 이미 떨어져 있어 줄임 */
+@Composable
+private fun sheetBottomPadding(): Dp {
+    val navigationBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return if (navigationBarHeight > 0.dp) ItdamTheme.spacing.sm else ItdamTheme.spacing.xl
+}
+
 /** 받은 높이의 [fraction]까지만 쓰고, 내용이 짧으면 내용만큼만 차지 */
 private fun Modifier.maxHeightFraction(fraction: Float): Modifier =
     layout { measurable, constraints ->
@@ -289,8 +305,8 @@ private const val SHEET_TITLE = "건강 카드"
 private const val CLOSE_TEXT = "건강카드 닫기"
 private const val NAME_SUFFIX = " 님"
 
-/** High fi 시트가 화면을 덮는 높이 84.4% */
-private const val MAX_HEIGHT_FRACTION = 0.844f
+/** 시트가 화면을 덮는 최대 높이, High fi는 84.4%지만 세로가 짧은 휴대폰에서도 내용이 한 화면에 들어오도록 더 올림 */
+private const val MAX_HEIGHT_FRACTION = 0.93f
 
 /** High fi 그라데이션이 끝나는 자리, 보이는 시트 높이의 약 1.52배 */
 private const val GRADIENT_END_RATIO = 1.517f
