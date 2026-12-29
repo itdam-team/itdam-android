@@ -22,6 +22,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -151,13 +152,19 @@ private fun ColumnScope.MedicationEditContent(
     ) {
         // 이름 칸은 High fi처럼 이름표가 없고, 사진에서 읽지 못했을 때만 확인이 필요하다고 표시
         if (draft.isUnread(MedicationField.NAME)) SectionLabel(text = NAME_LABEL, needsCheck = true)
-        Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
+        // 물리 키보드로 후보 줄에 옮겨 가도 접히지 않도록 이름 칸과 후보를 함께 보고, 옮기는 도중 잠깐 비는 것은 무시
+        var hasNameFocus by remember { mutableStateOf(false) }
+        LaunchedEffect(hasNameFocus) { if (!hasNameFocus) onNameFocusLost() }
+        Column(
+            modifier = Modifier.onFocusChanged { hasNameFocus = it.hasFocus },
+            verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm),
+        ) {
             ItdamTextField(
                 value = draft.name,
                 onValueChange = { onNameChange(limitedInput(draft.name, it, MedicationLimits.NAME_MAX_LENGTH)) },
                 placeholder = NAME_LABEL,
                 spokenLabel = NAME_LABEL,
-                modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) onNameFocusLost() },
+                modifier = Modifier.fillMaxWidth(),
             )
             if (candidates.isNotEmpty()) {
                 DrugCandidateList(
