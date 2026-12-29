@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -105,7 +106,7 @@ internal fun MedicationWeekCalendar(
         }
     }
 
-    HorizontalPager(state = pagerState, modifier = modifier, verticalAlignment = Alignment.Top) { page ->
+    HorizontalPager(state = pagerState, modifier = modifier.skipZeroWidth(), verticalAlignment = Alignment.Top) { page ->
         val pageWeekStart = anchorWeekStart.plus((page - CENTER_PAGE) * DAYS_IN_WEEK, DateTimeUnit.DAY)
         val isShownWeek = pageWeekStart == weekStart
         WeekRow(
@@ -119,6 +120,17 @@ internal fun MedicationWeekCalendar(
         )
     }
 }
+
+/**
+ * 폭이 0이면 안쪽을 재지 않고 비워 둠, 화면이 다시 만들어지는 순간 폭이 0으로 들어올 때가 있음
+ * 쪽의 폭도 0이 되면 아무리 놓아도 화면이 차지 않아, 달력이 남은 쪽을 모두 만들다 멈추는 것을 막음
+ */
+private fun Modifier.skipZeroWidth(): Modifier =
+    layout { measurable, constraints ->
+        if (constraints.maxWidth == 0) return@layout layout(width = 0, height = constraints.minHeight) {}
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) { placeable.place(x = 0, y = 0) }
+    }
 
 @Composable
 private fun WeekRow(
