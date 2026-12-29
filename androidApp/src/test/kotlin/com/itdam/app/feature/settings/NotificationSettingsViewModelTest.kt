@@ -85,4 +85,56 @@ class NotificationSettingsViewModelTest {
             assertEquals(before, viewModel.uiState.value.settings)
             assertFalse(viewModel.requestLeave())
         }
+
+    @Test
+    fun toggleWhileSaving_isSavedNext() =
+        runTest(UnconfinedTestDispatcher()) {
+            val firstResponse = CompletableDeferred<Unit>()
+            val saved = mutableListOf<Pair<Boolean, Boolean>>()
+            val slow =
+                object : NotificationRepository by repository {
+                    override suspend fun saveNotificationSettings(
+                        isMedicationEnabled: Boolean,
+                        isVisitEnabled: Boolean,
+                    ): ApiResult<Unit> {
+                        saved += isMedicationEnabled to isVisitEnabled
+                        firstResponse.await()
+                        return ApiResult.Success(Unit)
+                    }
+                }
+            val viewModel = NotificationSettingsViewModel(slow)
+
+            viewModel.toggleMedication()
+            viewModel.toggleVisit()
+            assertEquals(listOf(false to true), saved)
+
+            firstResponse.complete(Unit)
+            assertEquals(listOf(false to true, false to false), saved)
+            assertFalse(viewModel.requestLeave())
+        }
+
+    @Test
+    fun saveFailure_followsServerSettings() =
+        runTest(UnconfinedTestDispatcher()) {
+            // 응답만 받지 못하고 서버에는 저장된 경우
+            val lossy =
+                object : NotificationRepository by repository {
+                    override suspend fun saveNotificationSettings(
+                        isMedicationEnabled: Boolean,
+                        isVisitEnabled: Boolean,
+                    ): ApiResult<Unit> {
+                        repository.saveNotificationSettings(isMedicationEnabled, isVisitEnabled)
+                        return ApiResult.NetworkError(IllegalStateException())
+                    }
+                }
+            val viewModel = NotificationSettingsViewModel(lossy)
+
+            viewModel.toggleVisit()
+
+            assertEquals(NotificationSettingsEvent.SaveFailed, viewModel.events.first())
+            assertFalse(
+                viewModel.uiState.value.settings!!
+                    .isVisitEnabled,
+            )
+        }
 }
