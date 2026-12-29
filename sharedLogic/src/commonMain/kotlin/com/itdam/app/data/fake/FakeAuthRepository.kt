@@ -4,6 +4,7 @@ import com.itdam.app.core.result.ApiResult
 import com.itdam.app.domain.model.LoginProvider
 import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.repository.AuthRepository
+import com.itdam.app.domain.repository.InputDraftRepository
 
 /**
  * mock 저장소를 쓸 때의 로그인
@@ -11,6 +12,7 @@ import com.itdam.app.domain.repository.AuthRepository
  */
 public class FakeAuthRepository(
     private val account: FakeAccount,
+    private val inputDraftRepository: InputDraftRepository,
 ) : AuthRepository {
     override suspend fun currentStage(): ApiResult<SignupStage> = ApiResult.Success(account.currentStage)
 
@@ -27,11 +29,13 @@ public class FakeAuthRepository(
 
     override suspend fun logout(): ApiResult<Unit> {
         account.isLoggedIn = false
+        inputDraftRepository.deleteAll()
         return ApiResult.Success(Unit)
     }
 
     override suspend fun withdraw(): ApiResult<Unit> {
         account.reset()
+        inputDraftRepository.deleteAll()
         return ApiResult.Success(Unit)
     }
 }

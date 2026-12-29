@@ -1,5 +1,7 @@
 package com.itdam.app.data
 
+import com.itdam.app.core.auth.InMemorySecureStorage
+import com.itdam.app.core.auth.SecureStorage
 import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.di.coreModule
 import com.itdam.app.core.result.ApiResult
@@ -23,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.koin.core.Koin
 import org.koin.dsl.koinApplication
+import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,7 +36,10 @@ import kotlin.test.assertTrue
 /** 로그아웃과 탈퇴 뒤에 남는 기록 확인 */
 class WithdrawalTest {
     private val config = AppConfig(baseUrl = "https://example.invalid/", useMock = true)
-    private val koin: Koin = koinApplication { modules(coreModule(config), dataModule(config)) }.koin
+
+    // 테스트에는 기기의 암호화 저장소가 없어 메모리 저장소로 바꿈
+    private val storage = module { single<SecureStorage> { InMemorySecureStorage() } }
+    private val koin: Koin = koinApplication { modules(coreModule(config), storage, dataModule(config)) }.koin
     private val auth = koin.get<AuthRepository>()
     private val signup = koin.get<SignupRepository>()
     private val questionnaire = koin.get<QuestionnaireRepository>()

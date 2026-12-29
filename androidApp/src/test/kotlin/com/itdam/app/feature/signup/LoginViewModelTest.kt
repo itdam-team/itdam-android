@@ -8,6 +8,7 @@ import com.itdam.app.data.fake.FakeAuthRepository
 import com.itdam.app.domain.model.LoginProvider
 import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.repository.AuthRepository
+import com.itdam.app.feature.MemoryInputDraftRepository
 import com.itdam.app.platform.SocialTokenProvider
 import com.itdam.app.platform.SocialTokenResult
 import kotlinx.coroutines.CompletableDeferred
@@ -185,7 +186,7 @@ class LoginViewModelTest {
 
     /** 로그인에 넘어온 값을 기록하고, [failure]가 있으면 [beforeResult]를 마친 뒤 그 결과를 돌려주는 저장소 */
     private class RecordingAuthRepository(
-        private val delegate: AuthRepository = FakeAuthRepository(FakeAccount()),
+        private val delegate: AuthRepository = FakeAuthRepository(FakeAccount(), MemoryInputDraftRepository()),
     ) : AuthRepository by delegate {
         val logins = mutableListOf<Pair<LoginProvider, String>>()
         var failure: ApiResult<Nothing>? = null

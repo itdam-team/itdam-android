@@ -2,6 +2,7 @@ package com.itdam.app.data.fake
 
 import com.itdam.app.core.result.ApiResult
 import com.itdam.app.core.result.getOrNull
+import com.itdam.app.data.local.testInputDraftRepository
 import com.itdam.app.domain.model.BasicInfo
 import com.itdam.app.domain.model.Gender
 import com.itdam.app.domain.model.LoginProvider
@@ -15,7 +16,7 @@ import kotlin.test.assertNotNull
 
 class FakeSignupRepositoryTest {
     private val account = FakeAccount()
-    private val auth = FakeAuthRepository(account)
+    private val auth = FakeAuthRepository(account, testInputDraftRepository())
     private val signup = FakeSignupRepository(account)
 
     @Test

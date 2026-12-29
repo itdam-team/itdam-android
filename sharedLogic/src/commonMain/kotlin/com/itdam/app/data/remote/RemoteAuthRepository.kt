@@ -8,6 +8,7 @@ import com.itdam.app.core.result.safeApiCall
 import com.itdam.app.domain.model.LoginProvider
 import com.itdam.app.domain.model.SignupStage
 import com.itdam.app.domain.repository.AuthRepository
+import com.itdam.app.domain.repository.InputDraftRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -25,6 +26,7 @@ internal class RemoteAuthRepository(
     private val unauthenticatedClient: HttpClient,
     private val tokenStore: TokenStore,
     private val deviceIdStore: DeviceIdStore,
+    private val inputDraftRepository: InputDraftRepository,
 ) : AuthRepository {
     /** 보관한 토큰이 없으면 서버에 묻지 않고 로그인 전, 조회하는 사이 로그인이 풀려도 실패가 아닌 로그인 전으로 전달 */
     override suspend fun currentStage(): ApiResult<SignupStage> {
@@ -53,10 +55,16 @@ internal class RemoteAuthRepository(
         return safeApiCall<Unit> {
             val request = LogoutRequest(deviceId = deviceIdStore.getOrCreate(), refreshToken = tokens.refreshToken)
             client.post(LOGOUT_PATH) { setBody(request) }
-        }.map { tokenStore.clear() }
+        }.map { clearDevice() }
     }
 
-    override suspend fun withdraw(): ApiResult<Unit> = safeApiCall<Unit> { client.delete(ME_PATH) }.map { tokenStore.clear() }
+    override suspend fun withdraw(): ApiResult<Unit> = safeApiCall<Unit> { client.delete(ME_PATH) }.map { clearDevice() }
+
+    /** 기기에 남은 로그인과 적던 내용을 지움, 로그인이 풀린 것과 달리 사용자가 직접 나간 때만 */
+    private suspend fun clearDevice() {
+        tokenStore.clear()
+        inputDraftRepository.deleteAll()
+    }
 
     /** 로그인 주소에 넣는 이름, 배포 서버는 아직 Apple을 받지 않아 오류로 응답 */
     private val LoginProvider.path: String

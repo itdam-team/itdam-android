@@ -9,6 +9,7 @@ import com.itdam.app.core.config.AppConfig
 import com.itdam.app.core.network.AppJson
 import com.itdam.app.core.network.createHttpClient
 import com.itdam.app.core.result.ApiResult
+import com.itdam.app.data.local.testInputDraftRepository
 import com.itdam.app.domain.model.LoginProvider
 import com.itdam.app.domain.model.SignupStage
 import io.ktor.client.engine.mock.MockEngine
@@ -38,6 +39,7 @@ class RemoteAuthRepositoryTest {
     private val storage = InMemorySecureStorage()
     private val tokenStore = SecureTokenStore(storage, AppJson)
     private val deviceIdStore = DeviceIdStore(storage)
+    private val drafts = testInputDraftRepository()
     private val tokens = AuthTokens(accessToken = "access-1", refreshToken = "refresh-1")
 
     // 요청마다의 응답, 테스트마다 바꿈
@@ -55,6 +57,7 @@ class RemoteAuthRepositoryTest {
             unauthenticatedClient = unauthenticatedClient,
             tokenStore = tokenStore,
             deviceIdStore = deviceIdStore,
+            inputDraftRepository = drafts,
         )
 
     private val lastRequest: HttpRequestData

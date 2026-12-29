@@ -68,13 +68,14 @@ public fun dataModule(config: AppConfig): Module =
 
         repository<AuthRepository>(
             config,
-            mock = { FakeAuthRepository(account = get()) },
+            mock = { FakeAuthRepository(account = get(), inputDraftRepository = get()) },
             remote = {
                 RemoteAuthRepository(
                     client = get(),
                     unauthenticatedClient = get(UnauthenticatedClient),
                     tokenStore = get(),
                     deviceIdStore = get(),
+                    inputDraftRepository = get(),
                 )
             },
         )
