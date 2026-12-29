@@ -109,5 +109,5 @@ internal class QrShortcutViewModel(
     }
 }
 
-// 임시 - QR 유효 시간 정해지면 교체, 새로 발급하면 앞 링크가 폐기되므로 유효 시간이 잘못 와도 이보다 자주 발급하지 않음
+// 임시 - QR 유효 시간 정해지면 교체, 새로 발급하면 아직 열지 않은 앞 링크가 폐기되므로 유효 시간이 잘못 와도 이보다 자주 발급하지 않음
 private val MinReissueInterval = 1.minutes
