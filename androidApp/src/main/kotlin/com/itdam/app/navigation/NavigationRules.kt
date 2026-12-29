@@ -116,6 +116,19 @@ internal fun NavController.navigateToHome(
     currentBackStackEntry?.savedStateHandle?.set(HOME_DATE_KEY, selectedDate?.toString())
 }
 
+/**
+ * 푸시를 누르면 시트를 접고 [date]를 고른 홈으로 이동, 이미 홈이면 그 자리에서 날짜만 바꿈
+ * 가입을 마치기 전이면 지금의 가입 화면을 그대로 두고, 입력 화면도 적던 내용이 사라지지 않게 그대로 둠
+ */
+internal fun NavController.navigateFromPush(date: LocalDate) {
+    val destination = currentDestination ?: return
+    if ((signupRoutes + inputRoutes).any { destination.hasRoute(it) }) return
+    navigateToHome(selectedDate = date)
+    // 이미 홈이면 navigateToHome이 아무것도 하지 않으므로 여기서 남김
+    currentBackStackEntry?.savedStateHandle?.set(HOME_ARRIVAL_KEY, false)
+    currentBackStackEntry?.savedStateHandle?.set(HOME_DATE_KEY, date.toString())
+}
+
 /** 홈이 쌓여 있는지, 01-04 문진 체크리스트를 가입을 마친 뒤 연 것인지 가르는 데 씀 */
 internal fun NavController.isHomeInBackStack(): Boolean = runCatching { getBackStackEntry<HomeRoute>() }.isSuccess
 
@@ -206,4 +219,27 @@ private val questionnaireRoutes: List<KClass<out ItdamRoute>> =
         MedicalDeviceRoute::class,
         CurrentMedicationRoute::class,
         QuestionnaireStepDoneRoute::class,
+    )
+
+/** 가입을 마치기 전의 화면 */
+private val signupRoutes: List<KClass<out ItdamRoute>> =
+    listOf(StartRoute::class, LoginRoute::class, ServiceConsentRoute::class, BasicInfoInputRoute::class)
+
+/** 가입을 마친 뒤 적거나 찍던 내용이 남는 화면, 저장하지 않고 떠나면 그 내용이 사라짐 */
+private val inputRoutes: List<KClass<out ItdamRoute>> =
+    listOf(
+        DiagnosedDiseaseRoute::class,
+        DiseaseRecordRoute::class,
+        DrugReactionRoute::class,
+        SurgeryRoute::class,
+        HospitalizationRoute::class,
+        MedicalDeviceRoute::class,
+        CurrentMedicationRoute::class,
+        VisitScheduleInputRoute::class,
+        CheatSheetRoute::class,
+        VisitSummaryRoute::class,
+        MedicationRegisterRoute::class,
+        EnvelopeCaptureRoute::class,
+        MedicationConfirmRoute::class,
+        BasicInfoEditRoute::class,
     )

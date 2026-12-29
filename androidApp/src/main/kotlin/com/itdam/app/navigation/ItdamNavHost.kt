@@ -4,17 +4,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.itdam.app.BuildConfig
 import com.itdam.app.core.auth.SessionExpirationNotifier
 import com.itdam.app.core.auth.SignupStageMismatchNotifier
+import com.itdam.app.core.time.TimeProvider
+import com.itdam.app.core.time.today
 import com.itdam.app.data.fake.FakeAccount
 import com.itdam.app.data.fake.FakeEnvelopeReadRepository
 import com.itdam.app.domain.repository.AuthRepository
 import com.itdam.app.domain.repository.EnvelopeReadRepository
+import com.itdam.app.domain.rule.notificationHomeDate
+import com.itdam.app.platform.OpenedPush
 import com.itdam.app.platform.PushTokenRegistrar
+import kotlinx.coroutines.flow.first
 import org.koin.compose.koinInject
 
 /** debug 가입 단계 화면은 mock 저장소의 가짜 계정을 바꾸므로 debug 빌드이면서 mock 저장소일 때만 사용 */
@@ -28,6 +34,8 @@ internal fun ItdamNavHost(
     signupStageMismatchNotifier: SignupStageMismatchNotifier = koinInject(),
     authRepository: AuthRepository = koinInject(),
     pushTokenRegistrar: PushTokenRegistrar = koinInject(),
+    openedPush: OpenedPush = koinInject(),
+    timeProvider: TimeProvider = koinInject(),
 ) {
     val navController = rememberNavController()
     LaunchedEffect(navController, sessionExpirationNotifier) {
@@ -42,6 +50,13 @@ internal fun ItdamNavHost(
     }
     // 앱을 쓰지 않는 동안 바뀐 토큰도 서버에 남도록 켤 때마다 등록
     LaunchedEffect(pushTokenRegistrar) { pushTokenRegistrar.register() }
+    LaunchedEffect(navController, openedPush) {
+        openedPush.messages.collect { message ->
+            // 푸시를 눌러 앱을 새로 켰으면 시작 화면이 첫 화면을 정한 뒤에 따라감
+            navController.currentBackStackEntryFlow.first { !it.destination.hasRoute<StartRoute>() }
+            navController.navigateFromPush(notificationHomeDate(message.kind, message.targetDate, timeProvider.today()))
+        }
+    }
     val openDebugSignupStage: (() -> Unit)? =
         if (showsDebugSignupStage) {
             { navController.navigateOrReturn(DebugSignupStageRoute) }

@@ -5,9 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.itdam.app.core.result.getOrNull
 import com.itdam.app.core.time.TimeProvider
 import com.itdam.app.core.time.today
-import com.itdam.app.domain.model.NotificationKind
 import com.itdam.app.domain.model.ReceivedNotification
 import com.itdam.app.domain.repository.NotificationRepository
+import com.itdam.app.domain.rule.notificationHomeDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -92,10 +92,7 @@ internal class NotificationsViewModel(
         load()
     }
 
-    /** 알림을 눌렀을 때 홈에서 고를 날짜, 복약 알림은 그 알림의 날짜이고 진료 알림은 오늘 */
+    /** 알림을 눌렀을 때 홈에서 고를 날짜 */
     fun homeDateOf(notification: ReceivedNotification): LocalDate =
-        when (notification.kind) {
-            NotificationKind.MEDICATION -> notification.targetDate ?: timeProvider.today()
-            NotificationKind.VISIT -> timeProvider.today()
-        }
+        notificationHomeDate(kind = notification.kind, targetDate = notification.targetDate, today = timeProvider.today())
 }

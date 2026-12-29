@@ -1,0 +1,4 @@
+<resources>
+    <!-- 휴대폰 알림의 강조색, 디자인 시스템 primary/500과 같은 값 -->
+    <color name="notification_accent">#0A63FD</color>
+</resources>

@@ -113,4 +113,6 @@ private val NotificationKind.serverName: String
             NotificationKind.VISIT -> "APPOINTMENT"
         }
 
-private fun notificationKindOf(serverName: String): NotificationKind? = NotificationKind.entries.firstOrNull { it.serverName == serverName }
+/** 앱이 보여 주는 알림 종류, 모르는 이름이면 null */
+internal fun notificationKindOf(serverName: String): NotificationKind? =
+    NotificationKind.entries.firstOrNull { it.serverName == serverName }

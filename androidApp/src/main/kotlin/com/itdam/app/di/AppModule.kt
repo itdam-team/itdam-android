@@ -41,6 +41,8 @@ import com.itdam.app.platform.FakeSocialTokenProvider
 import com.itdam.app.platform.GoogleTokenClient
 import com.itdam.app.platform.KakaoTokenClient
 import com.itdam.app.platform.NetworkStatus
+import com.itdam.app.platform.OpenedPush
+import com.itdam.app.platform.PushNotifier
 import com.itdam.app.platform.PushTokenRegistrar
 import com.itdam.app.platform.SdkSocialTokenProvider
 import com.itdam.app.platform.SocialTokenProvider
@@ -67,6 +69,8 @@ internal val appModule: Module =
                 SdkSocialTokenProvider(googleTokenClient = get(), kakaoTokenClient = get())
             }
         }
+        single { OpenedPush() }
+        single { PushNotifier(context = androidContext()) }
         single {
             PushTokenRegistrar(
                 isEnabled = !get<AppConfig>().useMock,
