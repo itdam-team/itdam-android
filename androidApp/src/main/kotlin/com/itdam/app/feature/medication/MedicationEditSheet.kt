@@ -81,6 +81,8 @@ internal fun MedicationEditSheet(
     searchViewModel: DrugSearchViewModel = koinViewModel(),
 ) {
     val candidates by searchViewModel.candidates.collectAsState()
+    // 누르는 순간의 값을 읽도록 상태를 넘기지 않고 함수로 넘김
+    val isSettling = remember(searchViewModel) { { searchViewModel.isSettling.value } }
     // 화면에 남아 있는 ViewModel이라, 다음에 연 시트에 앞의 후보가 보이지 않게 함
     DisposableEffect(searchViewModel) { onDispose { searchViewModel.close() } }
     var isCloseDialogOpen by rememberSaveable { mutableStateOf(false) }
@@ -97,6 +99,7 @@ internal fun MedicationEditSheet(
             isNew = isNew,
             canConfirm = draft.isComplete && !isSaving,
             candidates = candidates,
+            isSettling = isSettling,
             onNameChange = { name ->
                 searchViewModel.search(name)
                 onDraftChange(draft.withName(name))
@@ -133,6 +136,7 @@ private fun ColumnScope.MedicationEditContent(
     isNew: Boolean,
     canConfirm: Boolean,
     candidates: List<DrugCandidate>,
+    isSettling: () -> Boolean,
     onNameChange: (String) -> Unit,
     onSelectCandidate: (DrugCandidate) -> Unit,
     onNameFocusLost: () -> Unit,
@@ -155,8 +159,34 @@ private fun ColumnScope.MedicationEditContent(
                 spokenLabel = NAME_LABEL,
                 modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) onNameFocusLost() },
             )
-            if (candidates.isNotEmpty()) DrugCandidateList(candidates = candidates, onSelect = onSelectCandidate)
+            if (candidates.isNotEmpty()) {
+                DrugCandidateList(
+                    candidates = candidates,
+                    onSelect = onSelectCandidate,
+                    modifier = Modifier.ignoreTouches(isSettling),
+                )
+            }
         }
+        // 후보 목록이 뜨고 접히면 자리가 밀리는 칸들
+        OtherFields(
+            draft = draft,
+            startDate = startDate,
+            onDraftChange = onDraftChange,
+            modifier = Modifier.ignoreTouches(isSettling),
+        )
+    }
+    ConfirmButtons(isNew = isNew, canConfirm = canConfirm, onConfirm = onConfirm, onDelete = onDelete)
+}
+
+/** 약 이름 아래의 칸들, 투약량 · 시간대 · 용법 · 투약일수 · 주의사항 */
+@Composable
+private fun OtherFields(
+    draft: MedicationDraft,
+    startDate: LocalDate,
+    onDraftChange: (MedicationDraft) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg)) {
         Column(verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.sm)) {
             SectionLabel(text = DOSE_LABEL, needsCheck = draft.isUnread(MedicationField.DOSE))
             ItdamTextField(
@@ -193,7 +223,6 @@ private fun ColumnScope.MedicationEditContent(
         DaysSection(draft = draft, startDate = startDate, onDraftChange = onDraftChange)
         CautionSection(draft = draft, onDraftChange = onDraftChange)
     }
-    ConfirmButtons(isNew = isNew, canConfirm = canConfirm, onConfirm = onConfirm, onDelete = onDelete)
 }
 
 /** 이름표와 그 아래 칩 줄, 넘치면 다음 줄로 내림, [guide]는 칩 아래 안내 한 줄 */
@@ -408,6 +437,7 @@ private fun MedicationEditPreviewContent(
                     isNew = onDelete == null,
                     canConfirm = draft.isComplete,
                     candidates = candidates,
+                    isSettling = { false },
                     onNameChange = {},
                     onSelectCandidate = {},
                     onNameFocusLost = {},

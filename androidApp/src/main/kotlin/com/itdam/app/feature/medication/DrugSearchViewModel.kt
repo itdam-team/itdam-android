@@ -24,31 +24,55 @@ internal class DrugSearchViewModel(
     private val mutableCandidates = MutableStateFlow<List<DrugCandidate>>(emptyList())
     val candidates: StateFlow<List<DrugCandidate>> = mutableCandidates.asStateFlow()
 
+    private val mutableIsSettling = MutableStateFlow(false)
+
+    /**
+     * 후보가 뜨거나 바뀌거나 접힌 직후인지, 이때 화면을 누르면 자리가 바뀐 다른 것이 눌리므로 받지 않음
+     * 다른 약이 골라지거나 시간대가 바뀐 줄 모르고 저장하는 것을 막기 위함
+     */
+    val isSettling: StateFlow<Boolean> = mutableIsSettling.asStateFlow()
+
     private var searchJob: Job? = null
+    private var settleJob: Job? = null
 
     /** 이름을 고칠 때마다 호출, 새 결과가 올 때까지는 앞의 후보를 그대로 보여 줌 */
     fun search(name: String) {
         searchJob?.cancel()
         val query = drugSearchQuery(name)
         if (query == null) {
-            mutableCandidates.value = emptyList()
+            show(emptyList())
             return
         }
         searchJob =
             viewModelScope.launch {
                 delay(TypingPause)
-                mutableCandidates.value = drugSearchRepository.searchDrugs(query).getOrNull().orEmpty()
+                show(drugSearchRepository.searchDrugs(query).getOrNull().orEmpty())
             }
     }
 
     /** 후보를 고르거나 다른 칸으로 옮기거나 시트를 닫을 때, 늦게 온 결과가 다시 뜨지 않게 검색도 멈춤 */
     fun close() {
         searchJob?.cancel()
-        mutableCandidates.value = emptyList()
+        show(emptyList())
+    }
+
+    private fun show(candidates: List<DrugCandidate>) {
+        if (mutableCandidates.value == candidates) return
+        mutableCandidates.value = candidates
+        settleJob?.cancel()
+        mutableIsSettling.value = true
+        settleJob =
+            viewModelScope.launch {
+                delay(SettleTime)
+                mutableIsSettling.value = false
+            }
     }
 
     private companion object {
         /** 글자를 적을 때마다 요청하지 않도록 기다리는 시간 */
         val TypingPause = 300.milliseconds
+
+        /** 후보가 바뀐 뒤 누르기를 받지 않는 시간, 02-03 팝업과 같음 */
+        val SettleTime = 500.milliseconds
     }
 }
