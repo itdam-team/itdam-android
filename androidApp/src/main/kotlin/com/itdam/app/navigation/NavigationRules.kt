@@ -119,10 +119,12 @@ internal fun NavController.navigateToHome(
 /**
  * 푸시를 누르면 시트를 접고 [date]를 고른 홈으로 이동, 이미 홈이면 그 자리에서 날짜만 바꿈
  * 가입을 마치기 전이면 지금의 가입 화면을 그대로 두고, 입력 화면도 적던 내용이 사라지지 않게 그대로 둠
+ * 03-09에서 적다가 연 약 등록의 04-07도 아래에 적던 내용이 남아 있어 그대로 둠
  */
 internal fun NavController.navigateFromPush(date: LocalDate) {
     val destination = currentDestination ?: return
     if ((signupRoutes + inputRoutes).any { destination.hasRoute(it) }) return
+    if (destination.hasRoute<MedicationRegisterDoneRoute>() && isInBackStack<VisitSummaryRoute>()) return
     navigateToHome(selectedDate = date)
     // 이미 홈이면 navigateToHome이 아무것도 하지 않으므로 여기서 남김
     currentBackStackEntry?.savedStateHandle?.set(HOME_ARRIVAL_KEY, false)
@@ -130,7 +132,9 @@ internal fun NavController.navigateFromPush(date: LocalDate) {
 }
 
 /** 홈이 쌓여 있는지, 01-04 문진 체크리스트를 가입을 마친 뒤 연 것인지 가르는 데 씀 */
-internal fun NavController.isHomeInBackStack(): Boolean = runCatching { getBackStackEntry<HomeRoute>() }.isSuccess
+internal fun NavController.isHomeInBackStack(): Boolean = isInBackStack<HomeRoute>()
+
+private inline fun <reified T : ItdamRoute> NavController.isInBackStack(): Boolean = runCatching { getBackStackEntry<T>() }.isSuccess
 
 /** [navigateToHome]이 홈에 남기는 값, 건강 카드 시트를 펼친 채로 열지 여부 */
 internal const val HOME_ARRIVAL_KEY = "homeArrivalHealthCardExpanded"

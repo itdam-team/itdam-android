@@ -37,6 +37,7 @@ import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.NotificationSettings
 import com.itdam.app.feature.medication.text
 import com.itdam.app.feature.questionnaire.LoadState
+import com.itdam.app.platform.StayOnPush
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalTime
 import org.koin.compose.viewmodel.koinViewModel
@@ -65,6 +66,7 @@ internal fun NotificationSettingsScreen(
         }
     }
     BackHandler(onBack = requestBack)
+    StayOnPush(isNeeded = uiState.isSaving)
 
     NotificationSettingsScreen(
         uiState = uiState,

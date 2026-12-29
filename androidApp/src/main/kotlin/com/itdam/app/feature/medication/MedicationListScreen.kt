@@ -62,6 +62,7 @@ import com.itdam.app.domain.rule.toDraft
 import com.itdam.app.domain.rule.toInput
 import com.itdam.app.feature.home.homeShadow
 import com.itdam.app.feature.questionnaire.LoadState
+import com.itdam.app.platform.StayOnPush
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
@@ -97,6 +98,7 @@ internal fun MedicationListScreen(
         viewModel.refresh()
         onPauseOrDispose {}
     }
+    StayOnPush(isNeeded = uiState.editing != null || uiState.notificationAskedBundleId != null || uiState.isSaving)
 
     MedicationListScreen(
         uiState = uiState,
