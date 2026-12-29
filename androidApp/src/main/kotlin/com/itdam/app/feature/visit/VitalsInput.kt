@@ -94,13 +94,11 @@ internal fun VitalsInput.toDraft(): VitalsDraft =
         bloodSugarTiming = bloodSugarTiming,
     )
 
-/** 적던 수치로 칸을 채움, 그사이 [disease]가 바뀌어 보이지 않는 칸은 불러온 값 그대로 둠 */
-internal fun VitalsInput.restoredWith(
-    draft: VitalsDraft,
-    disease: VisitDisease?,
-): VitalsInput =
-    when (disease) {
-        VisitDisease.HYPERTENSION -> copy(systolicText = draft.systolicText, diastolicText = draft.diastolicText)
-        VisitDisease.DIABETES -> copy(bloodSugarText = draft.bloodSugarText, bloodSugarTiming = draft.bloodSugarTiming)
-        VisitDisease.OTHER, null -> this
-    }
+/** 기기에 남긴 글자를 수치 칸으로 옮김 */
+internal fun VitalsDraft.toInput(): VitalsInput =
+    VitalsInput(
+        systolicText = systolicText,
+        diastolicText = diastolicText,
+        bloodSugarText = bloodSugarText,
+        bloodSugarTiming = bloodSugarTiming,
+    )

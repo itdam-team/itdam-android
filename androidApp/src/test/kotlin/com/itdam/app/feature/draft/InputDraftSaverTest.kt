@@ -4,6 +4,7 @@ import com.itdam.app.domain.model.InputDraft
 import com.itdam.app.domain.model.InputDraftKey
 import com.itdam.app.domain.model.MedicationBundleDraft
 import com.itdam.app.domain.model.VisitMemoDraft
+import com.itdam.app.domain.model.VisitMemoInput
 import com.itdam.app.domain.model.VitalsDraft
 import com.itdam.app.domain.repository.InputDraftRepository
 import com.itdam.app.feature.MemoryInputDraftRepository
@@ -28,7 +29,11 @@ class InputDraftSaverTest {
         )
 
     private fun memo(visitId: String) =
-        VisitMemoDraft(visitId = visitId, questions = listOf("가상 질문"), notes = emptyList(), vitals = VitalsDraft())
+        VisitMemoDraft(
+            visitId = visitId,
+            input = VisitMemoInput(questions = listOf("가상 질문"), notes = emptyList(), vitals = VitalsDraft()),
+            loaded = VisitMemoInput(questions = listOf(""), notes = emptyList(), vitals = VitalsDraft()),
+        )
 
     @Test
     fun slowStorage_keepsOnlyLastInput() =

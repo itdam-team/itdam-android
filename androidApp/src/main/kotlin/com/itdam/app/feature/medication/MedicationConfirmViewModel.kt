@@ -62,7 +62,9 @@ internal class MedicationConfirmViewModel(
     val events: Flow<MedicationConfirmEvent> = eventChannel.receiveAsFlow()
 
     // 저장에 실패한 뒤 다시 저장할 때 앞의 등록이 서버에 있는지 확인하도록 화면이 열려 있는 동안 유지
-    private val registrar = MedicationBundleRegistrar(medicationBundleRepository)
+    // 적던 내용을 이어서 등록하면 앱이 꺼지기 전의 등록도 확인하도록 다시 만듦
+    private var registrar = newRegistrar(unconfirmedInput = null)
+    private var unconfirmedInput: MedicationBundleInput? = null
 
     // 다른 이름으로 등록하다 남은 내용을 아무것도 적지 않은 채 지우지 않도록, 이 화면에서 남긴 것이 있는지 봄
     private var hasKeptDraft = false
@@ -93,6 +95,8 @@ internal class MedicationConfirmViewModel(
             val draft = inputDraftSaver.getDraft(InputDraftKey.Medication) as? MedicationBundleDraft
             if (draft != null && (resumesDraft || draft.bundleName == mutableUiState.value.form.name)) {
                 hasKeptDraft = true
+                unconfirmedInput = draft.unconfirmedInput
+                registrar = newRegistrar(draft.unconfirmedInput)
                 mutableUiState.update { it.restoredWith(draft) }
             } else if (resumesDraft) {
                 eventChannel.send(MedicationConfirmEvent.NothingToResume)
@@ -330,13 +334,23 @@ internal class MedicationConfirmViewModel(
         keepDraft()
     }
 
+    private fun newRegistrar(unconfirmedInput: MedicationBundleInput?): MedicationBundleRegistrar =
+        MedicationBundleRegistrar(medicationBundleRepository, unconfirmedInput, onUnconfirmedChange = ::keepUnconfirmed)
+
+    /** 응답을 받기 전에 앱이 꺼져도 다음에 이어서 저장할 때 서버에 있는지 확인하도록 함께 남김 */
+    private fun keepUnconfirmed(input: MedicationBundleInput?) {
+        unconfirmedInput = input
+        hasKeptDraft = true
+        inputDraftSaver.save(mutableUiState.value.toDraft(input))
+    }
+
     /** 새로 등록하는 내용을 기기에 남김, 저장된 약봉투를 고치는 중에는 남기지 않음 */
     private fun keepDraft() {
         val state = mutableUiState.value
         if (editingBundleId != null || state.isSaving) return
         if (state.hasInput) {
             hasKeptDraft = true
-            inputDraftSaver.save(state.form.toDraft())
+            inputDraftSaver.save(state.toDraft(unconfirmedInput))
         } else if (hasKeptDraft) {
             inputDraftSaver.delete(InputDraftKey.Medication)
         }
@@ -358,24 +372,26 @@ private fun MedicationBundle.toForm(): MedicationBundleForm {
     )
 }
 
-/** 적던 내용으로 채움, 뒤로 갈 때 버릴 것이 있는지 견주도록 처음 값은 이름만 적은 상태로 둠 */
+/** 적던 내용으로 채움, 날짜를 직접 고르지 않았으면 오늘로 두고, 뒤로 갈 때 버릴 것이 있는지 견주도록 처음 값은 이름만 적은 상태로 둠 */
 private fun MedicationConfirmUiState.restoredWith(draft: MedicationBundleDraft): MedicationConfirmUiState =
     copy(
         form =
             MedicationBundleForm(
                 name = draft.bundleName,
-                startDate = draft.startDate,
+                startDate = draft.startDate ?: today,
                 isNotificationEnabled = draft.isNotificationEnabled,
                 medications = draft.medications,
             ),
         initialForm = MedicationBundleForm(name = draft.bundleName, startDate = today),
+        isStartDatePicked = draft.startDate != null,
         isDraftRestored = true,
     )
 
-private fun MedicationBundleForm.toDraft(): MedicationBundleDraft =
+private fun MedicationConfirmUiState.toDraft(unconfirmedInput: MedicationBundleInput?): MedicationBundleDraft =
     MedicationBundleDraft(
-        bundleName = name,
-        startDate = startDate,
-        isNotificationEnabled = isNotificationEnabled,
-        medications = medications,
+        bundleName = form.name,
+        startDate = form.startDate.takeIf { isStartDatePicked || isFromPhoto },
+        isNotificationEnabled = form.isNotificationEnabled,
+        medications = form.medications,
+        unconfirmedInput = unconfirmedInput,
     )

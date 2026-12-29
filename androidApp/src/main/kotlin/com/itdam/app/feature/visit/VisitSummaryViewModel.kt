@@ -14,11 +14,13 @@ import com.itdam.app.domain.model.NextVisitAnswer
 import com.itdam.app.domain.model.VisitSchedule
 import com.itdam.app.domain.model.VisitSummary
 import com.itdam.app.domain.model.VisitSummaryDraft
+import com.itdam.app.domain.model.VisitSummaryInput
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitSummaryLimits
 import com.itdam.app.domain.rule.asksToEndVisit
 import com.itdam.app.domain.rule.isSelectableVisitDate
 import com.itdam.app.domain.rule.limitedInput
+import com.itdam.app.domain.rule.resumedFrom
 import com.itdam.app.feature.draft.InputDraftSaver
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -54,6 +56,9 @@ internal class VisitSummaryViewModel(
     private var vitalsRefresh: Job? = null
     private val draftKey = InputDraftKey.Summary(visitId)
 
+    // 고친 칸을 가리도록 적던 내용과 함께 남기는, 불러온 값 그대로의 칸
+    private var loadedInput = mutableUiState.value.toInput()
+
     init {
         load()
     }
@@ -71,9 +76,14 @@ internal class VisitSummaryViewModel(
             } else if (scheduleResult is ApiResult.Success && summaryResult is ApiResult.Success) {
                 schedule = scheduleResult.data
                 val draft = inputDraftSaver.getDraft(draftKey) as? VisitSummaryDraft
-                mutableUiState.update {
-                    it.copy(disease = scheduleResult.data.disease, isLoading = false).filledWith(summaryResult.data).restoredWith(draft)
-                }
+                val filled =
+                    mutableUiState.value
+                        .copy(
+                            disease = scheduleResult.data.disease,
+                            isLoading = false,
+                        ).filledWith(summaryResult.data)
+                loadedInput = filled.toInput()
+                mutableUiState.value = filled.restoredWith(draft)
                 // 저장된 값과 같으면 더 남길 것이 없음
                 if (draft != null && !mutableUiState.value.isDraftRestored) inputDraftSaver.delete(draftKey)
             } else {
@@ -207,7 +217,13 @@ internal class VisitSummaryViewModel(
     /** 저장된 값과 다르면 적던 내용을 기기에 남기고, 같아졌으면 지움 */
     private fun keepDraft() {
         val state = mutableUiState.value
-        if (state.hasUnsavedChanges) inputDraftSaver.save(state.toDraft(visitId)) else inputDraftSaver.delete(draftKey)
+        if (state.hasUnsavedChanges) {
+            inputDraftSaver.save(
+                VisitSummaryDraft(visitId = visitId, input = state.toInput(), loaded = loadedInput),
+            )
+        } else {
+            inputDraftSaver.delete(draftKey)
+        }
     }
 
     private fun showMissing() {
@@ -278,23 +294,23 @@ private fun VisitSummaryUiState.filledWith(summary: VisitSummary): VisitSummaryU
         nextVisitPrepNote = summary.nextVisitPrepNote.orEmpty(),
     )
 
-/** 적던 내용으로 칸을 채움, 없거나 저장된 값과 같으면 그대로, 그사이 고칠 수 없게 된 다음 예약과 지난 날짜는 채우지 않음 */
+/** 적던 내용 가운데 직접 고친 칸을 채움, 없거나 저장된 값과 같으면 그대로, 고칠 수 없게 된 다음 예약과 지난 날짜는 채우지 않음 */
 private fun VisitSummaryUiState.restoredWith(draft: VisitSummaryDraft?): VisitSummaryUiState {
-    if (draft == null) return this
+    val input = draft?.resumedFrom(current = toInput(), disease = disease) ?: return this
     val withoutNextVisit =
         copy(
-            vitals = vitals.restoredWith(draft.vitals, disease),
-            heardExplanation = draft.heardExplanation,
-            medicationChange = draft.medicationChange,
+            vitals = input.vitals.toInput(),
+            heardExplanation = input.heardExplanation,
+            medicationChange = input.medicationChange,
             isDraftRestored = true,
         )
     val restored =
         if (canEditNextVisit) {
             withoutNextVisit.copy(
-                nextVisit = draft.nextVisit,
-                nextVisitDate = draft.nextVisitDate?.takeIf { isSelectableVisitDate(it, today) },
-                nextVisitTime = draft.nextVisitTime,
-                nextVisitPrepNote = draft.nextVisitPrepNote,
+                nextVisit = input.nextVisit,
+                nextVisitDate = input.nextVisitDate?.takeIf { isSelectableVisitDate(it, today) },
+                nextVisitTime = input.nextVisitTime,
+                nextVisitPrepNote = input.nextVisitPrepNote,
             )
         } else {
             withoutNextVisit
@@ -302,9 +318,8 @@ private fun VisitSummaryUiState.restoredWith(draft: VisitSummaryDraft?): VisitSu
     return if (restored.hasUnsavedChanges) restored else this
 }
 
-private fun VisitSummaryUiState.toDraft(visitId: String): VisitSummaryDraft =
-    VisitSummaryDraft(
-        visitId = visitId,
+private fun VisitSummaryUiState.toInput(): VisitSummaryInput =
+    VisitSummaryInput(
         vitals = vitals.toDraft(),
         heardExplanation = heardExplanation,
         medicationChange = medicationChange,

@@ -5,14 +5,17 @@ import com.itdam.app.core.network.AppJson
 import com.itdam.app.domain.model.BloodSugarTiming
 import com.itdam.app.domain.model.InputDraftKey
 import com.itdam.app.domain.model.MedicationBundleDraft
+import com.itdam.app.domain.model.MedicationBundleInput
 import com.itdam.app.domain.model.MedicationChange
 import com.itdam.app.domain.model.MedicationField
 import com.itdam.app.domain.model.MedicationTimeSlot
 import com.itdam.app.domain.model.MedicationTiming
 import com.itdam.app.domain.model.NextVisitAnswer
 import com.itdam.app.domain.model.VisitMemoDraft
+import com.itdam.app.domain.model.VisitMemoInput
 import com.itdam.app.domain.model.VisitMemoNote
 import com.itdam.app.domain.model.VisitSummaryDraft
+import com.itdam.app.domain.model.VisitSummaryInput
 import com.itdam.app.domain.model.VitalsDraft
 import com.itdam.app.domain.rule.MedicationDraft
 import kotlinx.coroutines.test.runTest
@@ -49,7 +52,7 @@ class SecureInputDraftRepositoryTest {
         runTest {
             repository.saveDraft(memo("1"))
             repository.saveDraft(memo("2"))
-            val edited = memo("1").copy(questions = listOf("고친 질문"))
+            val edited = memo("1").let { it.copy(input = it.input.copy(questions = listOf("고친 질문"))) }
             repository.saveDraft(edited)
 
             repository.deleteDraft(InputDraftKey.Memo("2"))
@@ -115,14 +118,17 @@ class SecureInputDraftRepositoryTest {
     private fun memo(visitId: String) =
         VisitMemoDraft(
             visitId = visitId,
-            questions = listOf("가상 질문", ""),
-            notes = listOf(VisitMemoNote("가상 메모", writtenAt = LocalDateTime(2026, 11, 20, 9, 30)), VisitMemoNote("새 메모")),
-            vitals = VitalsDraft(systolicText = "120"),
+            input =
+                VisitMemoInput(
+                    questions = listOf("가상 질문", ""),
+                    notes = listOf(VisitMemoNote("가상 메모", writtenAt = LocalDateTime(2026, 11, 20, 9, 30)), VisitMemoNote("새 메모")),
+                    vitals = VitalsDraft(systolicText = "120"),
+                ),
+            loaded = VisitMemoInput(questions = listOf(""), notes = listOf(VisitMemoNote("")), vitals = VitalsDraft()),
         )
 
-    private val summary =
-        VisitSummaryDraft(
-            visitId = "1",
+    private val summaryInput =
+        VisitSummaryInput(
             vitals = VitalsDraft(bloodSugarText = "110", bloodSugarTiming = BloodSugarTiming.FASTING),
             heardExplanation = "가상 설명",
             medicationChange = MedicationChange.CHANGED,
@@ -131,6 +137,9 @@ class SecureInputDraftRepositoryTest {
             nextVisitTime = LocalTime(14, 30),
             nextVisitPrepNote = "가상 준비사항",
         )
+
+    private val summary =
+        VisitSummaryDraft(visitId = "1", input = summaryInput, loaded = summaryInput.copy(heardExplanation = "", medicationChange = null))
 
     private val medication =
         MedicationBundleDraft(
@@ -146,6 +155,13 @@ class SecureInputDraftRepositoryTest {
                         timing = MedicationTiming.AFTER_MEAL,
                         needsCheck = setOf(MedicationField.DAYS),
                     ),
+                ),
+            unconfirmedInput =
+                MedicationBundleInput(
+                    name = "가상 묶음",
+                    startDate = LocalDate(2026, 11, 20),
+                    isNotificationEnabled = false,
+                    medications = emptyList(),
                 ),
         )
 }

@@ -8,11 +8,13 @@ import com.itdam.app.core.result.isNotFound
 import com.itdam.app.domain.model.InputDraftKey
 import com.itdam.app.domain.model.VisitMemo
 import com.itdam.app.domain.model.VisitMemoDraft
+import com.itdam.app.domain.model.VisitMemoInput
 import com.itdam.app.domain.model.VisitMemoNote
 import com.itdam.app.domain.repository.VisitRepository
 import com.itdam.app.domain.rule.VisitMemoLimits
 import com.itdam.app.domain.rule.limitedInput
 import com.itdam.app.domain.rule.removesMemoItemRow
+import com.itdam.app.domain.rule.resumedFrom
 import com.itdam.app.feature.draft.InputDraftSaver
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -45,6 +47,9 @@ internal class CheatSheetViewModel(
     private var vitalsRefresh: Job? = null
     private val draftKey = InputDraftKey.Memo(visitId)
 
+    // 고친 칸을 가리도록 적던 내용과 함께 남기는, 불러온 값 그대로의 칸
+    private var loadedInput = mutableUiState.value.toInput()
+
     init {
         if (!isWritingAhead) {
             // 화면정의서 03-05: 진료 시작 · 맞아요 · 03-04 오늘 진료로 들어오면 진료 시작을 기록
@@ -66,12 +71,12 @@ internal class CheatSheetViewModel(
                 showMissing()
             } else if (scheduleResult is ApiResult.Success && memoResult is ApiResult.Success) {
                 val draft = if (mutableUiState.value.isWritingAhead) inputDraftSaver.getDraft(draftKey) as? VisitMemoDraft else null
-                mutableUiState.update {
-                    it
+                val filled =
+                    mutableUiState.value
                         .copy(hospitalText = scheduleResult.data.hospitalText, disease = scheduleResult.data.disease, isLoading = false)
                         .filledWith(memoResult.data)
-                        .restoredWith(draft)
-                }
+                loadedInput = filled.toInput()
+                mutableUiState.value = filled.restoredWith(draft)
                 // 저장된 값과 같으면 더 남길 것이 없음
                 if (draft != null && !mutableUiState.value.isDraftRestored) inputDraftSaver.delete(draftKey)
             } else {
@@ -195,7 +200,13 @@ internal class CheatSheetViewModel(
         mutableUiState.update { state -> if (state.isSaving) state else change(state) }
         val state = mutableUiState.value
         if (state.isSaving) return
-        if (state.hasUnsavedChanges) inputDraftSaver.save(state.toDraft(visitId)) else inputDraftSaver.delete(draftKey)
+        if (state.hasUnsavedChanges) {
+            inputDraftSaver.save(
+                VisitMemoDraft(visitId = visitId, input = state.toInput(), loaded = loadedInput),
+            )
+        } else {
+            inputDraftSaver.delete(draftKey)
+        }
     }
 
     private fun showMissing() {
@@ -243,21 +254,14 @@ private fun CheatSheetUiState.filledWith(memo: VisitMemo): CheatSheetUiState =
         vitals = vitalsInputOf(memo.bloodPressure, memo.bloodSugar),
     )
 
-/** 적던 내용으로 칸을 채움, 없거나 저장된 값과 같으면 그대로 */
+/** 적던 내용 가운데 직접 고친 칸을 채움, 없거나 저장된 값과 같으면 그대로 */
 private fun CheatSheetUiState.restoredWith(draft: VisitMemoDraft?): CheatSheetUiState {
-    if (draft == null) return this
-    val restored =
-        copy(
-            questions = draft.questions,
-            notes = draft.notes,
-            vitals = vitals.restoredWith(draft.vitals, disease),
-            isDraftRestored = true,
-        )
+    val input = draft?.resumedFrom(current = toInput(), disease = disease) ?: return this
+    val restored = copy(questions = input.questions, notes = input.notes, vitals = input.vitals.toInput(), isDraftRestored = true)
     return if (restored.hasUnsavedChanges) restored else this
 }
 
-private fun CheatSheetUiState.toDraft(visitId: String): VisitMemoDraft =
-    VisitMemoDraft(visitId = visitId, questions = questions, notes = notes, vitals = vitals.toDraft())
+private fun CheatSheetUiState.toInput(): VisitMemoInput = VisitMemoInput(questions = questions, notes = notes, vitals = vitals.toDraft())
 
 private fun <T> List<T>.replaced(
     index: Int,

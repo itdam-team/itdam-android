@@ -11,12 +11,17 @@ import com.itdam.app.domain.repository.MedicationBundleRepository
 /**
  * 04-05에서 새 약 묶음 등록, 저장에 실패한 뒤 다시 저장해도 같은 묶음이 두 개 생기지 않게 함
  * 화면을 열 때마다 하나씩 만들어 그 화면에서 실패한 등록만 기억, 다른 화면의 등록까지 이어지면 다른 약 묶음을 덮을 수 있음
+ *
+ * @param unconfirmedInput 적던 내용을 이어서 등록할 때, 앱이 꺼지기 전에 [onUnconfirmedChange]로 받아 둔 등록
+ * @param onUnconfirmedChange 서버에 저장됐는지 아직 알 수 없는 등록이 생기거나 없어질 때, 보내기 직전에 불러 응답 전에 앱이 꺼져도 남길 수 있음
  */
 public class MedicationBundleRegistrar(
     private val repository: MedicationBundleRepository,
+    unconfirmedInput: MedicationBundleInput? = null,
+    private val onUnconfirmedChange: (MedicationBundleInput?) -> Unit = {},
 ) {
     // 서버에 저장됐는지 알 수 없는 채로 실패한 등록
-    private var unconfirmed: MedicationBundleInput? = null
+    private var unconfirmed: MedicationBundleInput? = unconfirmedInput
 
     // 실패한 줄 알았으나 서버에 저장돼 있던 묶음
     private var alreadySaved: MedicationBundle? = null
@@ -54,8 +59,9 @@ public class MedicationBundleRegistrar(
             // 그사이 다른 기기에서 지웠으면 새로 등록
             alreadySaved = null
         }
+        onUnconfirmedChange(input)
         return repository.createBundle(input).also { result ->
-            if (result.mayHaveBeenSaved) unconfirmed = input
+            if (result.mayHaveBeenSaved) unconfirmed = input else onUnconfirmedChange(null)
         }
     }
 }
