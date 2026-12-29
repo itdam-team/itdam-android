@@ -58,7 +58,7 @@ internal fun QrGuideContent(
             style = ItdamTheme.typography.medium16,
             color = ItdamTheme.colors.textTertiary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(QrBoxSize),
+            modifier = Modifier.padding(horizontal = spacing.xl),
         )
     }
 }
@@ -131,7 +131,7 @@ internal fun KeepScreenBright() {
 }
 
 private const val GUIDE_TITLE = "의료진에게 보여주세요"
-internal const val SHARE_QR_GUIDE = "의료진에게 건강정보를 QR로 빠르게 전송할 수 있어요."
+internal const val SHARE_QR_GUIDE = "의료진에게 건강정보를 QR로\n빠르게 전송할 수 있어요."
 internal const val SHARE_QR_DESCRIPTION = "건강 카드 열람 QR"
 internal const val SHARING_SETTINGS_TEXT = "공개 설정"
 

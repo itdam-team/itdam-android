@@ -166,6 +166,8 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
             },
         )
 
+        // 오늘 진료를 조회하는 동안만 시트의 버튼을 끄고, 팝업이 뜬 뒤에는 뒤에서 옅은 색으로 비치지 않게 함
+        var isVisitPopupShown by remember(overlay.isPopupOnSheetOpen) { mutableStateOf(false) }
         if (isSheetShown) {
             HealthCardSheet(
                 sheetState = sheetState,
@@ -182,7 +184,7 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
                     leaveSheet { navController.navigateOrReturn(questionnaireItemRoute(item, editing = false)) }
                 },
                 onAskInVisit = { overlay = overlay.openPopupOnSheet() },
-                isAskingVisit = overlay.isPopupOnSheetOpen,
+                isAskingVisit = overlay.isPopupOnSheetOpen && !isVisitPopupShown,
                 // 떠나는 동안 눌린 버튼으로 팝업이나 QR 크게 보기가 켜진 채 남지 않게 함
                 acceptsInput = { navController.isOnTop(entry) },
             )
@@ -191,6 +193,7 @@ internal fun NavGraphBuilder.homeGraph(navController: NavController) {
         // 화면정의서 05-01: 03-03 진료 확인 팝업은 시트 위에 겹쳐 뜨고, 물어볼 오늘 진료가 없으면 띄우지 않고 03-04
         if (overlay.isPopupOnSheetOpen) {
             VisitConfirmDialog(
+                onShown = { isVisitPopupShown = true },
                 onConfirm = { visitId ->
                     leaveSheet { navController.navigateOrReturn(CheatSheetRoute(visitId, isWritingAhead = false)) }
                 },

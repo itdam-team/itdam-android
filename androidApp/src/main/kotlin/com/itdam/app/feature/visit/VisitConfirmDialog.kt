@@ -32,10 +32,12 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * 03-03 진료 확인 팝업, 05-01 건강 카드 시트 위에서 오늘 진료가 맞는지 물음
+ * 오늘 진료를 불러와 팝업이 뜨면 [onShown]을 부름
  * [맞아요]는 [onConfirm], [이 진료가 아니에요]와 물어볼 진료가 없을 때는 [onSelectOther], 바깥이나 뒤로 가기는 [onDismiss]
  */
 @Composable
 internal fun VisitConfirmDialog(
+    onShown: () -> Unit,
     onConfirm: (visitId: String) -> Unit,
     onSelectOther: () -> Unit,
     onDismiss: () -> Unit,
@@ -52,6 +54,8 @@ internal fun VisitConfirmDialog(
     }
 
     val visit = (uiState as? VisitConfirmUiState.Asking)?.visit ?: return
+    val currentOnShown by rememberUpdatedState(onShown)
+    LaunchedEffect(Unit) { currentOnShown() }
     ItdamDialogWindow(onDismiss = onDismiss) {
         VisitConfirmContent(visit = visit, onConfirm = { onConfirm(visit.id) }, onSelectOther = onSelectOther)
     }

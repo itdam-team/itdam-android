@@ -36,6 +36,12 @@ internal object ItdamPalette {
     val red500 = Color(0xFFE5484D)
 }
 
+/**
+ * 홈의 건강 카드 바 바탕, 건강 카드 시트와 QR 바로가기 시트의 위쪽 바탕
+ * 디자인 시스템에 없는 색이라 High fi 건강 카드 바의 값을 그대로 씀
+ */
+internal val HealthCardTopColor = Color(0xFFCCDFFF)
+
 /** 디자인 시스템 용도별 색, 피그마 이름(예: text/tertiary)에서 / · - 를 빼고 이어 쓴 이름 */
 @Immutable
 internal data class ItdamColors(

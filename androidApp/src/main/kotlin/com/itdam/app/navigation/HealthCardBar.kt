@@ -57,7 +57,7 @@ import com.itdam.app.R
 import com.itdam.app.designsystem.component.DragSheetState
 import com.itdam.app.designsystem.component.FabSize
 import com.itdam.app.designsystem.component.ItdamFabButton
-import com.itdam.app.designsystem.theme.ItdamPalette
+import com.itdam.app.designsystem.theme.HealthCardTopColor
 import com.itdam.app.designsystem.theme.ItdamTheme
 import kotlin.math.roundToInt
 
@@ -215,7 +215,7 @@ private fun HealthCardBar(
             modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(ItdamPalette.primary100, shape)
+                .background(HealthCardTopColor, shape)
                 .drawWithContent {
                     drawContent()
                     // 02-02가 열린 동안 바도 뒤 화면과 같이 어둡게 덮음
