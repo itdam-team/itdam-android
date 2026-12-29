@@ -9,6 +9,10 @@ import com.itdam.app.domain.repository.PushTokenRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -18,7 +22,18 @@ internal class RemotePushTokenRepository(
     private val tokenStore: TokenStore,
     private val deviceIdStore: DeviceIdStore,
 ) : PushTokenRepository {
-    override suspend fun registerPushToken(token: String): ApiResult<Unit> {
+    private val registerMutex = Mutex()
+
+    /**
+     * 앞 등록 요청이 끝난 뒤에 다음 토큰을 보냄
+     * 요청 도중 취소하면 서버가 앞 요청을 나중에 처리해 옛 토큰이 남을 수 있어, 보낸 요청은 취소돼도 끝까지 기다림
+     */
+    override suspend fun registerPushToken(token: String): ApiResult<Unit> =
+        registerMutex.withLock {
+            withContext(NonCancellable) { sendPushToken(token) }
+        }
+
+    private suspend fun sendPushToken(token: String): ApiResult<Unit> {
         if (tokenStore.load() == null) return ApiResult.Success(Unit)
         return safeApiCall<Unit> {
             val request = PushTokenRequest(deviceId = deviceIdStore.getOrCreate(), platform = serverPlatformName, token = token)
