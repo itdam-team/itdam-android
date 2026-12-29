@@ -107,8 +107,7 @@ class RemoteHealthCardRepositoriesTest {
                         consentedOn = LocalDate(2026, 12, 2),
                         visibleItems = setOf(HealthCardSharingItem.MEDICATIONS, HealthCardSharingItem.DISEASES),
                         linkValidFor = 10.minutes,
-                        // 서버가 웹 레포트의 열람 시간을 주지 않음
-                        viewableFor = null,
+                        viewableFor = 30.minutes,
                     ),
                 ),
                 sharing.getSharingSettings(),
@@ -116,6 +115,17 @@ class RemoteHealthCardRepositoriesTest {
 
             answer("GET /share-settings", settings(consent = "null"))
             assertEquals(null, sharing.getSharingSettings().getOrNull()!!.consentedOn)
+        }
+
+    @Test
+    fun settings_loadWithoutViewableTime() =
+        runTest {
+            answer("GET /share-settings", settings(consent = "null", viewableTime = ""))
+
+            val settings = sharing.getSharingSettings().getOrNull()!!
+
+            assertEquals(null, settings.viewableFor)
+            assertEquals(10.minutes, settings.linkValidFor)
         }
 
     @Test
@@ -213,9 +223,11 @@ class RemoteHealthCardRepositoriesTest {
         )
     }
 
-    private fun settings(consent: String) =
-        """{"show_blood_type":false,"show_medications":true,"show_drug_reactions":false,"show_diagnoses":true,"show_history":false,
-        "doctor_view_consent":$consent,"ttl_minutes":10}"""
+    private fun settings(
+        consent: String,
+        viewableTime: String = ""","view_minutes":30""",
+    ) = """{"show_blood_type":false,"show_medications":true,"show_drug_reactions":false,"show_diagnoses":true,"show_history":false,
+        "doctor_view_consent":$consent,"ttl_minutes":10$viewableTime}"""
 
     private fun card(
         diagnoses: String =
