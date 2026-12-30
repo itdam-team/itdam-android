@@ -99,6 +99,7 @@ private fun moreSections(
             PERSONAL_INFO,
             listOf(
                 MoreRow(TERMS_OF_SERVICE) { onOpenFullText(ConsentDocumentType.TERMS_OF_SERVICE, TERMS_OF_SERVICE) },
+                MoreRow(PRIVACY_POLICY) { onOpenFullText(ConsentDocumentType.PRIVACY_POLICY, PRIVACY_POLICY) },
                 MoreRow(HEALTH_INFORMATION) { onOpenFullText(ConsentDocumentType.HEALTH_INFORMATION, HEALTH_INFORMATION) },
             ),
         ),
@@ -212,6 +213,7 @@ private const val NOTIFICATION = "알림"
 private const val NOTIFICATION_SETTINGS = "알림 설정"
 private const val PERSONAL_INFO = "개인 정보"
 private const val TERMS_OF_SERVICE = "서비스 이용약관"
+private const val PRIVACY_POLICY = "개인정보 처리방침"
 private const val HEALTH_INFORMATION = "건강정보 수집·이용 안내"
 private const val SUPPORT = "고객 센터"
 private const val CONTACT = "문의하기"
