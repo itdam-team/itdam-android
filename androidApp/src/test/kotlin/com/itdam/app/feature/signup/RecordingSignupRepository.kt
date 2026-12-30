@@ -12,15 +12,12 @@ import com.itdam.app.domain.repository.SignupRepository
 internal class RecordingSignupRepository : SignupRepository by FakeSignupRepository(FakeAccount()) {
     var documents: ApiResult<List<ConsentDocument>> = ApiResult.Success(emptyList())
     var saveResult: ApiResult<ConsentSaveResult> = ApiResult.Success(ConsentSaveResult.SAVED)
-    var documentRequestCount = 0
-        private set
 
     /** 결과를 돌려주기 전에 기다리는 일 */
     var beforeResult: suspend () -> Unit = {}
     val savedDocuments = mutableListOf<List<ConsentDocument>>()
 
     override suspend fun getConsentDocuments(): ApiResult<List<ConsentDocument>> {
-        documentRequestCount++
         beforeResult()
         return documents
     }

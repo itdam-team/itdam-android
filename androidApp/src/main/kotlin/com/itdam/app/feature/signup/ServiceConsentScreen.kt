@@ -92,7 +92,6 @@ internal fun ServiceConsentScreen(
                 }
 
                 ServiceConsentEvent.DocumentsChanged -> {
-                    termsViewModel.reload()
                     scope.launch { sheetToastHostState.showToast(DOCUMENTS_CHANGED_TOAST) }
                 }
             }
