@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 
 /**
- * 약관 · 방침 전문 열기, 01-01 약관 링크 · 01-02 동의 줄 화살표 · 06-01 약관 줄에서 사용
+ * 01-02 동의 줄 화살표로 약관 · 방침 전문 열기
  * [pageUrlOf]는 문서의 전문 페이지 주소
  */
 internal class TermsFullTextViewModel(
@@ -26,7 +26,7 @@ internal class TermsFullTextViewModel(
         eventChannel.trySend(TermsFullTextEvent.OpenPage(pageUrlOf(type)))
     }
 
-    /** 전문 페이지를 닫고 돌아왔거나 열지 못함, 다시 열 수 있게 함 */
+    /** 앱 화면으로 돌아왔거나 전문 페이지를 열지 못함, 다시 열 수 있게 함 */
     fun onPageClosed() {
         isPageOpen = false
     }
