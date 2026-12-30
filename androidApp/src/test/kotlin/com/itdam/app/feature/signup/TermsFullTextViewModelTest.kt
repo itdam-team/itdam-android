@@ -59,8 +59,21 @@ class TermsFullTextViewModelTest {
             assertEquals(2, events.size)
         }
 
+    @Test
+    fun openWhilePreparingSheetIsShown_isIgnored() =
+        runTest {
+            val events = collectEvents()
+
+            viewModel.open(ConsentDocumentType.PRIVACY_POLICY, TITLE)
+            viewModel.open(ConsentDocumentType.TERMS_OF_SERVICE, OTHER_TITLE)
+
+            assertEquals(TITLE, viewModel.preparingTitle.value)
+            assertTrue(events.isEmpty())
+        }
+
     private companion object {
         const val TITLE = "서비스 이용약관"
+        const val OTHER_TITLE = "개인정보 처리방침"
         const val PAGE_URL = "https://example.invalid/terms"
     }
 }
