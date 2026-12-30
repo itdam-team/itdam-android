@@ -86,7 +86,7 @@ private fun moreSections(
     onEditBasicInfo: () -> Unit,
     onOpenSharingSettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
-    onOpenFullText: (document: ConsentDocumentType, title: String) -> Unit,
+    onOpenFullText: (ConsentDocumentType) -> Unit,
     onContact: () -> Unit,
 ): List<MoreSection> =
     listOf(
@@ -98,9 +98,9 @@ private fun moreSections(
         MoreSection(
             PERSONAL_INFO,
             listOf(
-                MoreRow(TERMS_OF_SERVICE) { onOpenFullText(ConsentDocumentType.TERMS_OF_SERVICE, TERMS_OF_SERVICE) },
-                MoreRow(PRIVACY_POLICY) { onOpenFullText(ConsentDocumentType.PRIVACY_POLICY, PRIVACY_POLICY) },
-                MoreRow(HEALTH_INFORMATION) { onOpenFullText(ConsentDocumentType.HEALTH_INFORMATION, HEALTH_INFORMATION) },
+                MoreRow(TERMS_OF_SERVICE) { onOpenFullText(ConsentDocumentType.TERMS_OF_SERVICE) },
+                MoreRow(PRIVACY_POLICY) { onOpenFullText(ConsentDocumentType.PRIVACY_POLICY) },
+                MoreRow(HEALTH_INFORMATION) { onOpenFullText(ConsentDocumentType.HEALTH_INFORMATION) },
             ),
         ),
         MoreSection(SUPPORT, listOf(MoreRow(CONTACT, onContact))),
@@ -233,7 +233,7 @@ private const val LARGE_FONT_SCALE = 2f
 private fun MoreScreenPreviewContent() {
     ItdamTheme {
         MoreScreen(
-            sections = moreSections({}, {}, {}, { _, _ -> }, {}),
+            sections = moreSections({}, {}, {}, {}, {}),
             onBack = {},
             toastHostState = remember { SnackbarHostState() },
         )

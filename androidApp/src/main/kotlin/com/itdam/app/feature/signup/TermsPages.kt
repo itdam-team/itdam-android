@@ -2,8 +2,8 @@ package com.itdam.app.feature.signup
 
 import com.itdam.app.domain.model.ConsentDocumentType
 
-/** 약관 · 방침 전문을 둔 노션 공개 페이지 주소, 페이지가 아직 없으면 null */
-internal val ConsentDocumentType.pageUrl: String?
+/** 약관 · 방침 전문을 둔 노션 공개 페이지 주소 */
+internal val ConsentDocumentType.pageUrl: String
     get() =
         when (this) {
             ConsentDocumentType.TERMS_OF_SERVICE -> TERMS_OF_SERVICE_URL

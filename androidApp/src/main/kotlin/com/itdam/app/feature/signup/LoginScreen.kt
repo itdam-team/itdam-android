@@ -101,7 +101,7 @@ internal fun LoginScreen(
     LoginScreen(
         uiState = uiState,
         onLogin = { provider -> if (acceptsInput()) viewModel.login(provider) },
-        onOpenFullText = { term -> term.document?.let { termsViewModel.open(it, term.label) } },
+        onOpenFullText = { term -> term.document?.let { termsViewModel.open(it) } },
         toastHostState = toastHostState,
         modifier = modifier,
     )

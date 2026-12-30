@@ -131,7 +131,7 @@ internal fun ServiceConsentScreen(
 private class ConsentSheetActions(
     val onToggleTerm: (ConsentTerm) -> Unit,
     val onToggleAll: () -> Unit,
-    val onOpenFullText: (document: ConsentDocumentType, title: String) -> Unit,
+    val onOpenFullText: (ConsentDocumentType) -> Unit,
     val onSubmit: () -> Unit,
 )
 
@@ -271,7 +271,7 @@ private fun ConsentSheetContent(
                     text = term.label + REQUIRED_SUFFIX,
                     checked = term in uiState.agreedTerms,
                     onToggle = { actions.onToggleTerm(term) },
-                    onOpenFullText = term.document?.let { document -> { actions.onOpenFullText(document, term.label) } },
+                    onOpenFullText = term.document?.let { document -> { actions.onOpenFullText(document) } },
                 )
             }
         }
@@ -414,7 +414,7 @@ private const val FULL_TEXT_DESCRIPTION_SUFFIX = " 전문 보기"
 
 private const val LARGE_FONT_SCALE = 2f
 
-private val previewSheetActions = ConsentSheetActions({}, {}, { _, _ -> }, {})
+private val previewSheetActions = ConsentSheetActions({}, {}, {}, {})
 
 @Preview
 @Composable
