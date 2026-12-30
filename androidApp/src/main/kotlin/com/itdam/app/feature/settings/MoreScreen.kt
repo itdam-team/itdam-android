@@ -39,8 +39,8 @@ import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.component.showToast
 import com.itdam.app.designsystem.theme.ItdamTheme
 import com.itdam.app.domain.model.ConsentDocumentType
-import com.itdam.app.feature.signup.TermsFullTextHost
-import com.itdam.app.feature.signup.TermsFullTextViewModel
+import com.itdam.app.feature.signup.TermsFullTextSheet
+import com.itdam.app.feature.signup.TermsFullTextSheetViewModel
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -58,7 +58,7 @@ internal fun MoreScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     footer: @Composable () -> Unit = {},
-    termsViewModel: TermsFullTextViewModel = koinViewModel(),
+    termsViewModel: TermsFullTextSheetViewModel = koinViewModel(),
 ) {
     val toastHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -79,7 +79,7 @@ internal fun MoreScreen(
         footer = footer,
     )
 
-    TermsFullTextHost(viewModel = termsViewModel, toastHostState = toastHostState)
+    TermsFullTextSheet(viewModel = termsViewModel)
 }
 
 private fun moreSections(
@@ -99,6 +99,7 @@ private fun moreSections(
             PERSONAL_INFO,
             listOf(
                 MoreRow(TERMS_OF_SERVICE) { onOpenFullText(ConsentDocumentType.TERMS_OF_SERVICE, TERMS_OF_SERVICE) },
+                MoreRow(PRIVACY_POLICY) { onOpenFullText(ConsentDocumentType.PRIVACY_POLICY, PRIVACY_POLICY) },
                 MoreRow(HEALTH_INFORMATION) { onOpenFullText(ConsentDocumentType.HEALTH_INFORMATION, HEALTH_INFORMATION) },
             ),
         ),
@@ -212,6 +213,7 @@ private const val NOTIFICATION = "알림"
 private const val NOTIFICATION_SETTINGS = "알림 설정"
 private const val PERSONAL_INFO = "개인 정보"
 private const val TERMS_OF_SERVICE = "서비스 이용약관"
+private const val PRIVACY_POLICY = "개인정보 처리방침"
 private const val HEALTH_INFORMATION = "건강정보 수집·이용 안내"
 private const val SUPPORT = "고객 센터"
 private const val CONTACT = "문의하기"

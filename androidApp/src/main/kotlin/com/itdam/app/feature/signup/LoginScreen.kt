@@ -46,6 +46,7 @@ import com.itdam.app.designsystem.component.MinTouchSize
 import com.itdam.app.designsystem.component.contentPressClickable
 import com.itdam.app.designsystem.component.showToast
 import com.itdam.app.designsystem.theme.ItdamTheme
+import com.itdam.app.domain.model.ConsentDocumentType
 import com.itdam.app.domain.model.LoginProvider
 import com.itdam.app.domain.model.SignupStage
 import kotlinx.coroutines.launch
@@ -65,7 +66,7 @@ internal fun LoginScreen(
     onLoginExpiredShown: () -> Unit = {},
     acceptsInput: () -> Boolean = { true },
     viewModel: LoginViewModel = koinViewModel(),
-    termsViewModel: TermsFullTextViewModel = koinViewModel(),
+    termsViewModel: TermsFullTextSheetViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val toastHostState = remember { SnackbarHostState() }
@@ -101,12 +102,12 @@ internal fun LoginScreen(
     LoginScreen(
         uiState = uiState,
         onLogin = { provider -> if (acceptsInput()) viewModel.login(provider) },
-        onOpenFullText = { term -> term.document?.let { termsViewModel.open(it, term.label) } },
+        onOpenFullText = termsViewModel::open,
         toastHostState = toastHostState,
         modifier = modifier,
     )
 
-    TermsFullTextHost(viewModel = termsViewModel, toastHostState = toastHostState)
+    TermsFullTextSheet(viewModel = termsViewModel)
     NotificationPermissionDialog()
 }
 
@@ -114,7 +115,7 @@ internal fun LoginScreen(
 private fun LoginScreen(
     uiState: LoginUiState,
     onLogin: (LoginProvider) -> Unit,
-    onOpenFullText: (ConsentTerm) -> Unit,
+    onOpenFullText: (document: ConsentDocumentType, title: String) -> Unit,
     toastHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
@@ -140,7 +141,7 @@ private fun LoginScreen(
 private fun LoginContent(
     uiState: LoginUiState,
     onLogin: (LoginProvider) -> Unit,
-    onOpenFullText: (ConsentTerm) -> Unit,
+    onOpenFullText: (document: ConsentDocumentType, title: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -225,10 +226,10 @@ private fun SocialLoginButton(
     }
 }
 
-/** 버튼 아래 약관 링크 두 개, 누르면 01-02와 같은 전문을 엶 */
+/** 버튼 아래 약관 링크 두 개, 누르면 전문 시트를 엶 */
 @Composable
 private fun TermsLinks(
-    onOpenFullText: (ConsentTerm) -> Unit,
+    onOpenFullText: (document: ConsentDocumentType, title: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -236,9 +237,9 @@ private fun TermsLinks(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TermsLink(text = TERMS_OF_SERVICE_LINK, onClick = { onOpenFullText(ConsentTerm.TERMS_OF_SERVICE) })
+        TermsLink(text = TERMS_OF_SERVICE_LINK, onClick = { onOpenFullText(ConsentDocumentType.TERMS_OF_SERVICE, TERMS_OF_SERVICE_LINK) })
         Text(text = LINK_SEPARATOR, style = ItdamTheme.typography.medium12, color = ItdamTheme.colors.textOnColor)
-        TermsLink(text = PRIVACY_POLICY_LINK, onClick = { onOpenFullText(ConsentTerm.PRIVACY_POLICY) })
+        TermsLink(text = PRIVACY_POLICY_LINK, onClick = { onOpenFullText(ConsentDocumentType.PRIVACY_POLICY, PRIVACY_POLICY_LINK) })
     }
 }
 
@@ -289,7 +290,7 @@ private const val LARGE_FONT_SCALE = 2f
 @Composable
 private fun LoginScreenPreview() {
     ItdamTheme {
-        LoginScreen(uiState = LoginUiState(), onLogin = {}, onOpenFullText = {}, toastHostState = remember { SnackbarHostState() })
+        LoginScreen(uiState = LoginUiState(), onLogin = {}, onOpenFullText = { _, _ -> }, toastHostState = remember { SnackbarHostState() })
     }
 }
 
@@ -297,6 +298,6 @@ private fun LoginScreenPreview() {
 @Composable
 private fun LoginScreenLargeFontPreview() {
     ItdamTheme {
-        LoginScreen(uiState = LoginUiState(), onLogin = {}, onOpenFullText = {}, toastHostState = remember { SnackbarHostState() })
+        LoginScreen(uiState = LoginUiState(), onLogin = {}, onOpenFullText = { _, _ -> }, toastHostState = remember { SnackbarHostState() })
     }
 }

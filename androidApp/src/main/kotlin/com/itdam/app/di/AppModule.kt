@@ -28,7 +28,9 @@ import com.itdam.app.feature.settings.NotificationsViewModel
 import com.itdam.app.feature.signup.BasicInfoViewModel
 import com.itdam.app.feature.signup.LoginViewModel
 import com.itdam.app.feature.signup.ServiceConsentViewModel
+import com.itdam.app.feature.signup.TermsFullTextSheetViewModel
 import com.itdam.app.feature.signup.TermsFullTextViewModel
+import com.itdam.app.feature.signup.pageUrl
 import com.itdam.app.feature.visit.CheatSheetViewModel
 import com.itdam.app.feature.visit.QrShortcutViewModel
 import com.itdam.app.feature.visit.VisitConfirmViewModel
@@ -84,7 +86,8 @@ internal val appModule: Module =
 
         viewModelOf(::LoginViewModel)
         viewModelOf(::ServiceConsentViewModel)
-        viewModelOf(::TermsFullTextViewModel)
+        viewModel { TermsFullTextViewModel(pageUrlOf = { it.pageUrl }) }
+        viewModel { TermsFullTextSheetViewModel(pageUrlOf = { it.pageUrl }) }
         viewModelOf(::BasicInfoViewModel)
         viewModelOf(::BasicInfoEditViewModel)
         viewModelOf(::NotificationSettingsViewModel)
