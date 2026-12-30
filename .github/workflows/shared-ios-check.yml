@@ -1,0 +1,37 @@
+# 공유 로직이 바뀐 PR에서 iOS용으로도 컴파일되는지 확인
+name: SharedLogic iOS Check
+
+on:
+  pull_request:
+    paths:
+      - 'sharedLogic/**'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - '.github/workflows/shared-ios-check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shared-ios-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    # 컴파일만 확인하므로 Xcode가 없는 Linux에서 실행
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # gradle/gradle-daemon-jvm.properties와 같은 JDK
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: '21'
+          cache: gradle
+
+      - name: iOS 컴파일
+        run: ./gradlew :sharedLogic:compileKotlinIosSimulatorArm64 --console=plain

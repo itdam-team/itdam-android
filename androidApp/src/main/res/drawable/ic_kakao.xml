@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 카카오 로그인 버튼의 말풍선 심볼, 피그마 High fi 01-01의 카카오 로고(node I2264:19519;3033:25430)를 옮김, 카카오 로그인 디자인 가이드의 심볼 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="18"
+    android:viewportHeight="18">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M9.00002,0.599976C4.02917,0.599976 0,3.71293 0,7.55226C0,9.94 1.5584,12.0449 3.93152,13.2969L2.93303,16.9445C2.84481,17.2668 3.21341,17.5237 3.49646,17.3369L7.87334,14.4482C8.2427,14.4838 8.61808,14.5046 9.00002,14.5046C13.9705,14.5046 17.9999,11.3918 17.9999,7.55226C17.9999,3.71293 13.9705,0.599976 9.00002,0.599976" />
+</vector>

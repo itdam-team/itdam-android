@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈 [+] · 02-02 [×] 버튼의 더하기, 피그마 홈 High fi Add 32 글리프(21.33 상자, 선 3.05, 끝 둥긂)를 선으로 옮김 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path
+        android:pathData="M6.857,16H25.143M16,6.857V25.143"
+        android:strokeWidth="3.047"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round" />
+</vector>

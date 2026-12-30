@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 03-01 [일정 변경] 달력 아이콘, 크기를 줄여도 선이 가늘어지지 않도록 따로 둔 피그마 High fi 모양 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <path
+        android:pathData="M7.34 14.56H8.667C11.18 14.56 12.44 14.56 13.22 13.78C14 12.993 14 11.74 14 9.227V7.907C14 5.393 14 4.133 13.22 3.353C12.44 2.573 11.18 2.573 8.667 2.573H7.333C4.82 2.573 3.56 2.573 2.78 3.353C2 4.133 2 5.393 2 7.907V9.227C2 11.74 2 12.993 2.78 13.78C3.56 14.567 4.82 14.56 7.333 14.56M5.127 1.44V3.707M10.913 1.44V3.707M13.713 6.067H2.553"
+        android:strokeWidth="1.28571"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

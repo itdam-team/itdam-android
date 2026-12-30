@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google 로그인 버튼의 G 로고, 피그마 High fi 01-01의 logo googleg 48dp(node 2264:19522)를 옮김, Google 로그인 브랜드 가이드의 로고 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="18"
+    android:viewportHeight="18">
+    <path
+        android:fillColor="#FF4285F4"
+        android:fillType="evenOdd"
+        android:pathData="M17.64,9.20462C17.64,8.56644 17.5827,7.9528 17.4764,7.36371H9V10.8451H13.8436C13.635,11.9701 13.0009,12.9233 12.0477,13.5614V15.8196H14.9564C16.6582,14.2528 17.64,11.9455 17.64,9.20462Z" />
+    <path
+        android:fillColor="#FF34A853"
+        android:fillType="evenOdd"
+        android:pathData="M8.99976,17.9999C11.4298,17.9999 13.467,17.194 14.9561,15.8194L12.0475,13.5613C11.2416,14.1013 10.2107,14.4204 8.99976,14.4204C6.65567,14.4204 4.67158,12.8372 3.96385,10.7099H0.957031V13.0417C2.43794,15.9831 5.48158,17.9999 8.99976,17.9999Z" />
+    <path
+        android:fillColor="#FFFBBC05"
+        android:fillType="evenOdd"
+        android:pathData="M3.96409,10.7099C3.78409,10.1699 3.68182,9.59313 3.68182,8.99995C3.68182,8.40677 3.78409,7.82995 3.96409,7.28995V4.95813H0.957273C0.347727,6.17313 0,7.54768 0,8.99995C0,10.4522 0.347727,11.8268 0.957273,13.0418L3.96409,10.7099Z" />
+    <path
+        android:fillColor="#FFEA4335"
+        android:fillType="evenOdd"
+        android:pathData="M8.99976,3.57955C10.3211,3.57955 11.5075,4.03364 12.4402,4.92545L15.0216,2.34409C13.4629,0.891818 11.4257,0 8.99976,0C5.48158,0 2.43794,2.01682 0.957031,4.95818L3.96385,7.29C4.67158,5.16273 6.65567,3.57955 8.99976,3.57955Z" />
+</vector>

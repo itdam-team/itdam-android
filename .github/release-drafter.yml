@@ -1,0 +1,30 @@
+name-template: 'v$RESOLVED_VERSION'
+tag-template: 'v$RESOLVED_VERSION'
+# 공유 로직 릴리스(shared-x.y.z)는 앱 버전 계산에서 제외
+tag-prefix: 'v'
+version-template: '$MAJOR.$MINOR.$PATCH'
+
+categories:
+  - title: 'Added'
+    labels: ['feature']
+  - title: 'Fixed'
+    labels: ['bug', 'fix']
+  - title: 'Changed'
+    labels: ['refactor']
+  - title: 'Build & Infra'
+    labels: ['chore']
+  - title: 'Docs & Tests'
+    labels: ['docs', 'test']
+
+change-template: '- $TITLE (#$NUMBER)'
+change-title-escapes: '\<*_&'
+
+replacers:
+  - search: '/(feat|fix|chore|refactor|docs|test)(\(#\d+\))?:\s*/g'
+    replace: ''
+
+template: |
+  ## Highlights
+  <!-- 배포 전 직접 작성 -->
+
+  $CHANGES

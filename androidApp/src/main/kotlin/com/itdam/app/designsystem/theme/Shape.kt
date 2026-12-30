@@ -1,0 +1,34 @@
+package com.itdam.app.designsystem.theme
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/**
+ * 디자인 시스템 모서리 둥글기, 피그마의 2xl은 이름이 숫자로 시작할 수 없어 xxl로 씀
+ */
+@Immutable
+internal data class ItdamRadius(
+    val xs: Dp = 4.dp,
+    val sm: Dp = 8.dp,
+    val md: Dp = 12.dp,
+    val lg: Dp = 16.dp,
+    val xl: Dp = 24.dp,
+    val xxl: Dp = 32.dp,
+    val full: Dp = 999.dp,
+)
+
+internal val ItdamRadiusValues = ItdamRadius()
+
+// Material3 기본 부품이 쓰는 모서리 칸에 디자인 시스템 값을 연결
+// 피그마에 값 없음: small은 xs(4)를 씀
+internal val ItdamShapes =
+    Shapes(
+        extraSmall = RoundedCornerShape(ItdamRadiusValues.xs),
+        small = RoundedCornerShape(ItdamRadiusValues.xs),
+        medium = RoundedCornerShape(ItdamRadiusValues.md),
+        large = RoundedCornerShape(ItdamRadiusValues.lg),
+        extraLarge = RoundedCornerShape(ItdamRadiusValues.xxl),
+    )

@@ -1,20 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- 계정 인증이 실패했을 때 인터넷 연결이 끊긴 것인지 확인 -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- 복약 · 진료 알림, Android 13 이상은 앱을 처음 켤 때 권한을 물음 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
+        android:enableOnBackInvokedCallback="true"
+        android:name=".ItdamApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <!-- 푸시를 눌러 앱으로 올 때 보던 화면을 새로 만들지 않도록 singleTop으로 둠 -->
+        <!-- Android 10 이하에서도 화면의 키보드 여백(imePadding)이 키보드 높이를 받도록 창 크기를 맞춤 -->
         <activity
             android:exported="true"
-            android:name=".MainActivity">
+            android:launchMode="singleTop"
+            android:name=".MainActivity"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 앱을 보고 있는 동안 온 푸시와 바뀐 토큰을 받음 -->
+        <service
+            android:exported="false"
+            android:name=".platform.ItdamMessagingService">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- 앱을 보고 있지 않을 때 시스템이 띄우는 알림의 아이콘과 강조색 -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_accent" />
+
+        <!-- 브라우저에서 카카오 계정 인증을 마치면 앱으로 돌아오는 주소 -->
+        <activity
+            android:exported="true"
+            android:name="com.kakao.sdk.auth.AuthCodeHandlerActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="oauth"
+                    android:scheme="kakao${kakaoNativeAppKey}" />
             </intent-filter>
         </activity>
     </application>

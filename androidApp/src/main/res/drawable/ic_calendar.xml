@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 날짜 칸 달력 아이콘, 윗부분을 옅게 채운 피그마 High fi 모양 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillAlpha="0.38"
+        android:fillColor="#FF000000"
+        android:pathData="M3.349 5.833C3.349 4.993 3.349 4.577 3.632 4.329C3.906 4.063 4.35 4.063 5.237 4.063H18.44C19.327 4.063 19.771 4.063 20.045 4.329C20.328 4.577 20.328 4.993 20.328 5.833V6.93C20.328 7.762 20.328 8.178 20.045 8.435C19.771 8.7 19.327 8.7 18.44 8.7H5.227C4.34 8.7 3.897 8.7 3.623 8.435C3.34 8.178 3.34 7.762 3.34 6.93L3.349 5.833Z" />
+    <path
+        android:pathData="M11.01 21.44H13C16.77 21.44 18.66 21.44 19.83 20.27C21 19.09 21 17.21 21 13.44V11.46C21 7.69 21 5.8 19.83 4.63C18.66 3.46 16.77 3.46 13 3.46H11C7.23 3.46 5.34 3.46 4.17 4.63C3 5.8 3 7.69 3 11.46V13.44C3 17.21 3 19.09 4.17 20.27C5.34 21.45 7.23 21.44 11 21.44M7.69 1.76V5.16M16.37 1.76V5.16M20.57 8.7H3.83"
+        android:strokeWidth="1.28571"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

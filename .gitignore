@@ -2,7 +2,6 @@
 .kotlin
 .gradle
 **/build/
-xcuserdata
 !src/**/build/
 local.properties
 .idea
@@ -10,12 +9,6 @@ local.properties
 captures
 .externalNativeBuild
 .cxx
-*.xcodeproj/*
-!*.xcodeproj/project.pbxproj
-!*.xcodeproj/xcshareddata/
-!*.xcodeproj/project.xcworkspace/
-!*.xcworkspace/contents.xcworkspacedata
-**/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
 
 # Signing (never commit)
@@ -26,3 +19,9 @@ keystore.properties
 # Firebase config (CI에서 비밀값으로 주입)
 google-services.json
 GoogleService-Info.plist
+
+# Claude Code
+.claude/
+
+# 화면정의서 참고 문서 (로컬 전용)
+docs/
