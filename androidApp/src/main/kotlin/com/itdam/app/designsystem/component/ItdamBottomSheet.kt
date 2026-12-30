@@ -27,6 +27,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -36,6 +38,7 @@ import com.itdam.app.R
 import com.itdam.app.designsystem.theme.ItdamPalette
 import com.itdam.app.designsystem.theme.ItdamTheme
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /** × 닫기 버튼을 TalkBack이 읽는 이름, 화면정의서의 [닫기] */
 private const val CLOSE_TEXT = "닫기"
@@ -55,6 +58,7 @@ private val CloseIconSize = 24.dp
  * 토스트는 내용 위에 겹치지 않아 맨 아래 버튼을 가리지 않고, 떠 있는 동안만 시트가 그만큼 길어짐
  * [dismissible]이 거짓인 동안은 × · 아래로 끌기 · 바깥 · 뒤로 가기로 닫히지 않고, ×는 모양 그대로 눌러도 반응 없음
  * [onBlockedDismiss]를 주면 그동안 × · 바깥 · 뒤로 가기를 눌렀을 때 불러, 닫아도 되는지 물을 수 있음 (끌기는 반응 없음)
+ * [heightFraction]을 주면 시트 높이를 화면 높이의 그 비율로 고정, 주지 않으면 내용만큼 올라옴
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +69,7 @@ internal fun ItdamBottomSheet(
     toastHostState: SnackbarHostState? = null,
     dismissible: Boolean = true,
     onBlockedDismiss: (() -> Unit)? = null,
+    heightFraction: Float? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val currentDismissible by rememberUpdatedState(dismissible)
@@ -105,10 +110,26 @@ internal fun ItdamBottomSheet(
         scrimColor = ScrimColor,
         dragHandle = { SheetHandle() },
     ) {
-        Column {
-            SheetBody(title = title, onClose = closeSheet, content = content)
+        Column(modifier = heightFraction?.let { Modifier.sheetHeight(it) } ?: Modifier) {
+            SheetBody(
+                title = title,
+                onClose = closeSheet,
+                modifier = if (heightFraction != null) Modifier.weight(FILL_REMAINING_WEIGHT) else Modifier,
+                content = content,
+            )
             toastHostState?.let { ItdamToastHost(hostState = it) }
         }
+    }
+}
+
+// 손잡이를 뺀 자리에서 시트 위로 비워 둘 높이만큼 줄여, 손잡이까지 합친 시트가 화면의 [fraction]이 되게 함
+@Composable
+private fun Modifier.sheetHeight(fraction: Float): Modifier {
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    return layout { measurable, constraints ->
+        val height = (constraints.maxHeight - windowHeight * (1f - fraction)).roundToInt().coerceAtLeast(0)
+        val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
 }
 
@@ -128,11 +149,12 @@ private fun SheetHandle() {
 private fun SheetBody(
     title: String?,
     onClose: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .padding(start = ItdamTheme.spacing.xl, end = ItdamTheme.spacing.xl, bottom = ItdamTheme.spacing.xl),
         verticalArrangement = Arrangement.spacedBy(ItdamTheme.spacing.lg),
