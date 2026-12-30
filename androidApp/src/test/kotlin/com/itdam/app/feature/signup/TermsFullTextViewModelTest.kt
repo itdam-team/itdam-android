@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TermsFullTextViewModelTest {
-    private val viewModel = TermsFullTextViewModel(pageUrlOf = { PAGE_URL })
+    private val viewModel = TermsFullTextViewModel(pageUrlOf = ::pageUrlOf)
 
     private fun TestScope.collectEvents(): List<TermsFullTextEvent> {
         val events = mutableListOf<TermsFullTextEvent>()
@@ -20,13 +20,16 @@ class TermsFullTextViewModelTest {
     }
 
     @Test
-    fun open_opensPage() =
+    fun open_opensPageOfEachDocument() =
         runTest {
             val events = collectEvents()
 
-            viewModel.open(ConsentDocumentType.TERMS_OF_SERVICE)
+            ConsentDocumentType.entries.forEach { type ->
+                viewModel.open(type)
+                viewModel.onPageClosed()
+            }
 
-            assertEquals(listOf<TermsFullTextEvent>(TermsFullTextEvent.OpenPage(PAGE_URL)), events)
+            assertEquals(ConsentDocumentType.entries.map { TermsFullTextEvent.OpenPage(pageUrlOf(it)) }, events)
         }
 
     @Test
@@ -43,6 +46,6 @@ class TermsFullTextViewModelTest {
         }
 
     private companion object {
-        const val PAGE_URL = "https://example.invalid/terms"
+        fun pageUrlOf(type: ConsentDocumentType): String = "https://example.invalid/${type.name}"
     }
 }
